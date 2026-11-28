@@ -337,10 +337,10 @@ function mpCellDiff(prev, cur) {
         out.push([x, y, cur.H[x].charCodeAt(y) - 99, cur.F[x].charCodeAt(y) - 48]);
   return out;
 }
-function mpPushNow() {
+function mpPushNow(syncConn = null) {
   if (MP.role !== 'host') return;
-  const conns = MP.conns.filter(c => c.open || MP.local);
-  if (!conns.length) {
+  const conns = MP.conns.filter(c => c !== syncConn && c.prole && (c.open || MP.local));
+  if (!conns.length && !syncConn) {
     MP_SENT = null;
     return;
   }
@@ -349,6 +349,7 @@ function mpPushNow() {
     folders = JSON.stringify(campaignFolders()),
     best = JSON.stringify(revList()),
     rolls = JSON.stringify(RL.slice(0, 40)),
+    party = JSON.stringify(WST.party || null),
     prev = MP_SENT;
   const other =
     !prev ||
@@ -360,13 +361,14 @@ function mpPushNow() {
     prev.folders !== folders ||
     prev.best !== best ||
     prev.rolls !== rolls ||
-    prev.party !== JSON.stringify(WST.party || null) ||
+    prev.party !== party ||
     JSON.stringify(prev.marks) !== JSON.stringify(cur.marks) ||
     JSON.stringify(prev.objs) !== JSON.stringify(cur.objs) ||
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
     JSON.stringify(prev.env) !== JSON.stringify(cur.env);
+  const full = other || syncConn ? mpState() : null;
   if (other) {
-    for (const c of conns) mpSendRev(mpState(), c);
+    for (const c of conns) mpSendRev(full, c);
   } else {
     const tok = mpTokDiff(prev.tokens, cur.tokens),
       cells = mpCellDiff(prev, cur) || [],
@@ -377,12 +379,14 @@ function mpPushNow() {
       if (ini) mpSendRev({ type: 'ini', i: cur.ini }, c);
     }
   }
+  // Bring the other clients up to date before all connections share the same baseline.
+  if (syncConn) mpSendRev(full, syncConn);
   MP_SENT = JSON.parse(JSON.stringify(cur));
   MP_SENT.chars = chars;
   MP_SENT.folders = folders;
   MP_SENT.best = best;
   MP_SENT.rolls = rolls;
-  MP_SENT.party = JSON.stringify(WST.party || null);
+  MP_SENT.party = party;
 }
 function mpPlayerSave() {
   if (!MP.me || MP.prole === 'spec') return;
@@ -528,7 +532,7 @@ function mpHostMsg(m, conn) {
     const now = Date.now();
     if ((conn._rs || 0) + 200 > now) return;
     conn._rs = now;
-    mpSendRev(mpState(), conn);
+    mpPushNow(conn);
     return;
   }
   if (m.type === 'hello') {
@@ -545,7 +549,7 @@ function mpHostMsg(m, conn) {
           } catch (e) {}
       }
     conn.me = conn.prole === 'player' && id && CH.list.some(c => c.id === id) && !mpTaken(id, conn) ? id : null;
-    mpSendRev(mpState(), conn);
+    mpPushNow(conn);
     mpYou(conn);
     if (IMGSHOW) mpSend({ type: 'img', n: IMGSHOW.n, d: IMGSHOW.d }, conn);
     mpRender();
