@@ -49,10 +49,141 @@ def png(data_url: str):
     return Image.open(io.BytesIO(base64.b64decode(data_url.split(",", 1)[1]))).convert("RGB")
 
 
+def check_campaign_journal(browser, url: str) -> None:
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.add_init_script("localStorage.setItem('luparis-prefs', JSON.stringify({lang:'fr', unit:'m'}))")
+    requests = []
+
+    def fake_model(route):
+        request = route.request
+        headers = {"access-control-allow-origin": "*",
+                   "access-control-allow-headers": "authorization, content-type",
+                   "access-control-allow-methods": "GET, POST, OPTIONS"}
+        if request.method == "OPTIONS":
+            route.fulfill(status=204, headers=headers)
+            return
+        requests.append(request)
+        if request.url.endswith("/api/tags"):
+            route.fulfill(headers=headers, json={"models": [
+                {"name": "modele-local"}, {"name": "qwen:cloud"}, {"name": "distant", "remote_host": "ollama.com"},
+            ]})
+        elif request.url.endswith("/v1/models"):
+            route.fulfill(headers=headers, json={"data": [{"id": "lm-local"}]})
+        elif request.post_data_json.get("stream"):
+            packet = json.dumps({"choices": [{"delta": {"content": "Brouillon de l’émissaire"}}]})
+            route.fulfill(headers=headers, content_type="text/event-stream",
+                          body=f"data: {packet}\r\n\r\ndata: [DONE]\r\n\r\n")
+        else:
+            route.fulfill(headers=headers, json={"choices": [{"message": {"content": "Résumé du segment"}}]})
+
+    page.route("http://127.0.0.1:11434/**", fake_model)
+    page.route("http://127.0.0.1:1234/**", fake_model)
+    page.goto(url + "?debug=1&local=1#fiche")
+    for folder in ("Vingeland", "Batheolia"):
+        page.fill("#c_folder_name", folder)
+        page.locator("#c_folder_form button[type=submit]").click()
+    journal = page.locator("#campaign_journal")
+    page.locator('[data-journal-open="Batheolia"]').click()
+    page.fill("#cj_notes", "Renseignement confidentiel de l’autre campagne")
+    page.click("#cj_save_notes")
+    page.select_option("#cj_campaign", "Vingeland")
+    check("campaign journal: notes are isolated by campaign", page.input_value("#cj_notes") == "")
+    page.fill("#cj_notes", "L’émissaire attend à la tour.")
+    page.click("#cj_save_notes")
+    page.locator('[data-cj-view="sources"]').click()
+    page.locator("#cj_import summary").click()
+    file = "WEBVTT\n\n00:00.000 --> 00:05.000\nL’émissaire arrive à la tour.\n" + "Dialogue de la séance.\n" * 280
+    page.locator("#cj_file").set_input_files({
+        "name": "Séance 10.vtt", "mimeType": "text/vtt", "buffer": file.encode(),
+    })
+    page.get_by_role("status").filter(has_text="Transcription prête").wait_for()
+    page.locator('#cj_source_form button[type="submit"]').click()
+    check("campaign journal: the original transcript and timestamps are saved", page.input_value("#cj_source_text") == file)
+    page.click("#cj_summary")
+    check("campaign journal: requesting a summary opens the local AI settings",
+          page.locator("#cj_ai").get_attribute("open") is not None and not requests)
+    page.fill("#cj_url", "https://remote.invalid")
+    page.click("#cj_connect")
+    check("campaign journal: remote server addresses are refused before any request",
+          "adresse locale" in page.locator("#cj_status").inner_text() and not requests)
+    page.fill("#cj_url", "http://127.0.0.1:11434")
+    page.click("#cj_connect")
+    page.locator("#cj_model option[value=modele-local]").wait_for(state="attached")
+    check("campaign journal: Ollama discovers local models and excludes cloud models",
+          page.locator("#cj_model option").all_text_contents() == ["Choisir un modèle", "modele-local"])
+    page.locator('[data-cj-view="sources"]').click()
+    page.click("#cj_summary")
+    page.locator("#cj_status").filter(has_text="Brouillon prêt").wait_for()
+    posts = [r.post_data_json for r in requests if r.method == "POST"]
+    check("campaign journal: long transcripts are summarized in segments, then combined",
+          len(posts) == 3 and "Séance 10" in posts[0]["messages"][-1]["content"]
+          and "00:05.000" in posts[0]["messages"][-1]["content"]
+          and posts[-1]["stream"] is True and "Résumé du segment" in posts[-1]["messages"][-1]["content"])
+    check("campaign journal: the AI draft does not write to the journal by itself",
+          page.input_value("#cj_plan") == "" and "Brouillon" in page.input_value("#cj_answer"))
+    page.fill("#cj_answer", "Préparer la rencontre avec l’émissaire.")
+    page.click("#cj_accept")
+    page.select_option("#cj_provider", "lmstudio")
+    page.fill("#cj_token", "fake-session-token")
+    page.click("#cj_connect")
+    page.locator("#cj_model option[value=lm-local]").wait_for(state="attached")
+    page.fill("#cj_question", "Comment préparer la rencontre avec l’émissaire ?")
+    page.click("#cj_ask")
+    page.locator("#cj_status").filter(has_text="Brouillon prêt").wait_for()
+    last = [r for r in requests if r.method == "POST"][-1]
+    prompt = last.post_data_json["messages"][-1]["content"]
+    check("campaign journal: LM Studio streams with the selected model and the current campaign only",
+          last.url == "http://127.0.0.1:1234/v1/chat/completions"
+          and last.headers.get("authorization") == "Bearer fake-session-token"
+          and last.post_data_json["model"] == "lm-local"
+          and "attend à la tour" in prompt and "Séance 10" in prompt
+          and "Renseignement confidentiel" not in prompt)
+    check("campaign journal: the backup contains the local journal and excludes the token",
+          page.evaluate("""DBG("JSON.stringify(bkCollect()).includes('Préparer la rencontre') && !JSON.stringify(bkCollect()).includes('fake-session-token')")"""))
+    check("campaign journal: multiplayer state excludes the notes and transcript",
+          page.evaluate("""DBG("!JSON.stringify(mpState()).includes('attend à la tour') && !JSON.stringify(mpState()).includes('Séance 10')")"""))
+    page.evaluate("""() => {
+      const fetchModel = window.fetch;
+      window.fetch = (url, options) => {
+        if (!options?.body?.includes('SUSPENDRE LE TEST')) return fetchModel(url, options);
+        return new Promise((resolve, reject) => {
+          const signal = options.signal;
+          if (signal.aborted) reject(signal.reason);
+          else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      };
+    }""")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.fill("#cj_question", "SUSPENDRE LE TEST")
+    page.click("#cj_ask")
+    page.click("#cj_stop")
+    page.locator("#cj_status").filter(has_text="Traitement arrêté.").wait_for()
+    check("campaign journal: stopping restores the controls and preserves the saved prep",
+          page.locator("#cj_ask").is_enabled() and "Préparer la rencontre" in page.input_value("#cj_plan"))
+    page.click("#cj_close")
+    page.reload()
+    page.locator('[data-journal-open="Vingeland"]').click()
+    check("campaign journal: saved notes survive reloading", page.input_value("#cj_notes") == "L’émissaire attend à la tour.")
+    page.locator('[data-cj-view="prep"]').click()
+    check("campaign journal: reviewed prep is kept and the token is cleared",
+          page.input_value("#cj_plan") == "Préparer la rencontre avec l’émissaire." and not page.input_value("#cj_token"))
+    page.click("#cj_close")
+    check("campaign journal: renaming the campaign moves the journal",
+          page.evaluate('DBG("renameCampaign(\'Vingeland\', \'Vingeland Nord\')")'))
+    page.locator('[data-journal-open="Vingeland Nord"]').click()
+    check("campaign journal: renamed folder opens its existing notes", "attend à la tour" in page.input_value("#cj_notes"))
+    page.evaluate('DBG("mpJoin(\'TEST42\', {role: \'spec\'})")')
+    check("campaign journal: joining as a spectator closes and locks the private window",
+          not journal.is_visible() and not page.evaluate('DBG("journalOpen(\'Vingeland Nord\'); journalDialog.open")'))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        check_campaign_journal(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")
         page = ctx.new_page()
         errors: list[str] = []

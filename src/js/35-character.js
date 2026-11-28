@@ -715,6 +715,7 @@ function moveCharacterCampaign(c, name) {
 // delete a campaign: its characters stay, without campaign; its XP record goes
 function deleteCampaign(name) {
   if (!name || MP.role === 'player') return;
+  if (!journalRemoveCampaign(name)) return;
   for (const c of CH.list) if ((c.camp || '') === name) c.camp = '';
   CH.folders = (CH.folders || []).filter(n => n !== name);
   const o = campsGet();
@@ -733,6 +734,7 @@ function renameCampaign(from, to) {
     .slice(0, 60);
   if (!from || !validCampaignName(to) || to === from || campaignFolders().includes(to) || MP.role === 'player')
     return false;
+  if (!journalRename(from, to)) return false;
   for (const c of CH.list) if ((c.camp || '') === from) c.camp = to;
   CH.folders = (CH.folders || []).map(n => (n === from ? to : n));
   const o = campsGet();
@@ -783,7 +785,11 @@ function renderList() {
           .filter(c => (c.camp || '') === g)
           .sort((a, b) => (a.name || '').localeCompare(b.name || '', lang));
         return (
-          `<details class="campfolder" data-campfolder="${esc(g)}"${closedCampaignFolders.has(g) ? '' : ' open'}><summary><span class="cf-title">${esc(g || t('sk_nocamp'))}</span><span class="pill">${t('sk_nchars')(members.length)}</span>${g && MP.role !== 'player' ? `<button type="button" class="cf-del" data-campdel="${esc(g)}" title="${L2('Delete this campaign (its characters are kept, without campaign)', 'Supprimer cette campagne (ses personnages sont gardés, sans campagne)')}" aria-label="${L2('Delete the campaign', 'Supprimer la campagne')} ${esc(g)}">🗑</button>` : ''}</summary>${campXP(g)}<div class="ccards">` +
+          `<details class="campfolder" data-campfolder="${esc(g)}"${closedCampaignFolders.has(g) ? '' : ' open'}><summary><span class="cf-title">${esc(g || t('sk_nocamp'))}</span><span class="pill">${t('sk_nchars')(members.length)}</span>${g && MP.role !== 'player' ? `<button type="button" class="cf-del" data-campdel="${esc(g)}" title="${L2('Delete this campaign (its characters are kept, without campaign)', 'Supprimer cette campagne (ses personnages sont gardés, sans campagne)')}" aria-label="${L2('Delete the campaign', 'Supprimer la campagne')} ${esc(g)}">🗑</button>` : ''}</summary>${
+            g && journalAvailable()
+              ? `<button type="button" class="cj-open" data-journal-open="${esc(g)}">${L2('Campaign journal', 'Journal de campagne')}</button>`
+              : ''
+          }${campXP(g)}<div class="ccards">` +
           members
             .map(c => {
               const D = derived(c);

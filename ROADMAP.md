@@ -80,15 +80,18 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 - Identité des joueurs : aujourd'hui un joueur se déclare sur un personnage. Lier la connexion à un personnage (fait en partie) puis à un compte : voir §1.4.
 
 ### 1.3 Onglet Campagne
+- **Disponible dans les dossiers de l’onglet Personnage et depuis les notes de séance** : fenêtre privée par campagne avec notes du MJ, import de transcriptions et préparation. [Mode d’emploi](docs/journal-campagne.md)
 - Préparation de séance (fil, scènes prévues, PNJ, rencontres prêtes à poser sur la carte).
 - Journal des séances : retour de séance, import de la transcription de la séance 10.
   - **Fait (26 novembre) :** le fil du chat de partie est désormais inclus automatiquement dans le compte rendu de séance (messages publics et chuchotements, horodatés).
 - Brainstorm assisté par IA (accroches, PNJ, conséquences des choix des joueurs).
 - Regroupe l'XP de campagne et l'historique des notes de séance déjà existants.
 
-### 1.3 bis GM Studio — moteur IA Local First (demandé le 28 novembre, à réaliser)
+### 1.3 bis GM Studio — moteur IA Local First (premier parcours intégré)
 
 **Objectif :** intégrer à l'onglet Campagne un copilote MJ qui analyse les transcripts, retrouve le lore pertinent, accompagne le brainstorm et prépare plusieurs suites possibles des séances. Le MJ conserve la décision finale ; une hypothèse ne devient jamais canon automatiquement.
+
+**Disponible dans le journal de campagne.** Ollama et LM Studio en boucle locale, découverte des modèles, génération en flux et arrêt côté navigateur. Le journal importe le texte TXT/MD/SRT/VTT, résume par segments avec des repères de source et sélectionne des extraits de la campagne pour le brainstorm. Un brouillon peut être corrigé et ajouté à la préparation par le MJ. Les données sont dans le navigateur et sa sauvegarde JSON. Le wiki, la mémoire vectorielle, la reprise des traitements, l’audio et la synchronisation restent à faire.
 
 **Architecture :** conserver le site statique GitHub Pages, le JavaScript existant, Supabase et le fonctionnement sans compte. Étendre les fournisseurs IA existants avec LM Studio (API compatible OpenAI, URL locale configurable, port 1234 par défaut, découverte des modèles et test de connexion). Prévoir un service compagnon local facultatif pour la transcription, l'indexation et les traitements longs. Vérifier HTTPS vers loopback, CORS et permissions réseau des navigateurs sur luparis.fr ; si nécessaire, utiliser un pont local authentifié limité aux origines autorisées. Ne jamais exposer directement LM Studio sur Internet ni accepter des URL arbitraires côté serveur. Aucun basculement cloud sans accord explicite du MJ. Les clés restent dans le navigateur, hors sauvegardes et Supabase.
 

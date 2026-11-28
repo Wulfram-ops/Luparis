@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/luparis.css?v=581856d0ad">
+<link rel="stylesheet" href="css/luparis.css?v=56b70e4351">
 </head>
 <body>
 <header class="rail">
@@ -255,6 +255,63 @@
 </section>
 <div class="floats"><aside class="chat" id="chat"><div class="rch"><button type="button" class="rch-t" id="ch_tog" aria-expanded="true" aria-controls="ch_list ch_form"><span id="ch_ttl"></span> <span class="rch-c" id="ch_cnt"></span></button><button type="button" id="ch_dc" class="chdc" aria-label="Discord" title="Discord">⚙</button></div><ol id="ch_list" aria-live="polite"></ol><form id="ch_form" autocomplete="off"><select id="ch_to" aria-label="To"></select><input id="ch_x" maxlength="1000" placeholder="Message…"><button type="submit" class="go" id="ch_go" aria-label="Send">➤</button></form></aside>
 <aside class="rolls" id="rolls" aria-label="Jets"><div class="rlh"><button type="button" class="rlt" id="rl_tog" aria-expanded="false" aria-controls="rl_secret rl_list"><span id="rl_ttl"></span> <span class="rlc" id="rl_cnt"></span></button><button type="button" id="rl_clr" class="rlx"></button></div><label id="rl_secret" class="small" hidden><input type="checkbox" id="mp_secret"><span></span></label><ol id="rl_list" aria-live="polite"></ol></aside></div>
-<script src="app.js?v=675368ccba"></script>
+<dialog id="campaign_journal" aria-labelledby="cj_heading">
+ <header class="cj-head">
+  <div><h2 id="cj_heading" data-cj-label="heading"></h2><label><span data-cj-label="campaign"></span><select id="cj_campaign" autofocus></select></label></div>
+  <button type="button" id="cj_close" data-cj-label="close"></button>
+ </header>
+ <p id="cj_empty" class="small" data-cj-label="empty" hidden></p>
+ <div id="cj_work" hidden>
+  <nav class="cj-tabs">
+   <button type="button" data-cj-view="notes" data-cj-label="notes" aria-controls="cj_notes_view"></button>
+   <button type="button" data-cj-view="sources" data-cj-label="sources" aria-controls="cj_sources_view"></button>
+   <button type="button" data-cj-view="prep" data-cj-label="prep" aria-controls="cj_prep_view"></button>
+  </nav>
+  <section id="cj_notes_view">
+   <label><span data-cj-label="gmNotes"></span><textarea id="cj_notes" rows="12" maxlength="40000"></textarea></label>
+   <button type="button" id="cj_save_notes" class="go" data-cj-label="save"></button>
+  </section>
+  <section id="cj_sources_view" hidden>
+   <label><span data-cj-label="savedSources"></span><select id="cj_source"></select></label>
+   <div id="cj_source_read" hidden>
+    <label><span data-cj-label="original"></span><textarea id="cj_source_text" rows="7" readonly></textarea></label>
+    <div class="row"><button type="button" id="cj_summary" data-cj-label="summarize"></button><button type="button" id="cj_delete_source" data-cj-label="remove"></button></div>
+   </div>
+   <details id="cj_import"><summary data-cj-label="import"></summary>
+    <form id="cj_source_form">
+     <label><span data-cj-label="file"></span><input type="file" id="cj_file" accept=".txt,.md,.srt,.vtt"></label>
+     <label><span data-cj-label="title"></span><input id="cj_source_title" maxlength="140" required></label>
+     <label><span data-cj-label="paste"></span><textarea id="cj_source_input" rows="6" maxlength="250000" required></textarea></label>
+     <button type="submit" class="go" data-cj-label="saveSource"></button>
+    </form>
+   </details>
+  </section>
+  <section id="cj_prep_view" hidden>
+   <details id="cj_ai"><summary data-cj-label="localAI"></summary>
+    <div class="cj-fields">
+     <label><span data-cj-label="provider"></span><select id="cj_provider"><option value="ollama">Ollama</option><option value="lmstudio">LM Studio</option></select></label>
+     <label><span data-cj-label="address"></span><input id="cj_url" inputmode="url" spellcheck="false" maxlength="100"></label>
+     <label id="cj_token_label"><span data-cj-label="token"></span><input id="cj_token" type="password" autocomplete="off" maxlength="4096"></label>
+    </div>
+    <div class="cj-fields cj-model">
+     <label><span data-cj-label="model"></span><select id="cj_model"></select></label>
+     <button type="button" id="cj_connect" data-cj-label="models"></button>
+    </div>
+    <p class="small" id="cj_connection_help"></p>
+   </details>
+   <label><span data-cj-label="question"></span><textarea id="cj_question" rows="3" maxlength="4000"></textarea></label>
+   <p class="small" data-cj-label="context"></p>
+   <div class="row"><button type="button" id="cj_ask" class="go" data-cj-label="ask"></button><button type="button" id="cj_stop" data-cj-label="stop" hidden></button></div>
+   <div id="cj_answer_view" hidden>
+    <label><span data-cj-label="draft"></span><textarea id="cj_answer" rows="9" maxlength="30000"></textarea></label>
+    <button type="button" id="cj_accept" data-cj-label="accept"></button>
+   </div>
+   <label><span data-cj-label="plan"></span><textarea id="cj_plan" rows="7" maxlength="40000"></textarea></label>
+   <button type="button" id="cj_save_plan" data-cj-label="savePlan"></button>
+  </section>
+ </div>
+ <p id="cj_status" class="small" role="status"></p>
+</dialog>
+<script src="app.js?v=6615505b43"></script>
 </body>
 </html>
