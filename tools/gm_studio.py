@@ -4,7 +4,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 MAX_BODY = 2_000_000
 PAGE = Path(__file__).with_name("gm_studio.html")
@@ -23,8 +23,11 @@ def upstream(port, route, payload=None, token=""):
         headers["Authorization"] = "Bearer " + token
     data = None if payload is None else json.dumps(payload).encode()
     req = Request(f"http://127.0.0.1:{port}/v1{route}", data=data, headers=headers)
-    with build_opener(NoRedirect()).open(req, timeout=180) as response:
-        return json.loads(response.read(MAX_BODY + 1))
+    with build_opener(ProxyHandler({}), NoRedirect()).open(req, timeout=180) as response:
+        body = response.read(MAX_BODY + 1)
+        if len(body) > MAX_BODY:
+            raise ValueError("Upstream response too large")
+        return json.loads(body)
 
 
 class Handler(BaseHTTPRequestHandler):
