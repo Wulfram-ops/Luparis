@@ -1539,6 +1539,26 @@ async function mgAsk(p, key, text) {
 async function mgAI(text) {
   const K = mgKeys(),
     errs = [];
+  // the local AI (LM Studio / Ollama, AI tab of the campaign journal) first: free, and nothing leaves the computer
+  if (typeof laiEnsure === 'function' && (await laiEnsure('analysis'))) {
+    mgMsg(L2('The local AI reads your description…', 'L’IA locale lit ta description…'));
+    try {
+      const r = mgRecipe(
+        await laiChat({
+          task: 'analysis',
+          prompt: mgPrompt(text),
+          signal: MG.job?.signal,
+          temperature: 0.35,
+          maxTokens: 3000,
+        }),
+      );
+      r.via = L2('local AI', 'IA locale');
+      return r;
+    } catch (e) {
+      if (MG.job?.signal.aborted) throw Error('cancelled');
+      errs.push(L2('local AI: ', 'IA locale : ') + String(e.message || e).slice(0, 80));
+    }
+  }
   for (const p of MG_AI) {
     if (MG.job?.signal.aborted) throw Error('cancelled');
     if (!K[p.id]) continue;
@@ -1715,9 +1735,11 @@ async function mgGo(again) {
   form.querySelector('[type=submit]').disabled = true;
   $('mg_again').disabled = true;
   $('mg_cancel').hidden = false;
-  const timer = setTimeout(() => job.abort(), 90000);
+  // a local model is slower than the cloud ones: give it time (the GM can still cancel)
+  const localAI = typeof laiCfg === 'function' && !!laiCfg().url[laiCfg().provider],
+    timer = setTimeout(() => job.abort(), localAI ? 240000 : 90000);
   try {
-    if (!r && $('mg_engine').value !== 'local' && mgKey()) {
+    if (!r && $('mg_engine').value !== 'local' && (mgKey() || localAI)) {
       try {
         r = await mgAI(text);
         via = r.via;

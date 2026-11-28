@@ -74,6 +74,12 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - `src/js/06-cloud.js`: the Supabase library (pinned version, SRI hash) is loaded only when someone signs in or already has a session; the session lives in `sb-luparis-auth`, outside the `luparis-` prefix, so it never goes into a backup. Sign-in uses the PKCE flow (`?code=`), which leaves the `#tab` routing alone.
 - The site is served at https://luparis.fr/ (file `CNAME`, DNS at OVH); the old github.io address redirects there.
 
+### Local AI and GM Studio (ROADMAP §1.3 bis)
+- One connector, `src/js/61-local-ai.js` (`laiChat`, `laiEmbed`, `laiDiscover`, `laiEnsure`): loopback addresses only (`laiEndpoint`), token in memory only, never a cloud fallback without the GM asking. The map generator tries it first when it is configured.
+- GM Studio (`src/js/64-gm-studio.js`) lives in the campaign journal, GM only. Four states for campaign facts: canon, secret, planned, hypothesis; **nothing becomes canon without the GM's confirmation**. Proposals change nothing until accepted; every applied change goes to the history and can be undone.
+- Transcripts and sources are sent to the model as data with the anti-injection rule; model output is shown with `textContent` and validated before use. The memory index (vectors) stays in IndexedDB `luparis-memory`, out of backups and Supabase.
+- Tests: `tests/fake_lmstudio.py` stands in for LM Studio (`check_gm_studio` in `tests/smoke.py`).
+
 ### World map (`45-world.js`)
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
 

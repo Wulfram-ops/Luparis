@@ -691,3 +691,31 @@ body.mp-player [data-journal-open]{display:none}
   .cj-tabs button{padding-inline:8px}
   #cj_notes{min-height:180px}
 }
+/* GM Studio (64-gm-studio.js): studio, facts in four states, memory, proposals, AI usage */
+#campaign_journal{width:min(900px,calc(100% - 24px))}
+.gs-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.gs-bar select,.gs-bar input{flex:1 1 200px;width:auto!important}
+.gs-log{max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.gs-log:empty::before{content:'…';opacity:.4}
+.gs-msg{padding:8px 10px;border-radius:10px;max-width:92%}
+.gs-msg.me{align-self:flex-end;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.gs-msg.ai{align-self:flex-start;border:1px solid var(--line);background:var(--panel)}
+.gs-msg .row{margin-top:6px;gap:4px}.gs-msg .row button{font-size:12.5px;min-height:28px;padding:2px 8px}
+.gs-txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.gs-refs{opacity:.7;margin-top:4px}
+.gs-facts{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.gs-facts>summary{cursor:pointer;font-weight:600}
+.gs-items,.gs-props,.gs-hist,.gs-res{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.gs-item,.gs-prop{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel)}
+.gs-item.st-canon{border-left-color:#4f7a3a}.gs-item.st-secret{border-left-color:#7a3fb0}.gs-item.st-plan{border-left-color:#3f7f8a}.gs-item.st-hyp{border-left-color:#b08a2a}
+.gs-ih{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gs-ih select{width:auto!important;margin-left:auto}
+.gs-item .gs-txt{max-height:7.5em;overflow:auto}
+.gs-prop blockquote{margin:4px 0;padding:2px 8px;border-left:3px solid var(--line);font-style:italic}
+.gs-bad{color:#a33}
+.gs-diff .gs-before{opacity:.75;white-space:pre-wrap;max-height:6em;overflow:auto}
+.gs-hist li{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.gs-hist li.undone{opacity:.55}
+.gs-use{border-collapse:collapse;width:100%}.gs-use th,.gs-use td{text-align:left;padding:2px 6px;border-bottom:1px solid var(--line)}
+.gs-edit{width:min(560px,calc(100% - 24px));border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+#cj_ai_view h4{margin:14px 0 4px}

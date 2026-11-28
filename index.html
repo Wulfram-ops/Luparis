@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/luparis.css?v=56b70e4351">
+<link rel="stylesheet" href="css/luparis.css?v=dab3a79405">
 </head>
 <body>
 <header class="rail">
@@ -266,6 +266,10 @@
    <button type="button" data-cj-view="notes" data-cj-label="notes" aria-controls="cj_notes_view"></button>
    <button type="button" data-cj-view="sources" data-cj-label="sources" aria-controls="cj_sources_view"></button>
    <button type="button" data-cj-view="prep" data-cj-label="prep" aria-controls="cj_prep_view"></button>
+   <button type="button" data-cj-view="studio" data-cj-label="studio" aria-controls="cj_studio_view"></button>
+   <button type="button" data-cj-view="memory" data-cj-label="memory" aria-controls="cj_memory_view"></button>
+   <button type="button" data-cj-view="props" data-cj-label="props" aria-controls="cj_props_view"></button>
+   <button type="button" data-cj-view="ai" data-cj-label="aiTab" aria-controls="cj_ai_view"></button>
   </nav>
   <section id="cj_notes_view">
    <label><span data-cj-label="gmNotes"></span><textarea id="cj_notes" rows="12" maxlength="40000"></textarea></label>
@@ -287,18 +291,6 @@
    </details>
   </section>
   <section id="cj_prep_view" hidden>
-   <details id="cj_ai"><summary data-cj-label="localAI"></summary>
-    <div class="cj-fields">
-     <label><span data-cj-label="provider"></span><select id="cj_provider"><option value="ollama">Ollama</option><option value="lmstudio">LM Studio</option></select></label>
-     <label><span data-cj-label="address"></span><input id="cj_url" inputmode="url" spellcheck="false" maxlength="100"></label>
-     <label id="cj_token_label"><span data-cj-label="token"></span><input id="cj_token" type="password" autocomplete="off" maxlength="4096"></label>
-    </div>
-    <div class="cj-fields cj-model">
-     <label><span data-cj-label="model"></span><select id="cj_model"></select></label>
-     <button type="button" id="cj_connect" data-cj-label="models"></button>
-    </div>
-    <p class="small" id="cj_connection_help"></p>
-   </details>
    <label><span data-cj-label="question"></span><textarea id="cj_question" rows="3" maxlength="4000"></textarea></label>
    <p class="small" data-cj-label="context"></p>
    <div class="row"><button type="button" id="cj_ask" class="go" data-cj-label="ask"></button><button type="button" id="cj_stop" data-cj-label="stop" hidden></button></div>
@@ -309,9 +301,31 @@
    <label><span data-cj-label="plan"></span><textarea id="cj_plan" rows="7" maxlength="40000"></textarea></label>
    <button type="button" id="cj_save_plan" data-cj-label="savePlan"></button>
   </section>
+  <section id="cj_studio_view" class="gs" hidden></section>
+  <section id="cj_memory_view" class="gs" hidden></section>
+  <section id="cj_props_view" class="gs" hidden></section>
+  <section id="cj_ai_view" hidden>
+   <div id="cj_ai">
+    <div class="cj-fields">
+     <label><span data-cj-label="provider"></span><select id="cj_provider"><option value="ollama">Ollama</option><option value="lmstudio">LM Studio</option></select></label>
+     <label><span data-cj-label="address"></span><input id="cj_url" inputmode="url" spellcheck="false" maxlength="100"></label>
+     <label id="cj_token_label"><span data-cj-label="token"></span><input id="cj_token" type="password" autocomplete="off" maxlength="4096"></label>
+    </div>
+    <div class="row"><button type="button" id="cj_connect" class="go" data-cj-label="models"></button><button type="button" id="cj_test" data-cj-label="test"></button></div>
+    <p class="small" id="cj_connection_help"></p>
+    <div class="cj-fields cj-model">
+     <label><span data-cj-label="modelAnalysis"></span><select id="cj_model"></select></label>
+     <label><span data-cj-label="modelCreative"></span><select id="cj_model_creative"></select></label>
+     <label><span data-cj-label="modelEmbed"></span><select id="cj_model_embed"></select></label>
+     <label><span data-cj-label="mode"></span><select id="cj_mode"><option value="eco"></option><option value="std"></option><option value="deep"></option></select></label>
+    </div>
+    <p class="small" id="cj_model_info"></p>
+   </div>
+   <div id="cj_usage"></div>
+  </section>
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script src="app.js?v=6615505b43"></script>
+<script src="app.js?v=29e93e25e8"></script>
 </body>
 </html>
