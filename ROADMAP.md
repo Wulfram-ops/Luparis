@@ -93,6 +93,8 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 **Architecture :** conserver le site statique GitHub Pages, le JavaScript existant, Supabase et le fonctionnement sans compte. Étendre les fournisseurs IA existants avec LM Studio (API compatible OpenAI, URL locale configurable, port 1234 par défaut, découverte des modèles et test de connexion). Prévoir un service compagnon local facultatif pour la transcription, l'indexation et les traitements longs. Vérifier HTTPS vers loopback, CORS et permissions réseau des navigateurs sur luparis.fr ; si nécessaire, utiliser un pont local authentifié limité aux origines autorisées. Ne jamais exposer directement LM Studio sur Internet ni accepter des URL arbitraires côté serveur. Aucun basculement cloud sans accord explicite du MJ. Les clés restent dans le navigateur, hors sauvegardes et Supabase.
 
+**Prototype isolé (branche `feat/gm-studio-local`, non fusionné) :** compagnon HTTP loopback, sélection LM Studio, import texte, analyse hiérarchique, recherche lexicale et brainstorm, validation manuelle et export local. Voir `tools/GM_STUDIO.md`. Ce prototype ne valide aucun lot complet : intégration au site, RLS, index vectoriel, audio, streaming, reprise, historique et tests sur la machine restent à faire.
+
 **Lots proposés (après les fondations de l'onglet Campagne, sans bloquer le chantier des règles) :**
 
 - [ ] **AI-1 — Connecteur LM Studio :** réglages fournisseur/modèle/URL, test de disponibilité, streaming, annulation, erreurs claires, repli manuel vers les fournisseurs existants. Compatibilité avec la génération de cartes sans remplacer ses comportements actuels.
