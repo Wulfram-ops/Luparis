@@ -142,9 +142,9 @@ def run(chrome: str | None) -> None:
         page.locator("#r-guilde").wait_for(state="visible")
         check("rules loaded on demand", page.locator("#rbody h2").count() >= 10)
         original_lang = page.locator("#langs button[aria-pressed=true]").get_attribute("data-lang")
-        for lang, title, fee in (
-            ("fr", "Guilde des Aventuriers", "10 PO de frais de dossier collectifs"),
-            ("en", "Adventurers' Guild", "10 GP company filing fee"),
+        for lang, title, fee, attack_rule in (
+            ("fr", "Guilde des Aventuriers", "10 PO de frais de dossier collectifs", "Jet d'attaque = d20 + modificateur de la case,"),
+            ("en", "Adventurers' Guild", "10 GP company filing fee", "Attack roll = d20 + cell modifier,"),
         ):
             page.click(f'#langs button[data-lang="{lang}"]')
             toc = page.locator('#toc [data-to="r-guilde"]').filter(has_text=title)
@@ -155,6 +155,10 @@ def run(chrome: str | None) -> None:
                 and page.locator("#rbody").get_by_text(fee, exact=True).is_visible()
                 and page.locator("#r-guilde ~ .scroll th[scope=row]").all_text_contents()
                 == ["D", "C", "B", "A", "S", "SS", "SSS"],
+            )
+            check(
+                f"attack rule ({lang}): the detailed chapter matches the Matrix-only attack roll",
+                page.locator("#r-jets + ul > li").first.inner_text().startswith(attack_rule),
             )
         viewport = page.viewport_size
         page.set_viewport_size({"width": 390, "height": 844})

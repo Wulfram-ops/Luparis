@@ -12,6 +12,7 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 ### 0.1 Équilibrage des personnages
 - **Relevé du 28 novembre** : quatre profils testés aux niveaux 1, 5, 10, 15 et 20, cinq adversaires SRD, souffles à trois durées de recharge et premières comparaisons de talents, pactes et Maîtrise. Le relevé isole les attaques de base. Il reste à tester les builds optimisés et les rencontres complètes. [Tableaux et hypothèses](docs/equilibrage-combat.md)
+- Le chapitre détaillé des jets suit désormais, en français et en anglais, la formule d'attaque déjà appliquée par la fiche et l'aide-mémoire : d20 + modificateur de la case.
 - Refaire les calculs et les simulations de combat sur les personnages (niveaux 1, 5, 10, 15, 20) : coûts d'XP, plafonds de stats, Esquive et armures, seuils, Parade, talents, pactes.
 - Vérifier aussi les monstres convertis du SRD, et le nouveau souffle à recharge (Tier dés par tour de recharge).
 - Sortie attendue : un tableau des écarts (combien de coups pour tomber, dégâts par round) et les corrections proposées.
