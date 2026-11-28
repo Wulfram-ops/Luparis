@@ -53,6 +53,9 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 | A | 9–12 | 1 000–5 000 PO | Mortel |
 | S | 13–16 | 5 000–25 000 PO | Catastrophique |
 | SS | 17–20 | Sur négociation | Menace existentielle |
+| SSS | Hors barème | Unique, sur négociation | Menace hors échelle |
+
+- **Rang SSS — Unique** : distinction exceptionnelle, hors progression ordinaire et réservée aux aventuriers légendaires. Les commissions SSS sont des événements uniques, sans barème standard de niveau ou de récompense ; attribution et conditions à définir par le MJ.
 
 - Adapter ces valeurs à l'équilibrage propre à Luparis et définir les critères de promotion, l'acceptation et la validation des commissions, les sanctions et la radiation.
 - Intégrer les obligations du contrat : 20 % des profits nets des activités d'aventurier, y compris hors commissions officielles, et 10 PO par mois civil pour maintenir l'inscription de chaque affilié, même inactif. Préciser le calcul des profits, les échéances, les arriérés et la résiliation.
