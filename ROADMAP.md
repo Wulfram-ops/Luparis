@@ -1,6 +1,6 @@
 # Feuille de route — Luparis
 
-Mise à jour : 27 novembre 2026. Ce fichier suit ce qui est fait, ce qui vient ensuite et la dette technique repérée à la relecture.
+Mise à jour : 28 novembre 2026. Ce fichier suit ce qui est fait, ce qui vient ensuite et la dette technique repérée à la relecture.
 
 Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trouver l'utile**. Un bandeau latéral gauche porte la navigation et les réglages. L'onglet **Jeu** est l'écran de partie : une grille de modules (carte, personnage, matrice, chaque carte, initiative, pion, repères, images, notes) que chacun dispose à sa guise, avec des presets. L'onglet **Personnage** est une fiche fixe qui sert à monter de niveau.
 
@@ -40,6 +40,24 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 ### 0.3 Brainstorm : Luparis à travers les âges
 - Luparis n'est pas seulement un monde médiéval : le système doit suivre la chronologie du monde, du lointain passé (D&D) jusqu'au lointain futur (inspiration Warhammer 40 000).
 - À explorer : ce qui reste fixe (Matrice, seuils, cases, Maîtrise) et ce qui change d'une ère à l'autre (familles d'armes, armures, écoles, bestiaire, technologie, cartes).
+
+### 0.4 Guilde des Aventuriers — à intégrer aux règles (demande du 28 novembre)
+- Ajouter une section « Guilde des Aventuriers » dans les règles du site (FR/EN), avec le contrat d'affiliation, les droits et devoirs, les commissions et la progression des rangs.
+- Documenter le barème indicatif proposé (récompense brute par compagnie) :
+
+| Rang | Niveau indicatif | Récompense | Danger |
+|---|---:|---:|---|
+| D | 1–2 | 10–50 PO | Faible |
+| C | 3–4 | 50–200 PO | Modéré |
+| B | 5–8 | 200–1 000 PO | Important |
+| A | 9–12 | 1 000–5 000 PO | Mortel |
+| S | 13–16 | 5 000–25 000 PO | Catastrophique |
+| SS | 17–20 | Sur négociation | Menace existentielle |
+
+- Adapter ces valeurs à l'équilibrage propre à Luparis et définir les critères de promotion, l'acceptation et la validation des commissions, les sanctions et la radiation.
+- Intégrer les obligations du contrat : 20 % des profits nets des activités d'aventurier, y compris hors commissions officielles, et 10 PO par mois civil pour maintenir l'inscription de chaque affilié, même inactif. Préciser le calcul des profits, les échéances, les arriérés et la résiliation.
+- Prévoir des exemples de commissions de rang D pour les nouvelles recrues (escorte, collecte, enquête, sauvetage, extermination).
+- À ce stade, documenter la mécanique dans l'onglet Règles ; toute automatisation du suivi des quêtes, rangs ou cotisations reste à définir.
 
 ## 1. Prochaines étapes (dans l'ordre)
 
