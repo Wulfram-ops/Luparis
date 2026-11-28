@@ -11,6 +11,7 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 ## 0. Règles : chantier en cours (avant le reste)
 
 ### 0.1 Équilibrage des personnages
+- **Relevé du 28 novembre** : quatre profils testés aux niveaux 1, 5, 10, 15 et 20, cinq adversaires SRD, souffles à trois durées de recharge et premières comparaisons de talents, pactes et Maîtrise. Le relevé isole les attaques de base. Il reste à tester les builds optimisés et les rencontres complètes. [Tableaux et hypothèses](docs/equilibrage-combat.md)
 - Refaire les calculs et les simulations de combat sur les personnages (niveaux 1, 5, 10, 15, 20) : coûts d'XP, plafonds de stats, Esquive et armures, seuils, Parade, talents, pactes.
 - Vérifier aussi les monstres convertis du SRD, et le nouveau souffle à recharge (Tier dés par tour de recharge).
 - Sortie attendue : un tableau des écarts (combien de coups pour tomber, dégâts par round) et les corrections proposées.
@@ -41,9 +42,9 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 - Luparis n'est pas seulement un monde médiéval : le système doit suivre la chronologie du monde, du lointain passé (D&D) jusqu'au lointain futur (inspiration Warhammer 40 000).
 - À explorer : ce qui reste fixe (Matrice, seuils, cases, Maîtrise) et ce qui change d'une ère à l'autre (familles d'armes, armures, écoles, bestiaire, technologie, cartes).
 
-### 0.4 Guilde des Aventuriers — à intégrer aux règles (demande du 28 novembre)
-- Ajouter une section « Guilde des Aventuriers » dans les règles du site (FR/EN), avec le contrat d'affiliation, les droits et devoirs, les commissions et la progression des rangs.
-- Documenter le barème indicatif proposé (récompense brute par compagnie) :
+### 0.4 Guilde des Aventuriers — documentée dans les règles FR/EN
+- Le chapitre 11 couvre le contrat d'affiliation, les droits et devoirs, le déroulement d'une commission, les sanctions, la résiliation et cinq exemples de rang D.
+- Barème indicatif dans le livre de règles (récompense brute par compagnie) :
 
 | Rang | Niveau indicatif | Récompense | Danger |
 |---|---:|---:|---|
@@ -57,11 +58,8 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 - **Rang SSS — Unique** : distinction exceptionnelle, hors progression ordinaire et réservée aux aventuriers légendaires. Les commissions SSS sont des événements uniques, sans barème standard de niveau ou de récompense ; attribution et conditions à définir par le MJ.
 
-- Adapter ces valeurs à l'équilibrage propre à Luparis et définir les critères de promotion, l'acceptation et la validation des commissions, les sanctions et la radiation.
-- Intégrer les obligations du contrat : la quote-part de la Guilde sur les profits nets dépend du lieu où le contrat est accepté (intendance ou succursale d'origine), et non du lieu d'exécution de la mission. Le taux de 20 % du contrat initial constitue un exemple local, pas un taux universel ; définir les barèmes par lieu et le traitement des activités hors commissions officielles. Conserver le taux applicable à la signature pour toute la durée du contrat.
-- Remplacer la cotisation mensuelle par des frais de dossier uniques de 10 PO par groupe, dus lors de son inscription et à chaque changement de groupe (modification de sa composition ou rattachement à un autre groupe). Ces frais sont collectifs, non individuels, et ne sont pas récurrents. Préciser les modalités administratives, le calcul des profits et la résiliation.
-- Prévoir des exemples de commissions de rang D pour les nouvelles recrues (escorte, collecte, enquête, sauvetage, extermination).
-- À ce stade, documenter la mécanique dans l'onglet Règles ; toute automatisation du suivi des quêtes, rangs ou frais de dossier reste à définir.
+- Le taux de quote-part sur le profit net est fixé à la signature du contrat d'affiliation. Le chapitre propose des taux locaux de 10, 20 et 30 % selon l'appui apporté. Les travaux privés sont hors quote-part. Les frais de dossier de 10 PO sont collectifs et dus à l'inscription ou au changement de groupe.
+- À éprouver en séance : barème des récompenses, taux locaux proposés et possibilité de demander une promotion après trois commissions validées au rang actuel. L'automatisation du suivi des quêtes, des rangs et des frais reste à définir.
 
 ## 1. Prochaines étapes (dans l'ordre)
 
@@ -74,7 +72,7 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 ### 1.2 Multijoueur fiable
 - **Fait (27 novembre) : envoyer des différences, pas l'état complet.** L'hôte compare la vue envoyée (copie profonde — la vue contient des références vivantes aux pions) avec la vue actuelle et n'envoie que : `tok` (un pion par id, position, PV, états), `cells` (listes de `[[x, y, h, f], …]`, regroupées par le débounce de 200 ms de la sauvegarde), `ini` (ordre d'initiative). Chaque message porte un numéro de révision par connexion ; un joueur qui détecte un trou demande un `resync` (état complet à lui seul, au plus un par 200 ms). L'état complet ne part plus qu'à la connexion, en secours, et quand une donnée non ciblée change. Les jets et le chat gardent leurs propres messages. Objets, zones, gabarits, biome, taille de carte, personnages, dossiers, bestiaire et rolls voyagent encore en état complet (rolls : flux inchangé par décision du 27 novembre). Mesure (1 MJ + 1 joueur, 5 déplacements + 20 cases + 3 jets) : avant, 9 messages de 17 018 o, tous des états complets (un état seul pèse 2 027 o) ; après, 9 messages de 8 500 o — 4 `tok` de 86 o, 1 `cells` de 274 o, 4 états complets (3 jets + le premier push après l'arrivée du joueur). 20 cases peintes reconstruisent l'aquarelle du joueur une fois, pas 20 fois. Un joueur ne peut forger ni pion ni case (l'hôte fait foi).
-  - **À faire** : le premier push après l'arrivée d'un joueur renvoie l'état complet (la baseline de diff est remise à zéro quand l'hôte n'a plus de connexion) ; la rétablir dans la branche `hello`.
+  - **Corrigé** : l'état complet envoyé à l'arrivée ou lors d'une resynchronisation initialise la référence des envois suivants. Si une modification attend encore d'être envoyée, les joueurs déjà présents la reçoivent avant le changement de référence. Le premier déplacement après l'arrivée envoie ainsi un delta.
 - Curseurs et sélections des autres participants (couleur par joueur, envoi limité à ~15 fois par seconde).
 - ~~Reconnexion automatique~~ fait le 25 novembre : le joueur réessaie seul et reprend son personnage ; si le MJ recharge sa page, la partie se rouvre avec le même code.
 - Conflits d'édition : l'hôte fait foi ; chaque objet porte une révision, la plus récente validée par l'hôte gagne ; verrou léger pendant qu'un token est tenu.

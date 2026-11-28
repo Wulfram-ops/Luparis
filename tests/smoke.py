@@ -139,8 +139,35 @@ def run(chrome: str | None) -> None:
         )
         page.evaluate("document.getElementById('acctdlg').close(); delete window.supabase; DBG('CLOUD.sb = null; CLOUD.loading = null')")
         page.click('.tabs a[data-v="regles"]')
-        page.wait_for_timeout(500)
+        page.locator("#r-guilde").wait_for(state="visible")
         check("rules loaded on demand", page.locator("#rbody h2").count() >= 10)
+        original_lang = page.locator("#langs button[aria-pressed=true]").get_attribute("data-lang")
+        for lang, title, fee in (
+            ("fr", "Guilde des Aventuriers", "10 PO de frais de dossier collectifs"),
+            ("en", "Adventurers' Guild", "10 GP company filing fee"),
+        ):
+            page.click(f'#langs button[data-lang="{lang}"]')
+            toc = page.locator('#toc [data-to="r-guilde"]').filter(has_text=title)
+            toc.click()
+            check(
+                f"guild rules ({lang}): localized chapter and filing fee, with ranks D through SSS",
+                page.locator("#r-guilde").inner_text() == f"11. {title}"
+                and page.locator("#rbody").get_by_text(fee, exact=True).is_visible()
+                and page.locator("#r-guilde ~ .scroll th[scope=row]").all_text_contents()
+                == ["D", "C", "B", "A", "S", "SS", "SSS"],
+            )
+        viewport = page.viewport_size
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator('#toc [data-to="r-guilde"]').click()
+        check(
+            "the Guild heading is visible below the mobile navigation",
+            page.locator("#r-guilde").evaluate(
+                "h => h.getBoundingClientRect().top >= document.querySelector('header.rail').getBoundingClientRect().bottom"
+            ),
+        )
+        page.set_viewport_size(viewport)
+        page.click(f'#langs button[data-lang="{original_lang}"]')
+        page.locator("#r-aide").scroll_into_view_if_needed()
         page.click('.tabs a[data-v="carte"]')
         page.wait_for_timeout(300)
 
@@ -491,6 +518,20 @@ def run(chrome: str | None) -> None:
             seen,
         )
         check("secret GM rolls stay secret", player.evaluate("DBG('RL.some(r=>r.s===\\'GM\\')')") is False)
+        player.evaluate(
+            """DBG(`(() => {
+              const receive = mpClientMsg;
+              window.firstUpdate = [];
+              mpClientMsg = m => { window.firstUpdate.push(m.type); return receive(m); };
+              return 1;
+            })()`)"""
+        )
+        host.evaluate("DBG(\"tokens.find(k => k.id === 'f1').x = 2; save()\")")
+        player.wait_for_function("""() => DBG("tokens.find(k => k.id === 'f1').x") === 2""")
+        check(
+            "the first token movement after a player joins only sends a delta",
+            player.evaluate("window.firstUpdate.includes('tok') && !window.firstUpdate.includes('state')"),
+        )
         player.click('.tabs a[data-v="fiche"]')
         player.locator('[data-open="xp-test"]').click()
         host.evaluate("x => DBG(x)", "(WST.party = { x: 512, y: 300 }, mpPush(), 1)")
@@ -535,10 +576,27 @@ def run(chrome: str | None) -> None:
         host.wait_for_timeout(600)
         check("folder is persisted and synchronized", host.evaluate("JSON.parse(localStorage.getItem('luparis-chars')).folders.includes('Northern Expedition')") and player.evaluate("DBG(\"campaignFolders().includes('Northern Expedition')\")"))
         # A new player creates a sheet in the actual UI without an existing claim.
+        host.evaluate(
+            """DBG(`(() => {
+              const receive = mpHostMsg;
+              mpHostMsg = (m, conn) => {
+                if (m.type === 'hello') {
+                  mpHostMsg = receive;
+                  tokens.find(k => k.id === 'f1').x = 3;
+                  save();
+                }
+                return receive(m, conn);
+              };
+              return 1;
+            })()`)"""
+        )
         creator = ctx.new_page()
         creator.goto(url + f"?debug=1&local=1&join={code}#carte")
         creator.wait_for_function("typeof DBG === 'function' && DBG('MP.got')")
         check("a fresh invitation opens the multiplayer tab", creator.locator("#mp_me").is_visible())
+        pending_position = """() => DBG("tokens.find(k => k.id === 'f1').x") === 3"""
+        player.wait_for_function(pending_position)
+        check("a pending token change reaches both players when the second joins", creator.evaluate(pending_position))
         creator.click('.tabs a[data-v="fiche"]')
         creator.fill("#c_nn", "New Adventurer")
         creator.fill("#c_nc", "Northern Expedition")
