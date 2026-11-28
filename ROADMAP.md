@@ -59,9 +59,9 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 - Adapter ces valeurs à l'équilibrage propre à Luparis et définir les critères de promotion, l'acceptation et la validation des commissions, les sanctions et la radiation.
 - Intégrer les obligations du contrat : la quote-part de la Guilde sur les profits nets dépend du lieu où le contrat est accepté (intendance ou succursale d'origine), et non du lieu d'exécution de la mission. Le taux de 20 % du contrat initial constitue un exemple local, pas un taux universel ; définir les barèmes par lieu et le traitement des activités hors commissions officielles. Conserver le taux applicable à la signature pour toute la durée du contrat.
-- Maintenir la cotisation de 10 PO par mois civil pour chaque affilié, même inactif. Préciser le calcul des profits, les échéances, les arriérés et la résiliation.
+- Remplacer la cotisation mensuelle par des frais de dossier uniques de 10 PO par groupe, dus lors de son inscription et à chaque changement de groupe (modification de sa composition ou rattachement à un autre groupe). Ces frais sont collectifs, non individuels, et ne sont pas récurrents. Préciser les modalités administratives, le calcul des profits et la résiliation.
 - Prévoir des exemples de commissions de rang D pour les nouvelles recrues (escorte, collecte, enquête, sauvetage, extermination).
-- À ce stade, documenter la mécanique dans l'onglet Règles ; toute automatisation du suivi des quêtes, rangs ou cotisations reste à définir.
+- À ce stade, documenter la mécanique dans l'onglet Règles ; toute automatisation du suivi des quêtes, rangs ou frais de dossier reste à définir.
 
 ## 1. Prochaines étapes (dans l'ordre)
 
