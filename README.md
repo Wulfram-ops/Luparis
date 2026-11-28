@@ -80,6 +80,8 @@ Personnages, bestiaire, cartes, villes, campagnes, notes de séance et réglages
 
 Le générateur IA de monstres fonctionne avec l'API intégrée de claude.ai, une clé personnelle (Claude, Gemini, OpenAI, serveur compatible) gardée dans le navigateur, ou par copier-coller sans clé.
 
+Le **Journal de campagne** regroupe les notes privées du MJ, les transcriptions et la préparation des prochaines séances dans chaque dossier de campagne. Le résumé et le brainstorm utilisent Ollama ou LM Studio sur le même ordinateur. [Configurer le journal et l’IA locale](docs/journal-campagne.md)
+
 ## Licences et crédits
 
 - Ce projet contient du contenu du System Reference Document 5.1 de Wizards of the Coast LLC, disponible sur https://dnd.wizards.com/resources/systems-reference-document et publié sous licence Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/legalcode). Les données ont été extraites du projet 5e-database (https://github.com/5e-bits/5e-database), sous licence MIT.

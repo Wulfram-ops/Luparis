@@ -663,3 +663,31 @@ body.rail-mini header.rail .acct .acct-label{display:none}
 #acctdlg input[type=email]{flex:1 1 180px}
 #acctdlg .acct-err{color:#a33}
 #acctdlg .acct-err:empty{display:none}
+
+/* Private campaign journal */
+.cj-open{margin:4px 0;border:1px solid var(--line);background:var(--panel)}
+.campfolder>.cj-open{margin:8px 0}
+body.mp-player [data-journal-open]{display:none}
+#campaign_journal{box-sizing:border-box;width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0 18px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overscroll-behavior:contain}
+#campaign_journal::backdrop{background:#0007}
+#campaign_journal [hidden]{display:none!important}
+#campaign_journal label{display:grid;gap:3px;margin:8px 0;min-width:0}
+#campaign_journal :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0}
+#campaign_journal textarea{resize:vertical;line-height:1.45}
+#campaign_journal button:disabled{cursor:default;opacity:.5}
+.cj-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:start;gap:10px;background:var(--panel);padding:12px 0 4px;border-bottom:1px solid var(--line)}
+.cj-head>div{flex:1;min-width:0}
+.cj-head h2{margin:0;font-size:clamp(20px,4vw,26px)}
+.cj-head select{max-width:420px}
+.cj-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+#cj_work details{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:9px}
+#cj_work details summary{cursor:pointer;font-weight:600}
+.cj-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:0 10px;align-items:end}
+.cj-model button{justify-self:start;margin-bottom:6px}
+#cj_status{position:sticky;bottom:0;margin:0;background:var(--panel)}
+#cj_status:not(:empty){padding-block:8px;border-top:1px solid var(--line)}
+@media(max-width:560px){
+  #campaign_journal{padding-inline:12px}
+  .cj-tabs button{padding-inline:8px}
+  #cj_notes{min-height:180px}
+}

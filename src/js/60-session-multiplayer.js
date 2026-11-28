@@ -24,6 +24,7 @@ function snRender() {
   if (B.contains(ac) && (ac.id === 'sn_txt' || ac.id === 'sn_t')) return;
   const H = snHist();
   B.innerHTML = `<p class="small">${L2('Game master only. Notes for the session report; export them at the end.', 'Réservé au MJ. Notes pour le compte rendu ; exporte-les à la fin.')}</p>
+ ${journalAvailable() ? `<button type="button" class="cj-open" data-journal-open>${L2('Campaign journal', 'Journal de campagne')}</button>` : ''}
  <label><span class="small">${L2('Session', 'Séance')}</span><input id="sn_t" value="${esc(SN.t)}" placeholder="${L2('Session 11, the Thorn Queen', 'Séance 11, la Reine des ronces')}"></label>
  <textarea id="sn_txt" rows="9" placeholder="${L2('What happened, decisions, NPCs met, loot, hooks for next time…', "Ce qui s'est passé, décisions, PNJ rencontrés, butin, pistes pour la suite…")}">${esc(SN.txt)}</textarea>
  <div class="row sn_row"><button type="button" id="sn_stamp">${L2('Timestamp', 'Horodater')}</button><button type="button" id="sn_roll">${L2('Add last roll', 'Ajouter le dernier jet')}</button></div>
@@ -1086,6 +1087,7 @@ async function mpJoin(code, opt) {
     .toUpperCase();
   if (!code) return;
   opt = opt || {};
+  journalClose(false);
   MP.code = code;
   MP.role = 'player';
   const pending = ssGet(MPC);
