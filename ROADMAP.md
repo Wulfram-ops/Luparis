@@ -87,6 +87,25 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 - Brainstorm assisté par IA (accroches, PNJ, conséquences des choix des joueurs).
 - Regroupe l'XP de campagne et l'historique des notes de séance déjà existants.
 
+### 1.3 bis GM Studio — moteur IA Local First (demandé le 28 novembre, à réaliser)
+
+**Objectif :** intégrer à l'onglet Campagne un copilote MJ qui analyse les transcripts, retrouve le lore pertinent, accompagne le brainstorm et prépare plusieurs suites possibles des séances. Le MJ conserve la décision finale ; une hypothèse ne devient jamais canon automatiquement.
+
+**Architecture :** conserver le site statique GitHub Pages, le JavaScript existant, Supabase et le fonctionnement sans compte. Étendre les fournisseurs IA existants avec LM Studio (API compatible OpenAI, URL locale configurable, port 1234 par défaut, découverte des modèles et test de connexion). Prévoir un service compagnon local facultatif pour la transcription, l'indexation et les traitements longs. Vérifier HTTPS vers loopback, CORS et permissions réseau des navigateurs sur luparis.fr ; si nécessaire, utiliser un pont local authentifié limité aux origines autorisées. Ne jamais exposer directement LM Studio sur Internet ni accepter des URL arbitraires côté serveur. Aucun basculement cloud sans accord explicite du MJ. Les clés restent dans le navigateur, hors sauvegardes et Supabase.
+
+**Lots proposés (après les fondations de l'onglet Campagne, sans bloquer le chantier des règles) :**
+
+- [ ] **AI-1 — Connecteur LM Studio :** réglages fournisseur/modèle/URL, test de disponibilité, streaming, annulation, erreurs claires, repli manuel vers les fournisseurs existants. Compatibilité avec la génération de cartes sans remplacer ses comportements actuels.
+- [ ] **AI-2 — Journal et transcripts :** import TXT/MD/SRT/VTT, notamment la séance 10 ; conservation du texte source, horodatage, identification/correction des intervenants ; import audio facultatif avec consentement des joueurs et Faster-Whisper local. Découpage en segments, traitements reprenables, progression visible.
+- [ ] **AI-3 — Mémoire narrative :** résumés hiérarchiques, extraction structurée des événements, PNJ, lieux, quêtes, relations et intrigues ouvertes ; sources renvoyant aux extraits du transcript ; recherche lexicale et sémantique (embeddings locaux BGE-M3 à tester, pgvector/Supabase ou index local selon contraintes). Cloisonnement par campagne et rôle MJ, RLS pour les données synchronisées, aucune note secrète dans les flux joueurs.
+- [ ] **AI-4 — Brainstorm et anticipation :** chat contextualisé sur le lore et les séances, choix de modèles, propositions de scènes, dialogues, rencontres, embranchements selon les décisions des joueurs, conséquences et incohérences. Séparer explicitement canon, secret MJ, planifié et hypothèse ; conserver les sources et signaler les incertitudes.
+- [ ] **AI-5 — Intégration validée :** éditeur des prochaines séances, propositions de modifications du journal, des PNJ, lieux, quêtes et lore existant ; aperçu des différences, acceptation/refus/édition par le MJ, historique et annulation. Pas d'écriture autonome ni de publication aux joueurs.
+- [ ] **AI-6 — Exploitation :** tableau de bord d'usage (temps, tokens, mémoire GPU, coûts cloud estimés), budgets plafonnés pour les API facultatives, contexte borné, cache, file de tâches ; documentation Windows et tests FR/EN, hors ligne, permissions, erreurs de connexion, absence de fuite des secrets, import et validation des propositions. Respecter les contrôles d'AGENTS.md.
+
+**Cible matérielle locale (configuration à tester) :** GPU principal d'environ 24 Go de VRAM pour un modèle instruct quantifié 20–30B, GPU secondaire d'environ 8 Go pour Faster-Whisper et embeddings, 32 Go de RAM. Commencer à 16k tokens de contexte et mesurer avant d'augmenter ; tester la qualité en français et la fidélité aux transcripts. Les deux VRAM ne forment pas automatiquement une mémoire unifiée. Modèles interchangeables ; aucune API payante requise pour le parcours local. Ne pas publier les détails privés de la machine, les transcripts ni les secrets de campagne dans le dépôt public.
+
+**Critère de réussite MVP :** depuis l'onglet Campagne, le MJ sélectionne LM Studio, importe un transcript, obtient un résumé sourcé et discute de la prochaine séance ; il peut sauvegarder les propositions qu'il valide, sans exposer ses notes aux joueurs et sans appel cloud implicite.
+
 ### 1.4 Comptes, campagnes et rôles en ligne (Supabase) — décidé le 28 novembre, découpé en lots
 
 **Pourquoi** : les joueurs veulent créer et modifier leurs personnages, et jouer des séances ou des tests sans Fred, depuis n'importe quel appareil.
