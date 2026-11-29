@@ -177,11 +177,12 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 - **Grille de l'onglet Jeu (demande de Fred, 28 novembre)** : passer la grille de placement des modules de 12 colonnes à **5 colonnes**, avec des **cellules carrées** (aujourd'hui des rangées de 8 px). Points à reprendre : `GL[key]=[c,r,w,h]` et les presets (`gBuild`, `PLAY_PRESETS`), le redimensionnement, `gGrow`/`gFit` (rien ne doit défiler), et la conversion des dispositions déjà enregistrées (`luparis-play-grid-v1` → nouvelle version) pour que personne ne perde la sienne.
 
-- **Séparer la carte de bataille et la fiche de personnage (demande de Fred, 29 novembre)** : les joueurs mettent de toute façon la carte sur un second écran. Ouvrir la carte dans sa propre fenêtre, **interactive** (déplacer son pion, mesurer, cibler), pendant que la fenêtre principale garde la fiche, les jets, le chat et la main de cartes. Points à reprendre :
-  - Repartir de l'ancien affichage de table (`TABLE_DISPLAY`, `gDisplayBoot` dans `57-layout.js`) : il ne fait que regarder la carte, par `postMessage` avec la fenêtre d'origine.
-  - Synchroniser les deux fenêtres du même joueur par `BroadcastChannel` (même navigateur) : jets lancés depuis la fiche → visibles sur la carte, pion sélectionné sur la carte → fiche du personnage concerné. Une seule connexion multijoueur, tenue par la fenêtre principale.
-  - Bouton « Ouvrir la carte sur un autre écran » dans l'onglet Jeu ; quand la carte est détachée, l'onglet Jeu masque le module carte et rend la place aux autres modules (lien avec la grille à 5 colonnes ci-dessus).
-  - Fermeture de l'une ou l'autre fenêtre : la carte revient dans l'onglet Jeu sans perdre l'état.
+- **Séparer la carte de bataille et la fiche de personnage (demande de Fred, 29 novembre)** : les joueurs mettent de toute façon la carte sur un second écran. Ce que veut Fred :
+  - **Un onglet dédié à la carte**, à côté de Jeu et Fiche : la carte de bataille seule, en pleine page, interactive (déplacer son pion, mesurer, cibler, outils du MJ pour le MJ). L'onglet Jeu garde la fiche, les jets, le chat et la main de cartes ; son module carte devient facultatif (masqué par défaut dans les presets, lien avec la grille à 5 colonnes ci-dessus).
+  - **Un bouton pour ouvrir cette carte en fenêtre autonome** (« stand-alone »), à poser sur le second écran ; elle reste interactive, contrairement à l'ancien affichage de table.
+  - Partir de l'ancien affichage de table (`TABLE_DISPLAY`, `gDisplayBoot` dans `57-layout.js`), qui ne fait que regarder la carte par `postMessage`.
+  - Synchroniser les fenêtres du même joueur par `BroadcastChannel` (même navigateur) : jets lancés depuis la fiche → visibles sur la carte, pion sélectionné sur la carte → fiche du personnage concerné. Une seule connexion multijoueur, tenue par la fenêtre principale ; la fenêtre autonome lui envoie ses actions.
+  - Fermer la fenêtre autonome ne perd rien : la carte reste dans son onglet.
   - Côté MJ : même option, utile pour projeter la carte aux joueurs autour de la table pendant que le MJ garde ses outils.
 
 - **Carte de bataille**
