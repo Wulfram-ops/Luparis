@@ -1,0 +1,2793 @@
+{
+ "source": "https://luparis.fr/world-burgs.json",
+ "note": "Places of the Luparis world map. c = cap (capital), city, town, village; s = country ('' = independent); pop = inhabitants; x, y = map coordinates.",
+ "countries": [
+  {
+   "name": "Vingeland",
+   "places": 33,
+   "capital": "Hjartvik"
+  },
+  {
+   "name": "Batheolia",
+   "places": 28,
+   "capital": "Sanctoria"
+  },
+  {
+   "name": "Ketheia",
+   "places": 26,
+   "capital": "Shal'Siel"
+  },
+  {
+   "name": "Sylvaren",
+   "places": 18,
+   "capital": "Vardrassil"
+  },
+  {
+   "name": "Itzacoatl",
+   "places": 18,
+   "capital": "Tenoxtlan"
+  },
+  {
+   "name": "War",
+   "places": 16,
+   "capital": "Brukh"
+  },
+  {
+   "name": "Khøl'Ivide",
+   "places": 15,
+   "capital": "Springel"
+  },
+  {
+   "name": "Intoxia",
+   "places": 15,
+   "capital": "Roneypost"
+  },
+  {
+   "name": "Tosdernam",
+   "places": 14,
+   "capital": "Tosdernam"
+  },
+  {
+   "name": "Ki'kin",
+   "places": 14,
+   "capital": "Eshthethe"
+  },
+  {
+   "name": "El'Dielese",
+   "places": 11,
+   "capital": "Lavenda"
+  },
+  {
+   "name": "Southilia",
+   "places": 10,
+   "capital": "Shagon"
+  },
+  {
+   "name": "Nivareth",
+   "places": 9,
+   "capital": "Indelulal"
+  },
+  {
+   "name": "Rorevilia",
+   "places": 8,
+   "capital": "Dustmouth"
+  },
+  {
+   "name": "Avatath",
+   "places": 8,
+   "capital": "Raunyrang"
+  },
+  {
+   "name": "Kaurgath",
+   "places": 6,
+   "capital": "Anor'Londo"
+  },
+  {
+   "name": "Coppercrest",
+   "places": 6,
+   "capital": "Namunzdus"
+  },
+  {
+   "name": "Kazegawa",
+   "places": 5,
+   "capital": "Nafurumi"
+  },
+  {
+   "name": "Lastshelia",
+   "places": 5,
+   "capital": "Hallowmere"
+  },
+  {
+   "name": "Audrock",
+   "places": 4,
+   "capital": "Yethlelond"
+  },
+  {
+   "name": "Skrall-Gorod",
+   "places": 4,
+   "capital": "Pearlwatch"
+  },
+  {
+   "name": "Xalpetec",
+   "places": 4,
+   "capital": "Xalpetlan"
+  },
+  {
+   "name": "Thaukar",
+   "places": 4,
+   "capital": "Dornakh"
+  },
+  {
+   "name": "Desolate Lands",
+   "places": 3,
+   "capital": "Wylere Outpost"
+  },
+  {
+   "name": "Filsaneas",
+   "places": 3,
+   "capital": "Yhemarlor"
+  },
+  {
+   "name": "Prydania",
+   "places": 3,
+   "capital": "Thorcairn"
+  },
+  {
+   "name": "Ryarith",
+   "places": 2,
+   "capital": "Steepmawbay"
+  },
+  {
+   "name": "Keskikaï",
+   "places": 1,
+   "capital": "Motle"
+  }
+ ],
+ "places": [
+  {
+   "n": "Dustmouth",
+   "s": "Rorevilia",
+   "c": "cap",
+   "pop": 87492,
+   "port": 1,
+   "x": 1068.0,
+   "y": 482.4
+  },
+  {
+   "n": "Yethlelond",
+   "s": "Audrock",
+   "c": "cap",
+   "pop": 220439,
+   "port": 0,
+   "x": 1427.8,
+   "y": 325.8
+  },
+  {
+   "n": "Dirtstar",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 176970,
+   "port": 1,
+   "x": 1136.6,
+   "y": 309.9
+  },
+  {
+   "n": "Pearlwatch",
+   "s": "Skrall-Gorod",
+   "c": "cap",
+   "pop": 37934,
+   "port": 1,
+   "x": 881.2,
+   "y": 449.9
+  },
+  {
+   "n": "Lithwen",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 36,
+   "port": 1,
+   "x": 990.4,
+   "y": 456.3
+  },
+  {
+   "n": "Kolvarr",
+   "s": "Kaurgath",
+   "c": "town",
+   "pop": 400,
+   "port": 1,
+   "x": 774.5,
+   "y": 778.2
+  },
+  {
+   "n": "Brukh",
+   "s": "War",
+   "c": "cap",
+   "pop": 34,
+   "port": 1,
+   "x": 606.2,
+   "y": 514.8
+  },
+  {
+   "n": "Xalpetlan",
+   "s": "Xalpetec",
+   "c": "cap",
+   "pop": 17265,
+   "port": 1,
+   "x": 609.2,
+   "y": 705.9
+  },
+  {
+   "n": "Indelulal",
+   "s": "Nivareth",
+   "c": "cap",
+   "pop": 26907,
+   "port": 1,
+   "x": 1198.0,
+   "y": 185.2
+  },
+  {
+   "n": "Nafurumi",
+   "s": "Kazegawa",
+   "c": "cap",
+   "pop": 23463,
+   "port": 1,
+   "x": 1346.5,
+   "y": 293.8
+  },
+  {
+   "n": "Eshthethe",
+   "s": "Ki'kin",
+   "c": "cap",
+   "pop": 14904,
+   "port": 1,
+   "x": 1487.5,
+   "y": 395.7
+  },
+  {
+   "n": "Sanctoria",
+   "s": "Batheolia",
+   "c": "cap",
+   "pop": 60670,
+   "port": 1,
+   "x": 805.2,
+   "y": 495.9
+  },
+  {
+   "n": "Springel",
+   "s": "Khøl'Ivide",
+   "c": "cap",
+   "pop": 0,
+   "port": 1,
+   "x": 1452.7,
+   "y": 615.2
+  },
+  {
+   "n": "Dornakh",
+   "s": "Thaukar",
+   "c": "cap",
+   "pop": 900,
+   "port": 1,
+   "x": 794.7,
+   "y": 667.9
+  },
+  {
+   "n": "Wylere Outpost",
+   "s": "Desolate Lands",
+   "c": "cap",
+   "pop": 3200,
+   "port": 0,
+   "x": 843.1,
+   "y": 746.2
+  },
+  {
+   "n": "Shal'Siel",
+   "s": "Ketheia",
+   "c": "cap",
+   "pop": 64098,
+   "port": 0,
+   "x": 1382,
+   "y": 204.2
+  },
+  {
+   "n": "Yhemarlor",
+   "s": "Filsaneas",
+   "c": "cap",
+   "pop": 27428,
+   "port": 1,
+   "x": 1600.6,
+   "y": 351.8
+  },
+  {
+   "n": "Lavenda",
+   "s": "El'Dielese",
+   "c": "cap",
+   "pop": 8000,
+   "port": 1,
+   "x": 1773.7,
+   "y": 486.6
+  },
+  {
+   "n": "Roneypost",
+   "s": "Intoxia",
+   "c": "cap",
+   "pop": 0,
+   "port": 1,
+   "x": 1546.8,
+   "y": 552.8
+  },
+  {
+   "n": "Tenoxtlan",
+   "s": "Itzacoatl",
+   "c": "cap",
+   "pop": 459583,
+   "port": 1,
+   "x": 672.6,
+   "y": 742.5
+  },
+  {
+   "n": "Thorcairn",
+   "s": "Prydania",
+   "c": "cap",
+   "pop": 61174,
+   "port": 1,
+   "x": 886.2,
+   "y": 196.5
+  },
+  {
+   "n": "Lagooncairn",
+   "s": "Vingeland",
+   "c": "city",
+   "pop": 21000,
+   "port": 1,
+   "x": 956.3,
+   "y": 252.5
+  },
+  {
+   "n": "Raunyrang",
+   "s": "Avatath",
+   "c": "cap",
+   "pop": 72000,
+   "port": 1,
+   "x": 1377.8,
+   "y": 349.2
+  },
+  {
+   "n": "Hallowmere",
+   "s": "Lastshelia",
+   "c": "cap",
+   "pop": 48000,
+   "port": 1,
+   "x": 1409.8,
+   "y": 419.8
+  },
+  {
+   "n": "Steepmawbay",
+   "s": "Ryarith",
+   "c": "cap",
+   "pop": 0,
+   "port": 1,
+   "x": 1688.9,
+   "y": 443.8
+  },
+  {
+   "n": "Kaldurhal",
+   "s": "Coppercrest",
+   "c": "city",
+   "pop": 22756,
+   "port": 1,
+   "x": 1318.5,
+   "y": 483.2
+  },
+  {
+   "n": "Shagon",
+   "s": "Southilia",
+   "c": "cap",
+   "pop": 1550,
+   "port": 1,
+   "x": 1165.6,
+   "y": 501.2
+  },
+  {
+   "n": "Selvara",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 50,
+   "port": 1,
+   "x": 940.4,
+   "y": 473.3
+  },
+  {
+   "n": "Ravnsund",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 7000,
+   "port": 1,
+   "x": 961.5,
+   "y": 213.0
+  },
+  {
+   "n": "Yrandonihei",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 36994,
+   "port": 0,
+   "x": 1242.3,
+   "y": 315.1
+  },
+  {
+   "n": "Flatvalla",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 3200,
+   "port": 0,
+   "x": 983.9,
+   "y": 289.9
+  },
+  {
+   "n": "Lostshell",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 894,
+   "port": 0,
+   "x": 1052.5,
+   "y": 410.6
+  },
+  {
+   "n": "Iumele",
+   "s": "Audrock",
+   "c": "town",
+   "pop": 120572,
+   "port": 0,
+   "x": 1443.8,
+   "y": 327.6
+  },
+  {
+   "n": "Deadwellha",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1404.3,
+   "y": 523.7
+  },
+  {
+   "n": "Salamanda",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 1069,
+   "port": 1,
+   "x": 1681.9,
+   "y": 537.3
+  },
+  {
+   "n": "Ninemel",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 70991,
+   "port": 0,
+   "x": 1514.9,
+   "y": 348.4
+  },
+  {
+   "n": "Gual-Zed",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 6668,
+   "port": 0,
+   "x": 1479.5,
+   "y": 361.6
+  },
+  {
+   "n": "Edo",
+   "s": "Kazegawa",
+   "c": "town",
+   "pop": 9420,
+   "port": 0,
+   "x": 1341.7,
+   "y": 258.6
+  },
+  {
+   "n": "Gullbekk",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 800,
+   "port": 0,
+   "x": 936.3,
+   "y": 307.1
+  },
+  {
+   "n": "Gurgon",
+   "s": "War",
+   "c": "town",
+   "pop": 5,
+   "port": 0,
+   "x": 671.3,
+   "y": 558.9
+  },
+  {
+   "n": "Unylathmerin",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 16919,
+   "port": 0,
+   "x": 1451.0,
+   "y": 223.1
+  },
+  {
+   "n": "Thornwall",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 12142,
+   "port": 0,
+   "x": 1150.1,
+   "y": 386.8
+  },
+  {
+   "n": "Snemyr",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 3500,
+   "port": 0,
+   "x": 980.2,
+   "y": 216.4
+  },
+  {
+   "n": "Bjornholt",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 9000,
+   "port": 0,
+   "x": 1039.8,
+   "y": 273.0
+  },
+  {
+   "n": "Muchacho",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 4000,
+   "port": 1,
+   "x": 1728.7,
+   "y": 485.1
+  },
+  {
+   "n": "Quetzaltepec",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 2693,
+   "port": 0,
+   "x": 721.8,
+   "y": 667.6
+  },
+  {
+   "n": "Vinbelsemel",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 13640,
+   "port": 0,
+   "x": 1586.4,
+   "y": 196.7
+  },
+  {
+   "n": "Littglen",
+   "s": "Skrall-Gorod",
+   "c": "town",
+   "pop": 3017,
+   "port": 0,
+   "x": 892.6,
+   "y": 415.2
+  },
+  {
+   "n": "Fort Ursa",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 2500,
+   "port": 0,
+   "x": 906.5,
+   "y": 234.7
+  },
+  {
+   "n": "Ossmoor",
+   "s": "Avatath",
+   "c": "town",
+   "pop": 12992,
+   "port": 1,
+   "x": 1368.2,
+   "y": 333.4
+  },
+  {
+   "n": "Roscidum",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 9594,
+   "port": 0,
+   "x": 829.0,
+   "y": 429.1
+  },
+  {
+   "n": "Bhazgrund",
+   "s": "Coppercrest",
+   "c": "town",
+   "pop": 392,
+   "port": 0,
+   "x": 1200.4,
+   "y": 456.7
+  },
+  {
+   "n": "Olessia",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 1276,
+   "port": 0,
+   "x": 1711.5,
+   "y": 503.3
+  },
+  {
+   "n": "Cervicrux",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 6988,
+   "port": 0,
+   "x": 845.9,
+   "y": 485
+  },
+  {
+   "n": "Clifrost",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 1289,
+   "port": 0,
+   "x": 1175.4,
+   "y": 528.9
+  },
+  {
+   "n": "Ixchelpa",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 69535,
+   "port": 0,
+   "x": 622.2,
+   "y": 732.3
+  },
+  {
+   "n": "Driz-Bec",
+   "s": "War",
+   "c": "town",
+   "pop": 42,
+   "port": 0,
+   "x": 581.4,
+   "y": 542.6
+  },
+  {
+   "n": "Tosdernam",
+   "s": "Tosdernam",
+   "c": "cap",
+   "pop": 591000,
+   "port": 0,
+   "x": 1141.5,
+   "y": 329.6
+  },
+  {
+   "n": "Lightmove",
+   "s": "Skrall-Gorod",
+   "c": "town",
+   "pop": 80477,
+   "port": 1,
+   "x": 877.5,
+   "y": 399.4
+  },
+  {
+   "n": "Aurivallis",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 6087,
+   "port": 0,
+   "x": 843.5,
+   "y": 532.1
+  },
+  {
+   "n": "Hinleralasha",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 4733,
+   "port": 0,
+   "x": 1513.6,
+   "y": 210.5
+  },
+  {
+   "n": "Clayhostda",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1463.7,
+   "y": 480.1
+  },
+  {
+   "n": "Amalicum",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 96,
+   "port": 1,
+   "x": 934.8,
+   "y": 498.7
+  },
+  {
+   "n": "Lacosta",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 895,
+   "port": 0,
+   "x": 1701.9,
+   "y": 534.3
+  },
+  {
+   "n": "Hethmel",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 8866,
+   "port": 1,
+   "x": 1548.3,
+   "y": 225
+  },
+  {
+   "n": "Milanna",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 2306,
+   "port": 1,
+   "x": 1578.0,
+   "y": 521.0
+  },
+  {
+   "n": "Roresthall",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1499.4,
+   "y": 554.6
+  },
+  {
+   "n": "Mondgefose",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1421.5,
+   "y": 600.0
+  },
+  {
+   "n": "Westpeak",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 745,
+   "port": 0,
+   "x": 1205.7,
+   "y": 495.8
+  },
+  {
+   "n": "Ashvigil",
+   "s": "Lastshelia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1364.6,
+   "y": 453.2
+  },
+  {
+   "n": "Liravium",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 14,
+   "port": 0,
+   "x": 905.2,
+   "y": 505.0
+  },
+  {
+   "n": "Arm'Stronk",
+   "s": "War",
+   "c": "town",
+   "pop": 5,
+   "port": 0,
+   "x": 523.9,
+   "y": 537.1
+  },
+  {
+   "n": "Bayguard",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 4674,
+   "port": 0,
+   "x": 892.8,
+   "y": 547.3
+  },
+  {
+   "n": "Tankenburg",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 4890,
+   "port": 0,
+   "x": 800.4,
+   "y": 557.1
+  },
+  {
+   "n": "Sykar",
+   "s": "War",
+   "c": "town",
+   "pop": 121,
+   "port": 1,
+   "x": 562.3,
+   "y": 563.6
+  },
+  {
+   "n": "Whitle",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 1,
+   "x": 1383.3,
+   "y": 586.0
+  },
+  {
+   "n": "Lyanaland",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 44799,
+   "port": 1,
+   "x": 1467.5,
+   "y": 402.9
+  },
+  {
+   "n": "Lunaria",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 785,
+   "port": 0,
+   "x": 1631.2,
+   "y": 516.8
+  },
+  {
+   "n": "Gorhorn",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 1076,
+   "port": 0,
+   "x": 1028,
+   "y": 728.2
+  },
+  {
+   "n": "Morwyn",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 1153,
+   "port": 0,
+   "x": 958.5,
+   "y": 621.9
+  },
+  {
+   "n": "Aelindra",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 8857,
+   "port": 1,
+   "x": 954.0,
+   "y": 516.4
+  },
+  {
+   "n": "Lastmeguard",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1358.9,
+   "y": 590.9
+  },
+  {
+   "n": "Korsvad",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 5500,
+   "port": 0,
+   "x": 949.6,
+   "y": 227.9
+  },
+  {
+   "n": "Shalepond",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 392,
+   "port": 0,
+   "x": 1231.6,
+   "y": 487.4
+  },
+  {
+   "n": "Misthgrove",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1391.8,
+   "y": 554.6
+  },
+  {
+   "n": "Ocotepec",
+   "s": "Xalpetec",
+   "c": "town",
+   "pop": 75475,
+   "port": 0,
+   "x": 570.1,
+   "y": 714.4
+  },
+  {
+   "n": "Thurnak",
+   "s": "Kaurgath",
+   "c": "town",
+   "pop": 250,
+   "port": 0,
+   "x": 769.8,
+   "y": 731.4
+  },
+  {
+   "n": "Cryptholm",
+   "s": "Avatath",
+   "c": "town",
+   "pop": 23635,
+   "port": 0,
+   "x": 1452.9,
+   "y": 371.7
+  },
+  {
+   "n": "Batergateme",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1488.3,
+   "y": 497.9
+  },
+  {
+   "n": "Diablos",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 666,
+   "port": 0,
+   "x": 1651.1,
+   "y": 488.6
+  },
+  {
+   "n": "Thelethsa",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 2502,
+   "port": 1,
+   "x": 1239.9,
+   "y": 130.3
+  },
+  {
+   "n": "Thalwen",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 1040,
+   "port": 1,
+   "x": 918.9,
+   "y": 449.8
+  },
+  {
+   "n": "Brakkur",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 1015,
+   "port": 0,
+   "x": 982.2,
+   "y": 585.5
+  },
+  {
+   "n": "Seterius",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 2695,
+   "port": 0,
+   "x": 1550.7,
+   "y": 207.3
+  },
+  {
+   "n": "Bleakward",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1567.9,
+   "y": 599.8
+  },
+  {
+   "n": "Llaughei",
+   "s": "Audrock",
+   "c": "town",
+   "pop": 6286,
+   "port": 0,
+   "x": 1391.5,
+   "y": 290.5
+  },
+  {
+   "n": "Lyranderi",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 10264,
+   "port": 0,
+   "x": 1404.3,
+   "y": 179.1
+  },
+  {
+   "n": "Montalba",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 10534,
+   "port": 0,
+   "x": 860.1,
+   "y": 592.0
+  },
+  {
+   "n": "Coatzalan",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 30333,
+   "port": 0,
+   "x": 657.2,
+   "y": 676.2
+  },
+  {
+   "n": "Stormouth",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 1,
+   "x": 1367.8,
+   "y": 589.8
+  },
+  {
+   "n": "Mudford",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 92754,
+   "port": 0,
+   "x": 1156.8,
+   "y": 288.9
+  },
+  {
+   "n": "Drakecross",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1646.8,
+   "y": 419.8
+  },
+  {
+   "n": "Wolfsheer",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 76227,
+   "port": 0,
+   "x": 1200.7,
+   "y": 322.5
+  },
+  {
+   "n": "Eforemide",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 506,
+   "port": 0,
+   "x": 1014.4,
+   "y": 425.2
+  },
+  {
+   "n": "Tlaxcotl",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 23363,
+   "port": 0,
+   "x": 724.1,
+   "y": 709.5
+  },
+  {
+   "n": "Thilssad-Zed",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 6447,
+   "port": 0,
+   "x": 1385.7,
+   "y": 232.6
+  },
+  {
+   "n": "Lylsya",
+   "s": "Filsaneas",
+   "c": "town",
+   "pop": 33738,
+   "port": 1,
+   "x": 1560.3,
+   "y": 352.6
+  },
+  {
+   "n": "Direband",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1404.8,
+   "y": 476.6
+  },
+  {
+   "n": "Fagerhus",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 2400,
+   "port": 1,
+   "x": 856.5,
+   "y": 303.7
+  },
+  {
+   "n": "Curgar",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 5046,
+   "port": 0,
+   "x": 1065.3,
+   "y": 443.8
+  },
+  {
+   "n": "Steinhand",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 850,
+   "port": 0,
+   "x": 952.9,
+   "y": 289.7
+  },
+  {
+   "n": "Erarith",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 3574,
+   "port": 0,
+   "x": 1338.4,
+   "y": 176.2
+  },
+  {
+   "n": "Lilletind",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 750,
+   "port": 0,
+   "x": 1025.5,
+   "y": 294.2
+  },
+  {
+   "n": "Losthall",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 93592,
+   "port": 0,
+   "x": 1181.2,
+   "y": 367.5
+  },
+  {
+   "n": "Freysplain",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1385.9,
+   "y": 652.5
+  },
+  {
+   "n": "Mictlapan",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 500,
+   "port": 0,
+   "x": 682.1,
+   "y": 789.9
+  },
+  {
+   "n": "Shemse",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 27056,
+   "port": 0,
+   "x": 1352.0,
+   "y": 194.6
+  },
+  {
+   "n": "Iredale",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 1901,
+   "port": 0,
+   "x": 1168.0,
+   "y": 466.0
+  },
+  {
+   "n": "Arra",
+   "s": "War",
+   "c": "town",
+   "pop": 6,
+   "port": 0,
+   "x": 566.6,
+   "y": 508.9
+  },
+  {
+   "n": "Kurogawa",
+   "s": "Kazegawa",
+   "c": "town",
+   "pop": 12651,
+   "port": 1,
+   "x": 1337,
+   "y": 313.7
+  },
+  {
+   "n": "Bellder",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 595,
+   "port": 0,
+   "x": 1205.4,
+   "y": 546.4
+  },
+  {
+   "n": "Wraithport",
+   "s": "Avatath",
+   "c": "town",
+   "pop": 0,
+   "port": 1,
+   "x": 1340.8,
+   "y": 433.7
+  },
+  {
+   "n": "Skimhavn",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 900,
+   "port": 0,
+   "x": 976.6,
+   "y": 261.6
+  },
+  {
+   "n": "Himmarlon",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 6166,
+   "port": 0,
+   "x": 1446.7,
+   "y": 185.4
+  },
+  {
+   "n": "Illeraluny",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 2494,
+   "port": 0,
+   "x": 1362.6,
+   "y": 200.9
+  },
+  {
+   "n": "Ilkath",
+   "s": "Thaukar",
+   "c": "town",
+   "pop": 250,
+   "port": 1,
+   "x": 816.9,
+   "y": 690.8
+  },
+  {
+   "n": "Myrbrunn",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 1800,
+   "port": 0,
+   "x": 906.8,
+   "y": 275.1
+  },
+  {
+   "n": "Tyr-Flesh",
+   "s": "War",
+   "c": "town",
+   "pop": 47,
+   "port": 0,
+   "x": 668.2,
+   "y": 487.2
+  },
+  {
+   "n": "Sylthir",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 8128,
+   "port": 0,
+   "x": 1054.3,
+   "y": 709.2
+  },
+  {
+   "n": "Nylmlunan",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 11754,
+   "port": 0,
+   "x": 1519.2,
+   "y": 290.7
+  },
+  {
+   "n": "Gaurhal",
+   "s": "Kaurgath",
+   "c": "town",
+   "pop": 450,
+   "port": 1,
+   "x": 803.1,
+   "y": 783.8
+  },
+  {
+   "n": "Cuauhtepec",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 262381,
+   "port": 0,
+   "x": 702.9,
+   "y": 760.5
+  },
+  {
+   "n": "Hearthall",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 168136,
+   "port": 1,
+   "x": 1149.9,
+   "y": 253.9
+  },
+  {
+   "n": "Bearcairn",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 4267606,
+   "port": 0,
+   "x": 1135.2,
+   "y": 386.8
+  },
+  {
+   "n": "Ulvgard",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 4000,
+   "port": 0,
+   "x": 992.4,
+   "y": 333.2
+  },
+  {
+   "n": "Mournhollow",
+   "s": "Avatath",
+   "c": "town",
+   "pop": 25590,
+   "port": 0,
+   "x": 1342.5,
+   "y": 333.8
+  },
+  {
+   "n": "Losthgroney",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 18934,
+   "port": 0,
+   "x": 1105.5,
+   "y": 415.3
+  },
+  {
+   "n": "Lastshorest",
+   "s": "Skrall-Gorod",
+   "c": "town",
+   "pop": 9498,
+   "port": 0,
+   "x": 904.6,
+   "y": 436.9
+  },
+  {
+   "n": "Holdeverc",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 1519,
+   "port": 1,
+   "x": 1012.6,
+   "y": 457.3
+  },
+  {
+   "n": "Madpass",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 1283,
+   "port": 0,
+   "x": 1051.8,
+   "y": 462.7
+  },
+  {
+   "n": "Rosaria",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 2593,
+   "port": 0,
+   "x": 857.8,
+   "y": 528.7
+  },
+  {
+   "n": "Yethlondra",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 20372,
+   "port": 1,
+   "x": 1537.7,
+   "y": 273.4
+  },
+  {
+   "n": "Nionan",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 14818,
+   "port": 0,
+   "x": 1531.2,
+   "y": 178.0
+  },
+  {
+   "n": "Litthgronac",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1528.6,
+   "y": 496.9
+  },
+  {
+   "n": "Faelmora",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 5729,
+   "port": 0,
+   "x": 982.6,
+   "y": 542.4
+  },
+  {
+   "n": "Mooncairn",
+   "s": "Ryarith",
+   "c": "town",
+   "pop": 0,
+   "port": 1,
+   "x": 1725.1,
+   "y": 445.4
+  },
+  {
+   "n": "Osedaven",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 82648,
+   "port": 0,
+   "x": 1172.8,
+   "y": 344.9
+  },
+  {
+   "n": "Crystallum",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 15,
+   "port": 0,
+   "x": 884.8,
+   "y": 661.7
+  },
+  {
+   "n": "Shroudhaven",
+   "s": "Avatath",
+   "c": "town",
+   "pop": 42677,
+   "port": 1,
+   "x": 1428.1,
+   "y": 363.1
+  },
+  {
+   "n": "Houndtown",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 649,
+   "port": 0,
+   "x": 1038.8,
+   "y": 509.4
+  },
+  {
+   "n": "Aurelith",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 2848,
+   "port": 0,
+   "x": 908.8,
+   "y": 624.5
+  },
+  {
+   "n": "Adgroz",
+   "s": "War",
+   "c": "town",
+   "pop": 11,
+   "port": 0,
+   "x": 594.2,
+   "y": 570.7
+  },
+  {
+   "n": "Krönnegard",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 4500,
+   "port": 0,
+   "x": 918.4,
+   "y": 173.5
+  },
+  {
+   "n": "Sshaumemar",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 8270,
+   "port": 0,
+   "x": 1352.4,
+   "y": 224.3
+  },
+  {
+   "n": "Tezcamal",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 21700,
+   "port": 0,
+   "x": 649.6,
+   "y": 749.5
+  },
+  {
+   "n": "Alssadhilve",
+   "s": "Filsaneas",
+   "c": "town",
+   "pop": 4403,
+   "port": 0,
+   "x": 1611.9,
+   "y": 386.1
+  },
+  {
+   "n": "Littlemea",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 3617,
+   "port": 0,
+   "x": 1128.9,
+   "y": 481.0
+  },
+  {
+   "n": "Uxmalco",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 6573,
+   "port": 0,
+   "x": 678,
+   "y": 689.6
+  },
+  {
+   "n": "Emeagoon",
+   "s": "Desolate Lands",
+   "c": "town",
+   "pop": 350,
+   "port": 0,
+   "x": 977.7,
+   "y": 743.8
+  },
+  {
+   "n": "Lastshield",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 79,
+   "port": 0,
+   "x": 936.4,
+   "y": 570.9
+  },
+  {
+   "n": "Nimrael",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 1904,
+   "port": 1,
+   "x": 964.2,
+   "y": 486.6
+  },
+  {
+   "n": "Ladicium",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 5053,
+   "port": 0,
+   "x": 879.2,
+   "y": 532.7
+  },
+  {
+   "n": "Pondwich",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 7649,
+   "port": 0,
+   "x": 1101.1,
+   "y": 703.5
+  },
+  {
+   "n": "Himmar",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 48847,
+   "port": 0,
+   "x": 1471.6,
+   "y": 341.9
+  },
+  {
+   "n": "Oxlightlere",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 77174,
+   "port": 0,
+   "x": 1085.0,
+   "y": 409.9
+  },
+  {
+   "n": "Yolotlan",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 261,
+   "port": 0,
+   "x": 724.7,
+   "y": 757.0
+  },
+  {
+   "n": "Ornora",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 2132,
+   "port": 0,
+   "x": 1479.5,
+   "y": 325.0
+  },
+  {
+   "n": "Vimrok",
+   "s": "Kaurgath",
+   "c": "town",
+   "pop": 300,
+   "port": 0,
+   "x": 752.6,
+   "y": 752.5
+  },
+  {
+   "n": "Shelu",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 3353,
+   "port": 1,
+   "x": 1550.5,
+   "y": 174.3
+  },
+  {
+   "n": "Efrantheseno",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 2588,
+   "port": 0,
+   "x": 1213.7,
+   "y": 218.9
+  },
+  {
+   "n": "Kalas",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 20094,
+   "port": 1,
+   "x": 1401.3,
+   "y": 156.7
+  },
+  {
+   "n": "Gravad",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 3000,
+   "port": 0,
+   "x": 1011.2,
+   "y": 293.7
+  },
+  {
+   "n": "Brightwarden",
+   "s": "Lastshelia",
+   "c": "town",
+   "pop": 15347,
+   "port": 0,
+   "x": 1452.9,
+   "y": 416.6
+  },
+  {
+   "n": "Systuf",
+   "s": "War",
+   "c": "town",
+   "pop": 24,
+   "port": 1,
+   "x": 696.7,
+   "y": 533.4
+  },
+  {
+   "n": "Val-Cendré",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 154,
+   "port": 0,
+   "x": 1143.1,
+   "y": 451.3
+  },
+  {
+   "n": "Chimalpa",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 43479,
+   "port": 0,
+   "x": 762.1,
+   "y": 622.7
+  },
+  {
+   "n": "Torvak",
+   "s": "Thaukar",
+   "c": "town",
+   "pop": 120,
+   "port": 0,
+   "x": 778.8,
+   "y": 702.0
+  },
+  {
+   "n": "Iumala",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 20402,
+   "port": 0,
+   "x": 1356.0,
+   "y": 247.8
+  },
+  {
+   "n": "Wardenhold",
+   "s": "Lastshelia",
+   "c": "town",
+   "pop": 4200,
+   "port": 0,
+   "x": 1380.0,
+   "y": 407.9
+  },
+  {
+   "n": "Huitzalco",
+   "s": "Xalpetec",
+   "c": "town",
+   "pop": 88068,
+   "port": 0,
+   "x": 591.9,
+   "y": 701.7
+  },
+  {
+   "n": "Hearthgrove",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 1,
+   "x": 1496.7,
+   "y": 513.0
+  },
+  {
+   "n": "Aiff'Péhès",
+   "s": "War",
+   "c": "town",
+   "pop": 8,
+   "port": 1,
+   "x": 624.5,
+   "y": 566.4
+  },
+  {
+   "n": "Lenifara",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 238966,
+   "port": 0,
+   "x": 871.4,
+   "y": 556.0
+  },
+  {
+   "n": "Itzalco",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 4,
+   "port": 0,
+   "x": 733.6,
+   "y": 691.8
+  },
+  {
+   "n": "Selhalas",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 819,
+   "port": 0,
+   "x": 1266.8,
+   "y": 64.6
+  },
+  {
+   "n": "Thilmethyr",
+   "s": "Audrock",
+   "c": "town",
+   "pop": 22462,
+   "port": 0,
+   "x": 1415.6,
+   "y": 304.3
+  },
+  {
+   "n": "Xibalco",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 212012,
+   "port": 0,
+   "x": 647.9,
+   "y": 776.4
+  },
+  {
+   "n": "Dachunkeller",
+   "s": "Prydania",
+   "c": "town",
+   "pop": 12441,
+   "port": 1,
+   "x": 845.4,
+   "y": 203.2
+  },
+  {
+   "n": "Campanula",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 2231,
+   "port": 1,
+   "x": 727.9,
+   "y": 443.5
+  },
+  {
+   "n": "Saxetum",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 10714,
+   "port": 0,
+   "x": 786.1,
+   "y": 577.9
+  },
+  {
+   "n": "Castwatch",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1389.0,
+   "y": 622.4
+  },
+  {
+   "n": "Gracewell",
+   "s": "Lastshelia",
+   "c": "town",
+   "pop": 7205,
+   "port": 0,
+   "x": 1442.1,
+   "y": 440.8
+  },
+  {
+   "n": "Antiqua",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 3204,
+   "port": 0,
+   "x": 831.1,
+   "y": 465.8
+  },
+  {
+   "n": "Kirrugh",
+   "s": "War",
+   "c": "town",
+   "pop": 218,
+   "port": 0,
+   "x": 670.8,
+   "y": 531.3
+  },
+  {
+   "n": "Nytjern",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 2200,
+   "port": 0,
+   "x": 868.1,
+   "y": 262.6
+  },
+  {
+   "n": "Bog-Ghoss",
+   "s": "War",
+   "c": "town",
+   "pop": 9,
+   "port": 1,
+   "x": 623.0,
+   "y": 486.6
+  },
+  {
+   "n": "Shemsesera",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 34119,
+   "port": 0,
+   "x": 1599.3,
+   "y": 177.1
+  },
+  {
+   "n": "Krahl",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 331,
+   "port": 0,
+   "x": 1060.7,
+   "y": 753.0
+  },
+  {
+   "n": "Ilenazin",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 1949,
+   "port": 0,
+   "x": 1410.2,
+   "y": 212.6
+  },
+  {
+   "n": "Hjartvik",
+   "s": "Vingeland",
+   "c": "cap",
+   "pop": 14000,
+   "port": 1,
+   "x": 943.0,
+   "y": 386.2
+  },
+  {
+   "n": "Tonalpan",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 13780,
+   "port": 0,
+   "x": 683.1,
+   "y": 715.4
+  },
+  {
+   "n": "Puddleton",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 3857,
+   "port": 1,
+   "x": 1009.3,
+   "y": 554.0
+  },
+  {
+   "n": "Ibrez",
+   "s": "War",
+   "c": "town",
+   "pop": 31,
+   "port": 0,
+   "x": 499.6,
+   "y": 553.9
+  },
+  {
+   "n": "Kinichal",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 9028,
+   "port": 0,
+   "x": 726.0,
+   "y": 629.6
+  },
+  {
+   "n": "Hargrun",
+   "s": "Thaukar",
+   "c": "town",
+   "pop": 350,
+   "port": 1,
+   "x": 774.5,
+   "y": 643.7
+  },
+  {
+   "n": "Elo'andete",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 9790,
+   "port": 0,
+   "x": 1382.3,
+   "y": 186.8
+  },
+  {
+   "n": "Terralba",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 4035,
+   "port": 0,
+   "x": 766.2,
+   "y": 388.8
+  },
+  {
+   "n": "Shaken",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1505.9,
+   "y": 464.4
+  },
+  {
+   "n": "Vardrassil",
+   "s": "Sylvaren",
+   "c": "cap",
+   "pop": 76851,
+   "port": 0,
+   "x": 968.3,
+   "y": 563.0
+  },
+  {
+   "n": "Pondford",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 880,
+   "port": 0,
+   "x": 1165.2,
+   "y": 703.7
+  },
+  {
+   "n": "Nynead",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 1291,
+   "port": 1,
+   "x": 1385.0,
+   "y": 155.0
+  },
+  {
+   "n": "Storeby",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 950,
+   "port": 0,
+   "x": 931.7,
+   "y": 261.2
+  },
+  {
+   "n": "Tragon",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 10994,
+   "port": 0,
+   "x": 1162.5,
+   "y": 319.5
+  },
+  {
+   "n": "Equitium",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 52761,
+   "port": 0,
+   "x": 832.3,
+   "y": 408.4
+  },
+  {
+   "n": "Laststals",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1454.5,
+   "y": 585.1
+  },
+  {
+   "n": "Anor'Londo",
+   "s": "Kaurgath",
+   "c": "cap",
+   "pop": 6000,
+   "port": 0,
+   "x": 801.3,
+   "y": 725.4
+  },
+  {
+   "n": "Chaulle",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 3634,
+   "port": 0,
+   "x": 1317.0,
+   "y": 150.5
+  },
+  {
+   "n": "Brunndar",
+   "s": "Coppercrest",
+   "c": "town",
+   "pop": 7084,
+   "port": 1,
+   "x": 1240.3,
+   "y": 439.3
+  },
+  {
+   "n": "Lillehall",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 1100,
+   "port": 0,
+   "x": 994.2,
+   "y": 250.4
+  },
+  {
+   "n": "Ashgrave",
+   "s": "Avatath",
+   "c": "town",
+   "pop": 32073,
+   "port": 0,
+   "x": 1397.7,
+   "y": 375.5
+  },
+  {
+   "n": "Rubrica",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 15131,
+   "port": 1,
+   "x": 737.4,
+   "y": 418.3
+  },
+  {
+   "n": "Shasinkeep",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1363.9,
+   "y": 629.1
+  },
+  {
+   "n": "Mazatlal",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 137328,
+   "port": 0,
+   "x": 702.0,
+   "y": 708.5
+  },
+  {
+   "n": "Ysmaril",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 3391,
+   "port": 1,
+   "x": 1080.5,
+   "y": 740.7
+  },
+  {
+   "n": "Eshtha",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 1250,
+   "port": 0,
+   "x": 1465.4,
+   "y": 134.1
+  },
+  {
+   "n": "Felmalyari",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 13272,
+   "port": 0,
+   "x": 1500.0,
+   "y": 157.6
+  },
+  {
+   "n": "Loderinn",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 8000,
+   "port": 0,
+   "x": 893.1,
+   "y": 289.3
+  },
+  {
+   "n": "Dehelmburn",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 749,
+   "port": 1,
+   "x": 1174.8,
+   "y": 432.3
+  },
+  {
+   "n": "Stormhand",
+   "s": "Southilia",
+   "c": "town",
+   "pop": 671,
+   "port": 0,
+   "x": 1193.6,
+   "y": 538
+  },
+  {
+   "n": "Yaxcabal",
+   "s": "Xalpetec",
+   "c": "town",
+   "pop": 4514,
+   "port": 0,
+   "x": 642.5,
+   "y": 707.9
+  },
+  {
+   "n": "Dagmork",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 2000,
+   "port": 0,
+   "x": 985.2,
+   "y": 403.5
+  },
+  {
+   "n": "Torino",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 999,
+   "port": 0,
+   "x": 1633.7,
+   "y": 488.8
+  },
+  {
+   "n": "Dhurgrim",
+   "s": "Coppercrest",
+   "c": "town",
+   "pop": 44400,
+   "port": 1,
+   "x": 1298.8,
+   "y": 456.3
+  },
+  {
+   "n": "Bakechpost",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1415.4,
+   "y": 641.9
+  },
+  {
+   "n": "Smoothall",
+   "s": "Desolate Lands",
+   "c": "town",
+   "pop": 40,
+   "port": 0,
+   "x": 1046.0,
+   "y": 800.3
+  },
+  {
+   "n": "Shugo",
+   "s": "Kazegawa",
+   "c": "town",
+   "pop": 2843,
+   "port": 0,
+   "x": 1316.7,
+   "y": 254.5
+  },
+  {
+   "n": "Oxbreach",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1408.1,
+   "y": 576.4
+  },
+  {
+   "n": "Oxhendyr",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 600,
+   "port": 0,
+   "x": 822.5,
+   "y": 238.3
+  },
+  {
+   "n": "Gronnes",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 3000,
+   "port": 0,
+   "x": 805.2,
+   "y": 273.9
+  },
+  {
+   "n": "Bagoonhold",
+   "s": "Tosdernam",
+   "c": "town",
+   "pop": 5589,
+   "port": 0,
+   "x": 1064.8,
+   "y": 311.8
+  },
+  {
+   "n": "Bergheim",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 7500,
+   "port": 0,
+   "x": 885.4,
+   "y": 319.0
+  },
+  {
+   "n": "Aurskjell",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 1000,
+   "port": 0,
+   "x": 1019.3,
+   "y": 381.7
+  },
+  {
+   "n": "Molinae",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 2900,
+   "port": 0,
+   "x": 803.5,
+   "y": 398.0
+  },
+  {
+   "n": "Bonk",
+   "s": "War",
+   "c": "town",
+   "pop": 10,
+   "port": 0,
+   "x": 648.8,
+   "y": 478.0
+  },
+  {
+   "n": "Castellum",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 1156,
+   "port": 0,
+   "x": 770.4,
+   "y": 483.8
+  },
+  {
+   "n": "Sisesath",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 644,
+   "port": 0,
+   "x": 1509.8,
+   "y": 118.1
+  },
+  {
+   "n": "Linzan",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 365,
+   "port": 0,
+   "x": 1275.7,
+   "y": 184.7
+  },
+  {
+   "n": "Oksfjord",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 700,
+   "port": 0,
+   "x": 846.8,
+   "y": 276.2
+  },
+  {
+   "n": "Eredal",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 6000,
+   "port": 0,
+   "x": 1004.5,
+   "y": 366.6
+  },
+  {
+   "n": "Clifgagon",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1514.9,
+   "y": 624.8
+  },
+  {
+   "n": "Belldyardge",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1537.9,
+   "y": 637.3
+  },
+  {
+   "n": "Nyxwyn",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 536,
+   "port": 0,
+   "x": 1035.5,
+   "y": 679.4
+  },
+  {
+   "n": "Shemliene",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 715,
+   "port": 0,
+   "x": 1247.2,
+   "y": 169.1
+  },
+  {
+   "n": "Ende",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 336,
+   "port": 0,
+   "x": 1267.8,
+   "y": 49.1
+  },
+  {
+   "n": "Bearpeak",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1524.2,
+   "y": 591.6
+  },
+  {
+   "n": "Solaria",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 14471,
+   "port": 0,
+   "x": 846.2,
+   "y": 560.1
+  },
+  {
+   "n": "Zacatepec",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 21462,
+   "port": 0,
+   "x": 627.4,
+   "y": 639.2
+  },
+  {
+   "n": "Aselonanse",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 431,
+   "port": 0,
+   "x": 1276.0,
+   "y": 103.7
+  },
+  {
+   "n": "Oshlindera",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 1900,
+   "port": 0,
+   "x": 1357.6,
+   "y": 151
+  },
+  {
+   "n": "Muscetum",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 3230,
+   "port": 0,
+   "x": 745.8,
+   "y": 457.7
+  },
+  {
+   "n": "Anbellhand",
+   "s": "Rorevilia",
+   "c": "town",
+   "pop": 112,
+   "port": 0,
+   "x": 1090.8,
+   "y": 506.6
+  },
+  {
+   "n": "Grumhoof",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 315,
+   "port": 0,
+   "x": 962.1,
+   "y": 672.5
+  },
+  {
+   "n": "Marion",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 4273,
+   "port": 1,
+   "x": 1529.7,
+   "y": 141.7
+  },
+  {
+   "n": "Ganasin",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 943,
+   "port": 0,
+   "x": 1459.8,
+   "y": 165.8
+  },
+  {
+   "n": "Snowdenwale",
+   "s": "Intoxia",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1421.0,
+   "y": 543.0
+  },
+  {
+   "n": "Cleargalere",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1437.9,
+   "y": 614.5
+  },
+  {
+   "n": "Clayard",
+   "s": "Khøl'Ivide",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 1490.1,
+   "y": 651.1
+  },
+  {
+   "n": "Cylath",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 635,
+   "port": 0,
+   "x": 1297.3,
+   "y": 69.1
+  },
+  {
+   "n": "Nylathse",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 5991,
+   "port": 0,
+   "x": 1478.2,
+   "y": 129.4
+  },
+  {
+   "n": "Stormheim",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 450,
+   "port": 0,
+   "x": 945.5,
+   "y": 349.4
+  },
+  {
+   "n": "Kethra",
+   "s": "Kaurgath",
+   "c": "town",
+   "pop": 200,
+   "port": 0,
+   "x": 737.6,
+   "y": 770.4
+  },
+  {
+   "n": "Umyelu",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 5404,
+   "port": 0,
+   "x": 1488.3,
+   "y": 93.1
+  },
+  {
+   "n": "Himneshano",
+   "s": "Ketheia",
+   "c": "town",
+   "pop": 2677,
+   "port": 1,
+   "x": 1333.4,
+   "y": 121.3
+  },
+  {
+   "n": "Grenholm",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 500,
+   "port": 0,
+   "x": 901.1,
+   "y": 312
+  },
+  {
+   "n": "Ghay'Merz Ruins",
+   "s": "War",
+   "c": "town",
+   "pop": 0,
+   "port": 0,
+   "x": 639.7,
+   "y": 523.2
+  },
+  {
+   "n": "Ahuitzal",
+   "s": "Itzacoatl",
+   "c": "town",
+   "pop": 158,
+   "port": 0,
+   "x": 744.8,
+   "y": 667.1
+  },
+  {
+   "n": "Jal-Sin",
+   "s": "Nivareth",
+   "c": "town",
+   "pop": 2487,
+   "port": 1,
+   "x": 1173.9,
+   "y": 210.1
+  },
+  {
+   "n": "Klokkeskar",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 150,
+   "port": 0,
+   "x": 645.8,
+   "y": 325.1
+  },
+  {
+   "n": "Skyhills",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 4148,
+   "port": 0,
+   "x": 872.8,
+   "y": 509.7
+  },
+  {
+   "n": "Vigilia",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 1858,
+   "port": 0,
+   "x": 920.9,
+   "y": 547.9
+  },
+  {
+   "n": "Ashka",
+   "s": "Sylvaren",
+   "c": "town",
+   "pop": 347,
+   "port": 0,
+   "x": 975.1,
+   "y": 642.5
+  },
+  {
+   "n": "Nioriathmel",
+   "s": "Ki'kin",
+   "c": "town",
+   "pop": 628,
+   "port": 0,
+   "x": 1569.5,
+   "y": 157.7
+  },
+  {
+   "n": "Oksbrunn",
+   "s": "Vingeland",
+   "c": "town",
+   "pop": 1500,
+   "port": 0,
+   "x": 966.0,
+   "y": 162.3
+  },
+  {
+   "n": "Mirazaki",
+   "s": "Kazegawa",
+   "c": "town",
+   "pop": 5594,
+   "port": 0,
+   "x": 1275.6,
+   "y": 261.4
+  },
+  {
+   "n": "Perdita",
+   "s": "Batheolia",
+   "c": "town",
+   "pop": 1258,
+   "port": 0,
+   "x": 737.5,
+   "y": 383.5
+  },
+  {
+   "n": "Juan",
+   "s": "El'Dielese",
+   "c": "town",
+   "pop": 521,
+   "port": 0,
+   "x": 1612.5,
+   "y": 476
+  },
+  {
+   "n": "Motle",
+   "s": "Keskikaï",
+   "c": "cap",
+   "pop": 42068,
+   "port": 0,
+   "x": 475.2,
+   "y": 295.6
+  },
+  {
+   "n": "Aethelos",
+   "s": "Prydania",
+   "c": "city",
+   "pop": 18630,
+   "port": 0,
+   "x": 866.0,
+   "y": 220.4
+  },
+  {
+   "n": "Tlanoxa",
+   "c": "cap",
+   "pop": 26000,
+   "port": 1,
+   "x": 678.4,
+   "y": 261.3
+  },
+  {
+   "n": "Lutosa",
+   "s": "Batheolia",
+   "c": "city",
+   "pop": 169696,
+   "port": 0,
+   "x": 876.6,
+   "y": 599.5
+  },
+  {
+   "n": "Namunzdus",
+   "s": "Coppercrest",
+   "c": "cap",
+   "pop": 78562,
+   "port": 0,
+   "x": 1258.7,
+   "y": 392.6
+  },
+  {
+   "n": "Té'Péhès",
+   "s": "War",
+   "c": "town",
+   "pop": 710,
+   "port": 0,
+   "x": 624.2,
+   "y": 565.5
+  },
+  {
+   "n": "Vaelkhar",
+   "s": "Avatath",
+   "c": "city",
+   "pop": 28000,
+   "port": 0,
+   "x": 1332.7,
+   "y": 371.8
+  },
+  {
+   "n": "Zigilgathol",
+   "s": "Coppercrest",
+   "c": "city",
+   "pop": 31751,
+   "port": 0,
+   "x": 1302.0,
+   "y": 427.0
+  }
+ ]
+}

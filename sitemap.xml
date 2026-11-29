@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://luparis.fr/</loc></url>
+  <url><loc>https://luparis.fr/rules/fr.html</loc></url>
+  <url><loc>https://luparis.fr/rules/en.html</loc></url>
+  <url><loc>https://luparis.fr/confidentialite.html</loc></url>
+  <url><loc>https://luparis.fr/llms.txt</loc></url>
+  <url><loc>https://luparis.fr/llms-full.txt</loc></url>
+  <url><loc>https://luparis.fr/ai/rules.fr.md</loc></url>
+  <url><loc>https://luparis.fr/ai/rules.en.md</loc></url>
+  <url><loc>https://luparis.fr/ai/talents.json</loc></url>
+  <url><loc>https://luparis.fr/ai/world.json</loc></url>
+  <url><loc>https://luparis.fr/ai/world.md</loc></url>
+  <url><loc>https://luparis.fr/ai/bestiary.json</loc></url>
+</urlset>

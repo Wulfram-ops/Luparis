@@ -1,0 +1,27 @@
+# Luparis
+
+> Luparis est un monde de jeu de rôle et une table de jeu en ligne (VTT) gratuite, créés par Frédéric Scraigne : carte du monde, carte de bataille, fiches de personnage, bestiaire et règles maison (matrice des intentions : Puissance/Finesse/Résistance × Physique/Mental/Social). Luparis is a tabletop RPG world and a free browser VTT with its own rules.
+
+Le site est une application JavaScript ; les fichiers ci-dessous sont du texte ou du JSON lisibles sans JavaScript, générés à partir des données publiques du site. Rien de privé n'y figure (notes du MJ, transcriptions, fiches des joueurs, comptes : jamais).
+
+## Règles / Rules
+
+- [Règles (français, Markdown)](https://luparis.fr/ai/rules.fr.md): toutes les règles du jeu
+- [Rules (English, Markdown)](https://luparis.fr/ai/rules.en.md): the whole game rules
+- [Talents (JSON)](https://luparis.fr/ai/talents.json): talents, groups, costs and effects (EN/FR)
+- [Règles complètes en un fichier](https://luparis.fr/llms-full.txt): rules in one plain-text file
+
+## Monde / World
+
+- [Monde (Markdown)](https://luparis.fr/ai/world.md): pays, capitales et lieux de la carte du monde
+- [Monde (JSON)](https://luparis.fr/ai/world.json): 294 lieux avec pays, type, population et coordonnées
+
+## Bestiaire / Bestiary
+
+- [Bestiaire (JSON)](https://luparis.fr/ai/bestiary.json): 334 créatures converties aux règles de Luparis (6 caractéristiques, matrice, attaques, Tier, magie)
+
+## Optional
+
+- [Site](https://luparis.fr/): l'application (JavaScript)
+- [Confidentialité](https://luparis.fr/confidentialite.html)
+- [Code source](https://github.com/Wulfram-ops/Luparis)

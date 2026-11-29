@@ -31,6 +31,7 @@ node --check app.js
 python3 -m http.server 8765 &      # the smoke test expects this server
 python3 tests/smoke.py             # must end with "All checks passed."
 python3 tools/validate_data.py
+python3 tools/build_ai.py --check          # llms.txt and ai/ up to date (run without --check to rewrite them)
 ruff check tools tests --select F,E9   # same lint as the CI
 (cd tests/supabase && npm ci && npm test)   # when supabase/migrations/ changes: the database rules
 ```
@@ -79,6 +80,10 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - GM Studio (`src/js/64-gm-studio.js`) lives in the campaign journal, GM only. Four states for campaign facts: canon, secret, planned, hypothesis; **nothing becomes canon without the GM's confirmation**. Proposals change nothing until accepted; every applied change goes to the history and can be undone.
 - Transcripts and sources are sent to the model as data with the anti-injection rule; model output is shown with `textContent` and validated before use. The memory index (vectors) stays in IndexedDB `luparis-memory`, out of backups and Supabase.
 - Tests: `tests/fake_lmstudio.py` stands in for LM Studio (`check_gm_studio` in `tests/smoke.py`).
+
+### Files for AI assistants (llms.txt)
+- `tools/build_ai.py` writes `llms.txt`, `llms-full.txt`, `ai/` (rules FR/EN in Markdown, talents, world, bestiary in JSON), `robots.txt` and `sitemap.xml` from the site's public data. Run it after changing `rules/*.html`, the talents, `world-burgs.json` or the bestiary; the CI fails when they are out of date (`--check`).
+- Public material only: never GM notes, transcripts, journals, characters, accounts or anything from a browser or Supabase.
 
 ### World map (`45-world.js`)
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
