@@ -177,6 +177,13 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 - **Grille de l'onglet Jeu (demande de Fred, 28 novembre)** : passer la grille de placement des modules de 12 colonnes à **5 colonnes**, avec des **cellules carrées** (aujourd'hui des rangées de 8 px). Points à reprendre : `GL[key]=[c,r,w,h]` et les presets (`gBuild`, `PLAY_PRESETS`), le redimensionnement, `gGrow`/`gFit` (rien ne doit défiler), et la conversion des dispositions déjà enregistrées (`luparis-play-grid-v1` → nouvelle version) pour que personne ne perde la sienne.
 
+- **Séparer la carte de bataille et la fiche de personnage (demande de Fred, 29 novembre)** : les joueurs mettent de toute façon la carte sur un second écran. Ouvrir la carte dans sa propre fenêtre, **interactive** (déplacer son pion, mesurer, cibler), pendant que la fenêtre principale garde la fiche, les jets, le chat et la main de cartes. Points à reprendre :
+  - Repartir de l'ancien affichage de table (`TABLE_DISPLAY`, `gDisplayBoot` dans `57-layout.js`) : il ne fait que regarder la carte, par `postMessage` avec la fenêtre d'origine.
+  - Synchroniser les deux fenêtres du même joueur par `BroadcastChannel` (même navigateur) : jets lancés depuis la fiche → visibles sur la carte, pion sélectionné sur la carte → fiche du personnage concerné. Une seule connexion multijoueur, tenue par la fenêtre principale.
+  - Bouton « Ouvrir la carte sur un autre écran » dans l'onglet Jeu ; quand la carte est détachée, l'onglet Jeu masque le module carte et rend la place aux autres modules (lien avec la grille à 5 colonnes ci-dessus).
+  - Fermeture de l'une ou l'autre fenêtre : la carte revient dans l'onglet Jeu sans perdre l'état.
+  - Côté MJ : même option, utile pour projeter la carte aux joueurs autour de la table pendant que le MJ garde ses outils.
+
 - **Carte de bataille**
   - Logique de génération par l'IA : pas encore retravaillée (noté le 27 novembre, à reprendre).
   - Brouillard de guerre (calque d'ombre, révélé au pinceau par le MJ puis par la vision des héros) et crayon d'annotation partagé : prévus avec le style aquarelle, pas encore faits.
