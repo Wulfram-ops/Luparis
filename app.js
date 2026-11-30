@@ -7920,7 +7920,8 @@ function stFromCells(cl) {
 const SDIE = { afflux: 8, creuset: 8, mirage: 8, horizon: 8, eidolon: 8, egide: 8, harmonie: 8 };
 const SCH = {
   afflux: ['Surge', 'Afflux'],
-  creuset: ['Crucible', 'Creuset'],
+  // id 'creuset' kept for saved sheets; the school is now named Alchemy (decision L-20261130-08)
+  creuset: ['Alchemy', 'Alchimie'],
   mirage: ['Mirage', 'Mirage'],
   horizon: ['Horizon', 'Horizon'],
   eidolon: ['Eidolon', 'Eidolon'],

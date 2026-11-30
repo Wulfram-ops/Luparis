@@ -169,17 +169,17 @@ Sorts et armes suivent la même règle. Ta **Maîtrise** dans une école ou une 
 
 ### Les écoles
 
-Toutes les écoles lancent le d8 (sort de base et infusion). Ce qui les distingue, c'est leur **affinité** : un petit plus fidèle à leur fantaisie. Tout le reste est ouvert à toutes les écoles ; le récit dit comment chacune s'y prend.
+La magie agit sur la Toile, qui relie la matière et l'énergie, le Creuset (le plan physique, où vivent les corps) et les Songes (le plan spirituel, où résident les âmes). Chaque école est une **façon d'agir sur la Toile**, pas une famille d'éléments. Toutes les écoles lancent le d8 (sort de base et infusion). Ce qui les distingue, c'est leur **affinité** : un petit plus fidèle à leur fantaisie. Tout le reste est ouvert à toutes les écoles ; le récit dit comment chacune s'y prend. Aucune école n'en exige une autre : on peut apprendre l'Horizon sans jamais avoir touché à l'Afflux. Les sorts les plus complexes demandent parfois plusieurs écoles (un portail stable : Horizon et Afflux ; une vraie résurrection : Alchimie et Eidolon) ; leurs règles restent à écrire.
 
 | École | Dé | Affinité | Domaine |
 |---|---|---|---|
-| Afflux | d8 | Ses sorts ignorent 2 points de valeur d'armure | Destruction, comme l'évocation |
-| Mirage | d8 | Contrôle lourd 1, contrôle majeur 2 | Dégâts psychiques, illusions, peur et charme |
-| Eidolon | d8 | Persistance 1 | Les âmes : malédictions et purification |
-| Égide | d8 | Bouclier d'Égide 1 | Énergie condensée jusqu'à devenir matière : boucliers, armes invoquées |
-| Creuset | d8 | Soin : 2 cases par point | Transmutation et guérison |
-| Horizon | d8 | Déport 0 (gratuit) ; seule école à pouvoir téléporter | Espace et temps : téléportation, portails, ralentir le temps |
-| Harmonie | d8 | Multiplication 1 par cible | Résonance : bardes, influence sur le champ de bataille |
+| Afflux | d8 | Ses sorts ignorent 2 points de valeur d'armure | Canalise l'énergie des Songes vers le Creuset : destruction, comme l'évocation |
+| Mirage | d8 | Contrôle lourd 1, contrôle majeur 2 | Agit sur l'empreinte de la pensée dans la Toile (perception, processus mentaux) : dégâts psychiques, illusions, peur et charme |
+| Eidolon | d8 | Persistance 1 | Agit sur les filaments qui ancrent l'âme à son enveloppe : malédictions et purification |
+| Égide | d8 | Bouclier d'Égide 1 | Condense l'énergie jusqu'à lui donner des propriétés solides : boucliers, armes invoquées |
+| Alchimie | d8 | Soin : 2 cases par point | Restructure la forme, l'apparence et la composition de la matière : transmutation et guérison |
+| Horizon | d8 | Déport 0 (gratuit) ; seule école à pouvoir téléporter | Déforme la géométrie de la Toile, sans former de nœuds : téléportation, portails, ralentir le temps |
+| Harmonie | d8 | Multiplication 1 par cible | Crée et propage des ondes et des résonances dans la Toile : bardes, influence sur le champ de bataille |
 
 ### Maîtrises d'armes
 
@@ -219,13 +219,13 @@ On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes d
 | Persistance ou mur : l'effet dure 1 minute | 2 |
 | Zone : toutes les créatures dans 20 pieds (6 m) ; comme dans D&D, une sauvegarde réussie fait subir la moitié des dégâts | 3 |
 
-Exemple : un mage du Creuset de Tier 2 lance son pic de terre gratuitement (2d8). Le plaquer sous la roche est un effet de valeur 2 : il coûte 2 Mana. Plaquer + Zone (2 + 3 = 5) demande le Tier 5.
+Exemple : un mage de l'Alchimie de Tier 2 lance son pic de terre gratuitement (2d8). Le plaquer sous la roche est un effet de valeur 2 : il coûte 2 Mana. Plaquer + Zone (2 + 3 = 5) demande le Tier 5.
 
 ### Bouclier réflexe
 
 **Réaction, payée en Mana :** quand une attaque te touche, tu dresses un bouclier. Chaque point de Mana donne +2 à ton Esquive jusqu'au début de ton prochain tour, contre cette attaque aussi : si l'Esquive dépasse maintenant le jet, l'attaque rate. Au plus ton Tier dans l'école en points, une réaction par round. Pas de jet.
 
-Chaque école le dresse à sa façon : l'Afflux dévie le coup d'une décharge, l'Égide condense un écu de lumière, le Creuset durcit la peau en pierre, l'Horizon ralentit le coup qui arrive, le Mirage fait frapper un double, l'Harmonie fait vibrer l'air pour détourner la lame, l'Eidolon tire sur le fil de l'arme. **L'Égide** en fait sa spécialité : +3 par point, et elle peut le dresser sur un allié à 9 m (30 pieds).
+Chaque école le dresse à sa façon : l'Afflux dévie le coup d'une décharge, l'Égide condense un écu de lumière, l'Alchimie durcit la peau en pierre, l'Horizon ralentit le coup qui arrive, le Mirage fait frapper un double, l'Harmonie fait vibrer l'air pour détourner la lame, l'Eidolon tire sur le fil de l'arme. **L'Égide** en fait sa spécialité : +3 par point, et elle peut le dresser sur un allié à 9 m (30 pieds).
 
 ### Mana
 
@@ -278,7 +278,7 @@ L'Apex est une puissance physique anormale : ce n'est pas de la magie, mais ce n
 
 ### Infusion (v0.3)
 
-Un personnage qui maîtrise à la fois une famille d'armes et une source de puissance peut infuser son coup : le coup inflige des dégâts en plus. L'infusion a une valeur de 1 jusqu'à ton Tier dans la source, et **chaque point coûte 1 Mana** (une école) **ou 1 Souffle** (l'Apex) et ajoute **un dé** : le dé de dégâts de l'école (d8) pour une école, le dé de l'arme pour l'Apex. C'est payé au moment de déclarer l'attaque, même si le coup rate ; les dés en plus s'ajoutent aux dégâts de ce coup. La source est une école de magie (un praticien du Creuset augmente le tranchant ou la densité de sa lame, un adepte de l'Égide enrobe sa masse d'énergie solidifiée) ou l'Apex (un coup porté avec une force démesurée). Une infusion par coup.
+Un personnage qui maîtrise à la fois une famille d'armes et une source de puissance peut infuser son coup : le coup inflige des dégâts en plus. L'infusion a une valeur de 1 jusqu'à ton Tier dans la source, et **chaque point coûte 1 Mana** (une école) **ou 1 Souffle** (l'Apex) et ajoute **un dé** : le dé de dégâts de l'école (d8) pour une école, le dé de l'arme pour l'Apex. C'est payé au moment de déclarer l'attaque, même si le coup rate ; les dés en plus s'ajoutent aux dégâts de ce coup. La source est une école de magie (un alchimiste augmente le tranchant ou la densité de sa lame, un adepte de l'Égide enrobe sa masse d'énergie solidifiée) ou l'Apex (un coup porté avec une force démesurée). Une infusion par coup.
 
 **Les types de dégâts viennent du récit.** À la création du personnage, le joueur et le MJ fixent ensemble ce que son école peut produire : l'Égide, énergie solidifiée, aura du mal à infliger autre chose que des dégâts de force, contondants ou physiques ; un praticien de l'Afflux peut infliger des dégâts de force, de feu ou radiants, selon son lore et ce qu'il sait faire. La scène peut resserrer ou élargir ces limites.
 
@@ -408,12 +408,12 @@ On récupère de trois façons : le repos, les consommables et la magie. Les dé
 
 ### Magie de soin
 
-Le Creuset soigne en refermant la chair ; l'Harmonie fait résonner la régénération naturelle. Le soin est un effet comme les autres, payé en Mana et plafonné par le Tier.
+L'Alchimie soigne en refermant la chair ; l'Harmonie fait résonner la régénération naturelle. Le soin est un effet comme les autres, payé en Mana et plafonné par le Tier.
 
 | Effet | Valeur | Écoles |
 |---|---|---|
-| Stabiliser une créature à 0 case | 0 | Creuset, Harmonie (sort de base) |
-| Soin : la cible regagne 1 case | 1 par case | Creuset, Harmonie |
+| Stabiliser une créature à 0 case | 0 | Alchimie, Harmonie (sort de base) |
+| Soin : la cible regagne 1 case | 1 par case | Alchimie, Harmonie |
 | Chant de repos : pendant un repos court, le groupe regagne 1 case de plus | 1 | Harmonie, hors combat |
 
 Un soin se combine avec les autres effets : Soin + Déport pour soigner à distance, Soin + Zone pour soigner tout le groupe (valeur 4). Une créature à 0 case qui regagne une case reprend conscience.

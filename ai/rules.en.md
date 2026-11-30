@@ -169,17 +169,17 @@ Spells and weapons follow the same rule. Your **Mastery** in a school or a weapo
 
 ### The schools
 
-Every school rolls the d8 (basic spell and infusion). What sets them apart is their **affinity**: a small edge true to their fantasy. Everything else is open to every school; the story says how each one does it.
+Magic acts on the Web (la Toile), which binds matter and energy, the Crucible (the physical plane, home of bodies) and the Dreams (the spiritual plane, where souls dwell). Each school is a **way of acting on the Web**, not a family of elements. Every school rolls the d8 (basic spell and infusion). What sets them apart is their **affinity**: a small edge true to their fantasy. Everything else is open to every school; the story says how each one does it. No school requires another: you can learn Horizon without ever touching Surge. The most complex spells sometimes need several schools (a stable portal: Horizon and Surge; a true resurrection: Alchemy and Eidolon); their rules are still to be written.
 
 | School | Die | Affinity | Domain |
 |---|---|---|---|
-| Surge | d8 | Its spells ignore 2 points of armor value | Destruction, like evocation |
-| Mirage | d8 | Heavy control 1, major control 2 | Psychic damage, illusions, fear and charm |
-| Eidolon | d8 | Persistence 1 | Souls: curses and purification |
-| Aegis | d8 | Aegis ward 1 | Energy condensed into matter: shields, summoned weapons |
-| Crucible | d8 | Heal: 2 boxes per point | Transmutation and healing |
-| Horizon | d8 | Offset 0 (free); the only school that can teleport | Space and time: teleportation, portals, slowing time |
-| Harmony | d8 | Multiply 1 per target | Resonance: bards, shaping the battlefield |
+| Surge | d8 | Its spells ignore 2 points of armor value | Channels energy from the Dreams into the Crucible: destruction, like evocation |
+| Mirage | d8 | Heavy control 1, major control 2 | Acts on the imprint of thought in the Web (perception, mental processes): psychic damage, illusions, fear and charm |
+| Eidolon | d8 | Persistence 1 | Acts on the threads that anchor the soul to its vessel: curses and purification |
+| Aegis | d8 | Aegis ward 1 | Condenses energy until it takes on solid properties: shields, summoned weapons |
+| Alchemy | d8 | Heal: 2 boxes per point | Reshapes the form, appearance and make-up of matter: transmutation and healing |
+| Horizon | d8 | Offset 0 (free); the only school that can teleport | Warps the geometry of the Web without tying knots: teleportation, portals, slowing time |
+| Harmony | d8 | Multiply 1 per target | Creates and spreads waves and resonances through the Web: bards, shaping the battlefield |
 
 ### Weapon masteries
 
@@ -219,13 +219,13 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 | Persistence or wall: the effect lasts 1 minute | 2 |
 | Area: every creature within 20 ft (6 m); as in D&D, a successful save takes half damage | 3 |
 
-Example: a Tier 2 Crucible mage casts their earth spike for free (2d8). Pinning the target under rock is a value 2 effect: it costs 2 Mana. Pin + Area (2 + 3 = 5) needs Tier 5.
+Example: a Tier 2 Alchemy mage casts their earth spike for free (2d8). Pinning the target under rock is a value 2 effect: it costs 2 Mana. Pin + Area (2 + 3 = 5) needs Tier 5.
 
 ### Reflex shield
 
 **Reaction, paid in Mana:** when an attack hits you, you raise a shield. Each point of Mana gives +2 Evasion until the start of your next turn, against this attack too: if your Evasion now beats the roll, the attack misses. At most your Tier in the school in points, one reaction per round. No roll.
 
-Each school raises it its own way: Surge deflects the blow with a discharge, Aegis condenses a shield of light, Crucible hardens the skin into stone, Horizon slows the incoming blow, Mirage makes it strike a double, Harmony makes the air ring to turn the blade, Eidolon pulls on the weapon's thread. **Aegis** makes it its specialty: +3 per point, and it can raise it on an ally within 30 ft (9 m).
+Each school raises it its own way: Surge deflects the blow with a discharge, Aegis condenses a shield of light, Alchemy hardens the skin into stone, Horizon slows the incoming blow, Mirage makes it strike a double, Harmony makes the air ring to turn the blade, Eidolon pulls on the weapon's thread. **Aegis** makes it its specialty: +3 per point, and it can raise it on an ally within 30 ft (9 m).
 
 ### Mana
 
@@ -278,7 +278,7 @@ The Apex is abnormal physical power: it is not magic, but it is not normal eithe
 
 ### Infusion (v0.3)
 
-A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and **each point costs 1 Mana** (a school) **or 1 Breath** (the Apex) and adds **one die**: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (a Crucible adept sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). One infusion per strike.
+A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and **each point costs 1 Mana** (a school) **or 1 Breath** (the Apex) and adds **one die**: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (an alchemist sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). One infusion per strike.
 
 **Damage types come from the story.** At character creation, the player and the GM agree on what the character's school can produce: Aegis, being solidified energy, will hardly deal anything but force, bludgeoning or physical damage; a Surge adept may deal force, fire or radiant damage, depending on their lore and what they know how to do. The scene can tighten or widen those limits.
 
@@ -408,12 +408,12 @@ You recover in three ways: rest, consumables and magic. D&D hit dice are no long
 
 ### Healing magic
 
-The Crucible heals by closing the flesh; Harmony makes natural regeneration resonate. Healing is an effect like any other, paid in Mana and capped by Tier.
+Alchemy heals by closing the flesh; Harmony makes natural regeneration resonate. Healing is an effect like any other, paid in Mana and capped by Tier.
 
 | Effect | Value | Schools |
 |---|---|---|
-| Stabilize a creature at 0 boxes | 0 | Crucible, Harmony (basic spell) |
-| Heal: the target regains 1 box | 1 per box | Crucible, Harmony |
+| Stabilize a creature at 0 boxes | 0 | Alchemy, Harmony (basic spell) |
+| Heal: the target regains 1 box | 1 per box | Alchemy, Harmony |
 | Resting song: during a short rest, the party regains 1 more box | 1 | Harmony, out of combat |
 
 Healing combines with other effects: Heal + Offset to heal at range, Heal + Area to heal the whole party (value 4). A creature at 0 boxes that regains a box wakes up.

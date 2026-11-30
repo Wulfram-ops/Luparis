@@ -316,6 +316,9 @@ def run(chrome: str | None) -> None:
             page.wait_for_timeout(700 if tab != "monde" else 1500)
         check("tabs open without errors", not errors, "; ".join(errors[:3]))
         check("bestiary rendered on open", page.locator("#bt tr").count() > 100)
+        # WEB-017: the Crucible school is now Alchemy; the saved id stays 'creuset'
+        check("school renamed: creuset shows as Alchimie / Alchemy",
+              D("JSON.stringify([SCH.creuset, SDIE.creuset])") == '[["Alchemy","Alchimie"],8]')
         # world map: Vingeland (north) and Batheolia (south) swapped places on 27 November 2026
         sw = D("""(() => { const f = n => BASEB.find(b => b.n === n) || {};
             return JSON.stringify(['Krönnegard','Fort Ursa','Oxhendyr','Lagooncairn','Tlanoxa','Sanctoria','Hjartvik']

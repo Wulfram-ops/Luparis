@@ -233,8 +233,17 @@ def bestiary() -> dict:
             "(rows power/finesse/resilience, columns physical/mental/social); matrix = the nine cells (row + column), "
             "rows Power, Finesse, Resilience × columns Physical, Mental, Social; tier = Mastery; attack bonus = the "
             "matrix cell (d20 + cell); damage = Tier dice + Tier. srd_hp and srd_ac are the original D&D values, "
-            "kept for reference: they are not Luparis rules."
+            "kept for reference: they are not Luparis rules. magic.tiers uses the school ids listed in schools."
         ),
+        "schools": {
+            "afflux": {"fr": "Afflux", "en": "Surge"},
+            "creuset": {"fr": "Alchimie", "en": "Alchemy"},
+            "egide": {"fr": "Égide", "en": "Aegis"},
+            "eidolon": {"fr": "Eidolon", "en": "Eidolon"},
+            "harmonie": {"fr": "Harmonie", "en": "Harmony"},
+            "horizon": {"fr": "Horizon", "en": "Horizon"},
+            "mirage": {"fr": "Mirage", "en": "Mirage"},
+        },
         "monsters": out,
     }
 
