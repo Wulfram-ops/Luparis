@@ -967,6 +967,7 @@ async function cloudSet(user) {
     }
   } catch (e) {}
   cloudRender();
+  if (typeof ccSync === 'function') ccSync(); // WEB-003 lot D: characters
 }
 
 async function cloudGoogle() {
@@ -8486,7 +8487,7 @@ function renderList() {
     .map(x => opt(x, x))
     .join('');
   $('c_listv').innerHTML =
-    `<div class="bhead"><h2>${t('sk_chars')}</h2><span class="small">${t('sk_nchars')(CH.list.length)}</span></div>
+    `<div class="bhead"><h2>${t('sk_chars')}</h2><span class="small">${t('sk_nchars')(CH.list.length)}</span></div>${CLOUD.user && MP.role !== 'player' ? `<p class="small cloud-status">☁ ${L2('Signed in', 'Connecté')} · ${CH.list.filter(c => c.cloud && c.cloud.owner === CLOUD.user.id).length}/${CH.list.filter(c => !c.demo).length} ${L2('characters saved online', 'personnages enregistrés en ligne')}</p>` : ''}
  <form class="newc" id="c_nf"><label>${t('sk_name')}<input id="c_nn" maxlength="60" required></label><label>${t('sk_camp')}<input id="c_nc" maxlength="60" list="c_camps"></label><div class="row"><button class="go" type="submit"${blocked ? ' disabled' : ''}>${t('sk_create')}</button></div></form><p class="small" id="c_create_msg" aria-live="polite">${MP.role === 'player' ? esc(pending ? L2('Registering the character with the GM…', 'Enregistrement du personnage auprès du MJ…') : MP.createMessage || '') : ''}</p>` +
     (MP.role !== 'player'
       ? `<form class="row campfolderform" id="c_folder_form"><label>${L2('New campaign folder', 'Nouveau dossier de campagne')} <input id="c_folder_name" maxlength="60" required></label><button type="submit">+ ${L2('Create folder', 'Créer le dossier')}</button><span class="small">${L2('Moving to a campaign with a recorded XP total adopts that total.', 'Déplacer vers une campagne ayant un total XP enregistré applique ce total.')}</span><span id="c_folder_msg" class="small" aria-live="polite"></span></form>`
@@ -8506,7 +8507,7 @@ function renderList() {
           members
             .map(c => {
               const D = derived(c);
-              return `<div class="cc"><div class="cn">${esc(c.name || '?')}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
+              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
             })
             .join('') +
           (members.length ? '' : `<p class="small">${L2('Empty folder', 'Dossier vide')}</p>`) +
@@ -9086,6 +9087,7 @@ fiche.addEventListener('click', e => {
     }
     delete b.dataset.armed;
     b.textContent = t('sk_del');
+    if (typeof ccDelete === 'function') ccDelete(C);
     CH.list = CH.list.filter(x => x.id !== C.id);
     tokens = tokens.filter(k => k.cid !== C.id);
     save();
@@ -9355,6 +9357,214 @@ $('c_wf').addEventListener('submit', e => {
 });
 T.en.sk_confirm2 = 'Confirm: erase the sheet?';
 T.fr.sk_confirm2 = 'Confirmer : effacer la fiche ?';
+// ---- 36-cloud-chars.js
+// ---- WEB-003 lot D: characters in the cloud (ROADMAP §1.4) ----
+// When signed in, each character of this browser is linked to a row of `characters`:
+//   c.cloud = { id, rev, sum, owner }   (rev: last revision seen; sum: hash of what was last sent/received)
+// Rules that keep it safe:
+// - only what changed is sent (hash compare), so saving never loops;
+// - a write only succeeds on the revision we last saw (optimistic lock); otherwise the remote version
+//   is taken and the local one is kept as a copy: nothing is ever lost;
+// - XP is set by the campaign GM (database rule): a player never sends it, and takes it when the GM did;
+// - a character linked to another account, a demo character, or the GM's list seen by a player is never sent;
+// - deleting a character here deletes its row (or remembers to, when offline).
+var CCS = { busy: false, again: false, t: 0, lastPull: 0 };
+const CC_DEL = 'luparis-cloud-deleted';
+
+function ccOn() {
+  return !!(CLOUD.user && CLOUD.sb && MP.role !== 'player');
+}
+function ccHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+// what goes to the database: the sheet without its link, and without XP unless you are the owner
+function ccData(c) {
+  const d = JSON.parse(JSON.stringify(c));
+  delete d.cloud;
+  delete d.demo;
+  // a player sends back the XP the GM set (or none): the database refuses any other value
+  if (!CLOUD.owner) {
+    if (c.cloud && c.cloud.xp != null) d.xp = c.cloud.xp;
+    else delete d.xp;
+  }
+  return d;
+}
+function ccMine(c) {
+  return !c.demo && (!c.cloud || c.cloud.owner === CLOUD.user.id);
+}
+function ccMsg(en, fr) {
+  CLOUD.err = L2(en, fr);
+  if (typeof cloudRender === 'function') cloudRender();
+}
+// a sheet received from the database becomes a local sheet (same defaults as at load)
+function ccFromRow(row, local) {
+  const d = row.data && typeof row.data === 'object' ? row.data : {};
+  const c = Object.assign(blankC(), JSON.parse(JSON.stringify(d)));
+  c.id = local ? local.id : !d.id || CH.list.some(x => x.id === d.id) ? tid() : d.id;
+  if (d.xp == null && local) c.xp = local.xp; // the GM has not set it: keep ours
+  if (c.camp == null) c.camp = '';
+  if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
+  delete c.demo;
+  syncCells(c);
+  c.cloud = { id: row.id, rev: row.rev || 0, sum: '', owner: CLOUD.user.id, xp: d.xp == null ? null : d.xp };
+  c.cloud.sum = ccHash(JSON.stringify(ccData(c)));
+  return c;
+}
+function ccKeepCopy(local) {
+  const copy = JSON.parse(JSON.stringify(local));
+  delete copy.cloud;
+  copy.id = tid();
+  copy.name = (copy.name || '?') + L2(' (local copy)', ' (copie locale)');
+  CH.list.push(copy);
+  ccMsg(
+    `“${local.name || '?'}” was changed on another device: the online version is shown, yours is kept as a copy.`,
+    `« ${local.name || '?'} » a été modifié sur un autre appareil : la version en ligne est affichée, la tienne est gardée en copie.`,
+  );
+}
+function ccReplace(local, row) {
+  const next = ccFromRow(row, local),
+    i = CH.list.indexOf(local);
+  if (i >= 0) CH.list[i] = next;
+  if (C === local) C = next;
+}
+
+// pull: take what changed online since we last saw it, and bring characters made on other devices
+async function ccPull() {
+  if (!ccOn()) return false;
+  CCS.lastPull = Date.now();
+  const { data: rows, error } = await CLOUD.sb.from('characters').select('id, data, rev').eq('owner', CLOUD.user.id);
+  if (error || !Array.isArray(rows)) return false;
+  const gone = new Set(lsGet(CC_DEL, []) || []);
+  let changed = false;
+  for (const row of rows) {
+    if (!row || !row.id || gone.has(row.id)) continue;
+    const local = CH.list.find(c => c.cloud && c.cloud.id === row.id);
+    if (!local) {
+      CH.list.push(ccFromRow(row, null));
+      changed = true;
+    } else if ((row.rev || 0) > (local.cloud.rev || 0)) {
+      if (ccHash(JSON.stringify(ccData(local))) !== local.cloud.sum) ccKeepCopy(local);
+      ccReplace(local, row);
+      changed = true;
+    }
+  }
+  if (changed) ccSaved(true);
+  return changed;
+}
+// push: send the sheets that changed, one by one
+async function ccPush() {
+  if (!ccOn()) return;
+  if (CCS.busy) {
+    CCS.again = true;
+    return;
+  }
+  CCS.busy = true;
+  let changed = false,
+    redraw = false;
+  try {
+    // deletions made offline first
+    const gone = lsGet(CC_DEL, []) || [];
+    if (gone.length) {
+      const left = [];
+      for (const id of gone) {
+        const { error } = await CLOUD.sb.from('characters').delete().eq('id', id);
+        if (error) left.push(id);
+      }
+      lsSet(CC_DEL, left);
+    }
+    for (const c of [...CH.list]) {
+      if (!ccMine(c)) continue;
+      const d = ccData(c),
+        sum = ccHash(JSON.stringify(d));
+      if (!c.cloud) {
+        const { data: row, error } = await CLOUD.sb
+          .from('characters')
+          .insert({ owner: CLOUD.user.id, data: d })
+          .select('id, rev')
+          .single();
+        if (error || !row) throw error || new Error('insert');
+        c.cloud = { id: row.id, rev: row.rev || 0, sum, owner: CLOUD.user.id };
+        changed = true;
+      } else if (sum !== c.cloud.sum) {
+        const { data: rows, error } = await CLOUD.sb
+          .from('characters')
+          .update({ data: d })
+          .eq('id', c.cloud.id)
+          .eq('rev', c.cloud.rev || 0)
+          .select('rev');
+        if (error) throw error;
+        if (rows && rows.length) {
+          c.cloud.rev = rows[0].rev;
+          c.cloud.sum = sum;
+        } else {
+          // changed elsewhere, or deleted elsewhere
+          const { data: row } = await CLOUD.sb
+            .from('characters')
+            .select('id, data, rev')
+            .eq('id', c.cloud.id)
+            .maybeSingle();
+          if (row) {
+            ccKeepCopy(c);
+            ccReplace(c, row);
+            redraw = true;
+          } else delete c.cloud; // deleted on another device: sent again as a new row next time
+        }
+        changed = true;
+      }
+    }
+  } catch (e) {
+    ccMsg(
+      'Online save failed; your characters are safe in this browser and will be sent again.',
+      "L'enregistrement en ligne a échoué ; tes personnages restent dans ce navigateur et seront renvoyés.",
+    );
+  } finally {
+    CCS.busy = false;
+    if (changed) ccSaved(redraw);
+    if (CCS.again) {
+      CCS.again = false;
+      ccQueue();
+    }
+  }
+}
+function ccSaved(redraw) {
+  ccSaveRaw();
+  if (redraw)
+    renderSheet(); // only when sheets came from elsewhere: never while you type
+  else if (!CH.active) renderList(); // the ☁ marks of the list
+}
+function ccQueue() {
+  if (!ccOn()) return;
+  clearTimeout(CCS.t);
+  CCS.t = setTimeout(ccPush, 800);
+}
+// sign-in: first take what is online, then send what is only here
+async function ccSync() {
+  if (!ccOn()) return;
+  try {
+    await ccPull();
+  } catch (e) {}
+  await ccPush();
+}
+// a character deleted here
+function ccDelete(c) {
+  if (!c || !c.cloud || !CLOUD.user || c.cloud.owner !== CLOUD.user.id) return;
+  const gone = lsGet(CC_DEL, []) || [];
+  if (!gone.includes(c.cloud.id)) gone.push(c.cloud.id);
+  lsSet(CC_DEL, gone);
+  ccQueue();
+}
+// every local save also schedules the cloud one (only changed sheets are sent)
+const ccSaveRaw = saveCNow;
+saveCNow = () => {
+  ccSaveRaw();
+  ccQueue();
+};
+// back on the tab after a while: look for changes made on another device
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ccOn() && Date.now() - CCS.lastPull > 60000) ccPull().catch(() => {});
+});
 // ---- 40-table.js
 Object.assign(T.en, {
   t_tpl: 'Zone',
@@ -13697,6 +13907,7 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
         danger: true,
         confirm: L2('Click again to delete', 'Clique encore pour supprimer'),
         fn: () => {
+          if (typeof ccDelete === 'function') ccDelete(c);
           CH.list = CH.list.filter(x => x.id !== c.id);
           tokens = tokens.filter(k => k.cid !== c.id);
           if (C && C.id === c.id) C = CH.list[0] || null;

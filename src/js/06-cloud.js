@@ -306,6 +306,7 @@ async function cloudSet(user) {
     }
   } catch (e) {}
   cloudRender();
+  if (typeof ccSync === 'function') ccSync(); // WEB-003 lot D: characters
 }
 
 async function cloudGoogle() {

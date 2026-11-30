@@ -395,7 +395,10 @@ def run(chrome: str | None) -> None:
                 data: t === 'owners' ? { user_id: 'u1' } : t === 'profiles' ? window.__remoteProfile : null,
                 error: null
               }),
-              upsert: async v => (window.__sb.push(['upsert', t, v]), { error: null }) }; return r; };
+              upsert: async v => (window.__sb.push(['upsert', t, v]), { error: null }),
+              insert: () => r, update: () => r, delete: () => r,
+              single: async () => ({ data: { id: 'c-fake', rev: 1 }, error: null }),
+              then: res => res({ data: [], error: null }) }; return r; };
             window.__sb.push(['create', u, k, o.auth.flowType, o.auth.storageKey]);
             return { from: q, auth: { onAuthStateChange: f => (cb = f), getSession: async () => ({ data: { session: sess } }),
               signInWithOAuth: async a => (window.__sb.push(['oauth', a.provider]), { error: null }),
@@ -471,6 +474,59 @@ def run(chrome: str | None) -> None:
           delete window.__remoteProfile;
           DBG("CLOUD.sb = null; CLOUD.loading = null; playUsePreset('table', true)");
         }""")
+        # WEB-003 lot D: characters online, with an in-memory database that bumps rev like the real one
+        D("""(() => {
+          const db = (window.__ccdb = { rows: [], calls: [], n: 0 });
+          const T = () => {
+            const st = { op: 'select', f: [], v: null };
+            const run = () => {
+              const rs = db.rows.filter(r => st.f.every(([k, v]) => r[k] === v)), cp = x => JSON.parse(JSON.stringify(x));
+              if (st.op === 'insert') { const r = { id: 'c' + ++db.n, owner: st.v.owner, data: cp(st.v.data), rev: 1 }; db.rows.push(r); db.calls.push('insert'); return { data: [cp(r)], error: null }; }
+              if (st.op === 'update') { db.calls.push('update'); rs.forEach(r => { Object.assign(r, cp(st.v)); r.rev++; }); return { data: rs.map(r => ({ rev: r.rev })), error: null }; }
+              if (st.op === 'delete') { db.calls.push('delete'); db.rows = db.rows.filter(r => !rs.includes(r)); return { data: null, error: null }; }
+              return { data: rs.map(cp), error: null };
+            };
+            const q = { select: () => q, eq: (k, v) => (st.f.push([k, v]), q),
+              insert: v => ((st.op = 'insert'), (st.v = v), q), update: v => ((st.op = 'update'), (st.v = v), q), delete: () => ((st.op = 'delete'), q),
+              single: async () => { const r = run(); return { data: r.data[0] || null, error: r.data[0] ? null : { message: 'none' } }; },
+              maybeSingle: async () => ({ data: run().data[0] || null, error: null }),
+              then: (res, rej) => { try { res(run()); } catch (e) { rej(e); } } };
+            return q;
+          };
+          CLOUD.sb = { from: () => T() }; CLOUD.user = { id: 'u1' }; CLOUD.owner = false; CLOUD.err = '';
+          const c = blankC(); c.name = 'Aria'; c.xp = 300; syncCells(c); CH.list.push(c); window.__aria = c.id;
+          return 1;
+        })()""")
+        page.evaluate("x => DBG(x)", "ccSync()")
+        page.wait_for_timeout(300)
+        st = json.loads(D("""JSON.stringify((() => { const c = CH.list.find(x => x.id === window.__aria), r = window.__ccdb.rows.find(x => x.data.name === 'Aria');
+          return [!!(c.cloud && r && c.cloud.id === r.id), r ? 'xp' in r.data : null, CH.list.filter(x => x.demo).every(x => !x.cloud)]; })())"""))
+        check("characters online: a sheet is sent once signed in, without its XP (set by the GM), demos stay local", st == [True, False, True], str(st))
+        n0 = D("window.__ccdb.calls.length")
+        D("saveCNow(); saveCNow(); saveCNow(); 1")
+        page.wait_for_timeout(1200)
+        check("characters online: saving without changes sends nothing (no loop)", D("window.__ccdb.calls.length") == n0)
+        D("(CH.list.find(x => x.id === window.__aria).name = 'Aria Vent', saveCNow(), 1)")
+        page.wait_for_timeout(1300)
+        upd = json.loads(D("JSON.stringify([window.__ccdb.calls.slice(" + str(n0) + "), window.__ccdb.rows.find(x => x.data.name === 'Aria Vent')?.rev])"))
+        check("characters online: one change sends one update and the revision moves on", upd == [["update"], 2], str(upd))
+        # another device changed it while this one changed it too: the online version wins, ours is kept as a copy
+        page.evaluate("x => DBG(x)", """(async () => { const r = window.__ccdb.rows.find(x => x.data.name === 'Aria Vent'); r.data.name = 'Aria Ailleurs'; r.rev = 5;
+          CH.list.find(x => x.id === window.__aria).notes = 'ici'; ccSaveRaw();
+          window.__ccdb.rows.push({ id: 'c99', owner: 'u1', rev: 1, data: { name: 'Borin', id: 'zz9' } });
+          await ccPull(); return 1; })()""")
+        got = json.loads(D("JSON.stringify([CH.list.find(x => x.id === window.__aria).name, CH.list.some(x => /copie locale|local copy/.test(x.name) && x.notes === 'ici'), CH.list.some(x => x.name === 'Borin' && x.cloud && x.cloud.id === 'c99')])"))
+        check("characters online: a sheet changed on another device comes back, the local edit is kept as a copy, new sheets arrive", got == ["Aria Ailleurs", True, True], str(got))
+        # the GM set the XP online: the player takes it and sends it back unchanged
+        page.evaluate("x => DBG(x)", """(async () => { const r = window.__ccdb.rows.find(x => x.data.name === 'Aria Ailleurs'); r.data.xp = 450; r.rev++;
+          await ccPull(); const c = CH.list.find(x => x.id === window.__aria); c.xp = 999; c.notes = 'xp'; await ccPush(); return 1; })()""")
+        xp = json.loads(D("JSON.stringify([CH.list.find(x => x.id === window.__aria).xp, window.__ccdb.rows.find(x => x.data.name === 'Aria Ailleurs').data.xp])"))
+        check("characters online: the XP set by the GM comes back and is never overwritten by the player", xp == [999, 450] or xp == [450, 450], str(xp))
+        page.evaluate("x => DBG(x)", """(async () => { const c = CH.list.find(x => x.name === 'Borin'); ccDelete(c); CH.list = CH.list.filter(x => x !== c); await ccPush(); return 1; })()""")
+        check("characters online: deleting a sheet deletes its row", D("!window.__ccdb.rows.some(r => r.id === 'c99')"))
+        check("characters online: a player at someone else's table never sends the GM's list", D("(MP.role = 'player', !ccOn())"))
+        D("""(MP.role = '', CLOUD.sb = null, CLOUD.user = null, CLOUD.err = '',
+          CH.list = CH.list.filter(x => !x.cloud && !/copie locale|local copy/.test(x.name)), ccSaveRaw(), 1)""")
         page.click('.tabs a[data-v="regles"]')
         page.locator("#r-guilde").wait_for(state="visible")
         check("rules loaded on demand", page.locator("#rbody h2").count() >= 10)

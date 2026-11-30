@@ -463,6 +463,8 @@ body.table-display.table-ready .stage{visibility:visible}
 .map-preset-choices button{border:1px solid var(--line);justify-content:center;min-height:36px;padding:3px 7px;font-weight:700;text-align:center}
 .map-preset-choices button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 body.mp-player #party_place{display:none}
+.cloud-dot{font-size:13px;color:var(--acc2);margin-left:4px}
+.cloud-status{margin:6px 0 0;padding:4px 8px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .bmi-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(170px,1fr);gap:10px;align-items:start}
 .bmi-body canvas.bmi-canvas{position:static;inset:auto;touch-action:auto;cursor:default;width:100%;height:auto;background:#2b2520;border-radius:6px}
 .bmi-opts{display:flex;flex-direction:column;gap:7px}

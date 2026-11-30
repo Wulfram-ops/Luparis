@@ -14,6 +14,11 @@ Read this whole file before changing anything. It lists what the site must keep 
 - AI keys (Gemini, Groq, Cerebras, OpenRouter, Mistral, Claude, OpenAI) live **only in the GM's browser** (`localStorage` keys `luparis-ai-keys` and the legacy `luparis-ai-key`). Never put a key in the code, the repository, a test, the multiplayer messages or the backup file (`bkCollect` excludes `luparis-ai-key*`; keep it that way).
 - The Discord webhook URL of the chat mirror (GM only) lives **only in the GM's browser** (`luparis-discord`). Same hygiene as the AI keys: never in the code, the repository, a test or a backup (`bkCollect` excludes `luparis-discord`; keep it that way). Whispers are never mirrored.
 
+## Characters online (`36-cloud-chars.js`, WEB-003 lot D)
+- Signed in, each character is linked to a `characters` row by `c.cloud = { id, rev, sum, owner, xp }`. Only sheets whose hash changed are sent (never a loop); updates use `eq('rev', …)` as an optimistic lock; on a conflict the online version wins and the local one is kept as a "(copie locale)" sheet. Nothing is ever deleted silently.
+- XP is the campaign GM's: a player sends back the XP received from the database (or none). Demo sheets, sheets linked to another account and the GM's list seen by a player (`MP.role === 'player'`) are never sent. Deleting a sheet deletes its row (queued in `luparis-cloud-deleted` when offline).
+- Characters received from players during a game land in the GM's list and are sent under the GM's account; lot E (owner gives characters to players) is where they get their real owner.
+
 ## Lore and project memory (private, never in this repository)
 - Fred's lore and project memory live in Google Drive, `99_LUPARIS/01_MEMOIRE` (Markdown, one file per subject; start with `00_README_AI.md` and `00_INDEX.md`). The site roadmap as Fred sees it is `14_WEBSITE_ROADMAP.md` there (WEB-xxx ids). Nothing from that folder is published here or in `ai/`.
 

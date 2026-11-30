@@ -93,6 +93,7 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
         danger: true,
         confirm: L2('Click again to delete', 'Clique encore pour supprimer'),
         fn: () => {
+          if (typeof ccDelete === 'function') ccDelete(c);
           CH.list = CH.list.filter(x => x.id !== c.id);
           tokens = tokens.filter(k => k.cid !== c.id);
           if (C && C.id === c.id) C = CH.list[0] || null;
