@@ -1,6 +1,6 @@
 # Feuille de route — Luparis
 
-Mise à jour : 28 novembre 2026. Ce fichier suit ce qui est fait, ce qui vient ensuite et la dette technique repérée à la relecture.
+Mise à jour : 30 novembre 2026. Ce fichier suit ce qui est fait, ce qui vient ensuite et la dette technique repérée à la relecture.
 
 Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trouver l'utile**. Un bandeau latéral gauche porte la navigation et les réglages. L'onglet **Jeu** est l'écran de partie : une grille de modules (carte, personnage, matrice, chaque carte, initiative, pion, repères, images, notes) que chacun dispose à sa guise, avec des presets. L'onglet **Personnage** est une fiche fixe qui sert à monter de niveau.
 
@@ -8,9 +8,83 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 ---
 
+## Chantiers numérotés WEB-xxx — à lire en premier
+
+Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_WEBSITE_ROADMAP.md`, dans son Drive privé `99_LUPARIS/01_MEMOIRE`). Ce tableau en est le miroir public : **une IA qui n'a pas accès au Drive trouve ici tout ce qu'il faut pour travailler**. En cas d'écart, la version du Drive fait foi pour les choix de Fred ; ce fichier fait foi pour la technique.
+
+**Règles de travail :**
+- Prendre les chantiers **dans l'ordre des phases** (0 avant 1, etc.). Dans une même phase, on peut avancer en parallèle si les fichiers touchés sont différents.
+- **Statut fonctionnel** (ce que Fred a décidé) : VALIDÉ, DEMANDÉ, PROPOSITION, À ARBITRER. On ne code que du VALIDÉ ou du DEMANDÉ ; pour une PROPOSITION ou un point À ARBITRER, on demande d'abord à Fred.
+- **État technique** (ce qui existe) : À FAIRE, EN COURS, PARTIEL, DÉPLOYÉ. Vérifier dans le code avant de croire ce tableau.
+- **Chaque commit cite son numéro** au début du message (`WEB-006 : …`), et met à jour la ligne du chantier ici.
+- Un chantier est fini quand ses **critères de recette** sont vérifiés par un test (`tests/smoke.py`, `tests/supabase/`) ou, à défaut, décrits dans le compte rendu.
+
+| Phase | ID | Sujet | Statut | État technique | Détails |
+|---|---|---|---|---|---|
+| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : arbitrages WEB-R-001 **pas encore reportés** | §0.1, §0.2 |
+| 0 | WEB-002 | Recette joueurs, régressions, retour en haut | DEMANDÉ | DÉPLOYÉ (ff6c8c2) ; à confirmer en séance | §4 |
+| 0 | WEB-017 | Creuset → Alchimie, écoles alignées sur le canon | VALIDÉ | DÉPLOYÉ (c676794) | §4 |
+| 1 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | PARTIEL : lots A, B, C, H faits ; **D, E à faire** | §1.4 |
+| 1 | WEB-004 | État de campagne en ligne et reprise des données locales | VALIDÉ | À FAIRE (lots F, G) | §1.4 |
+| 1 | WEB-005 | Multijoueur fiable et confidentialité | VALIDÉ | PARTIEL | §1.1, §1.2 |
+| 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | À FAIRE | ci-dessous |
+| 2 | WEB-006 | Grille de l'onglet Jeu : 5 colonnes, cellules carrées | DEMANDÉ | À FAIRE | §2 |
+| 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
+| 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS | §2 |
+| 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
+| 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | À FAIRE | §2, §3 |
+| 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |
+| 4 | WEB-011 | Journal de campagne et IA du MJ | **CONFLIT** : le Drive dit « fondations validées », le dépôt dit « hors périmètre » (§1.3 bis, 28 novembre) | Existant gardé, pas d'extension | §1.3, §1.3 bis |
+| 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
+| 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
+| 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL | §2, §3 |
+| 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |
+
+**Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
+
+### Fiches courtes
+
+**WEB-001 — Équilibrage des règles.** But : des règles chiffrées, cohérentes en FR et EN, sur la fiche et dans le bestiaire. Reste à faire tout de suite : **reporter l'arbitrage WEB-R-001** de Fred : le Bouclier d'Égide réduit de 1 les dégâts subis (cases / points de Vitalité) ; le pic de terre inflige le dé de Maîtrise (martiale ou magique selon l'école ou l'arme) + la valeur de la case de la matrice lancée pour l'attaque (corriger l'exemple « 2d8 » du § 5 et l'écart avec le § 9). Fichiers : `rules/fr.html`, `rules/en.html`, `src/js/40-table.js`, puis `python3 tools/build_ai.py`. Ensuite : simulations aux niveaux 1, 5, 10, 15, 20 (§0.1) et chiffrage de la Maîtrise (§0.2). Recette : aucun changement d'équilibre sans décision écrite de Fred ; FR, EN, fiche et bestiaire disent la même chose. Interdits : la Parade, les classes.
+
+**WEB-002 — Recette joueurs et régressions.** Correction du retour en haut au déplacement des tuiles faite (ff6c8c2). Reste : la vérifier en séance réelle (ordinateur et téléphone, avec et sans compte). Recette : aucune disposition perdue, aucune régression de navigation.
+
+**WEB-003 — Comptes.** Suivre les lots de §1.4. Reste : **D** (fiches enregistrées en ligne, conflits par `rev`, choix de la campagne du personnage) puis **E** (écran du propriétaire : créer une campagne, inviter, donner le rôle MJ, créer un personnage et l'attribuer). Recette : seul le propriétaire crée les campagnes et donne les rôles ; un personnage dans une seule campagne ; notes MJ refusées par la base aux non-MJ ; le site marche toujours sans compte.
+
+**WEB-004 — État de campagne et reprise.** Lots F et G de §1.4. Recette : restauration et conflits testés ; aperçu et sauvegarde avant la reprise des données de Fred, sans doublon ; le journal privé et l'index de l'IA du MJ ne partent pas en ligne.
+
+**WEB-005 — Multijoueur.** Fait : rôles, reconnexion, envoi par différences. Reste : **deux onglets du même joueur** (WEB-007), curseurs des autres, révisions et verrou léger, identité liée au compte, grandes cartes. Recette : l'hôte fait foi ; le spectateur ne fait que regarder ; rien de caché, aucun chiffre secret ni chuchotement ne fuit.
+
+**WEB-006 — Grille de l'onglet Jeu.** Passer de 12 à 5 colonnes à cellules carrées (détail en §2). À concevoir **en même temps que WEB-007 et WEB-018** pour ne faire qu'une migration des dispositions. Recette : aucune disposition perdue, pas de barre de défilement interne, déplacer, annuler et redimensionner marchent toujours, téléphone compris. Mettre `AGENTS.md` à jour une fois la grille validée.
+
+**WEB-007 — Second écran.** Décision de Fred (30 novembre) : **aucun bouton ni outil pour ouvrir la carte seule** ; un joueur ouvre un deuxième onglet du site et va sur la carte. Reste : qu'un deuxième onglet du même joueur rejoigne la même partie avec le même personnage, sans compter comme un nouveau joueur ni couper le premier onglet. L'ancien affichage de table (`TABLE_DISPLAY`) ne se développe plus.
+
+**WEB-008 — Carte tactique.** Brouillard (pinceau du MJ, puis vision des héros), annotations partagées, cibles d'une zone affichées sur les pions, meilleure génération et aquarelle, portes et intérieurs (liste en §2). Recette : aucune case secrète envoyée aux joueurs ; aperçu et annulation pour toute génération ; vue de dessus seulement (ne pas réintroduire l'isométrique).
+
+**WEB-009 — Outils de jeu.** Historique et annulation des achats d'XP, rencontres prêtes à poser avec difficulté, trajets et calendrier sur la carte du monde, panneau des monstres SRD aligné sur leur fiche Luparis (§3). Recette : aucun chiffre D&D présenté comme une règle de Luparis.
+
+**WEB-010 — Guilde.** Règles faites (§0.4). L'automatisation des contrats, rangs et frais attend l'accord de Fred. Recette : aucun prélèvement récurrent inventé (les frais de 10 PO sont uniques, par groupe).
+
+**WEB-011 — Journal et IA du MJ.** Les modules existants (`61-local-ai.js`, `63-campaign-journal.js`, `64-gm-studio.js`) restent et doivent continuer à marcher ; pas d'extension tant que Fred n'a pas levé le conflit ci-dessus. Recette inchangée : propositions sourcées, aucune citation inventée, rien de modifié sans validation du MJ, IA locale seulement (adresse de bouclage), aucun repli vers le cloud.
+
+**WEB-012 — Règles modifiables.** Conception en §1.4 bis, à valider avec Fred avant de coder. Recette : écriture refusée par la base à tout autre que le propriétaire, lecture publique, aperçu, historique et retour arrière, fichiers `ai/` régénérés depuis la version publiée.
+
+**WEB-013 — Exports et lore publiable.** Faits : `llms.txt`, `ai/` (règles, talents, monde, bestiaire) vérifiés par la CI. À concevoir avec Fred : exports vers Drive, partie publique du lore. Recette : rien du Drive privé ni de secret MJ dans le dépôt, sur le site ou dans `ai/`.
+
+**WEB-014 — Qualité.** Contraste, clavier, performance de la carte, validation des imports, tests unitaires des règles, retrait du code isométrique mort, versions étiquetées (§3). Les régressions bloquantes passent avant le ménage. Pas de framework imposé.
+
+**WEB-015 — Discord.** Miroir du chat public en place. Recette : les chuchotements ne partent jamais ; l'adresse du webhook reste dans le navigateur ; le jeu marche sans Discord.
+
+**WEB-016 — Play / Studio.** Principe validé : un espace de jeu et un espace de création et d'administration **dans le même site**, données partagées, droits imposés par la base. Navigation directe, sans menus imbriqués (`15_DESIGN_PHILOSOPHY` côté Drive : créateur d'abord, sobre, flat). Périmètre et maquettes à arbitrer avec Fred ; réutiliser les écrans existants plutôt que d'en créer.
+
+**WEB-017 — Nomenclature magique.** Fait : l'école s'affiche Alchimie / Alchemy ; l'identifiant `creuset` reste dans les données. « Creuset » ne désigne plus que le plan physique. À valider par Fred : les termes anglais (the Web, the Crucible, the Dreams).
+
+**WEB-018 — Cartes et espace MJ « jour J ».** Fait : import de battlemap (gardée dans « Cartes enregistrées », images dans les sauvegardes complètes) et « Placer le groupe » (§2, `57b-battlemap-import.js`). **À arbitrer avant de coder le reste** : les 7 entrées du joueur (carte du monde, carte de jeu, fiche, choix du personnage, bestiaire, règles, paramètres et multijoueur) ; un seul onglet de cartes monde → lieu → battlemap par clic sur un repère, avec fil d'Ariane et lore sous la carte ; l'organisation du Studio ; les battlemaps préparées avec pions pré-placés (et si la scène a déjà été jouée ?) ; le décalage de grille à l'import. Recette : les repères et outils du MJ ne sont jamais envoyés aux joueurs.
+
+---
+
 ## 0. Règles : chantier en cours (avant le reste)
 
-### 0.1 Équilibrage des personnages
+### 0.1 Équilibrage des personnages (WEB-001)
 - **Relevé du 28 novembre** : quatre profils testés aux niveaux 1, 5, 10, 15 et 20, cinq adversaires SRD, souffles à trois durées de recharge et premières comparaisons de talents, pactes et Maîtrise. Le relevé isole les attaques de base. Il reste à tester les builds optimisés et les rencontres complètes. [Tableaux et hypothèses](docs/equilibrage-combat.md)
 - Le chapitre détaillé des jets suit désormais, en français et en anglais, la formule d'attaque déjà appliquée par la fiche et l'aide-mémoire : d20 + modificateur de la case.
 - Refaire les calculs et les simulations de combat sur les personnages (niveaux 1, 5, 10, 15, 20) : coûts d'XP, plafonds de stats, Esquive et armures, seuils, Parade, talents, pactes.
@@ -23,7 +97,7 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
   - Second achat (école pour l'infusion, Apex, 2e famille) : ±5 %, les hybrides ne sont ni punis ni favorisés.
   - Achats « au feeling » : 25 à 45 % de la puissance optimale en médiane, l'écart vient surtout des stats dispersées sur des cases inutilisées. Piste : une aide sur la fiche qui montre quelles stats servent à quoi.
 
-### 0.2 Maîtrise façon Daggerheart (décidé le 25 novembre, chiffres à valider)
+### 0.2 Maîtrise façon Daggerheart (WEB-001 ; décidé le 25 novembre, chiffres à valider)
 - **Décidé :** la **Maîtrise** donne le nombre de dés de dégâts, pour les armes comme pour la magie.
   - Une partie vient du niveau, gratuitement : 1 au niveau 1, 2 au 5, 3 au 10, 4 au 15, 5 au 20.
   - Le reste s'achète en XP, jusqu'à +5 au niveau 20, soit 10 dés au maximum.
@@ -43,7 +117,7 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 - Luparis n'est pas seulement un monde médiéval : le système doit suivre la chronologie du monde, du lointain passé (D&D) jusqu'au lointain futur (inspiration Warhammer 40 000).
 - À explorer : ce qui reste fixe (Matrice, seuils, cases, Maîtrise) et ce qui change d'une ère à l'autre (familles d'armes, armures, écoles, bestiaire, technologie, cartes).
 
-### 0.4 Guilde des Aventuriers — documentée dans les règles FR/EN
+### 0.4 Guilde des Aventuriers (WEB-010) — documentée dans les règles FR/EN
 - Le chapitre 11 couvre le contrat d'affiliation, les droits et devoirs, le déroulement d'une commission, les sanctions, la résiliation et cinq exemples de rang D.
 - Barème indicatif dans le livre de règles (récompense brute par compagnie) :
 
@@ -64,14 +138,14 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 
 ## 1. Prochaines étapes (dans l'ordre)
 
-### 1.1 Rôles MJ / joueur / spectateur — fait le 25 novembre
+### 1.1 Rôles MJ / joueur / spectateur (WEB-005) — fait le 25 novembre
 - Le joueur choisit son nom et son rôle (joueur ou spectateur) en rejoignant ; le MJ voit la liste, change un rôle ou retire quelqu'un.
 - L'hôte filtre ce qu'il envoie : rien de ce qui est caché, aucun chiffre de monstre (Esquive, seuils, cases, notes), seulement « indemne / blessé / à terre ». Jets secrets du MJ en option.
 - Outil 👁 Cacher (MJ) : token, objet, repère, danger ou zone ; le MJ le voit en transparence.
 - Spectateur : lecture seule (ni jet, ni déplacement, ni personnage).
 - Reste : brouillard de guerre (zones de carte non révélées).
 
-### 1.2 Multijoueur fiable
+### 1.2 Multijoueur fiable (WEB-005)
 - **Fait (27 novembre) : envoyer des différences, pas l'état complet.** L'hôte compare la vue envoyée (copie profonde — la vue contient des références vivantes aux pions) avec la vue actuelle et n'envoie que : `tok` (un pion par id, position, PV, états), `cells` (listes de `[[x, y, h, f], …]`, regroupées par le débounce de 200 ms de la sauvegarde), `ini` (ordre d'initiative). Chaque message porte un numéro de révision par connexion ; un joueur qui détecte un trou demande un `resync` (état complet à lui seul, au plus un par 200 ms). L'état complet ne part plus qu'à la connexion, en secours, et quand une donnée non ciblée change. Les jets et le chat gardent leurs propres messages. Objets, zones, gabarits, biome, taille de carte, personnages, dossiers, bestiaire et rolls voyagent encore en état complet (rolls : flux inchangé par décision du 27 novembre). Mesure (1 MJ + 1 joueur, 5 déplacements + 20 cases + 3 jets) : avant, 9 messages de 17 018 o, tous des états complets (un état seul pèse 2 027 o) ; après, 9 messages de 8 500 o — 4 `tok` de 86 o, 1 `cells` de 274 o, 4 états complets (3 jets + le premier push après l'arrivée du joueur). 20 cases peintes reconstruisent l'aquarelle du joueur une fois, pas 20 fois. Un joueur ne peut forger ni pion ni case (l'hôte fait foi).
   - **Corrigé** : l'état complet envoyé à l'arrivée ou lors d'une resynchronisation initialise la référence des envois suivants. Si une modification attend encore d'être envoyée, les joueurs déjà présents la reçoivent avant le changement de référence. Le premier déplacement après l'arrivée envoie ainsi un delta.
 - Curseurs et sélections des autres participants (couleur par joueur, envoi limité à ~15 fois par seconde).
@@ -79,14 +153,14 @@ Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trou
 - Conflits d'édition : l'hôte fait foi ; chaque objet porte une révision, la plus récente validée par l'hôte gagne ; verrou léger pendant qu'un token est tenu.
 - Identité des joueurs : aujourd'hui un joueur se déclare sur un personnage. Lier la connexion à un personnage (fait en partie) puis à un compte : voir §1.4.
 
-### 1.3 Onglet Campagne
+### 1.3 Onglet Campagne (WEB-011)
 - **Disponible dans les dossiers de l’onglet Personnage et depuis les notes de séance** : fenêtre privée par campagne avec notes du MJ, import de transcriptions et préparation. [Mode d’emploi](docs/journal-campagne.md)
 - Préparation de séance (fil, scènes prévues, PNJ, rencontres prêtes à poser sur la carte).
 - Journal des séances : retour de séance, import de la transcription de la séance 10.
   - **Fait (26 novembre) :** le fil du chat de partie est désormais inclus automatiquement dans le compte rendu de séance (messages publics et chuchotements, horodatés).
 - Regroupe l'XP de campagne et l'historique des notes de séance déjà existants.
 
-### 1.3 bis IA pour le MJ — hors du périmètre du site (décision du 28 novembre)
+### 1.3 bis IA pour le MJ (WEB-011) — hors du périmètre du site (décision du 28 novembre)
 
 L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositions extraites des transcripts, fiches en quatre états — **quitte le périmètre du site principal**. Fred le mène sur un **site annexe** ou **directement dans une conversation IA** ; ce n'est plus un chantier de ce dépôt.
 
@@ -95,7 +169,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 - La **génération de cartes** garde son fonctionnement actuel (mots-clés FR/EN, option Gemini par clé locale dans le navigateur) ; on n'y branche pas de copilote IA.
 - Les mesures et comportements observés côté local (budgets de tokens, raisonnement, vitesse) seront notés dans le site annexe, pas ici.
 
-### 1.4 Comptes, campagnes et rôles en ligne (Supabase) — décidé le 28 novembre, découpé en lots
+### 1.4 Comptes, campagnes et rôles en ligne (WEB-003, WEB-004 ; Supabase) — décidé le 28 novembre, découpé en lots
 
 **Pourquoi** : les joueurs veulent créer et modifier leurs personnages, et jouer des séances ou des tests sans Fred, depuis n'importe quel appareil.
 
@@ -136,7 +210,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 **Ce que Fred fait lui-même (une fois)** : créer le projet Supabase (offre gratuite), y coller `supabase/migrations/`, activer la connexion Google, se mettre dans `owners`, puis donner l'URL du projet et la clé `anon` (pas la clé `service_role`, qui ne quitte jamais le tableau de bord Supabase).
 
-### 1.4 bis Règles modifiables par le propriétaire seul — demandé par Fred le 28 novembre, à peaufiner
+### 1.4 bis Règles modifiables par le propriétaire seul (WEB-012) — demandé par Fred le 28 novembre, à peaufiner
 
 **But** : Fred modifie les règles depuis le site, sans passer par une IA ni par le code. Lui seul peut le faire ; tout le monde lit la version à jour.
 
@@ -151,19 +225,19 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 **Points à trancher avec Fred** : format d'édition (texte simple avec titres, ou éditeur visuel) ; garder les deux langues synchronisées (traduction proposée par l'IA, à valider) ; les tableaux (dégâts, repos) restent-ils éditables ?
 
-### 1.5 Google Drive
+### 1.5 Google Drive (WEB-013)
 - Mettre à jour les documents de règles et de lore sur Drive depuis le site (export des règles, des fiches, des notes de séance).
 
 ---
 
 ## 2. Améliorations prévues (sans ordre strict)
 
-- **Grille de l'onglet Jeu (demande de Fred, 28 novembre)** : passer la grille de placement des modules de 12 colonnes à **5 colonnes**, avec des **cellules carrées** (aujourd'hui des rangées de 8 px). Points à reprendre : `GL[key]=[c,r,w,h]` et les presets (`gBuild`, `PLAY_PRESETS`), le redimensionnement, `gGrow`/`gFit` (rien ne doit défiler), et la conversion des dispositions déjà enregistrées (`luparis-play-grid-v1` → nouvelle version) pour que personne ne perde la sienne.
+- **WEB-006 — Grille de l'onglet Jeu (demande de Fred, 28 novembre)** : passer la grille de placement des modules de 12 colonnes à **5 colonnes**, avec des **cellules carrées** (aujourd'hui des rangées de 8 px). Points à reprendre : `GL[key]=[c,r,w,h]` et les presets (`gBuild`, `PLAY_PRESETS`), le redimensionnement, `gGrow`/`gFit` (rien ne doit défiler), et la conversion des dispositions déjà enregistrées (`luparis-play-grid-v1` → nouvelle version) pour que personne ne perde la sienne.
 
-- **WEB-018 (roadmap Drive V2, 30 novembre, PROPOSITION à arbitrer) : navigation World Map → Map → Battlemap sur un seul onglet, espace MJ « jour J », import de battlemap.** Fait le 30 novembre : **import d'une battlemap** (image + nombre de cases en largeur, aperçu de la grille, plateau ajusté à l'image, annulable, image envoyée une fois à chaque joueur, gardée dans IndexedDB et non dans les sauvegardes) et **« Placer le groupe »** (pions des joueurs connectés, ou de la campagne de la fiche ouverte, au plus près du centre). Reste à arbitrer avant de coder : les 7 entrées côté joueur, l'organisation du Studio, les battlemaps préparées avec pions pré-placés et leur comportement si la scène a été jouée, le décalage de grille à l'import. Pas de fenêtre autonome (tranché par Fred le 30 novembre). Les battlemaps importées peuvent être gardées dans « Cartes enregistrées » et les sauvegardes complètes contiennent désormais toutes les images (galerie, lieux, battlemaps), pour les revoir plus tard.
-- **Carte de bataille et second écran (WEB-007, précisé par Fred le 30 novembre)** : **pas de bouton ni d'outil pour ouvrir la carte seule.** Les joueurs ouvriront simplement un deuxième onglet du site et iront sur la carte normalement. À prévoir : qu'un deuxième onglet du même joueur fonctionne (se reconnecte à la même partie avec le même personnage sans compter comme un nouveau joueur ni voler la connexion du premier), et l'onglet carte unifié de WEB-018 (monde → lieu → battlemap). L'ancien affichage de table (`TABLE_DISPLAY`, `gDisplayBoot`) n'est pas à développer.
+- **WEB-018 (30 novembre, PROPOSITION à arbitrer) : navigation World Map → Map → Battlemap sur un seul onglet, espace MJ « jour J », import de battlemap.** Fait le 30 novembre : **import d'une battlemap** (image + nombre de cases en largeur, aperçu de la grille, plateau ajusté à l'image, annulable, image envoyée une fois à chaque joueur, gardée dans IndexedDB et non dans les sauvegardes) et **« Placer le groupe »** (pions des joueurs connectés, ou de la campagne de la fiche ouverte, au plus près du centre). Reste à arbitrer avant de coder : les 7 entrées côté joueur, l'organisation du Studio, les battlemaps préparées avec pions pré-placés et leur comportement si la scène a été jouée, le décalage de grille à l'import. Pas de fenêtre autonome (tranché par Fred le 30 novembre). Les battlemaps importées peuvent être gardées dans « Cartes enregistrées » et les sauvegardes complètes contiennent désormais toutes les images (galerie, lieux, battlemaps), pour les revoir plus tard.
+- **WEB-007 — Carte de bataille et second écran ( précisé par Fred le 30 novembre)** : **pas de bouton ni d'outil pour ouvrir la carte seule.** Les joueurs ouvriront simplement un deuxième onglet du site et iront sur la carte normalement. À prévoir : qu'un deuxième onglet du même joueur fonctionne (se reconnecte à la même partie avec le même personnage sans compter comme un nouveau joueur ni voler la connexion du premier), et l'onglet carte unifié de WEB-018 (monde → lieu → battlemap). L'ancien affichage de table (`TABLE_DISPLAY`, `gDisplayBoot`) n'est pas à développer.
 
-- **Carte de bataille**
+- **Carte de bataille (WEB-008)**
   - Logique de génération par l'IA : pas encore retravaillée (noté le 27 novembre, à reprendre).
   - Brouillard de guerre (calque d'ombre, révélé au pinceau par le MJ puis par la vision des héros) et crayon d'annotation partagé : prévus avec le style aquarelle, pas encore faits.
   - Aquarelle : berges et routes vraiment sinueuses (aujourd'hui elles suivent encore les cases), murs effondrés en pierres éparses, courbes de niveau pour le relief, et une construction plus rapide des grandes cartes (≈ 2 s en 64×64).
@@ -182,7 +256,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 ---
 
-## 3. Dette technique
+## 3. Dette technique (WEB-014)
 
 ### Relecture du 26 novembre (Claude)
 - **Corrigé** : code mort de l'ancienne main de cartes (repli au clic, glisser pour réordonner, `hSaveOrder`, boutons `hfold`/`hmv`) retiré de `40-table.js` ; règle CSS associée retirée.

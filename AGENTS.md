@@ -17,6 +17,11 @@ Read this whole file before changing anything. It lists what the site must keep 
 ## Lore and project memory (private, never in this repository)
 - Fred's lore and project memory live in Google Drive, `99_LUPARIS/01_MEMOIRE` (Markdown, one file per subject; start with `00_README_AI.md` and `00_INDEX.md`). The site roadmap as Fred sees it is `14_WEBSITE_ROADMAP.md` there (WEB-xxx ids). Nothing from that folder is published here or in `ai/`.
 
+## Picking work
+- Work is numbered **WEB-xxx** (Fred's functional roadmap). The ordered table, short specs and acceptance criteria are at the top of `ROADMAP.md`: start there.
+- Only code what is VALIDÉ or DEMANDÉ; ask Fred first for PROPOSITION / À ARBITRER items.
+- Start every commit message with its id (`WEB-006 : …`) and update that row of the table in the same commit.
+
 ## How the site is built
 
 - Static site on GitHub Pages: `index.html`, `css/luparis.css`, `app.js`, JSON data, `rules/*.html`. No framework, no bundler.
