@@ -1045,7 +1045,21 @@ function mgFoe(m, p) {
   return true;
 }
 function mgSnapshot() {
-  return JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, N, bio, scene, ini: INI, rot });
+  return JSON.stringify({
+    H,
+    F,
+    tokens,
+    marks: MARKS,
+    env: ENV,
+    objs: OBJS,
+    tpls: TPLS,
+    N,
+    bio,
+    scene,
+    ini: INI,
+    rot,
+    img: MIMG,
+  });
 }
 function mgRestore(s) {
   const d = JSON.parse(s);
@@ -1060,6 +1074,7 @@ function mgRestore(s) {
   bio = d.bio;
   scene = d.scene;
   INI = d.ini;
+  MIMG = mimgValid(d.img);
   rot = d.rot;
 }
 function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) {

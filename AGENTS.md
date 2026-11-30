@@ -85,6 +85,11 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - `tools/build_ai.py` writes `llms.txt`, `llms-full.txt`, `ai/` (rules FR/EN in Markdown, talents, world, bestiary in JSON), `robots.txt` and `sitemap.xml` from the site's public data. Run it after changing `rules/*.html`, the talents, `world-burgs.json` or the bestiary; the CI fails when they are out of date (`--check`).
 - Public material only: never GM notes, transcripts, journals, characters, accounts or anything from a browser or Supabase.
 
+### Imported battle maps (`57b-battlemap-import.js`, WEB-018)
+- The map state carries only `img: { id, c, r, g }`; the picture stays in IndexedDB (`luparis-images`, record `k: 'bmap'`), never in localStorage, and reaches each player once in a `bmap` message before the state that names it. Undo, Clear and Generate remove or restore it like the rest of the map.
+- An imported board is exactly max(columns, rows) squares (the slider sizes stay for other maps). Painted walls and pits show as a tint over the picture; doors and objects still draw.
+- "Place the party" (GM only): connected players' characters, or the campaign of the open sheet.
+
 ### World map (`45-world.js`)
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
 

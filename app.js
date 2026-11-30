@@ -479,6 +479,7 @@ let N = 16,
   hover = null,
   lastPainted = '',
   bio = 'gen',
+  MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
@@ -538,6 +539,7 @@ function saveNow() {
     env: ENV,
     objs: OBJS,
     tpls: TPLS,
+    img: MIMG,
   };
   try {
     if (saveCtx) {
@@ -580,6 +582,7 @@ function applyState(d) {
   const bearing = Math.round(Number(d.rot) || 0);
   rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
   bio = B[d.bio] ? d.bio : 'gen';
+  MIMG = mimgValid(d.img);
   INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
   MARKS = Array.isArray(d.marks) ? d.marks : [];
   ENV = d.env && typeof d.env === 'object' ? d.env : {};
@@ -654,7 +657,7 @@ function resizeTo(n) {
 if (!load()) {
   H = blank(N);
   F = blank(N);
-} else if (!SIZES.includes(N)) resizeTo(SIZES[sizeIdx(N)]);
+} else if (!SIZES.includes(N) && !MIMG) resizeTo(SIZES[sizeIdx(N)]);
 // ---- 06-cloud.js
 // ---- online accounts (ROADMAP §1.4, lot B): sign-in with Google or an e-mail link, through Supabase.
 // The database rules live in supabase/migrations/ and are enforced by the database itself: nothing here
@@ -2780,7 +2783,7 @@ function drawNow(partOk) {
   // see-through walls: in isometric view, raised cells and objects drawn in front of a token are faded
   const fade = fadeCells(),
     fadeK = [...fade].join(','),
-    wcImg = wcGet();
+    wcImg = MIMG ? mimgCanvas() : wcGet();
   let part =
     partOk &&
     DIRTY &&
@@ -2840,8 +2843,11 @@ function drawNow(partOk) {
     }
     ctx.globalAlpha = fade.has(c.x * 4096 + c.y) ? 0.32 : 1;
     if (wcImg) {
-      // a cell changed since the picture was painted: a flat preview until it is repainted
-      if (WC.stale && (WC.H[c.x][c.y] !== h || WC.F[c.x][c.y] !== F[c.x][c.y])) {
+      // imported picture: cells painted by the GM (walls, pits) show as a light tint over it
+      if (MIMG) {
+        if (h || F[c.x][c.y] === 4)
+          poly(tileCorners(vx, vy, 0), h < 0 ? 'rgba(40,90,140,.28)' : 'rgba(20,14,8,.3)', null);
+      } else if (WC.stale && (WC.H[c.x][c.y] !== h || WC.F[c.x][c.y] !== F[c.x][c.y])) {
         const f = F[c.x][c.y];
         poly(
           tileCorners(vx, vy, 0),
@@ -2902,7 +2908,7 @@ function drawNow(partOk) {
     }
     {
       const ob = OM.get(ck);
-      if (ob && h >= 0 && TW >= 4 && !wcImg) drawObj(ob, vx, vy, h);
+      if (ob && h >= 0 && TW >= 4 && (!wcImg || MIMG)) drawObj(ob, vx, vy, h);
     }
     ctx.globalAlpha = 1;
     {
@@ -5441,6 +5447,7 @@ document.getElementById('undo').onclick = () => {
     scene = d.scene;
     INI = d.ini;
     rot = d.rot;
+    MIMG = mimgValid(d.img);
     CAM.z = 1;
     CAM.px = 0;
     CAM.py = 0;
@@ -5505,7 +5512,9 @@ document.addEventListener('keyup', e => {
 });
 window.addEventListener('blur', () => held.clear());
 document.getElementById('clear').onclick = () => {
-  snap();
+  if (MIMG) hist.push(mgSnapshot());
+  else snap();
+  MIMG = null;
   H = blank(N);
   F = blank(N);
   tokens = [];
@@ -7039,6 +7048,7 @@ function memStateNow() {
     env: ENV,
     objs: OBJS,
     tpls: TPLS,
+    img: MIMG,
   };
 }
 document.getElementById('savemap').addEventListener('click', () => {
@@ -7129,7 +7139,9 @@ const SCN_ORDER = [
   'free',
 ];
 function runScene() {
-  snap();
+  if (MIMG) hist.push(mgSnapshot());
+  else snap();
+  MIMG = null;
   H = blank(N);
   F = blank(N);
   tokens = [];
@@ -14720,6 +14732,321 @@ function gDisplayBoot() {
   });
   if (window.opener) window.opener.postMessage({ type: 'luparis-table-ready' }, location.origin);
 }
+// ---- 57b-battlemap-import.js
+// ---- WEB-018 (part): import a ready-made battle map picture, and place the whole party in one click.
+// The map state only carries { id, c, r, g }: picture id, cells across, cells down, grid shown.
+// The picture itself stays in this browser's IndexedDB ('luparis-images', record k: 'bmap', never in
+// localStorage: a few pictures would fill it) and goes to players in a 'bmap' message, once per connection.
+var MIMGD = {}, // id -> data URL, in memory
+  MIMGI = {}, // id -> decoded <img>
+  MIMGC = { k: '', c: null };
+function mimgValid(m) {
+  if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !/^[a-z0-9]{2,20}$/i.test(m.id)) return null;
+  const c = Math.round(+m.c),
+    r = Math.round(+m.r);
+  if (!(c >= 1 && c <= 128 && r >= 1 && r <= 128)) return null;
+  return { id: m.id, c, r, g: m.g ? 1 : 0, n: typeof m.n === 'string' ? m.n.slice(0, 80) : '' };
+}
+async function mimgBytes(id) {
+  if (MIMGD[id]) return MIMGD[id];
+  const r = typeof imgTx === 'function' ? await imgTx('readonly', s => s.get(id)) : null;
+  if (r && r.d && imgOk(r.d)) MIMGD[id] = r.d;
+  return MIMGD[id] || null;
+}
+// the decoded picture, or null while it loads (a redraw follows)
+function mimgPicture(id) {
+  if (MIMGI[id]) return MIMGI[id].complete && MIMGI[id].naturalWidth ? MIMGI[id] : null;
+  const im = new Image();
+  MIMGI[id] = im;
+  im.onload = () => {
+    MIMGC.k = '';
+    if (typeof draw === 'function') draw();
+  };
+  im.onerror = () => delete MIMGI[id];
+  mimgBytes(id).then(d => {
+    if (d) im.src = d;
+    else delete MIMGI[id];
+  });
+  return null;
+}
+// the picture laid on the N×N board in the current viewing angle, like the watercolour canvas
+function mimgCanvas() {
+  WC.stale = false;
+  const m = MIMG,
+    im = mimgPicture(m.id),
+    k = [m.id, m.c, m.r, m.g, N, rot, im ? 1 : 0].join(':');
+  if (MIMGC.k === k && MIMGC.c) return MIMGC.c;
+  const s = Math.max(8, Math.min(96, im ? Math.round(im.naturalWidth / m.c) : 16, Math.floor(4096 / N))),
+    cv2 = MIMGC.c && MIMGC.c.width === N * s ? MIMGC.c : document.createElement('canvas');
+  cv2.width = cv2.height = N * s;
+  const g = cv2.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#2b2520';
+  g.fillRect(0, 0, N * s, N * s);
+  // view(x, y) turns the board a quarter clockwise per step of rot
+  const T = [
+    [0, 0],
+    [N * s, 0],
+    [N * s, N * s],
+    [0, N * s],
+  ][rot];
+  g.setTransform(1, 0, 0, 1, T[0], T[1]);
+  g.rotate((rot * Math.PI) / 2);
+  if (im) g.drawImage(im, 0, 0, m.c * s, m.r * s);
+  else {
+    g.fillStyle = '#4a4038';
+    g.fillRect(0, 0, m.c * s, m.r * s);
+  }
+  if (m.g) {
+    g.strokeStyle = 'rgba(20,14,8,.35)';
+    g.lineWidth = Math.max(1, s / 40);
+    g.beginPath();
+    for (let x = 0; x <= m.c; x++) {
+      g.moveTo(x * s, 0);
+      g.lineTo(x * s, m.r * s);
+    }
+    for (let y = 0; y <= m.r; y++) {
+      g.moveTo(0, y * s);
+      g.lineTo(m.c * s, y * s);
+    }
+    g.stroke();
+  }
+  MIMGC.k = k;
+  MIMGC.c = cv2;
+  WC.fresh = true;
+  WC.stale = false;
+  return cv2;
+}
+// host: the picture goes once to each connection, before the state that names it
+const _bmSendRev = mpSendRev;
+mpSendRev = (o, conn) => {
+  const m = o && o.type === 'state' && o.map && o.map.img;
+  if (m && conn && conn.bmap !== m.id) {
+    conn.bmap = m.id;
+    mimgBytes(m.id).then(d => {
+      if (d) mpSend({ type: 'bmap', id: m.id, d }, conn);
+      else conn.bmap = null;
+    });
+  }
+  return _bmSendRev(o, conn);
+};
+const _bmClientMsg = mpClientMsg;
+mpClientMsg = m => {
+  if (m && m.type === 'bmap') {
+    if (typeof m.id === 'string' && /^[a-z0-9]{2,20}$/i.test(m.id) && imgOk(m.d)) {
+      MIMGD[m.id] = m.d;
+      delete MIMGI[m.id];
+      MIMGC.k = '';
+      draw();
+    }
+    return;
+  }
+  return _bmClientMsg(m);
+};
+
+// ---- the import dialog (GM, edit mode)
+var BMI = null; // { d, w, h, n } the picture being calibrated
+function bmiLabels() {
+  const s = (id, en, fr) => {
+    const e = $(id);
+    if (e) e.textContent = L2(en, fr);
+  };
+  s('bmi_title', 'Import a battle map', 'Importer une battlemap');
+  s('bmi_close', 'Close', 'Fermer');
+  s('bmi_file_l', 'Picture (JPEG, PNG, WebP)', 'Image (JPEG, PNG, WebP)');
+  s('bmi_cols_l', 'Squares across', 'Cases en largeur');
+  s('bmi_grid_l', 'Draw the grid', 'Afficher la grille');
+  s('bmi_apply', 'Use this map', 'Utiliser cette carte');
+  s('bmi_remove', 'Remove the imported picture', "Retirer l'image importée");
+  s(
+    'bmi_help',
+    'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map.',
+    "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente.",
+  );
+  s('party_place', 'Place the party', 'Placer le groupe');
+  s('map_import_open', 'Import a battle map', 'Importer une battlemap');
+}
+function bmiRows() {
+  const c = Math.max(1, Math.min(128, Math.round(+$('bmi_cols').value || 0)));
+  return BMI ? Math.max(1, Math.min(128, Math.round((c * BMI.h) / BMI.w))) : 0;
+}
+function bmiPreview() {
+  const cv2 = $('bmi_canvas'),
+    g = cv2.getContext('2d');
+  g.clearRect(0, 0, cv2.width, cv2.height);
+  if (!BMI || !BMI.im) return;
+  const c = Math.max(1, Math.min(128, Math.round(+$('bmi_cols').value || 0))),
+    r = bmiRows(),
+    k = Math.min(cv2.width / BMI.w, cv2.height / BMI.h),
+    w = BMI.w * k,
+    h = BMI.h * k;
+  g.drawImage(BMI.im, 0, 0, w, h);
+  g.strokeStyle = 'rgba(192,40,40,.85)';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let x = 0; x <= c; x++) {
+    g.moveTo((x * w) / c, 0);
+    g.lineTo((x * w) / c, (r * w) / c);
+  }
+  for (let y = 0; y <= r; y++) {
+    g.moveTo(0, (y * w) / c);
+    g.lineTo(w, (y * w) / c);
+  }
+  g.stroke();
+  const n = Math.max(c, r);
+  $('bmi_status').textContent =
+    Math.max(c, r) > 128
+      ? L2('At most 128 squares on a side.', 'Au plus 128 cases de côté.')
+      : L2(`${c} × ${r} squares, on a ${n} × ${n} board.`, `${c} × ${r} cases, sur un plateau de ${n} × ${n}.`);
+  $('bmi_apply').disabled = false;
+}
+async function bmiFile(f) {
+  BMI = null;
+  $('bmi_apply').disabled = true;
+  if (!f || !/^image\/(png|jpeg|webp|gif)$/.test(f.type)) {
+    $('bmi_status').textContent = L2('Choose a JPEG, PNG or WebP picture.', 'Choisis une image JPEG, PNG ou WebP.');
+    return;
+  }
+  $('bmi_status').textContent = L2('Reading the picture…', "Lecture de l'image…");
+  try {
+    const d = await imgFit(f, 3072),
+      im = new Image();
+    im.src = d;
+    await im.decode();
+    BMI = { d, im, w: im.naturalWidth, h: im.naturalHeight, n: f.name.replace(/\.[^.]+$/, '').slice(0, 80) };
+    // a common guess: squares of about 70 to 140 px in exported maps
+    if (!(+$('bmi_cols').value > 0)) $('bmi_cols').value = Math.max(4, Math.min(64, Math.round(BMI.w / 100)));
+    bmiPreview();
+  } catch (e) {
+    $('bmi_status').textContent = L2('This picture could not be read.', 'Impossible de lire cette image.');
+  }
+}
+async function bmiApply() {
+  if (!BMI || MP.role === 'player') return;
+  const c = Math.max(1, Math.min(128, Math.round(+$('bmi_cols').value || 0))),
+    r = bmiRows();
+  if (Math.max(c, r) > 128) return;
+  const id = tid();
+  const okSave = await imgTx('readwrite', s => s.put({ id, k: 'bmap', n: BMI.n, d: BMI.d, t: Date.now() }));
+  if (!okSave) {
+    $('bmi_status').textContent = L2(
+      'The browser refused to store the picture (storage full or private browsing).',
+      "Le navigateur a refusé d'enregistrer l'image (stockage plein ou navigation privée).",
+    );
+    return;
+  }
+  MIMGD[id] = BMI.d;
+  hist.push(mgSnapshot());
+  if (hist.length > 60) hist.shift();
+  // the board fits the picture exactly (other maps keep the sizes of the slider)
+  const n = Math.max(c, r);
+  if (n !== N) resizeTo(n);
+  else {
+    CAM.z = 1;
+    CAM.px = 0;
+    CAM.py = 0;
+  }
+  // a flat, open board: the picture shows the walls; the GM can still paint blocking cells
+  H = blank(N);
+  F = blank(N);
+  MARKS = [];
+  OBJS = [];
+  TPLS = [];
+  ENV = {};
+  tokens = tokens.filter(k => k.x < c && k.y < r);
+  MIMG = { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n };
+  MIMGC.k = '';
+  showSize();
+  save();
+  layout();
+  draw();
+  $('bmi_dialog').close();
+  $('save_msg').textContent = L2(
+    'Battle map imported. Undo is available.',
+    'Battlemap importée. Annuler est disponible.',
+  );
+}
+function bmiRemove() {
+  if (!MIMG || MP.role === 'player') return;
+  hist.push(mgSnapshot());
+  if (hist.length > 60) hist.shift();
+  MIMG = null;
+  MIMGC.k = '';
+  save();
+  draw();
+  $('bmi_dialog').close();
+}
+// ---- place every hero of the table in one click: the connected players' characters,
+// or, with nobody connected, the characters of the campaign of the open sheet
+function partyChars() {
+  if (MP.role === 'host') {
+    const ids = new Set(MP.conns.filter(c => c.me && c.prole === 'player').map(c => c.me));
+    if (ids.size) return CH.list.filter(c => ids.has(c.id));
+  }
+  const cur = CH.list.find(c => c.id === CH.active) || null,
+    camp = cur ? cur.camp : '';
+  return camp ? CH.list.filter(c => c.camp === camp) : cur ? [cur] : [];
+}
+function partyPlace() {
+  if (MP.role === 'player') return;
+  const list = partyChars().filter(ch => !tokens.some(k => k.cid === ch.id));
+  const msg = $('save_msg');
+  if (!list.length) {
+    msg.textContent = partyChars().length
+      ? L2('The whole party is already on the map.', 'Tout le groupe est déjà sur la carte.')
+      : L2(
+          'No party found: host a game with players, or open a character of the campaign.',
+          "Aucun groupe trouvé : héberge une partie avec des joueurs, ou ouvre la fiche d'un personnage de la campagne.",
+        );
+    return;
+  }
+  // free walkable squares, nearest to the middle of the playable area first
+  const w = MIMG ? MIMG.c : N,
+    h = MIMG ? MIMG.r : N,
+    cx = (w - 1) / 2,
+    cy = (h - 1) / 2,
+    free = [];
+  for (let x = 0; x < w; x++)
+    for (let y = 0; y < h; y++)
+      if (H[x][y] >= 0 && H[x][y] < 2 && F[x][y] !== 4 && tokAt({ x, y }) < 0)
+        free.push([Math.hypot(x - cx, y - cy), x, y]);
+  free.sort((a, b) => a[0] - b[0]);
+  snap();
+  let n = 0;
+  for (const ch of list) {
+    const f = free.shift();
+    if (!f) break;
+    if (placeAlly(ch, { x: f[1], y: f[2] })) n++;
+  }
+  save();
+  draw();
+  if (typeof renderTok === 'function') renderTok();
+  if (typeof renderIni === 'function') renderIni();
+  msg.textContent =
+    n < list.length
+      ? L2(
+          `${n} of ${list.length} heroes placed: not enough free squares.`,
+          `${n} héros sur ${list.length} placés : pas assez de cases libres.`,
+        )
+      : L2(`${n} hero(es) placed.`, `${n} héros placé(s).`);
+}
+$('map_import_open').onclick = () => {
+  if (MP.role === 'player' || TABLE_DISPLAY || !document.body.classList.contains('mode-edit')) return;
+  bmiLabels();
+  $('bmi_remove').hidden = !MIMG;
+  if (!BMI) {
+    $('bmi_apply').disabled = true;
+    $('bmi_status').textContent = '';
+  }
+  $('bmi_dialog').showModal();
+};
+$('bmi_file').onchange = e => bmiFile(e.target.files && e.target.files[0]);
+$('bmi_cols').oninput = bmiPreview;
+$('bmi_apply').onclick = bmiApply;
+$('bmi_remove').onclick = bmiRemove;
+$('party_place').onclick = partyPlace;
+document.addEventListener('play-labels', bmiLabels);
+bmiLabels();
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
 // The sentence becomes a recipe (biome, scene, size, buildings, state, objects, hazards). Without an AI key the recipe
@@ -15768,7 +16095,21 @@ function mgFoe(m, p) {
   return true;
 }
 function mgSnapshot() {
-  return JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, N, bio, scene, ini: INI, rot });
+  return JSON.stringify({
+    H,
+    F,
+    tokens,
+    marks: MARKS,
+    env: ENV,
+    objs: OBJS,
+    tpls: TPLS,
+    N,
+    bio,
+    scene,
+    ini: INI,
+    rot,
+    img: MIMG,
+  });
 }
 function mgRestore(s) {
   const d = JSON.parse(s);
@@ -15783,6 +16124,7 @@ function mgRestore(s) {
   bio = d.bio;
   scene = d.scene;
   INI = d.ini;
+  MIMG = mimgValid(d.img);
   rot = d.rot;
 }
 function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) {

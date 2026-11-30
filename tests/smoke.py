@@ -888,6 +888,28 @@ def run(chrome: str | None) -> None:
         host.evaluate("x => DBG(x)", "(WST.party = { x: 512, y: 300 }, mpPush(), 1)")
         host.wait_for_timeout(700)
         check("the party flag on the world map reaches the players", player.evaluate("x => DBG(x)", "JSON.stringify(WST.party)") == '{"x":512,"y":300}')
+        # WEB-018: an imported battle map picture reaches the players once, and the party is placed in one click
+        host.evaluate("""async () => {
+            const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+            const g = c.getContext('2d'); g.fillStyle = '#c03030'; g.fillRect(0, 0, 400, 300);
+            window.__bmFile = new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'crypte.png', { type: 'image/png' });
+        }""")
+        host.evaluate("x => DBG(x)", "(window.__bmHist = hist.length, document.getElementById('bmi_cols').value = '8', bmiFile(window.__bmFile))")
+        host.wait_for_function("() => !document.getElementById('bmi_apply').disabled")
+        host.evaluate("x => DBG(x)", "bmiApply()")
+        host.wait_for_function("() => DBG('!!MIMG')")
+        mi = json.loads(host.evaluate("x => DBG(x)", "JSON.stringify([MIMG.c, MIMG.r, N, MIMG.g])"))
+        check("battle map import: 8 squares across a 4:3 picture gives 8 × 6 on an 8 × 8 board", mi == [8, 6, 8, 1], str(mi))
+        stored = host.evaluate("x => DBG(x)", "(saveNow(), (localStorage.getItem('luparis-tac') || '') + (localStorage.getItem('luparis-towns') || ''))")
+        check("the imported picture is not written to localStorage", '"img":{"id"' in stored and "data:image" not in stored)
+        player.wait_for_function("() => DBG('!!(MIMG && MIMGD[MIMG.id])')", timeout=8000)
+        px = player.evaluate("x => DBG(x)", "(() => { const id = MIMG.id; return new Promise(r => { const t = () => { const im = MIMGI[id]; if (im && im.complete && im.naturalWidth) { MIMGC.k = ''; const c = mimgCanvas(), d = c.getContext('2d').getImageData(c.width / N * 2.5, c.height / N * 2.5, 1, 1).data; r([d[0], d[1], d[2]]); } else { mimgPicture(id); setTimeout(t, 50); } }; t(); }); })()")
+        check("the player receives and draws the imported picture", px[0] > 150 and px[1] < 90, str(px))
+        host.evaluate("x => DBG(x)", "partyPlace()")
+        host.wait_for_timeout(300)
+        check("Place the party puts the connected player's hero on the map", host.evaluate("x => DBG(x)", "tokens.filter(k => k.cid === 'xp-test').length") == 1)
+        host.evaluate("x => DBG(x)", "document.getElementById('undo').click(); document.getElementById('undo').click(); 1")
+        check("Undo brings back the map from before the import", host.evaluate("x => DBG(x)", "MIMG === null && hist.length === window.__bmHist"))
         check(
             "the Play gallery leaves the place illustrations out",
             host.evaluate("x => DBG(x)", "(IMGS = [{ id: 'g1', n: 'a', d: '' }, { id: 'w1', k: 'lieu', n: 'b', d: '' }], imgGame().map(x => x.id).join())") == "g1",

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=f3c469fd2c">
+<link rel="stylesheet" href="css/luparis.css?v=31e04efe43">
 </head>
 <body>
 <header class="rail">
@@ -84,6 +84,8 @@
     <button id="savemap" class="go" data-i18n="savemap"></button><span class="small" id="save_msg" aria-live="polite"></span>
     <button type="button" class="map-edit-action" id="map_templates_open" aria-haspopup="dialog" data-i18n="map_templates"></button>
     <button type="button" class="map-edit-action" id="map_ai_open" aria-haspopup="dialog" data-i18n="map_ai"></button>
+    <button type="button" class="map-edit-action" id="map_import_open" aria-haspopup="dialog"></button>
+    <button type="button" id="party_place"></button>
     <button type="button" id="map_fields_toggle" aria-expanded="false" aria-controls="map_fields" data-play-i18n="play_terrain"></button>
     <div id="map_fields">
       <label for="size" class="szl"><span data-i18n="size"></span> <input id="size" type="range" min="0" max="5" step="1" value="1"> <span id="sv">16×16</span></label>
@@ -112,6 +114,20 @@
       <label><span id="map_preset_size_label"></span><select id="map_preset_size"></select></label>
       <div class="row"><button type="button" id="map_preset_variant"></button><button type="button" id="map_preset_apply" class="go"></button></div>
       <p id="map_preset_status" class="small" role="status"></p>
+    </div>
+  </div>
+</dialog>
+<dialog class="map-editor-dialog" id="bmi_dialog" aria-labelledby="bmi_title">
+  <form method="dialog" class="map-dialog-head"><h2 id="bmi_title"></h2><button type="submit" id="bmi_close"></button></form>
+  <div class="bmi-body">
+    <canvas width="420" height="320" id="bmi_canvas" class="bmi-canvas"></canvas>
+    <div class="bmi-opts">
+      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <label><span id="bmi_cols_l"></span><input type="number" id="bmi_cols" min="1" max="128" step="1"></label>
+      <label class="row"><input type="checkbox" id="bmi_grid" checked><span id="bmi_grid_l"></span></label>
+      <p id="bmi_help" class="small"></p>
+      <div class="row"><button type="button" id="bmi_apply" class="go" disabled></button><button type="button" id="bmi_remove" hidden></button></div>
+      <p id="bmi_status" class="small" role="status"></p>
     </div>
   </div>
 </dialog>
@@ -327,6 +343,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script src="app.js?v=0798eb80b6"></script>
+<script src="app.js?v=d48fa06113"></script>
 </body>
 </html>

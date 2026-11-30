@@ -416,6 +416,7 @@ let N = 16,
   hover = null,
   lastPainted = '',
   bio = 'gen',
+  MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
@@ -475,6 +476,7 @@ function saveNow() {
     env: ENV,
     objs: OBJS,
     tpls: TPLS,
+    img: MIMG,
   };
   try {
     if (saveCtx) {
@@ -517,6 +519,7 @@ function applyState(d) {
   const bearing = Math.round(Number(d.rot) || 0);
   rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
   bio = B[d.bio] ? d.bio : 'gen';
+  MIMG = mimgValid(d.img);
   INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
   MARKS = Array.isArray(d.marks) ? d.marks : [];
   ENV = d.env && typeof d.env === 'object' ? d.env : {};
@@ -591,4 +594,4 @@ function resizeTo(n) {
 if (!load()) {
   H = blank(N);
   F = blank(N);
-} else if (!SIZES.includes(N)) resizeTo(SIZES[sizeIdx(N)]);
+} else if (!SIZES.includes(N) && !MIMG) resizeTo(SIZES[sizeIdx(N)]);

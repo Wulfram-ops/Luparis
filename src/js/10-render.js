@@ -1648,7 +1648,7 @@ function drawNow(partOk) {
   // see-through walls: in isometric view, raised cells and objects drawn in front of a token are faded
   const fade = fadeCells(),
     fadeK = [...fade].join(','),
-    wcImg = wcGet();
+    wcImg = MIMG ? mimgCanvas() : wcGet();
   let part =
     partOk &&
     DIRTY &&
@@ -1708,8 +1708,11 @@ function drawNow(partOk) {
     }
     ctx.globalAlpha = fade.has(c.x * 4096 + c.y) ? 0.32 : 1;
     if (wcImg) {
-      // a cell changed since the picture was painted: a flat preview until it is repainted
-      if (WC.stale && (WC.H[c.x][c.y] !== h || WC.F[c.x][c.y] !== F[c.x][c.y])) {
+      // imported picture: cells painted by the GM (walls, pits) show as a light tint over it
+      if (MIMG) {
+        if (h || F[c.x][c.y] === 4)
+          poly(tileCorners(vx, vy, 0), h < 0 ? 'rgba(40,90,140,.28)' : 'rgba(20,14,8,.3)', null);
+      } else if (WC.stale && (WC.H[c.x][c.y] !== h || WC.F[c.x][c.y] !== F[c.x][c.y])) {
         const f = F[c.x][c.y];
         poly(
           tileCorners(vx, vy, 0),
@@ -1770,7 +1773,7 @@ function drawNow(partOk) {
     }
     {
       const ob = OM.get(ck);
-      if (ob && h >= 0 && TW >= 4 && !wcImg) drawObj(ob, vx, vy, h);
+      if (ob && h >= 0 && TW >= 4 && (!wcImg || MIMG)) drawObj(ob, vx, vy, h);
     }
     ctx.globalAlpha = 1;
     {

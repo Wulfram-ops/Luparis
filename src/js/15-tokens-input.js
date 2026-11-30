@@ -1043,6 +1043,7 @@ document.getElementById('undo').onclick = () => {
     scene = d.scene;
     INI = d.ini;
     rot = d.rot;
+    MIMG = mimgValid(d.img);
     CAM.z = 1;
     CAM.px = 0;
     CAM.py = 0;
@@ -1107,7 +1108,9 @@ document.addEventListener('keyup', e => {
 });
 window.addEventListener('blur', () => held.clear());
 document.getElementById('clear').onclick = () => {
-  snap();
+  if (MIMG) hist.push(mgSnapshot());
+  else snap();
+  MIMG = null;
   H = blank(N);
   F = blank(N);
   tokens = [];

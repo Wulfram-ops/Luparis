@@ -1520,6 +1520,7 @@ function memStateNow() {
     env: ENV,
     objs: OBJS,
     tpls: TPLS,
+    img: MIMG,
   };
 }
 document.getElementById('savemap').addEventListener('click', () => {
@@ -1610,7 +1611,9 @@ const SCN_ORDER = [
   'free',
 ];
 function runScene() {
-  snap();
+  if (MIMG) hist.push(mgSnapshot());
+  else snap();
+  MIMG = null;
   H = blank(N);
   F = blank(N);
   tokens = [];
