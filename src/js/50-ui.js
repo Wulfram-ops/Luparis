@@ -97,8 +97,9 @@ $('toc').addEventListener('click', e => {
   const b = e.target.closest('button[data-to]');
   if (b) document.getElementById(b.dataset.to).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 });
-function savePrefs() {
+function savePrefs(sync = true) {
   lsSet('luparis-prefs', { lang, unit });
+  if (sync && typeof cloudPrefsTouch === 'function') cloudPrefsTouch('prefs');
 }
 $('langs').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -646,22 +647,23 @@ function monSheet(m, tk) {
 }
 
 // ---- left rail: fold to icons (remembered), and on small screens the settings open on demand
+function railSetMini(on) {
+  const mini = $('rail_mini');
+  if (!mini) return;
+  document.body.classList.toggle('rail-mini', !!on);
+  mini.setAttribute('aria-pressed', String(!!on));
+  mini.title = mini.ariaLabel = on ? L2('Expand the menu', 'Déplier le menu') : L2('Fold the menu', 'Replier le menu');
+}
 {
   const mini = $('rail_mini'),
     more = $('rail_more'),
     prefs = $('prefs');
-  const setMini = on => {
-    document.body.classList.toggle('rail-mini', on);
-    mini.setAttribute('aria-pressed', String(on));
-    mini.title = mini.ariaLabel = on
-      ? L2('Expand the menu', 'Déplier le menu')
-      : L2('Fold the menu', 'Replier le menu');
-  };
-  setMini(lsGet('luparis-rail-mini', false) === true);
+  railSetMini(lsGet('luparis-rail-mini', false) === true);
   mini.onclick = () => {
     const on = !document.body.classList.contains('rail-mini');
     lsSet('luparis-rail-mini', on);
-    setMini(on);
+    railSetMini(on);
+    if (typeof cloudPrefsTouch === 'function') cloudPrefsTouch('railMini');
   };
   more.title = more.ariaLabel = L2('Settings', 'Réglages');
   more.onclick = () => {

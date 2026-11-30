@@ -1,0 +1,28 @@
+name: supabase-keepalive
+
+# Daily ping on the public RPC public.ping() (ROADMAP §1.4, lot H) so the free Supabase
+# project does not pause after 7 days of inactivity. Uses only the public publishable key
+# already present in src/js/06-cloud.js — no secret is stored or sent.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase public.ping()
+        run: |
+          KEY="sb_publishable_yTOtw-9OB8f2C8DojqbGZg_2dozd5dq"
+          URL="https://trhhdiieukihdgawxjoe.supabase.co/rest/v1/rpc/ping"
+          BODY=$(curl -sS --fail-with-body -X POST "$URL" \
+            -H "apikey: $KEY" \
+            -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "Response: $BODY"
+          test "$BODY" = "1"

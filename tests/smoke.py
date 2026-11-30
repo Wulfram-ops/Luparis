@@ -342,16 +342,44 @@ def run(chrome: str | None) -> None:
             lore == {"b204": {"t": "old Hjartvik"}, "b22": {"t": "Lagooncairn"}},
             str(lore),
         )
-        # online accounts (lot B): nothing is loaded without an account; sign-in through a stand-in client
+        # online accounts (lots B & C): nothing is loaded without an account; sign-in and profile prefs merge through a stand-in client
         check(
             "accounts: a visitor without an account loads no account library",
             D("!window.supabase && !CLOUD.sb") and page.locator("#acct_open").is_visible(),
         )
         page.evaluate("""() => {
           window.__sb = [];
+          localStorage.setItem('luparis-ai-keys', JSON.stringify({ gemini: 'secret-key' }));
+          localStorage.setItem('luparis-discord', JSON.stringify({ url: 'https://discord.com/api/webhooks/1/secret' }));
+          localStorage.setItem('luparis-rail-mini', 'true');
+          DBG('railSetMini(true)');
+          localStorage.setItem('luparis-play-grid-v1', JSON.stringify({
+            table: { preset: 'table', lay: { table: { GL: { map: [1, 1, 7, 50] }, hide: [] } } }
+          }));
+          localStorage.setItem('luparis-prefs-ts', JSON.stringify({
+            prefs: 100, railMini: 100, grid: { table: { preset: 100, lay: { table: 100 } } }
+          }));
+          window.__remoteProfile = {
+            name: 'Fred',
+            prefs: {
+              v: 1,
+              prefs: { lang: 'fr', unit: 'm', ts: 500 },
+              railMini: { v: false, ts: 500 },
+              playGrid: {
+                table: {
+                  preset: 'explore',
+                  presetTs: 500,
+                  lay: { explore: { GL: { map: [1, 1, 8, 52], mk: [9, 1, 4, 24] }, hide: ['in'], ts: 500 } }
+                }
+              }
+            }
+          };
           window.supabase = { createClient: (u, k, o) => { let cb = null, sess = null;
             const q = t => { const r = { select: () => r, eq: () => r,
-              maybeSingle: async () => ({ data: t === 'owners' ? { user_id: 'u1' } : null, error: null }),
+              maybeSingle: async () => ({
+                data: t === 'owners' ? { user_id: 'u1' } : t === 'profiles' ? window.__remoteProfile : null,
+                error: null
+              }),
               upsert: async v => (window.__sb.push(['upsert', t, v]), { error: null }) }; return r; };
             window.__sb.push(['create', u, k, o.auth.flowType, o.auth.storageKey]);
             return { from: q, auth: { onAuthStateChange: f => (cb = f), getSession: async () => ({ data: { session: sess } }),
@@ -380,13 +408,54 @@ def run(chrome: str | None) -> None:
             "accounts: the session is never copied into a backup",
             D("!Object.keys(bkCollect().data).some(k => k.includes('auth') || k.startsWith('sb-'))"),
         )
+        profile_upserts = [c[2] for c in calls if c[0] == "upsert" and c[1] == "profiles"]
+        check(
+            "profiles: first sign-in merges remote newer prefs and keeps local-only layouts",
+            D("lang === 'fr' && unit === 'm' && !document.body.classList.contains('rail-mini')")
+            and bool(profile_upserts)
+            and "table" in profile_upserts[-1].get("prefs", {}).get("playGrid", {}).get("table", {}).get("lay", {})
+            and "explore" in profile_upserts[-1].get("prefs", {}).get("playGrid", {}).get("table", {}).get("lay", {}),
+            str(profile_upserts[-1] if profile_upserts else None),
+        )
+        check(
+            "profiles: AI keys and Discord webhook never go into profiles.prefs",
+            bool(profile_upserts) and "secret-key" not in json.dumps(profile_upserts[-1]) and "discord" not in json.dumps(profile_upserts[-1]).lower(),
+        )
+        # changing a preference while signed in schedules a debounced profile upsert
+        upserts_before = len(profile_upserts)
+        page.evaluate("document.getElementById('acctdlg').close()")
+        page.click('#units button[data-u="ft"]')
+        page.click('#langs button[data-lang="en"]')
+        page.click("#rail_mini")
+        page.wait_for_timeout(1000)
+        calls_after = page.evaluate("window.__sb")
+        profile_upserts_after = [c[2] for c in calls_after if c[0] == "upsert" and c[1] == "profiles"]
+        check(
+            "profiles: changing prefs while signed in writes to profiles.prefs",
+            len(profile_upserts_after) > upserts_before
+            and profile_upserts_after[-1].get("prefs", {}).get("prefs", {}).get("lang") == "en"
+            and profile_upserts_after[-1].get("prefs", {}).get("prefs", {}).get("unit") == "ft"
+            and profile_upserts_after[-1].get("prefs", {}).get("railMini", {}).get("v") is True,
+        )
+        page.click("#rail_mini")
+        page.click("#acct_open")
         page.click("#acct_out")
         page.wait_for_timeout(200)
         check(
             "accounts: signing out forgets the session",
             D("!CLOUD.user && !localStorage.getItem('sb-luparis-auth')"),
         )
-        page.evaluate("document.getElementById('acctdlg').close(); delete window.supabase; DBG('CLOUD.sb = null; CLOUD.loading = null')")
+        page.evaluate("""() => {
+          document.getElementById('acctdlg').close();
+          localStorage.removeItem('luparis-ai-keys');
+          localStorage.removeItem('luparis-discord');
+          localStorage.removeItem('luparis-play-grid-v1');
+          localStorage.removeItem('luparis-prefs-ts');
+          localStorage.removeItem('luparis-rail-mini');
+          delete window.supabase;
+          delete window.__remoteProfile;
+          DBG("CLOUD.sb = null; CLOUD.loading = null; playUsePreset('table', true)");
+        }""")
         page.click('.tabs a[data-v="regles"]')
         page.locator("#r-guilde").wait_for(state="visible")
         check("rules loaded on demand", page.locator("#rbody h2").count() >= 10)
@@ -607,6 +676,32 @@ def run(chrome: str | None) -> None:
         page.locator("#play_restore").click()
         page.locator("#play_layout_dialog button.go").click()
         check("reset restores the exploration default", page.locator("#img_card").is_visible() and D("JSON.stringify(GL.mk)") != moved)
+        # dragging a lower tile while scrolled down must never jump the page back to the top (WEB-002)
+        D("playUsePreset('table', true)")
+        page.wait_for_timeout(150)
+        page.evaluate("window.scrollTo(0, 1200)")
+        page.wait_for_timeout(100)
+        scroll_before = page.evaluate("Math.round(window.scrollY)")
+        mk_row_before = D("GL.mk[1]")
+        mk_box = page.locator('[data-gk="mk"] h3').first.bounding_box()
+        page.mouse.move(mk_box["x"] + 20, mk_box["y"] + 5)
+        page.mouse.down()
+        page.mouse.move(mk_box["x"] + 20, mk_box["y"] - 155, steps=6)
+        scroll_mid = page.evaluate("Math.round(window.scrollY)")
+        page.mouse.up()
+        page.wait_for_timeout(150)
+        scroll_after = page.evaluate("Math.round(window.scrollY)")
+        mk_row_after = D("GL.mk[1]")
+        check(
+            "dragging a scrolled tile keeps the scroll position (no jump to top)",
+            scroll_before >= 500
+            and abs(scroll_mid - scroll_before) <= 2
+            and abs(scroll_after - scroll_before) <= 2
+            and mk_row_after < mk_row_before,
+            f"scroll={scroll_before}->{scroll_mid}->{scroll_after}, row={mk_row_before}->{mk_row_after}",
+        )
+        D("playUsePreset('table', true)")
+        page.evaluate("window.scrollTo(0, 0)")
         page.set_viewport_size({"width":390,"height":844})
         page.locator("#play_preset_select").select_option("combat")
         check("mobile preset selector keeps access to the sheet and map", page.locator("#stage").is_visible() and page.locator('[data-gk="hero"]').is_visible())

@@ -343,13 +343,14 @@ function gBuild(id) {
 }
 
 // ---- storage: one layout per role and preset
-function gStore() {
+function gStore(sync = true) {
   const all = lsGet(PLAY_GRID_KEY, {}) || {};
   const me = (all[playRole] = all[playRole] || {});
   me.preset = playPreset;
   me.lay = me.lay || {};
   me.lay[playPreset] = { GL, hide: [...GHIDE] };
   lsSet(PLAY_GRID_KEY, all);
+  if (sync && typeof cloudPrefsTouch === 'function') cloudPrefsTouch('grid', playRole, playPreset);
 }
 function gLoadPreset(id, reset) {
   const all = lsGet(PLAY_GRID_KEY, {}) || {},
@@ -513,6 +514,11 @@ function gCustomize() {
       sameCharacter && playHand.contains(active) && active.matches('button,select')
         ? [...active.attributes].filter(a => a.name === 'id' || a.name.startsWith('data-'))
         : [];
+    const sy = window.scrollY,
+      sx = window.scrollX,
+      prevMinH = playWorkspace.style.minHeight;
+    if (playWorkspace.dataset.ready && !TABLE_DISPLAY && sy > 0 && !gAct)
+      playWorkspace.style.minHeight = playWorkspace.offsetHeight + 'px';
     originalHand.apply(this, arguments);
     playHand.dataset.character = character;
     playArrangeHand();
@@ -527,6 +533,8 @@ function gCustomize() {
       if (!gAddMissing()) gApply();
       gGrowSoon();
     }
+    if (!gAct) playWorkspace.style.minHeight = prevMinH;
+    if (sy > 0 && Math.abs(window.scrollY - sy) > 2) window.scrollTo(sx, sy);
   };
   const originalTok = renderTok;
   renderTok = function () {
@@ -607,6 +615,7 @@ function gCustomize() {
       g.setPointerCapture(e.pointerId);
       const p = cell(e.clientX, e.clientY);
       gAct = { k, m, size: g.classList.contains('gsz'), p0: p, r0: [...GL[k]], snap: JSON.parse(JSON.stringify(GL)) };
+      playWorkspace.style.minHeight = playWorkspace.offsetHeight + 'px';
       m.classList.add('gdrag');
       playWorkspace.style.setProperty('--gcw', p.cw + GGAP + 'px');
       playWorkspace.classList.add('gon');
@@ -637,6 +646,7 @@ function gCustomize() {
     // a module never ends up shorter than its content
     if (keep && k !== 'map' && gFit(k) > GL[k][3]) GL = gPush(GL, k, [...GL[k].slice(0, 3), gFit(k)]);
     gApply();
+    playWorkspace.style.minHeight = '';
     gStore();
   };
   playWorkspace.addEventListener('pointerup', () => end(true));
