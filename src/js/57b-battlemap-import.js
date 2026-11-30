@@ -121,12 +121,17 @@ function bmiLabels() {
   s('bmi_file_l', 'Picture (JPEG, PNG, WebP)', 'Image (JPEG, PNG, WebP)');
   s('bmi_cols_l', 'Squares across', 'Cases en largeur');
   s('bmi_grid_l', 'Draw the grid', 'Afficher la grille');
+  s(
+    'bmi_keep_l',
+    'Also keep it in “Saved maps” (World tab)',
+    'La garder aussi dans « Cartes enregistrées » (onglet Monde)',
+  );
   s('bmi_apply', 'Use this map', 'Utiliser cette carte');
   s('bmi_remove', 'Remove the imported picture', "Retirer l'image importée");
   s(
     'bmi_help',
-    'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map.',
-    "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente.",
+    'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map. Full backups include the pictures.',
+    "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente. Les sauvegardes complètes contiennent les images.",
   );
   s('party_place', 'Place the party', 'Placer le groupe');
   s('map_import_open', 'Import a battle map', 'Importer une battlemap');
@@ -225,11 +230,31 @@ async function bmiApply() {
   save();
   layout();
   draw();
+  let kept = false;
+  if ($('bmi_keep').checked) {
+    const t = document.createElement('canvas'),
+      w = 240;
+    t.width = w;
+    t.height = Math.round((w * BMI.h) / BMI.w);
+    t.getContext('2d').drawImage(BMI.im, 0, 0, t.width, t.height);
+    const l = memList();
+    l.unshift({
+      id: 'm' + Date.now().toString(36),
+      n: BMI.n || L2('Battle map', 'Battlemap'),
+      d: new Date().toISOString(),
+      st: memStateNow(),
+      th: t.toDataURL('image/jpeg', 0.7),
+    });
+    kept = memSave(l);
+    if (kept && typeof renderMem === 'function') renderMem();
+  }
   $('bmi_dialog').close();
-  $('save_msg').textContent = L2(
-    'Battle map imported. Undo is available.',
-    'Battlemap importée. Annuler est disponible.',
-  );
+  $('save_msg').textContent = kept
+    ? L2(
+        'Battle map imported and kept in “Saved maps”. Undo is available.',
+        'Battlemap importée et gardée dans « Cartes enregistrées ». Annuler est disponible.',
+      )
+    : L2('Battle map imported. Undo is available.', 'Battlemap importée. Annuler est disponible.');
 }
 function bmiRemove() {
   if (!MIMG || MP.role === 'player') return;

@@ -12824,6 +12824,14 @@ function bkCollect() {
   }
   return { app: 'luparis', schema: LS_SCHEMA, date: new Date().toISOString(), data };
 }
+// pictures kept in IndexedDB (gallery, place illustrations, imported battle maps): in the backup too,
+// so a campaign's maps can be looked at again years later on another computer
+async function bkImages() {
+  const all = (typeof imgTx === 'function' && (await imgTx('readonly', s => s.getAll()))) || [];
+  return all
+    .filter(x => x && typeof x.id === 'string' && imgOk(x.d))
+    .map(x => ({ id: x.id, k: x.k || undefined, n: x.n || '', d: x.d, t: x.t || 0 }));
+}
 function bkSize() {
   let n = 0;
   for (let i = 0; i < localStorage.length; i++) {
@@ -12845,8 +12853,10 @@ function bkOpen() {
   d.innerHTML = `<h3>${L2('Full backup', 'Sauvegarde complète')}</h3><p class="small">${L2('Characters, bestiary, maps, towns, campaigns, session notes and settings of this browser, in one file. Keep it somewhere safe; import it on another computer to get everything back.', 'Personnages, bestiaire, cartes, villes, campagnes, notes de séance et réglages de ce navigateur, dans un seul fichier. Garde-le en lieu sûr ; importe-le sur un autre ordinateur pour tout retrouver.')}</p><p class="small">${L2('Stored here', 'Stocké ici')} : ${kb} ${L2('KB', 'Ko')}</p>
  <div class="row"><button type="button" class="go" id="bk_exp">${L2('Export', 'Exporter')}</button><label class="btn"><input type="file" id="bk_file" accept="application/json,.json" hidden><span role="button" tabindex="0" class="bkimp">${L2('Import a backup…', 'Importer une sauvegarde…')}</span></label><button type="button" id="bk_close">${L2('Close', 'Fermer')}</button></div><p class="small" id="bk_msg" aria-live="polite"></p>`;
   d.querySelector('#bk_close').onclick = () => d.close();
-  d.querySelector('#bk_exp').onclick = () => {
-    const b = new Blob([JSON.stringify(bkCollect())], { type: 'application/json' }),
+  d.querySelector('#bk_exp').onclick = async () => {
+    const o = bkCollect();
+    o.images = await bkImages();
+    const b = new Blob([JSON.stringify(o)], { type: 'application/json' }),
       a = document.createElement('a');
     a.href = URL.createObjectURL(b);
     a.download = `luparis-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -12887,6 +12897,17 @@ function bkOpen() {
         const v = o.data[k];
         localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
       }
+      for (const x of Array.isArray(o.images) ? o.images : [])
+        if (x && typeof x.id === 'string' && /^[a-z0-9]{2,20}$/i.test(x.id) && imgOk(x.d))
+          await imgTx('readwrite', s =>
+            s.put({
+              id: x.id,
+              ...(x.k === 'bmap' || x.k === 'lieu' ? { k: x.k } : {}),
+              n: String(x.n || '').slice(0, 80),
+              d: x.d,
+              t: +x.t || Date.now(),
+            }),
+          );
       msg.textContent = L2('Imported. Reloading…', 'Importé. Rechargement…');
       setTimeout(() => location.reload(), 600);
     } catch (err) {
@@ -14856,12 +14877,17 @@ function bmiLabels() {
   s('bmi_file_l', 'Picture (JPEG, PNG, WebP)', 'Image (JPEG, PNG, WebP)');
   s('bmi_cols_l', 'Squares across', 'Cases en largeur');
   s('bmi_grid_l', 'Draw the grid', 'Afficher la grille');
+  s(
+    'bmi_keep_l',
+    'Also keep it in “Saved maps” (World tab)',
+    'La garder aussi dans « Cartes enregistrées » (onglet Monde)',
+  );
   s('bmi_apply', 'Use this map', 'Utiliser cette carte');
   s('bmi_remove', 'Remove the imported picture', "Retirer l'image importée");
   s(
     'bmi_help',
-    'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map.',
-    "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente.",
+    'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map. Full backups include the pictures.',
+    "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente. Les sauvegardes complètes contiennent les images.",
   );
   s('party_place', 'Place the party', 'Placer le groupe');
   s('map_import_open', 'Import a battle map', 'Importer une battlemap');
@@ -14960,11 +14986,31 @@ async function bmiApply() {
   save();
   layout();
   draw();
+  let kept = false;
+  if ($('bmi_keep').checked) {
+    const t = document.createElement('canvas'),
+      w = 240;
+    t.width = w;
+    t.height = Math.round((w * BMI.h) / BMI.w);
+    t.getContext('2d').drawImage(BMI.im, 0, 0, t.width, t.height);
+    const l = memList();
+    l.unshift({
+      id: 'm' + Date.now().toString(36),
+      n: BMI.n || L2('Battle map', 'Battlemap'),
+      d: new Date().toISOString(),
+      st: memStateNow(),
+      th: t.toDataURL('image/jpeg', 0.7),
+    });
+    kept = memSave(l);
+    if (kept && typeof renderMem === 'function') renderMem();
+  }
   $('bmi_dialog').close();
-  $('save_msg').textContent = L2(
-    'Battle map imported. Undo is available.',
-    'Battlemap importée. Annuler est disponible.',
-  );
+  $('save_msg').textContent = kept
+    ? L2(
+        'Battle map imported and kept in “Saved maps”. Undo is available.',
+        'Battlemap importée et gardée dans « Cartes enregistrées ». Annuler est disponible.',
+      )
+    : L2('Battle map imported. Undo is available.', 'Battlemap importée. Annuler est disponible.');
 }
 function bmiRemove() {
   if (!MIMG || MP.role === 'player') return;
