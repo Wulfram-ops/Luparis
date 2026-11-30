@@ -34,7 +34,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
 | 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | À FAIRE | §2, §3 |
 | 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |
-| 4 | WEB-011 | Journal de campagne et IA du MJ | **CONFLIT** : le Drive dit « fondations validées », le dépôt dit « hors périmètre » (§1.3 bis, 28 novembre) | Existant gardé, pas d'extension | §1.3, §1.3 bis |
+| 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
 | 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
 | 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
 | 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL | §2, §3 |
@@ -64,7 +64,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-010 — Guilde.** Règles faites (§0.4). L'automatisation des contrats, rangs et frais attend l'accord de Fred. Recette : aucun prélèvement récurrent inventé (les frais de 10 PO sont uniques, par groupe).
 
-**WEB-011 — Journal et IA du MJ.** Les modules existants (`61-local-ai.js`, `63-campaign-journal.js`, `64-gm-studio.js`) restent et doivent continuer à marcher ; pas d'extension tant que Fred n'a pas levé le conflit ci-dessus. Recette inchangée : propositions sourcées, aucune citation inventée, rien de modifié sans validation du MJ, IA locale seulement (adresse de bouclage), aucun repli vers le cloud.
+**WEB-011 — Journal et IA du MJ.** Décision de Fred (30 novembre) : **le mode Studio se fait dans le site**, ce qui annule la sortie de périmètre du 28 novembre (§1.3 bis). Les modules existants (`61-local-ai.js`, `63-campaign-journal.js`, `64-gm-studio.js`) en sont la base ; ils rejoindront l'espace Studio de WEB-016. Reste : audio local avec consentement, traitements reprenables, wiki PNJ/factions/quêtes/chronologie, mesures sur le vrai LM Studio. Recette : propositions sourcées, aucune citation inventée, rien de modifié sans validation du MJ, IA locale seulement (adresse de bouclage), aucun repli vers le cloud.
 
 **WEB-012 — Règles modifiables.** Conception en §1.4 bis, à valider avec Fred avant de coder. Recette : écriture refusée par la base à tout autre que le propriétaire, lecture publique, aperçu, historique et retour arrière, fichiers `ai/` régénérés depuis la version publiée.
 
@@ -160,7 +160,9 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
   - **Fait (26 novembre) :** le fil du chat de partie est désormais inclus automatiquement dans le compte rendu de séance (messages publics et chuchotements, horodatés).
 - Regroupe l'XP de campagne et l'historique des notes de séance déjà existants.
 
-### 1.3 bis IA pour le MJ (WEB-011) — hors du périmètre du site (décision du 28 novembre)
+### 1.3 bis IA pour le MJ (WEB-011) — **décision révisée le 30 novembre : revient dans le site, mode Studio**
+
+> Fred, 30 novembre : « je veux implémenter le mode Studio ». Le texte ci-dessous (28 novembre) est historique ; WEB-011 et WEB-016 en tête de fichier font foi.
 
 L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositions extraites des transcripts, fiches en quatre états — **quitte le périmètre du site principal**. Fred le mène sur un **site annexe** ou **directement dans une conversation IA** ; ce n'est plus un chantier de ce dépôt.
 
