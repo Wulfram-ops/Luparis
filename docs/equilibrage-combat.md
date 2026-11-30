@@ -1,5 +1,7 @@
 # Équilibrage des attaques de base
 
+> **30 novembre (WEB-R-001)** : les dégâts sont désormais dés de Maîtrise + la case de la Matrice lancée pour l'attaque (avant : + Tier). Les tableaux ci-dessous datent de l'ancienne formule ; les simulations sont à refaire (WEB-001).
+
 Les calculs du 28 novembre 2026 partent des règles en vigueur et des données du Bestiaire. Ils couvrent les sections 0.1 et 0.2. Les variantes de Maîtrise restent des hypothèses à tester. [Feuille de route](../ROADMAP.md)
 
 ## Attaques des personnages

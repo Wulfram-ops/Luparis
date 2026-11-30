@@ -10,7 +10,7 @@ What changes, following the Luparis rules (chapter 10, "Convertir un monstre de 
 - distances are given in tiles (1 tile = 5 ft), healing in boxes (hit points ÷ (4 + CR));
 - attack bonuses drop the D&D proficiency (to hit = modifier only, like a character's Matrix cell);
 - save DCs use Tier instead of the D&D proficiency (8 + modifier + Tier);
-- weapon damage is Tier dice of the weapon die + Tier (as srd.py does); other damage keeps its D&D dice;
+- weapon damage is Tier dice of the weapon die + the attack modifier (the same cell, WEB-R-001); other damage keeps its D&D dice;
 - spellcasting becomes a shared Luparis repertoire of schools, Mana and effects (tools/monster_magic.py);
 - every dragon is chaotic neutral in Luparis.
 
@@ -277,7 +277,7 @@ def attack(name: str, text: str, cx: Ctx) -> dict | None:
     a = {"kind": kind, "ab": cx.hit(int(to_hit)), "rng": rng, "target": target or ""}
     if md:
         die = int(md[3])
-        a.update(nd=cx.t, dd=die, mod=cx.t, ty=md[6] if md[6] in DMG else "")
+        a.update(nd=cx.t, dd=die, mod=a["ab"], ty=md[6] if md[6] in DMG else "")
         rest = hit[md.end():].strip()
         # "plus 7 (2d6) fire damage" rides along with the hit: kept as extra dice (D&D values)
         mp = re.match(r"^,? ?plus (\d+) \((\d+d\d+)(?: ([+-]) (\d+))?\) (\w+) damage", rest)
@@ -393,6 +393,8 @@ def refit(block: dict) -> dict:
         if k is None:
             k = min((0, 3), key=lambda k: abs(ab - old[k]))
         a["ab"] = ab - old[k] + new[k]
+        if a.get("nd"):  # damage = Tier dice + the attack cell (WEB-R-001)
+            a["mod"] = a["ab"]
     block["st"] = st
     block["mx"] = new
     mg = block.get("magic")

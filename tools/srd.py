@@ -75,7 +75,7 @@ def build(d: list) -> list:
             mod=a['attack_bonus']-pb;die=int(mm[2])
             nm=a['name'].split(' (')[0]
             k=counts.get(a['name'],1)
-            acts.append((nm,k,mod,f"{T}d{die}+{T}"))  # Luparis: to hit = modifier only; damage = Tier dice + Tier
+            acts.append((nm,k,mod,f"{T}d{die}{mod:+d}"))  # Luparis: to hit = modifier only; damage = Tier dice + the same modifier (WEB-R-001)
         sp=[s['name'].split(' (')[0] for s in m.get('special_abilities',[])][:4]
         leg=bool(m.get('legendary_actions'))
         def note(lang):

@@ -8050,7 +8050,7 @@ function weaponAttack(c, i, target) {
     r = dRoll(20),
     total = r + ab,
     result = weaponOutcome(w.f, tier, r, total, weaponNumber(target), weaponNumber(q.second));
-  weaponStrikes.set(weaponKey(c, i), { ...result, f: w.f, n: w.n, s: w.s, turn: sweepTurn() });
+  weaponStrikes.set(weaponKey(c, i), { ...result, f: w.f, n: w.n, s: w.s, turn: sweepTurn(), cell });
   const status = result.crit
     ? ` <span class="cr">${t('sk_crit')}</span>`
     : result.missed
@@ -8075,12 +8075,13 @@ function weaponDamage(c, i) {
     previous = weaponStrikes.get(key),
     strike = previous && previous.f === w.f && previous.n === w.n && previous.s === w.s ? previous : null;
   weaponStrikes.delete(key);
+  // damage = Mastery dice + the Matrix cell rolled for the attack (WEB-R-001, Fred, 30 November)
   const d = SZ[w.s] || 6,
-    mod = tier,
+    mod = c.cells[strike && strike.cell ? strike.cell : weaponCell(c, i)] || 0,
     // Only the normal mastery dice double on a critical; Point faible is one additional die.
     n = Math.max(1, tier) * (strike && strike.crit ? 2 : 1) + (strike && strike.weak && tier ? 1 : 0),
     rs = Array.from({ length: n }, () => dRoll(d)),
-    total = rs.reduce((a, b) => a + b, 0) + mod;
+    total = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
   let h = `${esc(w.n)} · ${n}d${d}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${total}</b>`;
   if (strike && strike.missed) return h + ` · ${t('sk_miss')}`;
   if (tier && strike && strike.weak) h += ` · ${tr(WP.estoc)} (+1d${d})`;
@@ -8723,8 +8724,8 @@ function renderSheet() {
   const w = C.weapons
     .map((x, i) => {
       const tier = C.fam[x.f] || 0,
-        mod = tier,
-        ab = C.cells[FAM[x.f].c],
+        ab = C.cells[weaponCell(C, i)] || 0,
+        mod = ab,
         nd = Math.max(1, tier),
         dd = SZ[x.s];
       return `<div class="atk"><div><div class="an">${esc(x.n)}</div><div class="ad">${esc(tr(FAM[x.f].n))} · ${esc(szLabel(x.f, x.s))} · ${tier ? 'Tier ' + tier : esc(t('sk_unm'))}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${nd}d${dd}${mod ? sgn(mod) : ''}</div>${weaponPassiveHTML(C, i, x, tier)}</div>
@@ -8737,7 +8738,7 @@ function renderSheet() {
       .map(k => {
         const tier = C.sch[k],
           ab = sMod;
-        return `<div class="atk"><div><div class="an">${esc(tr(SCH[k]))} — ${t('sk_spell')}</div><div class="ad">Tier ${tier} · ${esc(t('sk_fx')(tier))} · ${t('sk_dc')} ${8 + ab + tier}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${tier}d${SDIE[k] || 8}${sgn(tier)}</div></div>
+        return `<div class="atk"><div><div class="an">${esc(tr(SCH[k]))} — ${t('sk_spell')}</div><div class="ad">Tier ${tier} · ${esc(t('sk_fx')(tier))} · ${t('sk_dc')} ${8 + ab + tier}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${tier}d${SDIE[k] || 8}${sgn(ab)}</div></div>
   <div class="ab"><button type="button" class="go" data-roll="satk" data-k="${k}">${t('sk_attack')}</button><button type="button" data-roll="sdmg" data-k="${k}">${t('sk_damage')}</button></div></div>`;
       })
       .join('');
@@ -8872,7 +8873,7 @@ function rollAtk(name, ab, key) {
 function rollDmg(name, nd, dd, mod, key) {
   const n = lastCrit[key] ? nd * 2 : nd,
     rs = Array.from({ length: n }, () => dRoll(dd)),
-    tot = rs.reduce((a, b) => a + b, 0) + mod;
+    tot = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
   lastCrit[key] = false;
   logIt(
     `${esc(name)} · ${t('sk_damage')}${lang === 'fr' ? ' :' : ':'} ${n}d${dd}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>`,
@@ -8986,7 +8987,7 @@ fiche.addEventListener('click', e => {
         tier = C.sch[k],
         nm = tr(SCH[k]);
       if (ds.roll === 'satk') rollAtk(nm, C.cells.P_men, 's' + k);
-      else rollDmg(nm, tier, SDIE[k] || 8, tier, 's' + k);
+      else rollDmg(nm, tier, SDIE[k] || 8, C.cells.P_men || 0, 's' + k);
     }
     return;
   } else if (b.id === 'c_short' || b.id === 'c_long') {
@@ -9970,7 +9971,7 @@ Return ONLY a JSON object with these keys:
 "desc": 2 or 3 sentences describing its look, behavior and lore, for the game master to read aloud,
 "tr": array of its special abilities as ["Name", "what it does, in Luparis terms (thresholds, boxes, Mastery, D&D conditions, DCs)"], 0 to 5 entries,
 "no": short tactics note under 300 characters (not the attacks).
-Luparis attacks: Mastery Tier 1 to 5 (Tier = 1 + CR ÷ 4.5, rounded, between 1 and 5); attack bonus = modifier only (no proficiency, no Tier); save DC = 8 + modifier + Tier; damage = Tier × weapon die + Tier; weapon die d6 one-handed, d8 versatile in one hand, d10 versatile in two hands, d12 two-handed. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
+Luparis attacks: Mastery Tier 1 to 5 (Tier = 1 + CR ÷ 4.5, rounded, between 1 and 5); attack bonus = modifier only (no proficiency, no Tier); save DC = 8 + modifier + Tier; damage = Tier × weapon die + the attack modifier (the same cell); weapon die d6 one-handed, d8 versatile in one hand, d10 versatile in two hands, d12 two-handed. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
 Game master's description, between the markers: <<<${q}>>>`;
   if (AIC.p === 'copy') {
     aiLast = prompt;
@@ -10141,7 +10142,10 @@ const FXS = {
     [
       2,
       ['Aegis ward', "Bouclier d'Égide"],
-      ['An ally ignores the next box lost', 'Un allié ignore la prochaine case perdue'],
+      [
+        'Until your next turn, an ally reduces damage taken by 1',
+        "Jusqu'à ton prochain tour, un allié réduit de 1 les dégâts subis",
+      ],
     ],
   ],
 };
@@ -10205,7 +10209,7 @@ function hAtk(name, ab) {
 }
 function hDmg(name, n, d, mod) {
   const rs = Array.from({ length: n }, () => dRoll(d)),
-    tot = rs.reduce((a, b) => a + b, 0) + mod;
+    tot = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
   return `${esc(name)} · ${n}d${d}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>`;
 }
 function trk(lbl, key, max, used) {
@@ -10368,8 +10372,8 @@ function renderHand() {
   (c.weapons || []).forEach((w, i) => {
     const tier = c.fam[w.f] || 0,
       cellK = weaponCell(c, i),
-      mod = tier,
       ab = c.cells[cellK] || 0,
+      mod = ab, // damage = Mastery dice + the attack cell (WEB-R-001)
       nd = Math.max(1, tier),
       dd = SZ[w.s] || 6;
     const srcs = [...Object.keys(SCH).filter(k => c.sch[k] > 0), ...((c.apex || 0) > 0 ? ['apex'] : [])],
@@ -10404,7 +10408,7 @@ function renderHand() {
       list = fxFor(k),
       st = handSel[c.id + k] || (handSel[c.id + k] = new Set()),
       cost = [...st].reduce((s, i) => s + list[i][0], 0);
-    cards.push(`<div class="hc k-spl"><div class="ht">${L2('Magic', 'Magie')} · Tier ${tier}</div><div class="hn">${esc(tr(SCH[k]))}</div><div class="hb">${L2('Attack', 'Attaque')} <b>${sgn(ab)}</b> · ${L2('Save DC', 'DD')} <b>${8 + ab + tier}</b> · ${L2('Damage', 'Dégâts')} <b>${tier}d${SDIE[k] || 8}${sgn(tier)}</b></div>
+    cards.push(`<div class="hc k-spl"><div class="ht">${L2('Magic', 'Magie')} · Tier ${tier}</div><div class="hn">${esc(tr(SCH[k]))}</div><div class="hb">${L2('Attack', 'Attaque')} <b>${sgn(ab)}</b> · ${L2('Save DC', 'DD')} <b>${8 + ab + tier}</b> · ${L2('Damage', 'Dégâts')} <b>${tier}d${SDIE[k] || 8}${sgn(ab)}</b></div>
   <div class="fx">${list
     .map((f, i) => {
       // effects above the tier are not playable yet: they stay out of the card
@@ -10708,7 +10712,7 @@ document.getElementById('hand').addEventListener('click', e => {
       st = handSel[c.id + k],
       nm = tr(SCH[k]);
     if (ds.ha === 'sdmg') {
-      hRoll(hDmg(nm, tier, SDIE[k] || 8, tier));
+      hRoll(hDmg(nm, tier, SDIE[k] || 8, ab));
       return;
     }
     const cost = [...st].reduce((s, i) => s + list[i][0], 0);
@@ -10789,7 +10793,7 @@ function renderTok() {
         .map(w => {
           const tier = ch.fam[w.f] || 0,
             mod = ch.cells[FAM[w.f].c];
-          return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${Math.max(1, tier)}d${SZ[w.s]}${tier ? sgn(tier) : ''}</p>`;
+          return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${Math.max(1, tier)}d${SZ[w.s]}${sgn(mod)}</p>`;
         })
         .join('');
       h += Object.keys(SCH)
@@ -10797,7 +10801,7 @@ function renderTok() {
         .map(x => {
           const tier = ch.sch[x],
             ab = ch.cells.P_men;
-          return `<p class="tline"><b>${esc(tr(SCH[x]))}</b> · Tier ${tier} · ${t('sk_attack')} ${sgn(ab)} · ${tier}d${SDIE[x] || 8}${sgn(tier)} · ${t('sk_dc')} ${8 + ab + tier}</p>`;
+          return `<p class="tline"><b>${esc(tr(SCH[x]))}</b> · Tier ${tier} · ${t('sk_attack')} ${sgn(ab)} · ${tier}d${SDIE[x] || 8}${sgn(ab)} · ${t('sk_dc')} ${8 + ab + tier}</p>`;
         })
         .join('');
     }
@@ -12635,7 +12639,7 @@ function monBlockHTML(m, D, tk, LU) {
     h += `<h4>${L2('School magic', 'Magie des écoles')} · ${mana} ${L2('Mana', 'Mana')}</h4>`;
     for (const [school, tier] of Object.entries(tiers)) {
       const ab = LU.mx[1];
-      h += `<details class="msmagic"><summary><b>${tr(SCH[school])}</b> · ${L2('Tier', 'Tier')} ${tier}</summary><p>${L2('Basic strike', 'Frappe de base')} · <button type="button" data-school="${school}" data-mode="atk">d20 ${sgn(ab)}</button> <button type="button" data-school="${school}" data-mode="dmg">${tier}d8${sgn(tier)}</button> · ${L2('DC', 'DD')} ${8 + ab + tier}${school === 'afflux' ? L2(' · ignores 2 armour', ' · ignore 2 points d’armure') : ''}</p>`;
+      h += `<details class="msmagic"><summary><b>${tr(SCH[school])}</b> · ${L2('Tier', 'Tier')} ${tier}</summary><p>${L2('Basic strike', 'Frappe de base')} · <button type="button" data-school="${school}" data-mode="atk">d20 ${sgn(ab)}</button> <button type="button" data-school="${school}" data-mode="dmg">${tier}d8${sgn(ab)}</button> · ${L2('DC', 'DD')} ${8 + ab + tier}${school === 'afflux' ? L2(' · ignores 2 armour', ' · ignore 2 points d’armure') : ''}</p>`;
       for (const spell of spells.filter(x => x.school === school)) {
         h += `<p><b>${esc(P(spell.n))}</b> · ${spell.cost} ${L2('Mana', 'Mana')} · ${esc(P(spell.effect))}${spell.limit ? ' (' + esc(P(spell.limit)) + ')' : ''}</p>`;
       }
@@ -12704,9 +12708,9 @@ function monSheet(m, tk) {
           } else {
             const n = TKCRIT[key] ? tier * 2 : tier,
               rs = Array.from({ length: n }, () => dRoll(8)),
-              tot = rs.reduce((x, y) => x + y, 0) + tier;
+              tot = Math.max(0, rs.reduce((x, y) => x + y, 0) + ab);
             TKCRIT[key] = false;
-            pushRoll(`${esc(nm)} · ${n}d8${sgn(tier)} [${rs.join(', ')}] = <b>${tot}</b>`);
+            pushRoll(`${esc(nm)} · ${n}d8${sgn(ab)} [${rs.join(', ')}] = <b>${tot}</b>`);
           }
         }
         return;

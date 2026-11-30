@@ -6,7 +6,7 @@ Source : https://luparis.fr/rules/fr.html — texte généré pour les assistant
 
 #### Attaque et DD
 
-**Attaque** : d20 + case de la Matrice choisie selon la situation, contre l'Esquive (le Tier ne s'ajoute pas au toucher). Dégâts : Tier dés de l'arme ou de l'école de magie + Tier. 20 naturel : dés de Maîtrise doublés.
+**Attaque** : d20 + case de la Matrice choisie selon la situation, contre l'Esquive (le Tier ne s'ajoute pas au toucher). Dégâts : Tier dés de l'arme ou de l'école de magie + la même case de la Matrice. 20 naturel : dés de Maîtrise doublés.
 
 **DD** : 8 + mod + Maîtrise. 10 facile, 15 moyen, 20 difficile, 25 très difficile, 30 quasi impossible.
 
@@ -161,7 +161,7 @@ Calibrage : à tous les niveaux testés (1, 5 et 10), un personnage tombe après
 
 Sorts et armes suivent la même règle. Ta **Maîtrise** dans une école ou une arme est ton Tier, de 1 à 5. Elle donne le nombre de dés lancés ; ce que tu utilises donne le type de dé.
 
-1. **Attaque de base, gratuite.** Arme : Maîtrise × dé de l'arme + Tier. Sort de base de l'école : Maîtrise × le dé de l'école + Tier (voir le tableau des écoles).
+1. **Attaque de base, gratuite.** Arme : Maîtrise × dé de l'arme + la case de la Matrice lancée pour l'attaque. Sort de base de l'école : Maîtrise × le dé de l'école + la case lancée pour le sort, d'habitude la Puissance mentale (voir le tableau des écoles).
 
 1. **Effets.** Chaque effet vaut de 1 à 5. La somme des valeurs coûte autant de Mana et ne peut pas dépasser ton Tier dans l'école.
 
@@ -219,7 +219,7 @@ On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes d
 | Persistance ou mur : l'effet dure 1 minute | 2 |
 | Zone : toutes les créatures dans 20 pieds (6 m) ; comme dans D&D, une sauvegarde réussie fait subir la moitié des dégâts | 3 |
 
-Exemple : un mage de l'Alchimie de Tier 2 lance son pic de terre gratuitement (2d8). Le plaquer sous la roche est un effet de valeur 2 : il coûte 2 Mana. Plaquer + Zone (2 + 3 = 5) demande le Tier 5.
+Exemple : un mage de l'Alchimie de Tier 2 lance son pic de terre gratuitement : avec une Puissance mentale de +3, il inflige 2d8 + 3. Le plaquer sous la roche est un effet de valeur 2 : il coûte 2 Mana. Plaquer + Zone (2 + 3 = 5) demande le Tier 5.
 
 ### Bouclier réflexe
 
@@ -321,7 +321,7 @@ Choisis un domaine précis : crochetage, pistage, herboristerie, histoire de Lup
 
 ## 8. Jets, DD et états
 
-- **Jet d'attaque** = d20 + modificateur de la case, contre l'Esquive. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.
+- **Jet d'attaque** = d20 + modificateur de la case, contre l'Esquive. **Dégâts** = dés de Maîtrise + modificateur de cette même case. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.
 
 - **DD d'un sort ou d'une manœuvre** = 8 + modificateur de la case utilisée + Tier.
 
@@ -418,7 +418,7 @@ L'Alchimie soigne en refermant la chair ; l'Harmonie fait résonner la régéné
 
 Un soin se combine avec les autres effets : Soin + Déport pour soigner à distance, Soin + Zone pour soigner tout le groupe (valeur 4). Une créature à 0 case qui regagne une case reprend conscience.
 
-Proposition pour l'Égide, qui protège plutôt qu'elle ne soigne. Bouclier d'Égide, valeur 2 : un allié annule la prochaine case qu'il devrait perdre avant ton prochain tour.
+L'Égide protège plutôt qu'elle ne soigne. Bouclier d'Égide, valeur 2 : jusqu'à ton prochain tour, un allié réduit de 1 les dégâts qu'il subit (cases / points de Vitalité).
 
 ## 10. Chapitre du MJ
 
@@ -454,7 +454,7 @@ Exemple : un ogre (FP 2, 59 PV) : Majeur 9, Sévère 18, 10 cases, Tier 1. Un je
 
 ### Incantation
 
-Un monstre qui lance des sorts utilise les mêmes règles qu'un personnage : sa **Puissance mentale** est le modificateur de ses sorts. Chaque école qu'il connaît a un Tier ; sa frappe de base est un d20 + Puissance mentale et inflige le Tier de l'école en dés d8 + le Tier, et le DD de ses effets est 8 + Puissance mentale + le Tier de l'école. Le Mana et les effets partagés du répertoire suivent le chapitre 5. L'attaque de sort innée d'un monstre suit aussi cette règle.
+Un monstre qui lance des sorts utilise les mêmes règles qu'un personnage : sa **Puissance mentale** est le modificateur de ses sorts. Chaque école qu'il connaît a un Tier ; sa frappe de base est un d20 + Puissance mentale et inflige le Tier de l'école en dés d8 + sa Puissance mentale, et le DD de ses effets est 8 + Puissance mentale + le Tier de l'école. Le Mana et les effets partagés du répertoire suivent le chapitre 5. L'attaque de sort innée d'un monstre suit aussi cette règle.
 
 ### Arbitrer un effet imprévu
 

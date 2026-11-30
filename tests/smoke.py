@@ -316,6 +316,18 @@ def run(chrome: str | None) -> None:
             page.wait_for_timeout(700 if tab != "monde" else 1500)
         check("tabs open without errors", not errors, "; ".join(errors[:3]))
         check("bestiary rendered on open", page.locator("#bt tr").count() > 100)
+        # WEB-R-001: damage = Mastery dice + the Matrix cell rolled for the attack; the Aegis shield takes 1 off
+        dmg = json.loads(D("""JSON.stringify((() => {
+            const c = blankC(); c.st.P = 3; c.st.phy = 1; syncCells(c); c.fam.taille = 2;
+            c.weapons = [{ n: 'Hache', f: 'taille', s: 'poly2' }];
+            weaponAttack(c, 0, '');
+            const cell = c.cells[weaponCell(c, 0)];
+            const h = weaponDamage(c, 0);
+            return [cell, h.includes('2d' + SZ.poly2 + (cell >= 0 ? '+' : '') + cell)];
+        })())"""))
+        check("weapon damage adds the attack cell, not the Tier", dmg[1] is True, str(dmg))
+        check("Aegis shield reduces damage by 1", D("JSON.stringify(FXS.egide[0][2])").find("1") > 0
+              and "ignore" not in D("JSON.stringify(FXS.egide[0][2])"))
         # WEB-017: the Crucible school is now Alchemy; the saved id stays 'creuset'
         check("school renamed: creuset shows as Alchimie / Alchemy",
               D("JSON.stringify([SCH.creuset, SDIE.creuset])") == '[["Alchemy","Alchimie"],8]')
@@ -550,7 +562,8 @@ def run(chrome: str | None) -> None:
         check(
             "banshee innate spell attack follows the rule",
             ("Spectral touch" in banshee or "Toucher spectral" in banshee)
-            and "2d8+2" in banshee
+            and "2d8" in banshee
+            and "2d8+2" not in banshee  # WEB-R-001: damage = dice + Mental Power (+0), no longer + Tier
             and ("DC 11" in banshee or "DD 11" in banshee),
             banshee[:140],
         )

@@ -6,7 +6,7 @@ Source : https://luparis.fr/rules/en.html — text generated for AI assistants.
 
 #### Attacks and DCs
 
-**Attack**: d20 + the Matrix cell that fits the situation, against Evasion (Tier is not added to hit). Damage: Tier dice of the weapon or magic school + Tier. Natural 20: double the Mastery dice.
+**Attack**: d20 + the Matrix cell that fits the situation, against Evasion (Tier is not added to hit). Damage: Tier dice of the weapon or magic school + the same Matrix cell. Natural 20: double the Mastery dice.
 
 **DC**: 8 + mod + Mastery. 10 easy, 15 medium, 20 hard, 25 very hard, 30 nearly impossible.
 
@@ -161,7 +161,7 @@ Calibration: at every level tested (1, 5 and 10), a character drops after as man
 
 Spells and weapons follow the same rule. Your **Mastery** in a school or a weapon is your Tier, from 1 to 5. It sets how many dice you roll; what you use sets the die type.
 
-1. **Basic attack, free.** Weapon: Mastery × weapon die + Tier. School's basic spell: Mastery × the school's die + Tier (see the table of schools).
+1. **Basic attack, free.** Weapon: Mastery × weapon die + the Matrix cell rolled for the attack. School's basic spell: Mastery × the school's die + the cell rolled for the spell, usually Mental Power (see the table of schools).
 
 1. **Effects.** Each effect is worth 1 to 5. The total costs that much Mana and cannot exceed your Tier in the school.
 
@@ -219,7 +219,7 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 | Persistence or wall: the effect lasts 1 minute | 2 |
 | Area: every creature within 20 ft (6 m); as in D&D, a successful save takes half damage | 3 |
 
-Example: a Tier 2 Alchemy mage casts their earth spike for free (2d8). Pinning the target under rock is a value 2 effect: it costs 2 Mana. Pin + Area (2 + 3 = 5) needs Tier 5.
+Example: a Tier 2 Alchemy mage casts their earth spike for free: with Mental Power +3, it deals 2d8 + 3. Pinning the target under rock is a value 2 effect: it costs 2 Mana. Pin + Area (2 + 3 = 5) needs Tier 5.
 
 ### Reflex shield
 
@@ -321,7 +321,7 @@ Pick a precise field: lockpicking, tracking, herbalism, the history of Luparis, 
 
 ## 8. Rolls, DCs and conditions
 
-- **Attack roll** = d20 + cell modifier, against Evasion. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.
+- **Attack roll** = d20 + cell modifier, against Evasion. **Damage** = Mastery dice + the modifier of that same cell. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.
 
 - **Spell or maneuver DC** = 8 + modifier of the cell used + Tier.
 
@@ -418,7 +418,7 @@ Alchemy heals by closing the flesh; Harmony makes natural regeneration resonate.
 
 Healing combines with other effects: Heal + Offset to heal at range, Heal + Area to heal the whole party (value 4). A creature at 0 boxes that regains a box wakes up.
 
-Proposal for the Aegis, which protects rather than heals. Aegis shield, value 2: an ally cancels the next box they would lose before your next turn.
+The Aegis protects rather than heals. Aegis shield, value 2: until your next turn, an ally reduces the damage they take by 1 (boxes / Vitality points).
 
 ## 10. Game Master's chapter
 
@@ -454,7 +454,7 @@ Example: an ogre (CR 2, 59 HP): Major 9, Severe 18, 10 boxes, Tier 1. A young re
 
 ### Spellcasting
 
-A monster that casts spells uses the same rules as a character: its **Mental Power** is the spell modifier. Each school it knows has a Tier; its basic strike is d20 + Mental Power and deals the school Tier in d8 dice + Tier, and the DC of its effects is 8 + Mental Power + the school Tier. Mana and the shared repertoire effects follow chapter 5. A monster's innate spell attack follows this rule too.
+A monster that casts spells uses the same rules as a character: its **Mental Power** is the spell modifier. Each school it knows has a Tier; its basic strike is d20 + Mental Power and deals the school Tier in d8 dice + its Mental Power, and the DC of its effects is 8 + Mental Power + the school Tier. Mana and the shared repertoire effects follow chapter 5. A monster's innate spell attack follows this rule too.
 
 ### Ruling an unexpected effect
 

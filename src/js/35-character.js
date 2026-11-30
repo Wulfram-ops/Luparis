@@ -339,7 +339,7 @@ function weaponAttack(c, i, target) {
     r = dRoll(20),
     total = r + ab,
     result = weaponOutcome(w.f, tier, r, total, weaponNumber(target), weaponNumber(q.second));
-  weaponStrikes.set(weaponKey(c, i), { ...result, f: w.f, n: w.n, s: w.s, turn: sweepTurn() });
+  weaponStrikes.set(weaponKey(c, i), { ...result, f: w.f, n: w.n, s: w.s, turn: sweepTurn(), cell });
   const status = result.crit
     ? ` <span class="cr">${t('sk_crit')}</span>`
     : result.missed
@@ -364,12 +364,13 @@ function weaponDamage(c, i) {
     previous = weaponStrikes.get(key),
     strike = previous && previous.f === w.f && previous.n === w.n && previous.s === w.s ? previous : null;
   weaponStrikes.delete(key);
+  // damage = Mastery dice + the Matrix cell rolled for the attack (WEB-R-001, Fred, 30 November)
   const d = SZ[w.s] || 6,
-    mod = tier,
+    mod = c.cells[strike && strike.cell ? strike.cell : weaponCell(c, i)] || 0,
     // Only the normal mastery dice double on a critical; Point faible is one additional die.
     n = Math.max(1, tier) * (strike && strike.crit ? 2 : 1) + (strike && strike.weak && tier ? 1 : 0),
     rs = Array.from({ length: n }, () => dRoll(d)),
-    total = rs.reduce((a, b) => a + b, 0) + mod;
+    total = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
   let h = `${esc(w.n)} · ${n}d${d}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${total}</b>`;
   if (strike && strike.missed) return h + ` · ${t('sk_miss')}`;
   if (tier && strike && strike.weak) h += ` · ${tr(WP.estoc)} (+1d${d})`;
@@ -1012,8 +1013,8 @@ function renderSheet() {
   const w = C.weapons
     .map((x, i) => {
       const tier = C.fam[x.f] || 0,
-        mod = tier,
-        ab = C.cells[FAM[x.f].c],
+        ab = C.cells[weaponCell(C, i)] || 0,
+        mod = ab,
         nd = Math.max(1, tier),
         dd = SZ[x.s];
       return `<div class="atk"><div><div class="an">${esc(x.n)}</div><div class="ad">${esc(tr(FAM[x.f].n))} · ${esc(szLabel(x.f, x.s))} · ${tier ? 'Tier ' + tier : esc(t('sk_unm'))}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${nd}d${dd}${mod ? sgn(mod) : ''}</div>${weaponPassiveHTML(C, i, x, tier)}</div>
@@ -1026,7 +1027,7 @@ function renderSheet() {
       .map(k => {
         const tier = C.sch[k],
           ab = sMod;
-        return `<div class="atk"><div><div class="an">${esc(tr(SCH[k]))} — ${t('sk_spell')}</div><div class="ad">Tier ${tier} · ${esc(t('sk_fx')(tier))} · ${t('sk_dc')} ${8 + ab + tier}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${tier}d${SDIE[k] || 8}${sgn(tier)}</div></div>
+        return `<div class="atk"><div><div class="an">${esc(tr(SCH[k]))} — ${t('sk_spell')}</div><div class="ad">Tier ${tier} · ${esc(t('sk_fx')(tier))} · ${t('sk_dc')} ${8 + ab + tier}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${tier}d${SDIE[k] || 8}${sgn(ab)}</div></div>
   <div class="ab"><button type="button" class="go" data-roll="satk" data-k="${k}">${t('sk_attack')}</button><button type="button" data-roll="sdmg" data-k="${k}">${t('sk_damage')}</button></div></div>`;
       })
       .join('');
@@ -1161,7 +1162,7 @@ function rollAtk(name, ab, key) {
 function rollDmg(name, nd, dd, mod, key) {
   const n = lastCrit[key] ? nd * 2 : nd,
     rs = Array.from({ length: n }, () => dRoll(dd)),
-    tot = rs.reduce((a, b) => a + b, 0) + mod;
+    tot = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
   lastCrit[key] = false;
   logIt(
     `${esc(name)} · ${t('sk_damage')}${lang === 'fr' ? ' :' : ':'} ${n}d${dd}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>`,
@@ -1275,7 +1276,7 @@ fiche.addEventListener('click', e => {
         tier = C.sch[k],
         nm = tr(SCH[k]);
       if (ds.roll === 'satk') rollAtk(nm, C.cells.P_men, 's' + k);
-      else rollDmg(nm, tier, SDIE[k] || 8, tier, 's' + k);
+      else rollDmg(nm, tier, SDIE[k] || 8, C.cells.P_men || 0, 's' + k);
     }
     return;
   } else if (b.id === 'c_short' || b.id === 'c_long') {

@@ -141,8 +141,8 @@ def check_spell_attacks(k: str, v: dict) -> None:
             err(f"srd-luparis.json[{k}]: spell attack {label!r} should roll {mast} dice")
         if a.get("dd") != 8:
             err(f"srd-luparis.json[{k}]: spell attack {label!r} should use d8")
-        if a.get("mod") != mast:
-            err(f"srd-luparis.json[{k}]: spell attack {label!r} modifier should be the Tier ({mast})")
+        if a.get("mod") != mx[1]:  # WEB-R-001: damage = dice + the cell rolled (Mental Power)
+            err(f"srd-luparis.json[{k}]: spell attack {label!r} damage modifier should be Mental Power ({mx[1]})")
 
 
 def check_luparis(ids: set[str]) -> None:

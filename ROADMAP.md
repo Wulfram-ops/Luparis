@@ -21,7 +21,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 | Phase | ID | Sujet | Statut | État technique | Détails |
 |---|---|---|---|---|---|
-| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : arbitrages WEB-R-001 **pas encore reportés** | §0.1, §0.2 |
+| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : WEB-R-001 reporté le 30/11 (dégâts = dés + case de la Matrice partout, Bouclier d'Égide −1) ; **simulations §0.1 à refaire avec la nouvelle formule** | §0.1, §0.2 |
 | 0 | WEB-002 | Recette joueurs, régressions, retour en haut | DEMANDÉ | DÉPLOYÉ (ff6c8c2) ; à confirmer en séance | §4 |
 | 0 | WEB-017 | Creuset → Alchimie, écoles alignées sur le canon | VALIDÉ | DÉPLOYÉ (c676794) | §4 |
 | 1 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | PARTIEL : lots A, B, C, H faits ; **D, E à faire** | §1.4 |
@@ -44,7 +44,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 ### Fiches courtes
 
-**WEB-001 — Équilibrage des règles.** But : des règles chiffrées, cohérentes en FR et EN, sur la fiche et dans le bestiaire. Reste à faire tout de suite : **reporter l'arbitrage WEB-R-001** de Fred : le Bouclier d'Égide réduit de 1 les dégâts subis (cases / points de Vitalité) ; le pic de terre inflige le dé de Maîtrise (martiale ou magique selon l'école ou l'arme) + la valeur de la case de la matrice lancée pour l'attaque (corriger l'exemple « 2d8 » du § 5 et l'écart avec le § 9). Fichiers : `rules/fr.html`, `rules/en.html`, `src/js/40-table.js`, puis `python3 tools/build_ai.py`. Ensuite : simulations aux niveaux 1, 5, 10, 15, 20 (§0.1) et chiffrage de la Maîtrise (§0.2). Recette : aucun changement d'équilibre sans décision écrite de Fred ; FR, EN, fiche et bestiaire disent la même chose. Interdits : la Parade, les classes.
+**WEB-001 — Équilibrage des règles.** But : des règles chiffrées, cohérentes en FR et EN, sur la fiche et dans le bestiaire. **Fait le 30 novembre (WEB-R-001, décision de Fred : pour tout le jeu)** : dégâts = dés de Maîtrise + la case de la Matrice lancée pour l'attaque (sorts : d'habitude la Puissance mentale), au lieu de + Tier, dans les règles FR/EN, la fiche, la main de cartes, le bestiaire converti (`tools/srd_luparis.py`, `srd-luparis.json`, notes de `srd-monsters.json`), la magie des monstres et le générateur IA de monstres ; Bouclier d'Égide (valeur 2 inchangée) : un allié réduit de 1 les dégâts subis jusqu'à ton prochain tour. Reste : refaire les simulations aux niveaux 1, 5, 10, 15, 20 avec cette formule (§0.1, `docs/equilibrage-combat.md`) et chiffrer la Maîtrise (§0.2). Recette : aucun changement d'équilibre sans décision écrite de Fred ; FR, EN, fiche et bestiaire disent la même chose. Interdits : la Parade, les classes.
 
 **WEB-002 — Recette joueurs et régressions.** Correction du retour en haut au déplacement des tuiles faite (ff6c8c2). Reste : la vérifier en séance réelle (ordinateur et téléphone, avec et sans compte). Recette : aucune disposition perdue, aucune régression de navigation.
 
