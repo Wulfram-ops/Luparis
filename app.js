@@ -1151,7 +1151,7 @@ const ELEVATION_SCALE = Math.tan((12 * Math.PI) / 180),
 let TW, LH, ox, oy, W, Hc, TW0;
 // Projection: 'iso' (2:1 diamonds, like Dofus) or 'top' (square tiles seen from above). A personal view setting.
 // The battle map is drawn from above in the "Lavis & Aquarelle" style (11-watercolor.js); the isometric
-// view was removed at Fred's request (27 November). ISO() stays false; its branches are dead code to clear.
+// view was removed at Fred's request (27 November). PROJ and ISO stay for the smoke test; the isometric branches were cleared (WEB-014).
 const PROJ = 'top';
 const ISO = () => PROJ === 'iso';
 // circles on the ground are squashed in isometric view
@@ -1167,20 +1167,12 @@ function layout() {
   if (cv.width !== pw) cv.width = pw;
   if (cv.height !== ph) cv.height = ph;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  TW0 = ISO()
-    ? Math.min((W * 0.94) / N, (Hc * 0.86) / (N / 2 + 2))
-    : Math.min((W * 0.94) / N, (Hc * 0.92) / (N + TOP_CLEARANCE));
+  TW0 = Math.min((W * 0.94) / N, (Hc * 0.92) / (N + TOP_CLEARANCE));
   camSet();
   draw();
 }
 function camSet() {
   TW = TW0 * CAM.z;
-  if (ISO()) {
-    LH = TW * 0.28;
-    ox = W / 2 + CAM.px;
-    oy = (Hc - (N * TW) / 2) / 2 + LH * 2.2 + CAM.py;
-    return;
-  }
   // flat watercolour map: no height offset on screen
   LH = 0;
   ox = (W - N * TW) / 2 + CAM.px;
@@ -1216,18 +1208,10 @@ function view(x, y) {
   }
 }
 function scr(vx, vy, h) {
-  if (ISO()) return [ox + ((vx - vy) * TW) / 2, oy + ((vx + vy) * TW) / 4 - h * LH];
   return [ox + vx * TW, oy + vy * TW - h * LH];
 }
 // corners in the same order in both views: back, right, front, left (iso) / TL, TR, BR, BL (top)
 function tileQuad(cx, cy) {
-  if (ISO())
-    return [
-      [cx, cy],
-      [cx + TW / 2, cy + TW / 4],
-      [cx, cy + TW / 2],
-      [cx - TW / 2, cy + TW / 4],
-    ];
   return [
     [cx, cy],
     [cx + TW, cy],
@@ -1253,7 +1237,6 @@ function poly(p, fill, stroke, lw) {
   }
 }
 function tilePoint(cx, cy, u, v) {
-  if (ISO()) return [cx + ((u - v) * TW) / 2, cy + ((u + v) * TW) / 4];
   return [cx + u * TW, cy + v * TW];
 }
 let CC = null,
@@ -1268,7 +1251,6 @@ function cells() {
         const [x, y] = unview(vx, vy);
         a.push({ x, y, vx, vy });
       }
-    if (ISO()) a.sort((p, q) => p.vx + p.vy - (q.vx + q.vy) || p.vx - q.vx);
     CC = a;
     CCk = k;
   }
@@ -1579,8 +1561,7 @@ function pit(c, h) {
     ctx.ellipse(cx2, cy2, TW * 0.11, TW * 0.045, 0, 0, 7);
     ctx.stroke();
   }
-  if (ISO() && !nb[0]) poly([g[3], g[0], [g[0][0], g[0][1] + d], [g[3][0], g[3][1] + d]], cols[1]);
-  if (!nb[1]) poly([g[0], g[1], [g[1][0], g[1][1] + d], [g[0][0], g[0][1] + d]], ISO() ? mul(cols[1], 0.82) : cols[1]);
+  if (!nb[1]) poly([g[0], g[1], [g[1][0], g[1][1] + d], [g[0][0], g[0][1] + d]], cols[1]);
   ctx.restore();
   if (!nb.some(Boolean)) poly(g, null, 'rgba(0,0,0,.4)');
   else {
@@ -2016,7 +1997,6 @@ function oP(cx, cy, u, v, z) {
 function obox(cx, cy, u0, v0, u1, v1, z0, z1, c, ln) {
   const P = (u, v, z) => oP(cx, cy, u, v, z),
     s = ln === 0 ? null : 'rgba(20,14,8,.55)';
-  if (ISO()) poly([P(u1, v0, z0), P(u1, v1, z0), P(u1, v1, z1), P(u1, v0, z1)], mul(c, 0.7), s, 0.6);
   poly([P(u0, v1, z0), P(u1, v1, z0), P(u1, v1, z1), P(u0, v1, z1)], mul(c, 0.86), s, 0.6);
   poly([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], c, s, 0.6);
 }
@@ -2706,13 +2686,13 @@ function tile(fc, line, tx, f, v, cx, cy) {
   if (!sp) {
     sp = document.createElement('canvas');
     sp.width = Math.ceil((TW + 4) * dpr);
-    sp.height = Math.ceil(((ISO() ? TW / 2 : TW) + pad + 2) * dpr);
+    sp.height = Math.ceil((TW + pad + 2) * dpr);
     const g = sp.getContext('2d'),
       keep = ctx;
     ctx = g;
     try {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const x0 = ISO() ? TW / 2 + 2 : 2,
+      const x0 = 2,
         y0 = pad,
         t = tileQuad(x0, y0);
       poly(t, fc, line ? 'rgba(0,0,0,.14)' : null);
@@ -2724,7 +2704,7 @@ function tile(fc, line, tx, f, v, cx, cy) {
     if (TILES.size > 600) TILES.clear();
     TILES.set(key, sp);
   }
-  ctx.drawImage(sp, cx - (ISO() ? TW / 2 : 0) - 2, cy - pad, sp.width / dpr, sp.height / dpr);
+  ctx.drawImage(sp, cx - 2, cy - pad, sp.width / dpr, sp.height / dpr);
 }
 function hoverInfo() {
   const b = B[bio];
@@ -2751,40 +2731,12 @@ function hoverInfo() {
           : t('hover');
 }
 let STBG = '';
-let FADEK = '',
-  SEETHRU = lsGet('luparis-seethru', true) !== false;
-// cells that would hide a token: raised cells (walls, rocks, trees) or objects just in front of it, on screen
-function fadeCells() {
-  const out = new Set();
-  if (!ISO() || !SEETHRU) return out;
-  const objCells = new Set(OBJS.map(o => o.x * 4096 + o.y));
-  for (const k of tokens) {
-    if (k.x < 0 || k.y < 0 || k.x >= N || k.y >= N) continue;
-    const [tvx, tvy] = view(k.x, k.y),
-      th = Math.max(H[k.x][k.y], 0);
-    for (let d = 1; d <= 6; d++)
-      for (let e = -1; e <= 1; e++) {
-        if ((d + e) & 1) continue;
-        const vx = tvx + (d + e) / 2,
-          vy = tvy + (d - e) / 2;
-        if (vx < 0 || vy < 0 || vx >= N || vy >= N) continue;
-        const [x, y] = unview(vx, vy),
-          h = Math.max(H[x][y], 0) - th + (objCells.has(x * 4096 + y) ? 2 : 0);
-        // a cell of height h covers about 1.1 h + 2 quarter-tiles of what stands behind it
-        if (h > 0 && d < 1.12 * h + 2) out.add(x * 4096 + y);
-      }
-  }
-  return out;
-}
 function drawNow(partOk) {
   if (!W || !Hc) return;
   const b = B[bio],
     lod = TW >= 9,
     lodS = TW >= 5;
-  // see-through walls: in isometric view, raised cells and objects drawn in front of a token are faded
-  const fade = fadeCells(),
-    fadeK = [...fade].join(','),
-    wcImg = MIMG ? mimgCanvas() : wcGet();
+  const wcImg = MIMG ? mimgCanvas() : wcGet();
   let part =
     partOk &&
     DIRTY &&
@@ -2795,11 +2747,9 @@ function drawNow(partOk) {
     BCAM.hide === (drag !== null && tokens[drag] ? tokens[drag].id : null)
       ? DIRTY
       : null;
-  if (fadeK !== FADEK) part = null;
   // a freshly painted picture changes the whole map (washes bleed): redraw everything
   if (WC.fresh) part = null;
   WC.fresh = false;
-  FADEK = fadeK;
   DIRTY = null;
   hoverInfo();
   {
@@ -2842,7 +2792,6 @@ function drawNow(partOk) {
       const [sx, sy] = scr(vx, vy, 0);
       if (sx < CL - TW || sx > CR + TW || sy < CT - TW - LH * 4 || sy > CB + TW + LH * 3) continue;
     }
-    ctx.globalAlpha = fade.has(c.x * 4096 + c.y) ? 0.32 : 1;
     if (wcImg) {
       // imported picture: cells painted by the GM (walls, pits) show as a light tint over it
       if (MIMG) {
@@ -2863,8 +2812,7 @@ function drawNow(partOk) {
       if (h > 0) {
         const g = tileCorners(vx, vy, 0),
           sc = f === 4 ? FW.side[h - 1] : f === 5 ? '#6a4a2e' : FSIDE[f] ? FSIDE[f] : b.side[h - 1];
-        poly([t[3], t[2], g[2], g[3]], mul(sc, ISO() ? 0.9 : 0.86), 'rgba(0,0,0,.25)');
-        if (ISO()) poly([t[2], t[1], g[1], g[2]], mul(sc, 0.72), 'rgba(0,0,0,.25)');
+        poly([t[3], t[2], g[2], g[3]], mul(sc, 0.86), 'rgba(0,0,0,.25)');
         if (b.brick) {
           ctx.strokeStyle = 'rgba(0,0,0,.25)';
           ctx.lineWidth = 1;
@@ -2873,7 +2821,6 @@ function drawNow(partOk) {
             ctx.beginPath();
             ctx.moveTo(t[3][0], t[3][1] + (g[3][1] - t[3][1]) * f);
             ctx.lineTo(t[2][0], t[2][1] + (g[2][1] - t[2][1]) * f);
-            if (ISO()) ctx.lineTo(t[1][0], t[1][1] + (g[1][1] - t[1][1]) * f);
             ctx.stroke();
           }
         }
@@ -4742,48 +4689,7 @@ function icon(ty, cx, cy, r) {
   ctx.restore();
   return ok;
 }
-function inPoly(p, x, y) {
-  let s = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [c, d] = p[j];
-    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) s = !s;
-  }
-  return s;
-}
-// the screen shape of a cell in isometric view: its top and, when raised, its two visible faces
-function isoShape(c) {
-  const h = H[c.x][c.y];
-  if (h <= 0) return tileCorners(c.vx, c.vy, 0);
-  const t = tileCorners(c.vx, c.vy, h),
-    g = tileCorners(c.vx, c.vy, 0);
-  return [t[0], t[1], g[1], g[2], g[3], t[3]];
-}
-function pickIso(mx, my) {
-  const S0 = (my - oy) / (TW / 4),
-    D0 = (mx - ox) / (TW / 2);
-  let best = null,
-    bs = -1e9;
-  for (let S = Math.floor(S0 - 5); S <= Math.ceil(S0 + (MAX_ELEVATION * LH) / (TW / 4) + 2); S++)
-    for (let D = Math.floor(D0 - 2); D <= Math.ceil(D0 + 2); D++) {
-      if ((S + D) & 1) continue;
-      const vx = (S + D) / 2,
-        vy = (S - D) / 2;
-      if (vx < 0 || vy < 0 || vx >= N || vy >= N) continue;
-      const [x, y] = unview(vx, vy),
-        c = { x, y, vx, vy };
-      if (inPoly(isoShape(c), mx, my)) {
-        const sc = S * 1000 + vx;
-        if (sc > bs) {
-          bs = sc;
-          best = c;
-        }
-      }
-    }
-  return best;
-}
 function pick(mx, my) {
-  if (ISO()) return pickIso(mx, my);
   const vx = Math.floor((mx - ox) / TW);
   if (vx < 0 || vx >= N) return null;
   const groundRow = Math.max(0, Math.floor((my - oy) / TW)),
@@ -13583,7 +13489,7 @@ function drawPlacePreview() {
           ctx.strokeStyle = 'rgba(60,50,40,.35)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          for (const i of ISO() ? [1, 2, 3] : [2, 3]) {
+          for (const i of [2, 3]) {
             ctx.moveTo(g[i][0], g[i][1]);
             ctx.lineTo(t[i][0], t[i][1]);
           }

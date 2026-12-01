@@ -37,7 +37,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
 | 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
 | 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
-| 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL | §2, §3 |
+| 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) | §2, §3 |
 | 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |
 
 **Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
@@ -243,10 +243,9 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
   - Logique de génération par l'IA : pas encore retravaillée (noté le 27 novembre, à reprendre).
   - Brouillard de guerre (calque d'ombre, révélé au pinceau par le MJ puis par la vision des héros) et crayon d'annotation partagé : prévus avec le style aquarelle, pas encore faits.
   - Aquarelle : berges et routes vraiment sinueuses (aujourd'hui elles suivent encore les cases), murs effondrés en pierres éparses, courbes de niveau pour le relief, et une construction plus rapide des grandes cartes (≈ 2 s en 64×64).
-  - Retirer le code mort de la vue isométrique (`ISO()`, `pickIso`, `fadeCells`, faces latérales).
+  - Code mort de la vue isométrique retiré (1er décembre 2026, WEB-014).
   - Bâtiments des scènes Taverne et Village : intérieurs, portes vers la rue (aujourd'hui des blocs pleins).
   - Roche des souterrains : relief et teinte variés au lieu d'une masse uniforme ; rendre les murs plus bas loin des salles.
-  - Vue isométrique : silhouette des pions cachés en plus de la transparence ; option pour baisser tous les murs (façon jeux de tactique).
   - Effets animés (feu, brouillard) : précalculer les sprites et n'animer que la partie visible.
   - Peindre le relief au pinceau : déjà en redessin partiel ; faire de même pour la zone rectangulaire au relâchement.
   - Lignes de vue / brouillard de guerre révélé par les tokens joueurs.

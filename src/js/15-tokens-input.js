@@ -337,48 +337,7 @@ function icon(ty, cx, cy, r) {
   ctx.restore();
   return ok;
 }
-function inPoly(p, x, y) {
-  let s = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [c, d] = p[j];
-    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) s = !s;
-  }
-  return s;
-}
-// the screen shape of a cell in isometric view: its top and, when raised, its two visible faces
-function isoShape(c) {
-  const h = H[c.x][c.y];
-  if (h <= 0) return tileCorners(c.vx, c.vy, 0);
-  const t = tileCorners(c.vx, c.vy, h),
-    g = tileCorners(c.vx, c.vy, 0);
-  return [t[0], t[1], g[1], g[2], g[3], t[3]];
-}
-function pickIso(mx, my) {
-  const S0 = (my - oy) / (TW / 4),
-    D0 = (mx - ox) / (TW / 2);
-  let best = null,
-    bs = -1e9;
-  for (let S = Math.floor(S0 - 5); S <= Math.ceil(S0 + (MAX_ELEVATION * LH) / (TW / 4) + 2); S++)
-    for (let D = Math.floor(D0 - 2); D <= Math.ceil(D0 + 2); D++) {
-      if ((S + D) & 1) continue;
-      const vx = (S + D) / 2,
-        vy = (S - D) / 2;
-      if (vx < 0 || vy < 0 || vx >= N || vy >= N) continue;
-      const [x, y] = unview(vx, vy),
-        c = { x, y, vx, vy };
-      if (inPoly(isoShape(c), mx, my)) {
-        const sc = S * 1000 + vx;
-        if (sc > bs) {
-          bs = sc;
-          best = c;
-        }
-      }
-    }
-  return best;
-}
 function pick(mx, my) {
-  if (ISO()) return pickIso(mx, my);
   const vx = Math.floor((mx - ox) / TW);
   if (vx < 0 || vx >= N) return null;
   const groundRow = Math.max(0, Math.floor((my - oy) / TW)),
