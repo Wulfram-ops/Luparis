@@ -85,91 +85,93 @@ Mesures de la simulation WEB-001 (nouvelle formule = dés de Maîtrise + case de
 
 **Objectif fixé par Fred (1er décembre) : 3 à 4 héros d'un niveau donné doivent être un adversaire adapté pour un monstre de même FP (CR).** Repère de jugement (repère, pas une règle) : un combat « adapté » se gagne le plus souvent, dure quelques rounds et coûte des ressources, parfois un héros à terre.
 
-Format simulé (`tools/sim_combat.py`, graine 2000, 20 000 combats par cas) : 2 combattants + 1 ou 2 mages (profils et défense des duels ci-dessus) contre un monstre de même FP, 3 monstres variés par FP. Chaque round : chaque héros vivant attaque (attaque de base), puis le monstre attaque une seule fois un héros vivant tiré au hasard (sa première attaque). Victoire = le monstre tombe ; défaite = tous les héros tombent ; plafond de 100 rounds (au-delà : défaite). Le d10 entre crochets [d10] est la variante du sort de base du mage en d10 (même case, même nombre de dés) — simulation seulement, aucune règle ne change.
+Format simulé (`tools/sim_combat.py`, graine 2000, 20 000 combats par cas) : 2 combattants + 1 ou 2 mages (profils et défense des duels ci-dessus) contre un monstre de même FP, 3 monstres variés par FP. Chaque round : chaque héros vivant attaque (attaque de base), puis le monstre fait toutes les attaques de son round (action « Multiattack », lue par `parse_multiattack`), chacune contre un héros vivant tiré au hasard. Victoire = le monstre tombe ; défaite = tous les héros tombent ; plafond de 100 rounds (au-delà : défaite). Le d10 entre crochets [d10] est la variante du sort de base du mage en d10 (même case, même nombre de dés) — simulation seulement, aucune règle ne change. **Lecture des attaques : 15/15 monstres lus correctement, aucun cas « non reconnu ».**
 
-Monstres utilisés (défense par `conv()` du bestiaire, armure 0 ; attaque = première attaque `atk[0]` de `srd-luparis.json`) :
+Monstres utilisés (défense par `conv()` du bestiaire, armure 0 ; attaques du round lues dans l'action « Multiattack » de `srd-luparis.json`) :
 
-| FP | Monstres | Esquive | Majeur / Sévère | Vitalité (cases) | Attaque (dé + bonus) |
+| FP | Monstres | Esquive | Majeur / Sévère | Vitalité (cases) | Attaques du round |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | Armure animée | 18 | 8 / 16 | 7 | 1d6 + 2 |
-| 1 | Ours brun | 11 | 8 / 16 | 7 | 1d8 + 3 |
+| 1 | Armure animée | 18 | 8 / 16 | 7 | 2 × (1d6 + 2) |
+| 1 | Ours brun | 11 | 8 / 16 | 7 | 1d8 + 3 et 1d6 + 3 |
 | 1 | Gobelours | 16 | 8 / 16 | 5 | 1d8 + 2 |
 | 5 | Bulette | 17 | 12 / 24 | 10 | 2d12 + 4 |
 | 5 | Gorgone | 19 | 12 / 24 | 13 | 2d12 + 5 |
-| 5 | Géant des collines | 13 | 12 / 24 | 12 | 2d8 + 5 |
-| 10 | Aboleth | 17 | 17 / 34 | 10 | 3d6 + 5 |
-| 10 | Golem de pierre | 17 | 17 / 34 | 13 | 3d8 + 5 |
+| 5 | Géant des collines | 13 | 12 / 24 | 12 | 2 × (2d8 + 5) |
+| 10 | Aboleth | 17 | 17 / 34 | 10 | 3 × (3d6 + 5) |
+| 10 | Golem de pierre | 17 | 17 / 34 | 13 | 2 × (3d8 + 5) |
 | 10 | Naga gardien | 18 | 17 / 34 | 9 | 3d8 + 4 |
-| 15 | Dragon de bronze adulte | 19 | 22 / 44 | 11 | 4d10 + 7 |
+| 15 | Dragon de bronze adulte | 19 | 22 / 44 | 11 | 4d10 + 7 et 2 × (4d6 + 7) |
 | 15 | Seigneur momie | 17 | 22 / 44 | 5 | 4d6 + 4 |
-| 15 | Ver pourpre | 18 | 22 / 44 | 13 | 4d8 + 2 |
-| 20 | Dragon d'airain vénérable | 20 | 27 / 54 | 12 | 5d10 + 8 |
-| 20 | Dragon blanc vénérable | 20 | 27 / 54 | 14 | 5d10 + 8 |
-| 20 | Diantrefosse | 19 | 27 / 54 | 12 | 5d6 + 8 |
+| 15 | Ver pourpre | 18 | 22 / 44 | 13 | 4d8 + 2 et 4d6 + 2 |
+| 20 | Dragon d'airain vénérable | 20 | 27 / 54 | 12 | 5d10 + 8 et 2 × (5d6 + 8) |
+| 20 | Dragon blanc vénérable | 20 | 27 / 54 | 14 | 5d10 + 8 et 2 × (5d6 + 8) |
+| 20 | Diantrefosse | 19 | 27 / 54 | 12 | 5d6 + 8, 5d8 + 8, 5d6 + 8 et 5d10 + 8 |
 
-Hypothèses : le groupe est 2 combattants + 1 mage (3 héros) ou 2 combattants + 2 mages (4 héros) ; le monstre attaque une seule fois par round, sa première attaque (les monstres à plusieurs attaques par tour — Ours brun, Gobelours, Gorgone, Géant des collines, Aboleth, Naga gardien, Ver pourpre, dragons, Diantrefosse — ne sont simulés qu'avec celle-là : limite, pas une règle inventée) ; la cible du monstre est un héros vivant tiré au hasard ; les héros n'utilisent que leur attaque de base (ni sorts utilitaires, ni soins, ni recharges) ; le plafond de 100 rounds compte comme défaite.
+Hypothèses : le groupe est 2 combattants + 1 mage (3 héros) ou 2 combattants + 2 mages (4 héros) ; le monstre fait toutes les attaques de son round (action « Multiattack »), chacune contre un héros vivant tiré au hasard ; les héros n'utilisent que leur attaque de base (ni sorts utilitaires, ni soins, ni recharges) ; le plafond de 100 rounds compte comme défaite. Non simulés : souffle, actions légendaires, sorts des monstres.
 
-| Niveau | Groupe | Monstre (FP) | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] |
-| ---: | --- | --- | ---: | ---: | ---: |
-| 1 | 2C + 1M | Armure animée | 86 % [87 %] | 5,42 [5,34] | 0,80 [0,78] |
-| 1 | 2C + 1M | Ours brun | 99 % [99 %] | 2,75 [2,69] | 0,28 [0,27] |
-| 1 | 2C + 1M | Gobelours | 98 % [98 %] | 3,13 [3,09] | 0,26 [0,26] |
-| 1 | 2C + 2M | Armure animée | 99 % [99 %] | 4,18 [4,07] | 0,36 [0,34] |
-| 1 | 2C + 2M | Ours brun | 100 % [100 %] | 2,17 [2,11] | 0,18 [0,17] |
-| 1 | 2C + 2M | Gobelours | 100 % [100 %] | 2,46 [2,39] | 0,14 [0,13] |
-| 5 | 2C + 1M | Bulette | 100 % [100 %] | 4,09 [3,99] | 0,05 [0,04] |
-| 5 | 2C + 1M | Gorgone | 93 % [94 %] | 6,95 [6,73] | 0,31 [0,29] |
-| 5 | 2C + 1M | Géant des collines | 100 % [100 %] | 3,32 [3,22] | 0,01 [0,00] |
-| 5 | 2C + 2M | Bulette | 100 % [100 %] | 3,25 [3,13] | 0,01 [0,01] |
-| 5 | 2C + 2M | Gorgone | 100 % [100 %] | 5,32 [5,09] | 0,10 [0,09] |
-| 5 | 2C + 2M | Géant des collines | 100 % [100 %] | 2,68 [2,58] | 0,00 [0,00] |
-| 10 | 2C + 1M | Aboleth | 100 % [100 %] | 3,80 [3,73] | 0,00 [0,00] |
-| 10 | 2C + 1M | Golem de pierre | 100 % [100 %] | 4,83 [4,72] | 0,00 [0,00] |
-| 10 | 2C + 1M | Naga gardien | 100 % [100 %] | 3,83 [3,77] | 0,00 [0,00] |
-| 10 | 2C + 2M | Aboleth | 100 % [100 %] | 3,04 [2,95] | 0,00 [0,00] |
-| 10 | 2C + 2M | Golem de pierre | 100 % [100 %] | 3,81 [3,70] | 0,00 [0,00] |
-| 10 | 2C + 2M | Naga gardien | 100 % [100 %] | 3,06 [2,97] | 0,00 [0,00] |
-| 15 | 2C + 1M | Dragon de bronze adulte | 100 % [100 %] | 4,75 [4,63] | 0,00 [0,00] |
-| 15 | 2C + 1M | Seigneur momie | 100 % [100 %] | 2,10 [2,06] | 0,00 [0,00] |
-| 15 | 2C + 1M | Ver pourpre | 100 % [100 %] | 4,99 [4,86] | 0,00 [0,00] |
-| 15 | 2C + 2M | Dragon de bronze adulte | 100 % [100 %] | 3,84 [3,69] | 0,00 [0,00] |
-| 15 | 2C + 2M | Seigneur momie | 100 % [100 %] | 1,73 [1,70] | 0,00 [0,00] |
-| 15 | 2C + 2M | Ver pourpre | 100 % [100 %] | 4,02 [3,87] | 0,00 [0,00] |
-| 20 | 2C + 1M | Dragon d'airain vénérable | 100 % [100 %] | 5,11 [4,96] | 0,00 [0,00] |
-| 20 | 2C + 1M | Dragon blanc vénérable | 100 % [100 %] | 5,89 [5,72] | 0,00 [0,00] |
-| 20 | 2C + 1M | Diantrefosse | 100 % [100 %] | 4,64 [4,49] | 0,00 [0,00] |
-| 20 | 2C + 2M | Dragon d'airain vénérable | 100 % [100 %] | 4,11 [3,94] | 0,00 [0,00] |
-| 20 | 2C + 2M | Dragon blanc vénérable | 100 % [100 %] | 4,72 [4,53] | 0,00 [0,00] |
-| 20 | 2C + 2M | Diantrefosse | 100 % [100 %] | 3,74 [3,59] | 0,00 [0,00] |
+| Niveau | Groupe | Monstre (FP) | Attaques / round du monstre | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 2C + 1M | Armure animée | 2 | 45 % [46 %] | 4,50 [4,46] | 1,91 [1,87] |
+| 1 | 2C + 1M | Ours brun | 2 | 89 % [90 %] | 2,74 [2,71] | 0,70 [0,68] |
+| 1 | 2C + 1M | Gobelours | 1 | 98 % [98 %] | 3,13 [3,09] | 0,27 [0,25] |
+| 1 | 2C + 2M | Armure animée | 2 | 81 % [82 %] | 4,25 [4,14] | 1,36 [1,28] |
+| 1 | 2C + 2M | Ours brun | 2 | 99 % [99 %] | 2,20 [2,13] | 0,35 [0,33] |
+| 1 | 2C + 2M | Gobelours | 1 | 100 % [100 %] | 2,46 [2,39] | 0,14 [0,13] |
+| 5 | 2C + 1M | Bulette | 1 | 100 % [100 %] | 4,09 [4,01] | 0,05 [0,05] |
+| 5 | 2C + 1M | Gorgone | 1 | 93 % [94 %] | 6,93 [6,76] | 0,31 [0,29] |
+| 5 | 2C + 1M | Géant des collines | 2 | 100 % [100 %] | 3,35 [3,26] | 0,09 [0,08] |
+| 5 | 2C + 2M | Bulette | 1 | 100 % [100 %] | 3,25 [3,13] | 0,01 [0,01] |
+| 5 | 2C + 2M | Gorgone | 1 | 100 % [100 %] | 5,33 [5,10] | 0,10 [0,09] |
+| 5 | 2C + 2M | Géant des collines | 2 | 100 % [100 %] | 2,68 [2,59] | 0,02 [0,02] |
+| 10 | 2C + 1M | Aboleth | 3 | 100 % [100 %] | 3,82 [3,73] | 0,00 [0,00] |
+| 10 | 2C + 1M | Golem de pierre | 2 | 100 % [100 %] | 4,79 [4,71] | 0,00 [0,00] |
+| 10 | 2C + 1M | Naga gardien | 1 | 100 % [100 %] | 3,85 [3,77] | 0,00 [0,00] |
+| 10 | 2C + 2M | Aboleth | 3 | 100 % [100 %] | 3,04 [2,94] | 0,00 [0,00] |
+| 10 | 2C + 2M | Golem de pierre | 2 | 100 % [100 %] | 3,81 [3,68] | 0,00 [0,00] |
+| 10 | 2C + 2M | Naga gardien | 1 | 100 % [100 %] | 3,06 [2,98] | 0,00 [0,00] |
+| 15 | 2C + 1M | Dragon de bronze adulte | 3 | 100 % [100 %] | 4,74 [4,63] | 0,00 [0,00] |
+| 15 | 2C + 1M | Seigneur momie | 1 | 100 % [100 %] | 2,09 [2,07] | 0,00 [0,00] |
+| 15 | 2C + 1M | Ver pourpre | 2 | 100 % [100 %] | 5,00 [4,85] | 0,00 [0,00] |
+| 15 | 2C + 2M | Dragon de bronze adulte | 3 | 100 % [100 %] | 3,82 [3,69] | 0,00 [0,00] |
+| 15 | 2C + 2M | Seigneur momie | 1 | 100 % [100 %] | 1,73 [1,70] | 0,00 [0,00] |
+| 15 | 2C + 2M | Ver pourpre | 2 | 100 % [100 %] | 4,03 [3,87] | 0,00 [0,00] |
+| 20 | 2C + 1M | Dragon d'airain vénérable | 3 | 100 % [100 %] | 5,10 [4,96] | 0,00 [0,00] |
+| 20 | 2C + 1M | Dragon blanc vénérable | 3 | 100 % [100 %] | 5,89 [5,70] | 0,00 [0,00] |
+| 20 | 2C + 1M | Diantrefosse | 4 | 100 % [100 %] | 4,62 [4,51] | 0,00 [0,00] |
+| 20 | 2C + 2M | Dragon d'airain vénérable | 3 | 100 % [100 %] | 4,13 [3,95] | 0,00 [0,00] |
+| 20 | 2C + 2M | Dragon blanc vénérable | 3 | 100 % [100 %] | 4,72 [4,52] | 0,00 [0,00] |
+| 20 | 2C + 2M | Diantrefosse | 4 | 100 % [100 %] | 3,74 [3,59] | 0,00 [0,00] |
 
 Dégâts par tour du mage (dégâts bruts, échecs comptés à 0, critiques compris) : d8 contre d10.
 
 | Niveau | Monstre | d8 | d10 |
 | ---: | --- | ---: | ---: |
-| 1 | Armure animée | 2,48 / 2,50 | 2,81 / 2,84 |
-| 1 | Ours brun | 5,05 / 5,12 | 5,84 / 5,82 |
-| 1 | Gobelours | 3,22 / 3,24 | 3,66 / 3,71 |
-| 5 | Bulette | 7,66 / 7,62 | 9,11 / 9,07 |
-| 5 | Gorgone | 5,96 / 6,00 | 6,90 / 6,87 |
-| 5 | Géant des collines | 11,15 / 11,16 | 13,20 / 13,12 |
-| 10 | Aboleth | 10,40 / 10,55 | 12,13 / 11,78 |
-| 10 | Golem de pierre | 10,44 / 10,39 | 12,06 / 12,20 |
-| 10 | Naga gardien | 9,56 / 9,58 | 10,89 / 10,94 |
-| 15 | Dragon de bronze adulte | 10,56 / 10,52 | 12,35 / 12,28 |
-| 15 | Seigneur momie | 12,96 / 12,72 | 15,04 / 15,09 |
-| 15 | Ver pourpre | 11,75 / 11,78 | 13,56 / 13,81 |
-| 20 | Dragon d'airain vénérable | 12,90 / 12,84 | 15,16 / 15,15 |
-| 20 | Dragon blanc vénérable | 12,97 / 12,77 | 15,11 / 15,02 |
-| 20 | Diantrefosse | 14,34 / 14,30 | 16,91 / 17,00 |
+| 1 | Armure animée | 2,45 / 2,46 | 2,83 / 2,82 |
+| 1 | Ours brun | 5,05 / 5,07 | 5,74 / 5,86 |
+| 1 | Gobelours | 3,27 / 3,27 | 3,69 / 3,70 |
+| 5 | Bulette | 7,69 / 7,68 | 8,94 / 9,00 |
+| 5 | Gorgone | 5,88 / 5,85 | 7,06 / 7,08 |
+| 5 | Géant des collines | 11,28 / 11,17 | 13,13 / 13,08 |
+| 10 | Aboleth | 10,38 / 10,22 | 12,13 / 12,08 |
+| 10 | Golem de pierre | 10,42 / 10,47 | 12,05 / 12,04 |
+| 10 | Naga gardien | 9,39 / 9,50 | 10,90 / 10,87 |
+| 15 | Dragon de bronze adulte | 10,39 / 10,53 | 12,37 / 12,26 |
+| 15 | Seigneur momie | 12,89 / 12,76 | 14,92 / 15,14 |
+| 15 | Ver pourpre | 11,71 / 11,66 | 13,70 / 13,56 |
+| 20 | Dragon d'airain vénérable | 12,73 / 12,87 | 15,09 / 14,99 |
+| 20 | Dragon blanc vénérable | 12,87 / 12,94 | 15,08 / 15,30 |
+| 20 | Diantrefosse | 14,53 / 14,48 | 16,91 / 16,90 |
 
 ### Constats pour Fred (combat de groupe)
 
-> **⚠️ Relecture de Claude (1er décembre) : ces constats sous-estiment fortement les monstres.** Chaque monstre n'attaque ici qu'**une fois par round** (`atk[0]`), alors que les données donnent à la plupart d'entre eux des **attaques multiples** (un dragon adulte : morsure + deux griffes), un souffle et des actions légendaires (`act`, `leg` dans `srd-luparis.json`). Le constat n° 2 (« 100 % de victoires sans perte dès le niveau 10 ») est donc un effet de cette limite, pas une conclusion. À refaire avant d'arbitrer : WEB-001, simulation de groupe avec attaques multiples.
+> **⚠️ Refait le 1er décembre 2026 avec les attaques multiples ; restent non simulés : souffle, actions légendaires, sorts des monstres.**
 
-Mesures de la simulation du 1er décembre (20 000 combats par cas, graine 2000). À arbitrer, pas des faits établis.
+Mesures de la simulation du 1er décembre (20 000 combats par cas, graine 2000, attaques multiples des monstres lues dans les données). À arbitrer, pas des faits établis.
 
-1. **Le groupe perd des héros seulement aux bas niveaux, et seulement contre les plus durs.** Niveau 1 : l'Armure animée est le seul vrai danger (2C + 1M : 86 % de victoires, 0,80 héros tombé par combat ; 2C + 2M : 99 %, 0,36) ; l'Ours brun et le Gobelours tombent presque sans perte (99 % / 98 %, 0,28 / 0,26 tombés). Niveau 5 : la Gorgone reste dangereuse pour 3 héros (93 %, 0,31 tombés) ; Bulette et Géant des collines tombent sans perte. Dès le niveau 10, **aucun des 15 cas ne coûte un héros** (0,00 tombé partout).
-2. **À partir du niveau 10, le groupe de 3 héros gagne toujours contre un monstre de même FP, sans perte — c'est plus facile que le repère.** 100 % de victoires en 1,7 à 5,9 rounds aux niveaux 10, 15 et 20, y compris contre les dragons de même FP (bronze adulte, blancs vénérables). Le duel (constat 3 ci-dessus) montre le contraire : le héros seul perd contre le dragon de son niveau jusqu'au niveau 10. L'écart vient du format : le monstre ne frappe qu'une fois par round et la cible est diluée entre 3 ou 4 héros, tandis que les héros concentrent leurs attaques. **Point à arbitrer :** si l'objectif est « un adversaire adapté » (gagné le plus souvent, quelques rounds, coûte des ressources, parfois un héros à terre), les FP actuels sous-estiment la difficulté d'un groupe de 3 dès le niveau 10 — soit les FP des monstres, soit la puissance des héros, doivent bouger.
-3. **Le d10 du mage change peu le résultat du groupe, mais augmente nettement sa contribution.** Dégâts par tour du mage : +13 % environ à tous les niveaux (ex. niveau 10, Aboleth : 10,40 → 12,13 ; niveau 20, Diantrefosse : 14,34 → 16,91). Sur le groupe : +1 point de victoire contre l'Armure animée au niveau 1 (86 % → 87 %) et moins de héros tombés (0,80 → 0,78) ; au niveau 5, +1 point contre la Gorgone (93 % → 94 %) ; au-delà, aucun effet visible (100 % partout). Le d10 renforce le mage sans déséquilibrer le groupe.
+1. **Les attaques multiples changent tout au niveau 1, et presque rien au-delà.** Niveau 1 : l'Armure animée (2 attaques) passe de 86 % à **45 %** de victoires pour 2C + 1M, avec **1,91 héros tombé par combat** (près d'un héros perdu par combat) ; 2C + 2M : 81 %, 1,36 tombés. L'Ours brun (2 attaques) : 89 % et 0,70 tombé pour 2C + 1M. Le Gobelours (1 seule attaque) est quasi inchangé (98 %, 0,27 tombé) — c'est bien le nombre d'attaques qui fait la différence, pas le monstre. Niveau 5 : la Gorgone (1 attaque) reste le seul danger (2C + 1M : 93 %, 0,31 tombé) ; Bulette et Géant des collines (2 attaques) tombent quasi sans perte (0,05 et 0,09 tombés). **Dès le niveau 10, aucun cas ne coûte un héros** (0,00 tombé partout, y compris 2C + 2M), attaques multiples comprises.
+2. **À partir du niveau 10, le groupe de 3 héros gagne toujours contre un monstre de même FP, sans perte — c'est plus facile que le repère, même avec les attaques multiples.** 100 % de victoires en 1,7 à 5,9 rounds aux niveaux 10, 15 et 20, y compris contre les dragons de même FP (bronze adulte : morsure + 2 griffes ; blancs vénérables ; Diantrefosse : 4 attaques). Le duel (constat 3 ci-dessus) montre le contraire : le héros seul perd contre le dragon de son niveau jusqu'au niveau 10. L'écart vient du format : la cible du monstre est diluée entre 3 ou 4 héros, tandis que les héros concentrent leurs attaques. **Point à arbitrer :** si l'objectif est « un adversaire adapté » (gagné le plus souvent, quelques rounds, coûte des ressources, parfois un héros à terre), les FP actuels sous-estiment la difficulté d'un groupe de 3 dès le niveau 10 — soit les FP des monstres, soit la puissance des héros, doivent bouger.
+3. **Le d10 du mage change peu le résultat du groupe, mais augmente nettement sa contribution.** Dégâts par tour du mage : +13 % environ à tous les niveaux (ex. niveau 10, Aboleth : 10,38 → 12,13 ; niveau 20, Diantrefosse : 14,53 → 16,91). Sur le groupe : +1 point de victoire contre l'Armure animée au niveau 1 (45 % → 46 %, 81 % → 82 %) et moins de héros tombés (1,91 → 1,87 ; 1,36 → 1,28) ; au niveau 5, +1 point contre la Gorgone (93 % → 94 %) ; au-delà, aucun effet visible (100 % partout). Le d10 renforce le mage sans déséquilibrer le groupe.
 
-Limites de la simulation : sorts utilitaires, soins, recharges et effets de zone non comptés ; les monstres à plusieurs attaques par tour ne frappent qu'une fois (première attaque) ; la cible du monstre est un héros vivant tiré au hasard (pas de choix tactique) ; le plafond de 100 rounds compte comme défaite (aucun combat ne l'atteint en pratique).
+Limites de la simulation : souffle, actions légendaires et sorts des monstres non simulés ; sorts utilitaires, soins, recharges et effets de zone des héros non comptés ; la cible du monstre est un héros vivant tiré au hasard (pas de choix tactique) ; le plafond de 100 rounds compte comme défaite (aucun combat ne l'atteint en pratique).
+
+> **Lecture de Claude (1er décembre) — pourquoi le groupe ne perd plus personne dès le niveau 10.** Ce n'est pas la puissance d'attaque des héros, c'est leur **résistance** : au niveau 20, un coup de dragon vénérable fait en moyenne 5d10 + 8 ≈ 35,5 dégâts, sous le seuil Majeur du héros (38-39). Presque chaque coup ne retire donc qu'**une case** sur 18. Le dragon doit toucher environ 18 fois le même héros pour le faire tomber, alors que le groupe l'abat en 4 à 6 rounds. Au niveau 1, au contraire, le seuil Majeur (10-11) est proche des dégâts des monstres et la Vitalité ne compte que 2 cases. Les leviers possibles, à arbitrer : seuils et Vitalité des héros qui montent moins vite, ou dés de dégâts des monstres qui montent plus vite que leur Tier.

@@ -52,6 +52,7 @@ Sources des valeurs (voir les commentaires de chaque constante) :
 """
 
 import random
+import re
 
 # ---------------------------------------------------------------------------
 # Réglage de la simulation
@@ -164,10 +165,9 @@ MONSTERS = _load_monsters()
 # de même FP (CR). Trois monstres variés par FP, lus dans les données (jamais
 # recopiés à la main) : noms dans srd-monsters.json, défense par conv() de
 # src/js/25-bestiary.js (esq = ca, maj = arrondi(7 + FP), sev = 2 × maj,
-# cases = max(1, arrondi(PV / (4 + FP)))), attaque atk[0] et mast dans
-# srd-luparis.json. Le monstre attaque une seule fois par round (atk[0]) ; les
-# monstres avec plusieurs attaques par tour (nb_atk > 1) ne sont simulés qu'avec
-# leur première attaque — limite, pas une règle inventée.
+# cases = max(1, arrondi(PV / (4 + FP)))), attaques du round par
+# parse_multiattack (action « Multiattack » de srd-luparis.json) et mast.
+# Non simulés : souffle, actions légendaires, sorts des monstres.
 # ---------------------------------------------------------------------------
 GROUP_MONSTERS = {
     1: ["Armure animée", "Ours brun", "Gobelours"],
@@ -176,6 +176,58 @@ GROUP_MONSTERS = {
     15: ["Dragon de bronze adulte", "Seigneur momie", "Ver pourpre"],
     20: ["Dragon d'airain vénérable", "Dragon blanc vénérable", "Diantrefosse"],
 }
+
+
+WORD_NUMS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+
+def _match_atk(name, atks):
+    """Retrouve l'entrée d'atk (par son nom anglais n[0]) correspondant au nom cité
+    dans le texte de Multiattack : égalité, puis sans le « s » final, puis inclusion
+    (ex. « stinger » → « Tail Stinger »). Aucune correspondance unique : None."""
+    name = name.lower().strip()
+    for a in atks:
+        if a["n"][0].lower() == name:
+            return a
+    for a in atks:
+        if a["n"][0].lower().rstrip("s") == name.rstrip("s"):
+            return a
+    cands = [a for a in atks if name in a["n"][0].lower() or a["n"][0].lower() in name]
+    return cands[0] if len(cands) == 1 else None
+
+
+def parse_multiattack(block):
+    """Attaques du round d'un monstre, lues dans l'action « Multiattack » (champ act,
+    texte anglais) : liste d'entrées de block["atk"], ex. [bite, claw, claw].
+    Sans action Multiattack : [atk[0]]. Cas non reconnu (sorts, « or », choix) :
+    atk[0] répétée autant de fois que le nombre d'attaques annoncé s'il est lisible,
+    sinon une fois. Retourne (liste d'attaques, reconnu)."""
+    atks = block["atk"]
+    acts = block.get("act") or []
+    ma = next((a for a in acts if a[0] == "Multiattack"), None)
+    if ma is None:
+        return [atks[0]], True
+    text = ma[2].lower()
+    # « makes two attacks », « makes two melee attacks », « makes one attack with its X »
+    m = re.search(r"makes\s+(one|two|three|four|five)(?:\s+[a-z\-]+)?\s+attacks?", text)
+    if m is None:
+        return [atks[0]], False  # nombre d'attaques non lisible : une attaque
+    n = WORD_NUMS[m.group(1)]
+    parts = re.findall(r"\b(one|two|three|four|five)\s+with\s+its\s+([a-z][a-z\- ]*?)\s*(?:and\b|,|\.|$)", text)
+    if parts and sum(WORD_NUMS[p[0]] for p in parts) == n:
+        out = []
+        for cnt, name in parts:
+            a = _match_atk(name, atks)
+            if a is None:
+                break
+            out += [a] * WORD_NUMS[cnt]
+        else:
+            return out, True
+    # « makes two melee attacks » (motif géré) : le nombre est lisible, l'arme est la
+    # première attaque. Cas non reconnu (sorts, « or », choix) : même repli, compté.
+    if " or " in text:
+        return [atks[0]] * n, False
+    return [atks[0]] * n, True
 
 
 def _fp_num(fp):
@@ -203,7 +255,7 @@ def _load_group_monsters():
             b = blocks[m["id"]]
             f = _fp_num(m["fp"])
             maj = round(7 + f)
-            a = b["atk"][0]
+            round_atks, ma_ok = parse_multiattack(b)
             row.append(
                 {
                     "name": name,
@@ -211,10 +263,8 @@ def _load_group_monsters():
                     "maj": maj,
                     "sev": 2 * maj,
                     "vit": max(1, round(m["pv"] / (4 + f))),
-                    "ab": a["ab"],
-                    "nd": a["nd"],
-                    "dd": a["dd"],
-                    "mod": a["mod"],
+                    "round": round_atks,  # attaques du round (parse_multiattack)
+                    "ma_ok": ma_ok,  # False = texte non reconnu, repli atk[0]
                     "mast": b["mast"],
                     "nb_atk": len(b["atk"]),
                 }
@@ -236,11 +286,13 @@ def group_heroes(level, n_mages):
 
 def group_fight(heroes, monster, mage_die):
     """Un combat de groupe : chaque round, chaque héros vivant attaque le monstre
-    (attaque de base), puis le monstre attaque un héros vivant tiré au hasard
-    (première attaque atk[0]). Victoire = le monstre tombe ; défaite = tous les
-    héros tombent (ou le plafond MAX_ROUNDS est atteint). Retourne
-    (victoire, rounds, héros tombés). mage_die : dé du sort de base du mage
-    (8 = règle, 10 = variante à tester — simulation seulement, aucune règle ne change)."""
+    (attaque de base), puis le monstre fait toutes les attaques de son round
+    (parse_multiattack), chacune contre un héros vivant tiré au hasard.
+    Victoire = le monstre tombe ; défaite = tous les héros tombent (ou le plafond
+    MAX_ROUNDS est atteint). Retourne (victoire, rounds, héros tombés).
+    mage_die : dé du sort de base du mage (8 = règle, 10 = variante à tester —
+    simulation seulement, aucune règle ne change). Non simulés : souffle, actions
+    légendaires, sorts des monstres."""
     h_vit = [defn["vit"] for _, defn in heroes]
     m_vit = monster["vit"]
     for rnd in range(1, MAX_ROUNDS + 1):
@@ -253,13 +305,14 @@ def group_fight(heroes, monster, mage_die):
                 m_vit -= monster_cases_lost(dmg, monster["maj"], monster["sev"])
         if m_vit <= 0:
             return True, rnd, h_vit.count(0)
-        alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
-        if not alive:
-            return False, rnd, h_vit.count(0)
-        i = random.choice(alive)
-        dmg = one_attack(monster["ab"], heroes[i][1]["esq"], monster["nd"], monster["dd"], monster["mod"])
-        if dmg > 0:
-            h_vit[i] -= hero_cases_lost(dmg, heroes[i][1]["min"], heroes[i][1]["maj"], heroes[i][1]["sev"])
+        for a in monster["round"]:
+            alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
+            if not alive:
+                return False, rnd, h_vit.count(0)
+            i = random.choice(alive)
+            dmg = one_attack(a["ab"], heroes[i][1]["esq"], a["nd"], a["dd"], a["mod"])
+            if dmg > 0:
+                h_vit[i] -= hero_cases_lost(dmg, heroes[i][1]["min"], heroes[i][1]["maj"], heroes[i][1]["sev"])
         if all(v <= 0 for v in h_vit):
             return False, rnd, h_vit.count(0)
     return False, MAX_ROUNDS, h_vit.count(0)
@@ -405,7 +458,34 @@ def simulate_monster_to_hero(monster, hero, bonus):
     return sum_turns / COMBATS
 
 
+def _selftest():
+    """Test simple de parse_multiattack sur 3 monstres connus (mission WEB-001) :
+    Dragon de bronze adulte (morsure + 2 griffes), Ours brun (morsure + griffes),
+    Bulette (sans Multiattack : une seule attaque)."""
+    import json
+    import os
+
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    with open(os.path.join(root, "srd-monsters.json"), encoding="utf-8") as f:
+        mons = json.load(f)
+    with open(os.path.join(root, "srd-luparis.json"), encoding="utf-8") as f:
+        blocks = json.load(f)
+    ids = {m["n"][1].lower(): m["id"] for m in mons}
+    cases = [
+        ("Dragon de bronze adulte", ["Bite", "Claw", "Claw"]),
+        ("Ours brun", ["Bite", "Claws"]),
+        ("Bulette", ["Bite"]),
+    ]
+    for name, expected in cases:
+        atks, ok = parse_multiattack(blocks[ids[name.lower()]])
+        got = [a["n"][0] for a in atks]
+        assert ok, f"selftest {name} : texte Multiattack non reconnu"
+        assert got == expected, f"selftest {name} : {got} != {expected}"
+
+
 def main():
+    _selftest()  # échoue (assert) si le parseur ne lit plus les attaques attendues
+
     # Sens 1 : héros → monstre (graine SEED, identique à la version précédente du script)
     random.seed(SEED)
     rows = []
@@ -470,11 +550,13 @@ def print_table(rows, mon_rows, grp_rows):
     print()
     print("Combat de groupe (objectif de Fred) : 2 combattants + mages contre un monstre de même FP.")
     print(f"Plafond {MAX_ROUNDS} rounds (au-delà : défaite). [d10] = variante du sort de base du mage en d10 (simulation seulement).")
-    print("| Niveau | Groupe | Monstre (FP) | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] | Dégâts par tour du mage d8 [d10] |")
-    print("| ---: | --- | --- | ---: | ---: | ---: | ---: |")
+    print("Non simulés : souffle, actions légendaires, sorts des monstres.")
+    print("| Niveau | Groupe | Monstre (FP) | Attaques / round du monstre | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] | Dégâts par tour du mage d8 [d10] |")
+    print("| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |")
     for lv, n_mages, monster, w8, r8, f8, w10, r10, f10, d8, d10 in grp_rows:
         print(
             f"| {lv} | 2C + {n_mages}M | {monster['name']} "
+            f"| {len(monster['round'])} "
             f"| {w8 * 100:.0f} % [{w10 * 100:.0f} %] "
             f"| {fmt(r8)} [{fmt(r10)}] "
             f"| {fmt(f8)} [{fmt(f10)}] "
@@ -483,5 +565,7 @@ def print_table(rows, mon_rows, grp_rows):
 
 
 if __name__ == "__main__":
+    _selftest()
+    print("selftest parse_multiattack : OK (Dragon de bronze adulte, Ours brun, Bulette)")
     rows, mon_rows, grp_rows = main()
     print_table(rows, mon_rows, grp_rows)
