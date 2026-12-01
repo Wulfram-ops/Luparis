@@ -1,12 +1,14 @@
 # Équilibrage des attaques de base
 
-> **30 novembre (WEB-R-001)** : les dégâts sont désormais dés de Maîtrise + la case de la Matrice lancée pour l'attaque (avant : + Tier). Les tableaux ci-dessous datent de l'ancienne formule ; les simulations sont à refaire (WEB-001).
+> **30 novembre (WEB-R-001)** : les dégâts sont désormais dés de Maîtrise + la case de la Matrice lancée pour l'attaque (avant : + Tier). **1er décembre (WEB-001) : les simulations sont refaites avec la nouvelle formule** — le tableau « Attaques des personnages » ci-dessous donne la nouvelle valeur, l'ancienne (formule + Tier) entre parenthèses.
 
-Les calculs du 28 novembre 2026 partent des règles en vigueur et des données du Bestiaire. Ils couvrent les sections 0.1 et 0.2. Les variantes de Maîtrise restent des hypothèses à tester. [Feuille de route](../ROADMAP.md)
+Les calculs partent des règles en vigueur et des données du Bestiaire. Ils couvrent les sections 0.1 et 0.2. Les variantes de Maîtrise restent des hypothèses à tester. [Feuille de route](../ROADMAP.md)
+
+**Relancer les simulations :** `python3 tools/sim_combat.py` (graine fixe, 20 000 combats par cas ; les valeurs « ancien » entre parenthèses sont recalculées avec la même cible pour isoler l'effet de la formule).
 
 ## Attaques des personnages
 
-Chaque personnage effectue une attaque de base par round contre le monstre indiqué. En retour, le monstre répète sa première attaque convertie, avec ses seuls dégâts de base. Les deux séries sont calculées séparément, à Vitalité et Souffle pleins. Les dégâts par round incluent les échecs et les critiques, avant la conversion en cases. Les coups pour tomber comptent les attaques qui touchent, y compris celles arrêtées par une armure qui dispose encore de Souffle.
+Chaque personnage effectue une attaque de base par round contre le monstre indiqué (une attaque par tour). Les dégâts par tour incluent les échecs (comptés à 0) et les critiques (20 naturel : dés de Maîtrise doublés), avant la conversion en cases. « Tours pour mettre le monstre à terre » = nombre moyen de tours pour réduire la Vitalité de la cible à 0 case. Deux profils sont simulés : un combattant (arme de taille d12, case Puissance physique) et un mage (sort de base d8, case Puissance mentale). Le nombre de dés est le même dans les deux formules (le Tier de la discipline, « Maîtrise ») ; seul le bonus ajouté change : + Tier (ancien) → + case de la Matrice (nouveau).
 
 | Niveau | Cible SRD | Esquive | Majeur / Sévère | Vitalité |
 | ---: | --- | ---: | ---: | ---: |
@@ -16,30 +18,20 @@ Chaque personnage effectue une attaque de base par round contre le monstre indiq
 | 15 | Dragon vert adulte | 19 | 22 / 44 | 11 |
 | 20 | Dragon blanc vénérable | 20 | 27 / 54 | 14 |
 
-| Niveau | Profil | Chances de toucher | Dégâts par round | Cases prises à la cible par round¹ | Coups donnés pour mettre le monstre à terre | Coups reçus pour tomber |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | Deux mains | 40 % | 3,32 | 0,64 | 2,16 | 1,85 |
-| 1 | Archer | 40 % | 2,88 | 0,59 | 2,27 | 1,85 |
-| 1 | Bouclier | 35 % | 2,15 | 0,47 | 2,45 | 1,75 |
-| 1 | Alchimie | 40 % | 2,42 | 0,53 | 2,46 | 1,76 |
-| 5 | Deux mains | 35 % | 8,85 | 0,87 | 3,15 | 4,56 |
-| 5 | Archer | 35 % | 7,65 | 0,80 | 3,37 | 4,53 |
-| 5 | Bouclier | 30 % | 3,75 | 0,47 | 4,72 | 5,63 |
-| 5 | Alchimie | 35 % | 6,45 | 0,72 | 3,70 | 4,44 |
-| 10 | Deux mains | 45 % | 11,10 | 0,89 | 6,87 | 8,78 |
-| 10 | Archer | 45 % | 9,60 | 0,82 | 7,42 | 8,78 |
-| 10 | Bouclier | 35 % | 6,45 | 0,56 | 8,33 | 9,57 |
-| 10 | Alchimie | 45 % | 8,10 | 0,71 | 8,45 | 8,29 |
-| 15 | Deux mains | 45 % | 14,80 | 0,91 | 5,74 | 11,75 |
-| 15 | Archer | 45 % | 12,80 | 0,85 | 6,13 | 11,75 |
-| 15 | Bouclier | 30 % | 7,50 | 0,50 | 6,85 | 14,99 |
-| 15 | Alchimie | 40 % | 9,70 | 0,65 | 6,97 | 11,39 |
-| 20 | Deux mains | 45 % | 18,50 | 0,92 | 7,10 | 14,66 |
-| 20 | Archer | 45 % | 16,00 | 0,87 | 7,55 | 14,66 |
-| 20 | Bouclier | 35 % | 10,75 | 0,59 | 8,59 | 19,48 |
-| 20 | Alchimie | 40 % | 12,12 | 0,67 | 8,65 | 14,20 |
+| Niveau | Profil | Cible | Chances de toucher | Dégâts bruts par tour | Tours pour mettre le monstre à terre |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | Combattant | Dragonnet d'airain | 40 % | 4,16 (3,29) | 5,03 (5,39) |
+| 1 | Mage | Dragonnet d'airain | 40 % | 3,20 (2,44) | 5,42 (6,18) |
+| 5 | Combattant | Vétéran demi-dragon rouge | 35 % | 9,18 (8,81) | 8,91 (9,01) |
+| 5 | Mage | Vétéran demi-dragon rouge | 35 % | 6,81 (6,40) | 10,31 (10,59) |
+| 10 | Combattant | Jeune dragon rouge | 45 % | 12,46 (11,11) | 14,25 (15,28) |
+| 10 | Mage | Jeune dragon rouge | 45 % | 9,33 (8,18) | 16,26 (18,75) |
+| 15 | Combattant | Dragon vert adulte | 45 % | 16,34 (14,84) | 12,21 (12,74) |
+| 15 | Mage | Dragon vert adulte | 40 % | 10,53 (9,71) | 16,04 (17,46) |
+| 20 | Combattant | Dragon blanc vénérable | 45 % | 20,16 (18,29) | 15,29 (15,82) |
+| 20 | Mage | Dragon blanc vénérable | 40 % | 12,76 (12,23) | 20,07 (21,61) |
 
-¹ Sur une cible encore debout, avant de plafonner la perte aux cases restantes.
+Valeurs entre parenthèses : ancienne formule (+ Tier), recalculée sur la même cible pour isoler l'effet du changement de bonus. Les profils « Archer » et « Bouclier » de l'ancien tableau ne sont plus simulés ici (la consigne WEB-001 porte sur un combattant et un mage) ; leur ancienne valeur restait : Archer 2,88 / 7,65 / 9,60 / 12,80 / 16,00 et Bouclier 2,15 / 3,75 / 6,45 / 7,50 / 10,75 dégâts par round aux niveaux 1 / 5 / 10 / 15 / 20.
 
 - **Bonus de Puissance mentale.** Sur le sort de base de l’Alchimie, ajouter la valeur de la case Puissance mentale aux dégâts augmente les pertes moyennes de Vitalité de 0,53 à 0,68 au niveau 1, de 0,71 à 0,91 au niveau 10 et de 0,67 à 0,81 au niveau 20. Le profil à deux mains est respectivement à 0,64, 0,89 et 0,92. Tester ce bonus au-delà du sort de base demanderait de compter les effets et les ressources sur plusieurs rounds.
 - **Maîtrise gratuite.** Aux niveaux sondés, l’Alchimie achète déjà autant de dés que lui donnerait le nouveau barème, sauf au niveau 5 où il achète le Tier 3. Avec 2 dés au lieu de 3 et le même bonus fixe, il passe de 0,72 à 0,58 case par round. Un premier dé acheté au niveau 5 rétablit ici 0,72. Il reste à recalculer le prix des disciplines et des dés achetés, les effets à 10 dés et les seuils. Garder le bonus au toucher actuel comme référence permet d’isoler l’effet du nombre de dés.
@@ -77,3 +69,12 @@ Chaque tuple donne Puissance, Finesse, Résistance, Physique, Mental, Tier et d�
 Les vingt résultats du d20 et la distribution des sommes de dés sont énumérés. Un 1 naturel manque et un 20 naturel touche avec deux fois les dés de base. Pour les sauvegardes, on ajoute la Résistance physique au d20. Une sauvegarde réussie divise les dégâts par deux, arrondis à l’inférieur. Pour calculer les coups restant avant la mise à terre, on part de zéro coup à zéro Vitalité. Pour chaque coup qui touche, on enlève les cases ou le Souffle correspondant à sa tranche de dégâts, puis on ajoute un coup à la moyenne pondérée des états atteints.
 
 Il reste à tester les répartitions optimisées, les disciplines secondaires, les profils de soutien, les dégâts annexes et les attaques multiples des monstres. Les FP servent ici à choisir des cibles à cinq paliers. Ce relevé ne constitue pas un barème de rencontres pour un personnage seul.
+
+## Constats pour Fred
+
+Mesures de la simulation WEB-001 (nouvelle formule = dés de Maîtrise + case de la Matrice, contre l'ancienne = dés de Tier + Tier). À arbitrer, pas des faits établis.
+
+1. **La nouvelle formule est plus forte partout, jamais plus faible.** À chaque niveau, les deux profils font plus de dégâts par tour et mettent le monstre à terre en moins de tours qu'avec la formule + Tier. L'écart vient du bonus ajouté : la case de la Matrice (3 à 8) remplace le Tier (1 à 5).
+2. **Le gain est surtout bas niveau.** Combattant : +26 % de dégâts au niveau 1 (3,29 → 4,16) mais seulement +10 % au niveau 20 (18,29 → 20,16). Mage : +31 % au niveau 1 (2,44 → 3,20) mais +4 % au niveau 20 (12,23 → 12,76). Autrement dit, la formule rééquilibre vers le haut : elle rattrape les bas niveaux sans gonfler les hauts.
+3. **Aucun niveau « un coup = mort ».** Le plus rapide reste 5 tours (niveau 1). Aucun personnage ne met le monstre à terre en 1 tour. **Le sens inverse n'est pas encore mesuré** : les monstres frappent eux aussi plus fort avec la nouvelle formule (dés + case d'attaque au lieu de + Tier), et la colonne « coups reçus pour tomber » de l'ancien tableau n'a pas été refaite (relecture de Claude, 1er décembre). C'est la prochaine simulation à faire avant de conclure.
+4. **Le sort de base du mage est le plus lent en haut de la gamme.** Au niveau 20, le mage met 20 tours à abattre le dragon blanc vénérable contre 15,29 pour le combattant. Le d8 + Puissance mentale (case 7) reste en retrait face aux Vitalités élevées des grands dragons ; si Fred veut que le sort de base tienne sa place à haut niveau, c'est ici qu'il faut regarder (plus de dés, une case plus forte, ou un sort de base dédié).
