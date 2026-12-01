@@ -21,7 +21,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 | Phase | ID | Sujet | Statut | État technique | Détails |
 |---|---|---|---|---|---|
-| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : WEB-R-001 reporté le 30/11 (dégâts = dés + case de la Matrice partout, Bouclier d'Égide −1) ; **simulations des attaques des héros refaites (1er déc., `tools/sim_combat.py`) ; reste : les attaques des monstres (coups reçus pour tomber), puis les constats à arbitrer par Fred** | §0.1, §0.2 |
+| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : WEB-R-001 reporté le 30/11 (dégâts = dés + case de la Matrice partout, Bouclier d'Égide −1) ; **simulations des deux sens refaites (1er déc., `tools/sim_combat.py`) ; constats à arbitrer par Fred** | §0.1, §0.2 |
 | 0 | WEB-002 | Recette joueurs, régressions, retour en haut | DEMANDÉ | DÉPLOYÉ (ff6c8c2) ; à confirmer en séance | §4 |
 | 0 | WEB-017 | Creuset → Alchimie, écoles alignées sur le canon | VALIDÉ | DÉPLOYÉ (c676794) | §4 |
 | 1 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | PARTIEL : lots A, B, C, D, H faits ; **E à faire** (avec le choix de la campagne d'un personnage) | §1.4 |

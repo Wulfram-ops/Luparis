@@ -18,20 +18,20 @@ Chaque personnage effectue une attaque de base par round contre le monstre indiq
 | 15 | Dragon vert adulte | 19 | 22 / 44 | 11 |
 | 20 | Dragon blanc vénérable | 20 | 27 / 54 | 14 |
 
-| Niveau | Profil | Cible | Chances de toucher | Dégâts bruts par tour | Tours pour mettre le monstre à terre |
-| ---: | --- | --- | ---: | ---: | ---: |
-| 1 | Combattant | Dragonnet d'airain | 40 % | 4,16 (3,29) | 5,03 (5,39) |
-| 1 | Mage | Dragonnet d'airain | 40 % | 3,20 (2,44) | 5,42 (6,18) |
-| 5 | Combattant | Vétéran demi-dragon rouge | 35 % | 9,18 (8,81) | 8,91 (9,01) |
-| 5 | Mage | Vétéran demi-dragon rouge | 35 % | 6,81 (6,40) | 10,31 (10,59) |
-| 10 | Combattant | Jeune dragon rouge | 45 % | 12,46 (11,11) | 14,25 (15,28) |
-| 10 | Mage | Jeune dragon rouge | 45 % | 9,33 (8,18) | 16,26 (18,75) |
-| 15 | Combattant | Dragon vert adulte | 45 % | 16,34 (14,84) | 12,21 (12,74) |
-| 15 | Mage | Dragon vert adulte | 40 % | 10,53 (9,71) | 16,04 (17,46) |
-| 20 | Combattant | Dragon blanc vénérable | 45 % | 20,16 (18,29) | 15,29 (15,82) |
-| 20 | Mage | Dragon blanc vénérable | 40 % | 12,76 (12,23) | 20,07 (21,61) |
+| Niveau | Profil | Cible | Chances de toucher | Dégâts bruts par tour | Tours pour mettre le monstre à terre | Tours pour faire tomber le héros |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Combattant | Dragonnet d'airain | 40 % | 4,16 (3,29) | 5,03 (5,39) | 3,17 (3,36) |
+| 1 | Mage | Dragonnet d'airain | 40 % | 3,20 (2,44) | 5,42 (6,18) | 2,80 (2,93) |
+| 5 | Combattant | Vétéran demi-dragon rouge | 35 % | 9,18 (8,81) | 8,91 (9,01) | 9,12 (9,11) |
+| 5 | Mage | Vétéran demi-dragon rouge | 35 % | 6,81 (6,40) | 10,31 (10,59) | 7,40 (7,39) |
+| 10 | Combattant | Jeune dragon rouge | 45 % | 12,46 (11,11) | 14,25 (15,28) | 13,27 (14,65) |
+| 10 | Mage | Jeune dragon rouge | 45 % | 9,33 (8,18) | 16,26 (18,75) | 11,25 (12,78) |
+| 15 | Combattant | Dragon vert adulte | 45 % | 16,34 (14,84) | 12,21 (12,74) | 18,32 (19,56) |
+| 15 | Mage | Dragon vert adulte | 40 % | 10,53 (9,71) | 16,04 (17,46) | 17,63 (18,97) |
+| 20 | Combattant | Dragon blanc vénérable | 45 % | 20,16 (18,29) | 15,29 (15,82) | 18,95 (20,92) |
+| 20 | Mage | Dragon blanc vénérable | 40 % | 12,76 (12,23) | 20,07 (21,61) | 18,24 (20,28) |
 
-Valeurs entre parenthèses : ancienne formule (+ Tier), recalculée sur la même cible pour isoler l'effet du changement de bonus. Les profils « Archer » et « Bouclier » de l'ancien tableau ne sont plus simulés ici (la consigne WEB-001 porte sur un combattant et un mage) ; leur ancienne valeur restait : Archer 2,88 / 7,65 / 9,60 / 12,80 / 16,00 et Bouclier 2,15 / 3,75 / 6,45 / 7,50 / 10,75 dégâts par round aux niveaux 1 / 5 / 10 / 15 / 20.
+Valeurs entre parenthèses : ancienne formule (+ Tier), recalculée sur le même adversaire pour isoler l'effet du changement de bonus. « Tours pour faire tomber le héros » = nombre moyen de tours (attaques du dragon) pour réduire la Vitalité du héros à 0 case, avec la défense du héros (Esquive, seuils, Vitalité) dérivée de `derived()` du code, cuir clouté, sans bouclier (hypothèse — voir le script). Les profils « Archer » et « Bouclier » de l'ancien tableau ne sont plus simulés ici (la consigne WEB-001 porte sur un combattant et un mage) ; leur ancienne valeur restait : Archer 2,88 / 7,65 / 9,60 / 12,80 / 16,00 et Bouclier 2,15 / 3,75 / 6,45 / 7,50 / 10,75 dégâts par round aux niveaux 1 / 5 / 10 / 15 / 20.
 
 - **Bonus de Puissance mentale.** Sur le sort de base de l’Alchimie, ajouter la valeur de la case Puissance mentale aux dégâts augmente les pertes moyennes de Vitalité de 0,53 à 0,68 au niveau 1, de 0,71 à 0,91 au niveau 10 et de 0,67 à 0,81 au niveau 20. Le profil à deux mains est respectivement à 0,64, 0,89 et 0,92. Tester ce bonus au-delà du sort de base demanderait de compter les effets et les ressources sur plusieurs rounds.
 - **Maîtrise gratuite.** Aux niveaux sondés, l’Alchimie achète déjà autant de dés que lui donnerait le nouveau barème, sauf au niveau 5 où il achète le Tier 3. Avec 2 dés au lieu de 3 et le même bonus fixe, il passe de 0,72 à 0,58 case par round. Un premier dé acheté au niveau 5 rétablit ici 0,72. Il reste à recalculer le prix des disciplines et des dés achetés, les effets à 10 dés et les seuils. Garder le bonus au toucher actuel comme référence permet d’isoler l’effet du nombre de dés.
@@ -74,7 +74,9 @@ Il reste à tester les répartitions optimisées, les disciplines secondaires, l
 
 Mesures de la simulation WEB-001 (nouvelle formule = dés de Maîtrise + case de la Matrice, contre l'ancienne = dés de Tier + Tier). À arbitrer, pas des faits établis.
 
-1. **La nouvelle formule est plus forte partout, jamais plus faible.** À chaque niveau, les deux profils font plus de dégâts par tour et mettent le monstre à terre en moins de tours qu'avec la formule + Tier. L'écart vient du bonus ajouté : la case de la Matrice (3 à 8) remplace le Tier (1 à 5).
-2. **Le gain est surtout bas niveau.** Combattant : +26 % de dégâts au niveau 1 (3,29 → 4,16) mais seulement +10 % au niveau 20 (18,29 → 20,16). Mage : +31 % au niveau 1 (2,44 → 3,20) mais +4 % au niveau 20 (12,23 → 12,76). Autrement dit, la formule rééquilibre vers le haut : elle rattrape les bas niveaux sans gonfler les hauts.
-3. **Aucun niveau « un coup = mort ».** Le plus rapide reste 5 tours (niveau 1). Aucun personnage ne met le monstre à terre en 1 tour. **Le sens inverse n'est pas encore mesuré** : les monstres frappent eux aussi plus fort avec la nouvelle formule (dés + case d'attaque au lieu de + Tier), et la colonne « coups reçus pour tomber » de l'ancien tableau n'a pas été refaite (relecture de Claude, 1er décembre). C'est la prochaine simulation à faire avant de conclure.
-4. **Le sort de base du mage est le plus lent en haut de la gamme.** Au niveau 20, le mage met 20 tours à abattre le dragon blanc vénérable contre 15,29 pour le combattant. Le d8 + Puissance mentale (case 7) reste en retrait face aux Vitalités élevées des grands dragons ; si Fred veut que le sort de base tienne sa place à haut niveau, c'est ici qu'il faut regarder (plus de dés, une case plus forte, ou un sort de base dédié).
+1. **La nouvelle formule accélère le combat des deux côtés, d'une façon comparable.** Elle est plus forte pour les héros (plus de dégâts par tour, monstre à terre en moins de tours) ET pour les monstres (héros à terre en moins de tours). Les écarts relatifs sont du même ordre des deux côtés (en gros −3 % à −13 % de tours, selon le niveau et le profil) : ce n'est pas un camp qui y gagne nettement plus que l'autre. L'écart vient du bonus ajouté : la case de la Matrice (3 à 8 pour les héros, 2 à 8 pour les dragons) remplace le Tier (1 à 5).
+2. **Le gain est surtout bas niveau.** Héros : +26 % de dégâts au niveau 1 (3,29 → 4,16) mais seulement +10 % au niveau 20 (18,29 → 20,16) pour le combattant ; +31 % / +4 % pour le mage. La formule rééquilibre vers le haut : elle rattrape les bas niveaux sans gonfler les hauts.
+3. **En duel, le héros seul perd contre le dragon de son niveau jusqu'au niveau 10.** Tours pour abattre le dragon / pour tomber : niveau 1, combattant 5,03 / 3,17 et mage 5,42 / 2,80 ; niveau 5, combattant 8,91 / 9,12 (égalité) et mage 10,31 / 7,40 ; niveau 10, combattant 14,25 / 13,27 et mage 16,26 / 11,25. Le combattant prend l'avantage aux niveaux 15 (12,21 / 18,32) et 20 (15,29 / 18,95) ; le mage reste à égalité au 15 (16,04 / 17,63) et perd au 20 (20,07 / 18,24). **Attention :** c'est un duel un contre un ; une table de quatre héros contre un seul dragon change tout. **Point à arbitrer :** ces dragons sont-ils censés être des adversaires pour un héros seul, ou pour un groupe ?
+4. **Le sort de base du mage est le plus lent en haut de la gamme, dans les deux sens.** Au niveau 20, le mage met 20,07 tours à abattre le dragon blanc vénérable contre 15,29 pour le combattant, et tombe en 18,24 tours contre 18,95. Le d8 + Puissance mentale (case 7) reste en retrait face aux Vitalités élevées des grands dragons ; si Fred veut que le sort de base tienne sa place à haut niveau, c'est ici qu'il faut regarder (plus de dés, une case plus forte, ou un sort de base dédié).
+
+> Relecture de Claude (1er décembre) : la première version de ce constat utilisait pour le dragonnet une attaque recopiée à la main qui ne correspondait pas aux données (2d10 + 4 au lieu de 1d10 + 2) ; le script lit désormais les attaques dans `srd-luparis.json`, et la lecture du niveau 10 était inversée.
