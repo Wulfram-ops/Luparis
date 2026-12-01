@@ -58,7 +58,9 @@ import random
 # ---------------------------------------------------------------------------
 SEED = 1                    # graine du sens héros → monstre (reproductible)
 SEED_MON = 1000             # graine du sens monstre → héros (indépendante)
+SEED_GRP = 2000             # graine du combat de groupe (indépendante)
 COMBATS = 20000             # nombre de combats par cas (consigne : au moins 20 000)
+MAX_ROUNDS = 100            # plafond de rounds d'un combat de groupe (consigne) ; au-delà : défaite
 
 # ---------------------------------------------------------------------------
 # Formule de dégâts — les deux versions
@@ -156,6 +158,136 @@ MONSTER_NAMES = {
     20: "Dragon blanc vénérable",
 }
 MONSTERS = _load_monsters()
+
+# ---------------------------------------------------------------------------
+# Combat de groupe (objectif de Fred, 1er décembre) : 3-4 héros contre un monstre
+# de même FP (CR). Trois monstres variés par FP, lus dans les données (jamais
+# recopiés à la main) : noms dans srd-monsters.json, défense par conv() de
+# src/js/25-bestiary.js (esq = ca, maj = arrondi(7 + FP), sev = 2 × maj,
+# cases = max(1, arrondi(PV / (4 + FP)))), attaque atk[0] et mast dans
+# srd-luparis.json. Le monstre attaque une seule fois par round (atk[0]) ; les
+# monstres avec plusieurs attaques par tour (nb_atk > 1) ne sont simulés qu'avec
+# leur première attaque — limite, pas une règle inventée.
+# ---------------------------------------------------------------------------
+GROUP_MONSTERS = {
+    1: ["Armure animée", "Ours brun", "Gobelours"],
+    5: ["Bulette", "Gorgone", "Géant des collines"],
+    10: ["Aboleth", "Golem de pierre", "Naga gardien"],
+    15: ["Dragon de bronze adulte", "Seigneur momie", "Ver pourpre"],
+    20: ["Dragon d'airain vénérable", "Dragon blanc vénérable", "Diantrefosse"],
+}
+
+
+def _fp_num(fp):
+    """fpNum de src/js/25-bestiary.js : « 1/8 » → 1/8, sinon la valeur."""
+    fp = str(fp)
+    return 1.0 / float(fp.split("/")[1]) if "/" in fp else float(fp)
+
+
+def _load_group_monsters():
+    """Monstres du combat de groupe : défense (conv) et attaque (atk[0], mast) lus
+    dans srd-monsters.json et srd-luparis.json, retrouvés par leur nom français."""
+    import json
+    import os
+
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    with open(os.path.join(root, "srd-monsters.json"), encoding="utf-8") as f:
+        mons = json.load(f)
+    with open(os.path.join(root, "srd-luparis.json"), encoding="utf-8") as f:
+        blocks = json.load(f)
+    out = {}
+    for fp, names in GROUP_MONSTERS.items():
+        row = []
+        for name in names:
+            m = next(x for x in mons if x["n"][1].lower() == name.lower())
+            b = blocks[m["id"]]
+            f = _fp_num(m["fp"])
+            maj = round(7 + f)
+            a = b["atk"][0]
+            row.append(
+                {
+                    "name": name,
+                    "esq": int(m["ca"]),
+                    "maj": maj,
+                    "sev": 2 * maj,
+                    "vit": max(1, round(m["pv"] / (4 + f))),
+                    "ab": a["ab"],
+                    "nd": a["nd"],
+                    "dd": a["dd"],
+                    "mod": a["mod"],
+                    "mast": b["mast"],
+                    "nb_atk": len(b["atk"]),
+                }
+            )
+        out[fp] = row
+    return out
+
+
+GROUP_TARGETS = _load_group_monsters()
+
+
+def group_heroes(level, n_mages):
+    """Groupe de héros : 2 combattants + n_mages mages (consigne), profils et défense
+    des duels (PROFILES, HERO_DEF)."""
+    heroes = [(PROFILES["Combattant"][level], HERO_DEF["Combattant"][level]) for _ in range(2)]
+    heroes += [(PROFILES["Mage"][level], HERO_DEF["Mage"][level]) for _ in range(n_mages)]
+    return heroes
+
+
+def group_fight(heroes, monster, mage_die):
+    """Un combat de groupe : chaque round, chaque héros vivant attaque le monstre
+    (attaque de base), puis le monstre attaque un héros vivant tiré au hasard
+    (première attaque atk[0]). Victoire = le monstre tombe ; défaite = tous les
+    héros tombent (ou le plafond MAX_ROUNDS est atteint). Retourne
+    (victoire, rounds, héros tombés). mage_die : dé du sort de base du mage
+    (8 = règle, 10 = variante à tester — simulation seulement, aucune règle ne change)."""
+    h_vit = [defn["vit"] for _, defn in heroes]
+    m_vit = monster["vit"]
+    for rnd in range(1, MAX_ROUNDS + 1):
+        for i, (prof, _) in enumerate(heroes):
+            if h_vit[i] <= 0 or m_vit <= 0:
+                continue
+            die = mage_die if prof["die"] == 8 else prof["die"]  # variante d10 : le mage seul
+            dmg = one_attack(prof["case"], monster["esq"], prof["tier"], die, prof["case"])
+            if dmg > 0:
+                m_vit -= monster_cases_lost(dmg, monster["maj"], monster["sev"])
+        if m_vit <= 0:
+            return True, rnd, h_vit.count(0)
+        alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
+        if not alive:
+            return False, rnd, h_vit.count(0)
+        i = random.choice(alive)
+        dmg = one_attack(monster["ab"], heroes[i][1]["esq"], monster["nd"], monster["dd"], monster["mod"])
+        if dmg > 0:
+            h_vit[i] -= hero_cases_lost(dmg, heroes[i][1]["min"], heroes[i][1]["maj"], heroes[i][1]["sev"])
+        if all(v <= 0 for v in h_vit):
+            return False, rnd, h_vit.count(0)
+    return False, MAX_ROUNDS, h_vit.count(0)
+
+
+def simulate_group(level, n_mages, monster, mage_die):
+    """Moyennes sur COMBATS combats de groupe : % de victoires, rounds moyens,
+    héros tombés par combat."""
+    heroes = group_heroes(level, n_mages)
+    wins = 0
+    sum_rounds = 0
+    sum_fallen = 0
+    for _ in range(COMBATS):
+        victory, rounds, fallen = group_fight(heroes, monster, mage_die)
+        wins += 1 if victory else 0
+        sum_rounds += rounds
+        sum_fallen += fallen
+    return wins / COMBATS, sum_rounds / COMBATS, sum_fallen / COMBATS
+
+
+def mage_dps(level, monster, die):
+    """Dégâts bruts par tour du mage (moyenne sur COMBATS attaques, échecs à 0,
+    critiques compris) — sert à la ligne « dégâts par tour du mage » d8 contre d10."""
+    prof = PROFILES["Mage"][level]
+    total = 0
+    for _ in range(COMBATS):
+        total += one_attack(prof["case"], monster["esq"], prof["tier"], die, prof["case"])
+    return total / COMBATS
 
 # ---------------------------------------------------------------------------
 # Cibles (sens héros → monstre, docs/equilibrage-combat.md, table « Attaques des personnages »)
@@ -295,17 +427,31 @@ def main():
             new_turns = simulate_monster_to_hero(monster, hero, monster["mod"])   # nouvelle formule : + case
             old_turns = simulate_monster_to_hero(monster, hero, monster["mast"])  # ancienne formule : + Tier
             mon_rows.append((lv, pname, monster, hero, new_turns, old_turns))
-    return rows, mon_rows
+
+    # Sens 3 : combat de groupe (graine SEED_GRP, indépendante) — objectif de Fred :
+    # 3-4 héros d'un niveau donné contre un monstre de même FP. Variante mage en d10
+    # (simulation seulement, aucune règle ne change).
+    random.seed(SEED_GRP)
+    grp_rows = []
+    for lv in LEVELS:
+        for n_mages in (1, 2):
+            for monster in GROUP_TARGETS[lv]:
+                w8, r8, f8 = simulate_group(lv, n_mages, monster, 8)
+                w10, r10, f10 = simulate_group(lv, n_mages, monster, 10)
+                d8 = mage_dps(lv, monster, 8)
+                d10 = mage_dps(lv, monster, 10)
+                grp_rows.append((lv, n_mages, monster, w8, r8, f8, w10, r10, f10, d8, d10))
+    return rows, mon_rows, grp_rows
 
 
 def fmt(x):
     return f"{x:.2f}"
 
 
-def print_table(rows, mon_rows):
+def print_table(rows, mon_rows, grp_rows):
     print()
     print("Simulations WEB-001 — nouvelle formule de dégâts (dés de Maîtrise + case de la Matrice)")
-    print(f"Graines {SEED} (héros vers monstre) / {SEED_MON} (monstre vers héros), {COMBATS} combats par cas.")
+    print(f"Graines {SEED} (héros vers monstre) / {SEED_MON} (monstre vers héros) / {SEED_GRP} (groupe), {COMBATS} combats par cas.")
     print("« (ancien) » = formule + Tier, même adversaire.")
     print()
     print("| Niveau | Profil | Cible | Dégâts bruts par tour | Tours pour mettre le monstre à terre | Tours pour faire tomber le héros |")
@@ -321,7 +467,21 @@ def print_table(rows, mon_rows):
             f"| {fmt(mnew)} ({fmt(mold)}) |"
         )
 
+    print()
+    print("Combat de groupe (objectif de Fred) : 2 combattants + mages contre un monstre de même FP.")
+    print(f"Plafond {MAX_ROUNDS} rounds (au-delà : défaite). [d10] = variante du sort de base du mage en d10 (simulation seulement).")
+    print("| Niveau | Groupe | Monstre (FP) | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] | Dégâts par tour du mage d8 [d10] |")
+    print("| ---: | --- | --- | ---: | ---: | ---: | ---: |")
+    for lv, n_mages, monster, w8, r8, f8, w10, r10, f10, d8, d10 in grp_rows:
+        print(
+            f"| {lv} | 2C + {n_mages}M | {monster['name']} "
+            f"| {w8 * 100:.0f} % [{w10 * 100:.0f} %] "
+            f"| {fmt(r8)} [{fmt(r10)}] "
+            f"| {fmt(f8)} [{fmt(f10)}] "
+            f"| {fmt(d8)} [{fmt(d10)}] |"
+        )
+
 
 if __name__ == "__main__":
-    rows, mon_rows = main()
-    print_table(rows, mon_rows)
+    rows, mon_rows, grp_rows = main()
+    print_table(rows, mon_rows, grp_rows)
