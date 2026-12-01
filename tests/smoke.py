@@ -323,7 +323,8 @@ def run(chrome: str | None) -> None:
             weaponAttack(c, 0, '');
             const cell = c.cells[weaponCell(c, 0)];
             const h = weaponDamage(c, 0);
-            return [cell, h.includes('2d' + SZ.poly2 + (cell >= 0 ? '+' : '') + cell)];
+            const tail = 'd' + SZ.poly2 + (cell >= 0 ? '+' : '') + cell; // dice count left out: a natural 20 doubles it
+            return [cell, h.includes(tail + ' ') || h.includes(tail + '<') || h.includes(tail + ' [')];
         })())"""))
         check("weapon damage adds the attack cell, not the Tier", dmg[1] is True, str(dmg))
         check("Aegis shield reduces damage by 1", D("JSON.stringify(FXS.egide[0][2])").find("1") > 0
