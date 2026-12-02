@@ -51,6 +51,7 @@ Sources des valeurs (voir les commentaires de chaque constante) :
   - profils et cibles : docs/equilibrage-combat.md (tuples de stats et table des cibles).
 """
 
+import math
 import random
 import re
 
@@ -60,7 +61,9 @@ import re
 SEED = 1                    # graine du sens héros → monstre (reproductible)
 SEED_MON = 1000             # graine du sens monstre → héros (indépendante)
 SEED_GRP = 2000             # graine du combat de groupe (indépendante)
+SEED_LEV = 3000             # graine du balayage des leviers (indépendante)
 COMBATS = 20000             # nombre de combats par cas (consigne : au moins 20 000)
+COMBATS_SWEEP = 2000        # combats par cas pour le balayage des 81 combinaisons (vitesse)
 MAX_ROUNDS = 100            # plafond de rounds d'un combat de groupe (consigne) ; au-delà : défaite
 
 # ---------------------------------------------------------------------------
@@ -284,6 +287,60 @@ def group_heroes(level, n_mages):
     return heroes
 
 
+def group_fight_levers(heroes, monster, mage_die, kA, kV, kB, bonusV):
+    """Combat de groupe avec les leviers d'équilibrage : mêmes règles que
+    group_fight, mais la défense des héros est recalculée (hero_def avec kA, kV,
+    bonusV) et les dés de dégâts des monstres sont Tier × kB arrondis au
+    supérieur. Le reste (attaques des héros, cibles, seuils des monstres) est
+    identique. Non simulés : souffle, actions légendaires, sorts des monstres."""
+    h_def = [hero_def(pname, level, kA, kV, bonusV) for (pname, level) in heroes]
+    h_vit = [d["vit"] for d in h_def]
+    m_vit = monster["vit"]
+    for rnd in range(1, MAX_ROUNDS + 1):
+        for i, (pname, level) in enumerate(heroes):
+            if h_vit[i] <= 0 or m_vit <= 0:
+                continue
+            prof = PROFILES[pname][level]
+            die = mage_die if prof["die"] == 8 else prof["die"]
+            dmg = one_attack(prof["case"], monster["esq"], prof["tier"], die, prof["case"])
+            if dmg > 0:
+                m_vit -= monster_cases_lost(dmg, monster["maj"], monster["sev"])
+        if m_vit <= 0:
+            return True, rnd, h_vit.count(0)
+        for a in monster["round"]:
+            alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
+            if not alive:
+                return False, rnd, h_vit.count(0)
+            i = random.choice(alive)
+            nd = monster_dice(a, kB)
+            dmg = one_attack(a["ab"], h_def[i]["esq"], nd, a["dd"], a["mod"])
+            if dmg > 0:
+                h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
+        if all(v <= 0 for v in h_vit):
+            return False, rnd, h_vit.count(0)
+    return False, MAX_ROUNDS, h_vit.count(0)
+
+
+def group_heroes_pn(level, n_mages):
+    """Groupe de héros comme (profil, niveau) : 2 combattants + n_mages mages."""
+    return [("Combattant", level)] * 2 + [("Mage", level)] * n_mages
+
+
+def simulate_group_levers(level, n_mages, monster, kA, kV, kB, bonusV, combats):
+    """Moyennes sur `combats` combats de groupe avec les leviers : % de victoires,
+    rounds moyens, héros tombés par combat (mage en d8, la règle)."""
+    heroes = group_heroes_pn(level, n_mages)
+    wins = 0
+    sum_rounds = 0
+    sum_fallen = 0
+    for _ in range(combats):
+        victory, rounds, fallen = group_fight_levers(heroes, monster, 8, kA, kV, kB, bonusV)
+        wins += 1 if victory else 0
+        sum_rounds += rounds
+        sum_fallen += fallen
+    return wins / combats, sum_rounds / combats, sum_fallen / combats
+
+
 def group_fight(heroes, monster, mage_die):
     """Un combat de groupe : chaque round, chaque héros vivant attaque le monstre
     (attaque de base), puis le monstre fait toutes les attaques de son round
@@ -361,6 +418,68 @@ TARGETS = {
 }
 
 LEVELS = [1, 5, 10, 15, 20]
+
+# ---------------------------------------------------------------------------
+# Leviers d'équilibrage (tests, option --leviers) — simulation seulement,
+# aucune règle ni donnée ne change. Les valeurs de base (kA=kV=kB=1, bonusV=0)
+# reproduisent exactement HERO_DEF et les dés des monstres des données.
+#   kA : facteur sur la part du niveau dans le seuil Majeur (et donc Sévère)
+#   kV : facteur sur la part du niveau dans la Vitalité
+#   kB : dés de dégâts des monstres = Tier × kB, arrondi au supérieur (le bonus
+#        de la case ne change pas)
+#   bonusV : cases de Vitalité ajoutées aux héros de tous les niveaux
+# ---------------------------------------------------------------------------
+LEVER_KA = [1.0, 0.75, 0.5]
+LEVER_KV = [1.0, 0.75, 0.5]
+LEVER_KB = [1.0, 1.5, 2.0]
+LEVER_BONUSV = [0, 1, 2]
+
+# Stats des profils (docs/equilibrage-combat.md, table « Hypothèses de calcul ») :
+# Puissance, Finesse, Résistance, Physique, Mental, Tier, dé de vie.
+STATS = {
+    "Combattant": {  # « Deux mains »
+        1:  {"P": 1, "F": 0, "R": 0, "Phy": 2, "Men": 0, "tier": 1, "dv": 6},
+        5:  {"P": 2, "F": 1, "R": 0, "Phy": 2, "Men": 0, "tier": 3, "dv": 8},
+        10: {"P": 3, "F": 2, "R": 2, "Phy": 3, "Men": 0, "tier": 3, "dv": 10},
+        15: {"P": 4, "F": 3, "R": 3, "Phy": 3, "Men": 0, "tier": 4, "dv": 10},
+        20: {"P": 4, "F": 3, "R": 3, "Phy": 4, "Men": 0, "tier": 5, "dv": 10},
+    },
+    "Mage": {  # « Alchimie »
+        1:  {"P": 1, "F": 0, "R": 0, "Phy": 1, "Men": 2, "tier": 1, "dv": 6},
+        5:  {"P": 2, "F": 0, "R": 0, "Phy": 1, "Men": 2, "tier": 3, "dv": 8},
+        10: {"P": 3, "F": 2, "R": 1, "Phy": 2, "Men": 3, "tier": 3, "dv": 10},
+        15: {"P": 3, "F": 3, "R": 2, "Phy": 3, "Men": 3, "tier": 4, "dv": 10},
+        20: {"P": 4, "F": 2, "R": 2, "Phy": 4, "Men": 3, "tier": 5, "dv": 10},
+    },
+}
+
+
+def hero_def(profil, niveau, kA=1.0, kV=1.0, bonusV=0):
+    """Défense d'un héros recalculée depuis derived() de 35-character.js (ne
+    recopie pas HERO_DEF) : esq = 10 + min(Finesse physique, plafond 5) ;
+    mineur = armure (2, cuir clouté, sans bouclier) ;
+    majeur = dé de vie + kA × niveau + Résistance physique + armure ;
+    sévère = 2 × (dé de vie + kA × niveau + Résistance physique) + armure ;
+    vitalité = 1 + arrondi sup(kV × niveau × dé de vie / 12) + bonusV.
+    kA=kV=1, bonusV=0 redonne exactement HERO_DEF (vérifié par _selftest)."""
+    s = STATS[profil][niveau]
+    rphy = s["R"] + s["Phy"]
+    fphy = s["F"] + s["Phy"]
+    av = 2  # cuir clouté, sans bouclier (Hypothèses de calcul du document)
+    base = s["dv"] + kA * niveau + rphy
+    return {
+        "esq": 10 + min(fphy, 5),
+        "min": av,
+        "maj": base + av,
+        "sev": 2 * base + av,
+        "vit": 1 + math.ceil(kV * niveau * s["dv"] / 12) + bonusV,
+    }
+
+
+def monster_dice(atk, kB):
+    """Dés de dégâts d'une attaque de monstre avec le levier kB : Tier × kB,
+    arrondi au supérieur (le bonus de la case, a["mod"], ne change pas)."""
+    return max(1, math.ceil(atk["nd"] * kB))
 
 
 def roll_die(sides):
@@ -459,9 +578,13 @@ def simulate_monster_to_hero(monster, hero, bonus):
 
 
 def _selftest():
-    """Test simple de parse_multiattack sur 3 monstres connus (mission WEB-001) :
-    Dragon de bronze adulte (morsure + 2 griffes), Ours brun (morsure + griffes),
-    Bulette (sans Multiattack : une seule attaque)."""
+    """Tests simples (missions WEB-001) :
+    - parse_multiattack sur 3 monstres connus : Dragon de bronze adulte (morsure +
+      2 griffes), Ours brun (morsure + griffes), Bulette (sans Multiattack : une
+      seule attaque) ;
+    - hero_def avec les leviers à leur valeur de base (kA=kV=1, bonusV=0) redonne
+      exactement HERO_DEF, pour tous les profils et niveaux ;
+    - monster_dice avec kB=1 redonne le nombre de dés des données."""
     import json
     import os
 
@@ -481,6 +604,109 @@ def _selftest():
         got = [a["n"][0] for a in atks]
         assert ok, f"selftest {name} : texte Multiattack non reconnu"
         assert got == expected, f"selftest {name} : {got} != {expected}"
+    for profil in ("Combattant", "Mage"):
+        for lv in LEVELS:
+            got = hero_def(profil, lv)
+            want = HERO_DEF[profil][lv]
+            assert got == want, f"selftest hero_def {profil} {lv} : {got} != {want}"
+    for row in GROUP_TARGETS.values():
+        for m in row:
+            for a in m["round"]:
+                assert monster_dice(a, 1.0) == a["nd"], f"selftest monster_dice {m['name']}"
+
+
+# ---------------------------------------------------------------------------
+# Cible « combat adapté » (proposition de Claude, à valider par Fred) —
+# un cas (niveau × monstre × groupe) est adapté si les trois mesures sont
+# dans les bornes, selon la taille du groupe.
+# ---------------------------------------------------------------------------
+TARGET_ADAPTED = {
+    4: {"win": (0.85, 0.97), "fallen": (0.3, 1.2), "rounds": (3, 7)},   # groupe de 4
+    3: {"win": (0.70, 0.95), "fallen": (0.4, 1.5), "rounds": (3, 8)},   # groupe de 3
+}
+
+
+def _case_status(w, r, f, n_heroes):
+    """Statut d'un cas : True = adapté ; 'trop facile' / 'trop dur' sinon.
+    Trop facile : victoires au-dessus du plafond OU héros tombés sous le plancher
+    OU rounds sous le plancher. Trop dur : victoires sous le plancher OU héros
+    tombés au-dessus du plafond OU rounds au-dessus du plafond."""
+    t = TARGET_ADAPTED[n_heroes]
+    if t["win"][0] <= w <= t["win"][1] and t["fallen"][0] <= f <= t["fallen"][1] and t["rounds"][0] <= r <= t["rounds"][1]:
+        return True
+    if w > t["win"][1] or f < t["fallen"][0] or r < t["rounds"][0]:
+        return "trop facile"
+    return "trop dur"
+
+
+def sweep_levers(kA, kV, kB, bonusV, combats):
+    """Résultats des 30 cas (5 niveaux × 3 monstres × 2 groupes) pour une
+    combinaison de leviers : liste de (niveau, n_mages, monstre, w, r, f) et
+    score = nombre de cas adaptés."""
+    rows = []
+    for lv in LEVELS:
+        for n_mages in (1, 2):
+            for monster in GROUP_TARGETS[lv]:
+                w, r, f = simulate_group_levers(lv, n_mages, monster, kA, kV, kB, bonusV, combats)
+                rows.append((lv, n_mages, monster, w, r, f))
+    score = sum(1 for lv, n_mages, monster, w, r, f in rows if _case_status(w, r, f, 2 + n_mages) is True)
+    return rows, score
+
+
+def run_leviers():
+    """Balayage des 81 combinaisons de leviers (option --leviers) :
+    1) 2 000 combats/cas sur les 81 combinaisons, classement par score ;
+    2) 20 000 combats/cas sur les 5 meilleures ;
+    3) effet de chaque levier seul (les autres à leur valeur de base).
+    Aucune règle ni donnée ne change : les leviers sont des paramètres de
+    simulation. La cible est une proposition à valider par Fred."""
+    random.seed(SEED_LEV)
+    combos = [(ka, kv, kb, bv) for ka in LEVER_KA for kv in LEVER_KV for kb in LEVER_KB for bv in LEVER_BONUSV]
+    assert len(combos) == 81
+    results = []
+    for c in combos:
+        _, score = sweep_levers(*c, COMBATS_SWEEP)
+        results.append((score, c))
+    results.sort(key=lambda x: (-x[0], x[1]))
+    top5 = [c for _, c in results[:5]]
+
+    refined = []
+    for c in top5:
+        rows, score = sweep_levers(*c, COMBATS)
+        refined.append((c, score, rows))
+    # « Meilleure » = le score le plus haut à 20 000 combats (le balayage à 2 000
+    # combats est trop bruité pour départager ; cas d'usage : le rang 2 du balayage
+    # passe devant le rang 1 au raffinement).
+    refined.sort(key=lambda x: (-x[1], x[0]))
+    best_c, best_score, best_rows = refined[0]
+    base_rows = {(r[0], r[1], r[2]["name"]): r for r in sweep_levers(1.0, 1.0, 1.0, 0, COMBATS)[0]}
+
+    off_target = []
+    for lv, n_mages, monster, w, r, f in best_rows:
+        st = _case_status(w, r, f, 2 + n_mages)
+        if st is not True:
+            off_target.append((lv, n_mages, monster, w, r, f, st))
+
+    # Effet de chaque levier seul (les autres à leur valeur de base), 2 000 combats/cas
+    solo = []
+    for name, values, kwargs in (
+        ("kA", LEVER_KA, "kA"),
+        ("kV", LEVER_KV, "kV"),
+        ("kB", LEVER_KB, "kB"),
+        ("bonusV", LEVER_BONUSV, "bonusV"),
+    ):
+        for v in values:
+            kw = {"kA": 1.0, "kV": 1.0, "kB": 1.0, "bonusV": 0}
+            kw[kwargs] = v
+            rows, score = sweep_levers(combats=COMBATS_SWEEP, **kw)
+            l1 = [r for r in rows if r[0] == 1]
+            l20 = [r for r in rows if r[0] == 20]
+            solo.append(
+                (name, v, score,
+                 sum(r[3] for r in l1) / len(l1), sum(r[5] for r in l1) / len(l1),
+                 sum(r[3] for r in l20) / len(l20), sum(r[5] for r in l20) / len(l20))
+            )
+    return top5, results, refined, best_c, best_score, best_rows, base_rows, off_target, solo
 
 
 def main():
@@ -564,8 +790,56 @@ def print_table(rows, mon_rows, grp_rows):
         )
 
 
+def print_leviers(top5, results, refined, best_c, best_score, best_rows, base_rows, off_target, solo):
+    ka, kv, kb, bv = best_c
+    print()
+    print("Leviers d'équilibrage (tests) — proposition à valider par Fred")
+    print("Cible « adapté » : groupe de 4 : 85-97 % de victoires, 0,3-1,2 tombés, 3-7 rounds ; groupe de 3 : 70-95 %, 0,4-1,5 tombés, 3-8 rounds.")
+    print(f"Score = cas adaptés sur 30. Balayage : {len(results)} combinaisons à {COMBATS_SWEEP} combats/cas, top 5 à {COMBATS} combats/cas.")
+    print()
+    print("| Rang | kA | kV | kB | bonusV | Score (2 000 combats) | Score (20 000 combats) |")
+    print("| ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    ref_idx = {c: s for c, s, _ in refined}
+    base_score = next(s for s, c in results if c == (1.0, 1.0, 1.0, 0))
+    for i, c in enumerate(top5, 1):
+        s2 = next(s for s, cc in results if cc == c)
+        print(f"| {i} | {c[0]:g} | {c[1]:g} | {c[2]:g} | {c[3]} | {s2}/30 | {ref_idx[c]}/30 |")
+    print(f"\nValeur actuelle (kA=kV=kB=1, bonusV=0) : {base_score}/30")
+    print()
+    print(f"Meilleure combinaison : kA={ka:g}, kV={kv:g}, kB={kb:g}, bonusV={bv} — {best_score}/30")
+    print("| Niveau | Groupe | Monstre (FP) | Victoires | Rounds moyens | Héros tombés / combat |")
+    print("| ---: | --- | --- | ---: | ---: | ---: |")
+    for lv, n_mages, monster, w, r, f in best_rows:
+        bw, br, bf = base_rows[(lv, n_mages, monster["name"])][3:]
+        print(
+            f"| {lv} | 2C + {n_mages}M | {monster['name']} "
+            f"| {w * 100:.0f} % ({bw * 100:.0f} %) "
+            f"| {fmt(r)} ({fmt(br)}) "
+            f"| {fmt(f)} ({fmt(bf)}) |"
+        )
+    print()
+    if off_target:
+        print("Cas hors cible avec la meilleure combinaison :")
+        for lv, n_mages, monster, w, r, f, st in off_target:
+            print(f"  - L{lv} 2C+{n_mages}M {monster['name']} : {st} ({w * 100:.0f} %, {fmt(r)} rounds, {fmt(f)} tombés)")
+    else:
+        print("Aucun cas hors cible avec la meilleure combinaison.")
+    print()
+    print("Effet de chaque levier seul (les autres à leur valeur de base, 2 000 combats/cas) :")
+    print("| Levier | Valeur | Score | Victoires niv. 1 | Tombés niv. 1 | Victoires niv. 20 | Tombés niv. 20 |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for name, v, score, w1, f1, w20, f20 in solo:
+        print(f"| {name} | {v:g} | {score}/30 | {w1 * 100:.0f} % | {fmt(f1)} | {w20 * 100:.0f} % | {fmt(f20)} |")
+
+
 if __name__ == "__main__":
+    import sys
+
     _selftest()
-    print("selftest parse_multiattack : OK (Dragon de bronze adulte, Ours brun, Bulette)")
-    rows, mon_rows, grp_rows = main()
-    print_table(rows, mon_rows, grp_rows)
+    print("selftest : OK (parse_multiattack, hero_def, monster_dice)")
+    if "--leviers" in sys.argv[1:]:
+        top5, results, refined, best_c, best_score, best_rows, base_rows, off_target, solo = run_leviers()
+        print_leviers(top5, results, refined, best_c, best_score, best_rows, base_rows, off_target, solo)
+    else:
+        rows, mon_rows, grp_rows = main()
+        print_table(rows, mon_rows, grp_rows)
