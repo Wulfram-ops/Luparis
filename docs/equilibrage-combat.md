@@ -85,7 +85,7 @@ Mesures de la simulation WEB-001 (nouvelle formule = dés de Maîtrise + case de
 
 **Objectif fixé par Fred (1er décembre) : 3 à 4 héros d'un niveau donné doivent être un adversaire adapté pour un monstre de même FP (CR).** Repère de jugement (repère, pas une règle) : un combat « adapté » se gagne le plus souvent, dure quelques rounds et coûte des ressources, parfois un héros à terre.
 
-Format simulé (`tools/sim_combat.py`, graine 2000, 20 000 combats par cas) : 2 combattants + 1 ou 2 mages (profils et défense des duels ci-dessus) contre un monstre de même FP, 3 monstres variés par FP. Chaque round : chaque héros vivant attaque (attaque de base), puis le monstre fait toutes les attaques de son round (action « Multiattack », lue par `parse_multiattack`), chacune contre un héros vivant tiré au hasard. Victoire = le monstre tombe ; défaite = tous les héros tombent ; plafond de 100 rounds (au-delà : défaite). Le d10 entre crochets [d10] est la variante du sort de base du mage en d10 (même case, même nombre de dés) — simulation seulement, aucune règle ne change. **Lecture des attaques : 15/15 monstres lus correctement, aucun cas « non reconnu ».**
+Format simulé (`tools/sim_combat.py`, graine 2000, 20 000 combats par cas) : 2 combattants + 1 ou 2 mages (profils et défense des duels ci-dessus) contre un monstre de même FP, 3 monstres variés par FP. Chaque round : chaque héros vivant attaque (attaque de base) ; à la fin du tour de chaque héros, le monstre dépense ses points d'action légendaires (hypothèse : 3 par round, les moins chers d'abord, chaque action une fois par round) ; puis le monstre agit : son souffle s'il est rechargé (dès qu'il est prêt, **à la place de ses attaques**), sinon toutes les attaques de son round (action « Multiattack », lue par `parse_multiattack`), chacune contre un héros vivant tiré au hasard. Victoire = le monstre tombe ; défaite = tous les héros tombent ; plafond de 100 rounds (au-delà : défaite). Le d10 entre crochets [d10] est la variante du sort de base du mage en d10 (même case, même nombre de dés) — simulation seulement, aucune règle ne change. **Lecture : 15/15 attaques de round lues correctement (aucun cas « non reconnu ») ; souffle et actions légendaires lus pour 4 monstres sur 15 (les 3 dragons + l'aboleth).**
 
 Monstres utilisés (défense par `conv()` du bestiaire, armure 0 ; attaques du round lues dans l'action « Multiattack » de `srd-luparis.json`) :
 
@@ -107,7 +107,7 @@ Monstres utilisés (défense par `conv()` du bestiaire, armure 0 ; attaques du r
 | 20 | Dragon blanc vénérable | 20 | 27 / 54 | 14 | 5d10 + 8 et 2 × (5d6 + 8) |
 | 20 | Diantrefosse | 19 | 27 / 54 | 12 | 5d6 + 8, 5d8 + 8, 5d6 + 8 et 5d10 + 8 |
 
-Hypothèses : le groupe est 2 combattants + 1 mage (3 héros) ou 2 combattants + 2 mages (4 héros) ; le monstre fait toutes les attaques de son round (action « Multiattack »), chacune contre un héros vivant tiré au hasard ; les héros n'utilisent que leur attaque de base (ni sorts utilitaires, ni soins, ni recharges) ; le plafond de 100 rounds compte comme défaite. Non simulés : souffle, actions légendaires, sorts des monstres.
+Hypothèses : le groupe est 2 combattants + 1 mage (3 héros) ou 2 combattants + 2 mages (4 héros) ; le monstre fait toutes les attaques de son round (action « Multiattack »), chacune contre un héros vivant tiré au hasard ; les héros n'utilisent que leur attaque de base (ni sorts utilitaires, ni soins, ni recharges) ; le plafond de 100 rounds compte comme défaite. Le souffle (règles FR : « Dégâts = Tier dés par tour de recharge », « la recharge baisse d'un tour au début de chacun de ses tours ») touche tous les héros vivants (hypothèse : le groupe est dans le cône/la ligne) avec sauvegarde d20 + Résistance du domaine (Physique ou Mentale), moitié de dégâts sur réussite (arrondi inférieur) ; le MJ choisit la recharge de 1 à 3 tours, la simulation prend **3** (hypothèse : version « burst » — la moyenne de dégâts par round est la même pour 1, 2 ou 3, seule la répartition change). Les actions légendaires ne sont pas couvertes par les règles : hypothèse **3 points par round**, dépensés à la fin du tour de chaque héros, les moins chers d'abord, chaque action une fois par round ; une sauvegarde réussie ne se joue pas sur un 1/20 naturel automatique (les règles ne le disent pas pour les sauvegardes). Non simulés : sorts des monstres, effets (effrayé, pétrifié, à terre, …) — y compris les actions à recharge sans dégâts chiffrés (Gorgone : pétrification ; Golem de pierre : ralentissement) et l'action légendaire « Attack » du seigneur momie (cas « or », non lisible).
 
 | Niveau | Groupe | Monstre (FP) | Attaques / round du monstre | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] |
 | ---: | --- | --- | ---: | ---: | ---: | ---: |
@@ -123,24 +123,24 @@ Hypothèses : le groupe est 2 combattants + 1 mage (3 héros) ou 2 combattants +
 | 5 | 2C + 2M | Bulette | 1 | 100 % [100 %] | 3,25 [3,13] | 0,01 [0,01] |
 | 5 | 2C + 2M | Gorgone | 1 | 100 % [100 %] | 5,33 [5,10] | 0,10 [0,09] |
 | 5 | 2C + 2M | Géant des collines | 2 | 100 % [100 %] | 2,68 [2,59] | 0,02 [0,02] |
-| 10 | 2C + 1M | Aboleth | 3 | 100 % [100 %] | 3,82 [3,73] | 0,00 [0,00] |
-| 10 | 2C + 1M | Golem de pierre | 2 | 100 % [100 %] | 4,79 [4,71] | 0,00 [0,00] |
-| 10 | 2C + 1M | Naga gardien | 1 | 100 % [100 %] | 3,85 [3,77] | 0,00 [0,00] |
-| 10 | 2C + 2M | Aboleth | 3 | 100 % [100 %] | 3,04 [2,94] | 0,00 [0,00] |
-| 10 | 2C + 2M | Golem de pierre | 2 | 100 % [100 %] | 3,81 [3,68] | 0,00 [0,00] |
-| 10 | 2C + 2M | Naga gardien | 1 | 100 % [100 %] | 3,06 [2,98] | 0,00 [0,00] |
-| 15 | 2C + 1M | Dragon de bronze adulte | 3 | 100 % [100 %] | 4,74 [4,63] | 0,00 [0,00] |
-| 15 | 2C + 1M | Seigneur momie | 1 | 100 % [100 %] | 2,09 [2,07] | 0,00 [0,00] |
-| 15 | 2C + 1M | Ver pourpre | 2 | 100 % [100 %] | 5,00 [4,85] | 0,00 [0,00] |
-| 15 | 2C + 2M | Dragon de bronze adulte | 3 | 100 % [100 %] | 3,82 [3,69] | 0,00 [0,00] |
-| 15 | 2C + 2M | Seigneur momie | 1 | 100 % [100 %] | 1,73 [1,70] | 0,00 [0,00] |
-| 15 | 2C + 2M | Ver pourpre | 2 | 100 % [100 %] | 4,03 [3,87] | 0,00 [0,00] |
-| 20 | 2C + 1M | Dragon d'airain vénérable | 3 | 100 % [100 %] | 5,10 [4,96] | 0,00 [0,00] |
-| 20 | 2C + 1M | Dragon blanc vénérable | 3 | 100 % [100 %] | 5,89 [5,70] | 0,00 [0,00] |
-| 20 | 2C + 1M | Diantrefosse | 4 | 100 % [100 %] | 4,62 [4,51] | 0,00 [0,00] |
-| 20 | 2C + 2M | Dragon d'airain vénérable | 3 | 100 % [100 %] | 4,13 [3,95] | 0,00 [0,00] |
-| 20 | 2C + 2M | Dragon blanc vénérable | 3 | 100 % [100 %] | 4,72 [4,52] | 0,00 [0,00] |
-| 20 | 2C + 2M | Diantrefosse | 4 | 100 % [100 %] | 3,74 [3,59] | 0,00 [0,00] |
+| 10 | 2C + 1M | Aboleth | 3 | 100 % [100 %] | 3,83 [3,74] | 0,01 [0,00] |
+| 10 | 2C + 1M | Golem de pierre | 2 | 100 % [100 %] | 4,80 [4,72] | 0,00 [0,00] |
+| 10 | 2C + 1M | Naga gardien | 1 | 100 % [100 %] | 3,84 [3,77] | 0,00 [0,00] |
+| 10 | 2C + 2M | Aboleth | 3 | 100 % [100 %] | 3,04 [2,95] | 0,00 [0,00] |
+| 10 | 2C + 2M | Golem de pierre | 2 | 100 % [100 %] | 3,80 [3,69] | 0,00 [0,00] |
+| 10 | 2C + 2M | Naga gardien | 1 | 100 % [100 %] | 3,06 [2,97] | 0,00 [0,00] |
+| 15 | 2C + 1M | Dragon de bronze adulte | 3 | 87 % [89 %] | 4,67 [4,56] | 0,52 [0,45] |
+| 15 | 2C + 1M | Seigneur momie | 1 | 100 % [100 %] | 2,11 [2,07] | 0,00 [0,00] |
+| 15 | 2C + 1M | Ver pourpre | 2 | 100 % [100 %] | 4,99 [4,88] | 0,00 [0,00] |
+| 15 | 2C + 2M | Dragon de bronze adulte | 3 | 98 % [99 %] | 3,84 [3,71] | 0,14 [0,11] |
+| 15 | 2C + 2M | Seigneur momie | 1 | 100 % [100 %] | 1,72 [1,69] | 0,00 [0,00] |
+| 15 | 2C + 2M | Ver pourpre | 2 | 100 % [100 %] | 4,03 [3,88] | 0,00 [0,00] |
+| 20 | 2C + 1M | Dragon d'airain vénérable | 3 | 96 % [96 %] | 5,10 [4,97] | 0,22 [0,20] |
+| 20 | 2C + 1M | Dragon blanc vénérable | 3 | 89 % [90 %] | 5,82 [5,68] | 0,49 [0,43] |
+| 20 | 2C + 1M | Diantrefosse | 4 | 100 % [100 %] | 4,65 [4,49] | 0,00 [0,00] |
+| 20 | 2C + 2M | Dragon d'airain vénérable | 3 | 100 % [100 %] | 4,11 [3,96] | 0,02 [0,02] |
+| 20 | 2C + 2M | Dragon blanc vénérable | 3 | 99 % [99 %] | 4,72 [4,52] | 0,08 [0,06] |
+| 20 | 2C + 2M | Diantrefosse | 4 | 100 % [100 %] | 3,74 [3,58] | 0,00 [0,00] |
 
 Dégâts par tour du mage (dégâts bruts, échecs comptés à 0, critiques compris) : d8 contre d10.
 
@@ -152,38 +152,38 @@ Dégâts par tour du mage (dégâts bruts, échecs comptés à 0, critiques comp
 | 5 | Bulette | 7,69 / 7,68 | 8,94 / 9,00 |
 | 5 | Gorgone | 5,88 / 5,85 | 7,06 / 7,08 |
 | 5 | Géant des collines | 11,28 / 11,17 | 13,13 / 13,08 |
-| 10 | Aboleth | 10,38 / 10,22 | 12,13 / 12,08 |
-| 10 | Golem de pierre | 10,42 / 10,47 | 12,05 / 12,04 |
-| 10 | Naga gardien | 9,39 / 9,50 | 10,90 / 10,87 |
-| 15 | Dragon de bronze adulte | 10,39 / 10,53 | 12,37 / 12,26 |
-| 15 | Seigneur momie | 12,89 / 12,76 | 14,92 / 15,14 |
-| 15 | Ver pourpre | 11,71 / 11,66 | 13,70 / 13,56 |
-| 20 | Dragon d'airain vénérable | 12,73 / 12,87 | 15,09 / 14,99 |
-| 20 | Dragon blanc vénérable | 12,87 / 12,94 | 15,08 / 15,30 |
-| 20 | Diantrefosse | 14,53 / 14,48 | 16,91 / 16,90 |
+| 10 | Aboleth | 10,26 / 10,53 | 12,14 / 12,01 |
+| 10 | Golem de pierre | 10,41 / 10,38 | 12,00 / 12,05 |
+| 10 | Naga gardien | 9,38 / 9,48 | 10,95 / 10,94 |
+| 15 | Dragon de bronze adulte | 10,53 / 10,40 | 12,21 / 12,28 |
+| 15 | Seigneur momie | 12,90 / 12,91 | 15,19 / 15,12 |
+| 15 | Ver pourpre | 11,66 / 11,64 | 13,76 / 13,61 |
+| 20 | Dragon d'airain vénérable | 12,87 / 13,00 | 15,02 / 15,13 |
+| 20 | Dragon blanc vénérable | 12,72 / 12,98 | 15,26 / 14,96 |
+| 20 | Diantrefosse | 14,49 / 14,59 | 17,01 / 16,71 |
 
 ### Constats pour Fred (combat de groupe)
 
-> **⚠️ Refait le 1er décembre 2026 avec les attaques multiples ; restent non simulés : souffle, actions légendaires, sorts des monstres.**
+> **⚠️ Refait le 2 décembre 2026 avec le souffle et les actions légendaires des monstres ; restent non simulés : sorts des monstres, effets (effrayé, pétrifié, à terre, …).**
 
-Mesures de la simulation du 1er décembre (20 000 combats par cas, graine 2000, attaques multiples des monstres lues dans les données). À arbitrer, pas des faits établis.
+Mesures de la simulation du 2 décembre (20 000 combats par cas, graine 2000 ; attaques multiples, souffle et actions légendaires lus dans les données). À arbitrer, pas des faits établis.
 
-1. **Les attaques multiples changent tout au niveau 1, et presque rien au-delà.** Niveau 1 : l'Armure animée (2 attaques) passe de 86 % à **45 %** de victoires pour 2C + 1M, avec **1,91 héros tombé par combat** (près d'un héros perdu par combat) ; 2C + 2M : 81 %, 1,36 tombés. L'Ours brun (2 attaques) : 89 % et 0,70 tombé pour 2C + 1M. Le Gobelours (1 seule attaque) est quasi inchangé (98 %, 0,27 tombé) — c'est bien le nombre d'attaques qui fait la différence, pas le monstre. Niveau 5 : la Gorgone (1 attaque) reste le seul danger (2C + 1M : 93 %, 0,31 tombé) ; Bulette et Géant des collines (2 attaques) tombent quasi sans perte (0,05 et 0,09 tombés). **Dès le niveau 10, aucun cas ne coûte un héros** (0,00 tombé partout, y compris 2C + 2M), attaques multiples comprises.
-2. **À partir du niveau 10, le groupe de 3 héros gagne toujours contre un monstre de même FP, sans perte — c'est plus facile que le repère, même avec les attaques multiples.** 100 % de victoires en 1,7 à 5,9 rounds aux niveaux 10, 15 et 20, y compris contre les dragons de même FP (bronze adulte : morsure + 2 griffes ; blancs vénérables ; Diantrefosse : 4 attaques). Le duel (constat 3 ci-dessus) montre le contraire : le héros seul perd contre le dragon de son niveau jusqu'au niveau 10. L'écart vient du format : la cible du monstre est diluée entre 3 ou 4 héros, tandis que les héros concentrent leurs attaques. **Point à arbitrer :** si l'objectif est « un adversaire adapté » (gagné le plus souvent, quelques rounds, coûte des ressources, parfois un héros à terre), les FP actuels sous-estiment la difficulté d'un groupe de 3 dès le niveau 10 — soit les FP des monstres, soit la puissance des héros, doivent bouger.
-3. **Le d10 du mage change peu le résultat du groupe, mais augmente nettement sa contribution.** Dégâts par tour du mage : +13 % environ à tous les niveaux (ex. niveau 10, Aboleth : 10,38 → 12,13 ; niveau 20, Diantrefosse : 14,53 → 16,91). Sur le groupe : +1 point de victoire contre l'Armure animée au niveau 1 (45 % → 46 %, 81 % → 82 %) et moins de héros tombés (1,91 → 1,87 ; 1,36 → 1,28) ; au niveau 5, +1 point contre la Gorgone (93 % → 94 %) ; au-delà, aucun effet visible (100 % partout). Le d10 renforce le mage sans déséquilibrer le groupe.
+1. **Le bas de gamme est inchangé (aucun souffle ni légendaire avant le niveau 10), mais le haut de gamme change : les dragons ne sont plus intouchables.** Niveau 1 : identique à la version du 1er décembre (Armure animée 45 % / 1,91 tombé pour 2C + 1M ; Ours brun 89 % ; Gobelours 98 %). Niveau 5 : quasi identique (Gorgone 93 %, 0,31 tombé — sa pétrification n'a pas de dégâts chiffrés, elle n'est pas simulée). Niveau 10 : l'aboleth (action légendaire « Tail Swipe ») passe de 0,00 à 0,01 héros tombé (2C + 1M) — reste quasi sans perte. **Le vrai changement est aux niveaux 15 et 20, où les dragons ont souffle + 2 actions légendaires** : le dragon de bronze adulte passe de 100 % à **87 %** (2C + 1M, 0,52 tombé) et 98 % (2C + 2M, 0,14 tombé) ; le dragon blanc vénérable passe de 100 % à **89 %** (2C + 1M, 0,49 tombé) ; le dragon d'airain vénérable de 100 % à **96 %** (2C + 1M, 0,22 tombé). Le Diantrefosse (ni souffle ni légendaire) reste à 100 % sans perte — c'est bien le souffle et les légendaires qui changent le haut de gamme, pas le reste.
+2. **Le « trop facile dès le niveau 10 » de la version du 1er décembre était en partie un artefact de la simulation : les monstres n'y avaient ni souffle ni actions légendaires.** Avec (constat 1), les dragons de même FP coûtent maintenant 0,1 à 0,5 héros tombé par combat en 2C + 1M — le repère « adapté » (gagné le plus souvent, quelques rounds, parfois un héros à terre) est presque atteint aux niveaux 15-20 en 2C + 1M, mais le niveau 10 reste trop facile (100 % partout, 0,00-0,01 tombé) et le niveau 1 reste trop dur contre l'Armure animée (45 %). **Point à arbitrer :** l'écart entre « trop dur » (L1 Armure animée) et « presque adapté » (L15-20 dragons) ne se corrige plus avec un seul réglage global — voir la section leviers ci-dessous.
+3. **Le d10 du mage change peu le résultat du groupe, mais augmente nettement sa contribution.** Dégâts par tour du mage : +13 % environ à tous les niveaux (ex. niveau 10, Aboleth : 10,26 → 12,14 ; niveau 20, Diantrefosse : 14,49 → 17,01). Sur le groupe : +1 point de victoire contre l'Armure animée au niveau 1 (45 % → 46 %, 81 % → 82 %) et moins de héros tombés (1,91 → 1,87 ; 1,36 → 1,28) ; au niveau 15, +2 points contre le dragon de bronze (87 % → 89 %) ; au-delà, aucun effet visible (99-100 % partout). Le d10 renforce le mage sans déséquilibrer le groupe.
 
-Limites de la simulation : souffle, actions légendaires et sorts des monstres non simulés ; sorts utilitaires, soins, recharges et effets de zone des héros non comptés ; la cible du monstre est un héros vivant tiré au hasard (pas de choix tactique) ; le plafond de 100 rounds compte comme défaite (aucun combat ne l'atteint en pratique).
+Limites de la simulation : sorts des monstres non simulés ; effets non simulés (effrayé, pétrifié, à terre, ralentissement du Golem de pierre, pétrification de la Gorgone, action « Attack » du seigneur momie — cas « or ») ; la cible du monstre est un héros vivant tiré au hasard (pas de choix tactique) ; le souffle suppose le groupe dans la zone (hypothèse) ; le plafond de 100 rounds compte comme défaite (aucun combat ne l'atteint en pratique).
 
 > **Lecture de Claude (1er décembre) — pourquoi le groupe ne perd plus personne dès le niveau 10.** Ce n'est pas la puissance d'attaque des héros, c'est leur **résistance** : au niveau 20, un coup de dragon vénérable fait en moyenne 5d10 + 8 ≈ 35,5 dégâts, sous le seuil Majeur du héros (38-39). Presque chaque coup ne retire donc qu'**une case** sur 18. Le dragon doit toucher environ 18 fois le même héros pour le faire tomber, alors que le groupe l'abat en 4 à 6 rounds. Au niveau 1, au contraire, le seuil Majeur (10-11) est proche des dégâts des monstres et la Vitalité ne compte que 2 cases. Les leviers possibles, à arbitrer : seuils et Vitalité des héros qui montent moins vite, ou dés de dégâts des monstres qui montent plus vite que leur Tier.
 
 ## Leviers d'équilibrage (tests)
 
-**Simulation seulement, aucune règle ni donnée ne change.** Trois leviers testés en combinaison (81 combinaisons, `tools/sim_combat.py --leviers`, graine 3000, 2 000 combats/cas pour le balayage puis 20 000 pour les 5 meilleures) :
+**Simulation seulement, aucune règle ni donnée ne change.** Quatre leviers testés en combinaison (192 combinaisons, `tools/sim_combat.py --leviers`, graine 3000, 2 000 combats/cas pour le balayage puis 20 000 pour les 5 meilleures) — les monstres ont maintenant leur souffle et leurs actions légendaires (section « Combat de groupe ») :
 
 - **kA** — facteur sur la part du niveau dans le seuil Majeur (et donc Sévère) des héros : 1 ; 0,75 ; 0,5 ;
-- **kV** — facteur sur la part du niveau dans la Vitalité des héros : 1 ; 0,75 ; 0,5 ;
-- **kB** — dés de dégâts des monstres = Tier × kB, arrondi au supérieur (le bonus de la case ne change pas) : 1 ; 1,5 ; 2 ;
-- **bonusV** — cases de Vitalité ajoutées aux héros de tous les niveaux : 0 ; 1 ; 2.
+- **kV** — facteur sur la part du niveau dans la Vitalité des héros : 1 ; 0,75 ; 0,5 ; 0,25 ;
+- **kB** — dés de dégâts des monstres = Tier × kB, arrondi au supérieur (le bonus de la case ne change pas) : 1 ; 1,5 ; 2 ; 3. Les dés du souffle sont des dés de Tier (« Tier dés par tour de recharge »), kB s'applique donc aussi au souffle ; les dés fixes des actions légendaires (ex. battement d'ailes 2d6 + 8) ne sont pas des dés de Tier et ne changent pas ;
+- **bonusV** — cases de Vitalité ajoutées aux héros de tous les niveaux : 0 ; 1 ; 2 ; 3.
 
 La défense des héros est recalculée depuis `derived()` (`hero_def()`, vérifiée par le selftest : à kA=kV=1 et bonusV=0 elle redonne exactement les valeurs actuelles).
 
@@ -191,83 +191,86 @@ La défense des héros est recalculée depuis `derived()` (`hero_def()`, vérifi
 
 | Rang | kA | kV | kB | bonusV | Score (2 000 combats) | Score (20 000 combats) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0,5 | 0,5 | 1,5 | 0 | 6/30 | 6/30 |
-| 2 | 1 | 0,5 | 2 | 0 | 6/30 | **7/30** |
-| 3 | 0,5 | 0,5 | 2 | 2 | 5/30 | 5/30 |
-| 4 | 0,75 | 0,5 | 1,5 | 0 | 5/30 | 5/30 |
-| 5 | 0,75 | 0,5 | 2 | 0 | 5/30 | 6/30 |
+| 1 | 0,75 | 0,25 | 1,5 | 1 | 7/30 | 6/30 |
+| 2 | 0,75 | 0,25 | 2 | 2 | 7/30 | 5/30 |
+| 3 | 0,5 | 0,25 | 1 | 1 | 6/30 | 5/30 |
+| 4 | 0,5 | 0,75 | 1 | 1 | 6/30 | 4/30 |
+| 5 | 0,5 | 1 | 1,5 | 0 | 6/30 | **6/30** |
 
-Valeur actuelle (kA=kV=kB=1, bonusV=0) : **0/30** — aucun cas n'est « adapté » avec les règles telles quelles.
+Valeur actuelle (kA=kV=kB=1, bonusV=0) : **2/30** — avec les règles telles quelles (et les monstres complets), seuls 2 cas sur 30 sont « adaptés ».
 
-### Meilleure combinaison : kA=1, kV=0,5, kB=2, bonusV=0 — 7/30
+### Meilleure combinaison : kA=0,5, kV=1, kB=1,5, bonusV=0 — 6/30
 
-(kA=1 : seuils inchangés ; kV=0,5 : la part du niveau dans la Vitalité divisée par 2 ; kB=2 : le nombre de dés de dégâts des monstres doublé. Valeurs actuelles entre parenthèses.)
+(kA=0,5 : la part du niveau dans le seuil Majeur divisée par 2 ; kV=1 : Vitalité inchangée ; kB=1,5 : le nombre de dés de dégâts des monstres, souffle compris, × 1,5 arrondi au supérieur. Valeurs actuelles entre parenthèses.)
 
 | Niveau | Groupe | Monstre (FP) | Victoires | Rounds moyens | Héros tombés / combat |
 | ---: | --- | --- | ---: | ---: | ---: |
-| 1 | 2C + 1M | Armure animée | 30 % (45 %) | 4,02 (4,51) | 1,81 (1,90) |
-| 1 | 2C + 1M | Ours brun | 65 % (88 %) | 2,65 (2,75) | 1,30 (0,72) |
-| 1 | 2C + 1M | Gobelours | 86 % (98 %) | 3,28 (3,12) | 0,75 (0,26) |
-| 1 | 2C + 2M | Armure animée | 60 % (80 %) | 4,15 (4,26) | 1,76 (1,37) |
-| 1 | 2C + 2M | Ours brun | 92 % (99 %) | 2,31 (2,20) | 0,99 (0,35) |
-| 1 | 2C + 2M | Gobelours | 98 % (100 %) | 2,61 (2,45) | 0,55 (0,13) |
-| 5 | 2C + 1M | Bulette | 73 % (100 %) | 4,39 (4,10) | 0,96 (0,05) |
-| 5 | 2C + 1M | Gorgone | 27 % (93 %) | 5,72 (6,91) | 1,51 (0,29) |
-| 5 | 2C + 1M | Géant des collines | 67 % (100 %) | 3,38 (3,33) | 0,41 (0,09) |
-| 5 | 2C + 2M | Bulette | 94 % (100 %) | 3,66 (3,25) | 0,83 (0,01) |
-| 5 | 2C + 2M | Gorgone | 61 % (100 %) | 5,84 (5,30) | 1,65 (0,10) |
-| 5 | 2C + 2M | Géant des collines | 95 % (100 %) | 2,84 (2,68) | 0,31 (0,02) |
-| 10 | 2C + 1M | Aboleth | 94 % (100 %) | 3,90 (3,82) | 0,30 (0,00) |
-| 10 | 2C + 1M | Golem de pierre | 92 % (100 %) | 5,00 (4,81) | 0,41 (0,00) |
-| 10 | 2C + 1M | Naga gardien | 100 % (100 %) | 3,82 (3,84) | 0,02 (0,00) |
-| 10 | 2C + 2M | Aboleth | 100 % (100 %) | 3,08 (3,04) | 0,09 (0,00) |
-| 10 | 2C + 2M | Golem de pierre | 100 % (100 %) | 3,85 (3,81) | 0,12 (0,00) |
+| 1 | 2C + 1M | Armure animée | 30 % (45 %) | 4,02 (4,50) | 1,79 (1,91) |
+| 1 | 2C + 1M | Ours brun | 64 % (89 %) | 2,65 (2,74) | 1,26 (0,70) |
+| 1 | 2C + 1M | Gobelours | 86 % (98 %) | 3,28 (3,13) | 0,74 (0,27) |
+| 1 | 2C + 2M | Armure animée | 61 % (81 %) | 4,15 (4,25) | 1,73 (1,36) |
+| 1 | 2C + 2M | Ours brun | 92 % (99 %) | 2,29 (2,20) | 0,94 (0,35) |
+| 1 | 2C + 2M | Gobelours | 98 % (100 %) | 2,60 (2,46) | 0,52 (0,14) |
+| 5 | 2C + 1M | Bulette | 98 % (100 %) | 4,23 (4,09) | 0,21 (0,05) |
+| 5 | 2C + 1M | Gorgone | 71 % (93 %) | 6,94 (6,93) | 0,73 (0,31) |
+| 5 | 2C + 1M | Géant des collines | 95 % (100 %) | 3,42 (3,35) | 0,24 (0,09) |
+| 5 | 2C + 2M | Bulette | 100 % (100 %) | 3,28 (3,25) | 0,08 (0,01) |
+| 5 | 2C + 2M | Gorgone | 96 % (100 %) | 5,58 (5,33) | 0,40 (0,10) |
+| 5 | 2C + 2M | Géant des collines | 100 % (100 %) | 2,71 (2,68) | 0,09 (0,02) |
+| 10 | 2C + 1M | Aboleth | 98 % (100 %) | 3,86 (3,83) | 0,13 (0,01) |
+| 10 | 2C + 1M | Golem de pierre | 100 % (100 %) | 4,84 (4,80) | 0,03 (0,00) |
+| 10 | 2C + 1M | Naga gardien | 100 % (100 %) | 3,81 (3,84) | 0,00 (0,00) |
+| 10 | 2C + 2M | Aboleth | 100 % (100 %) | 3,04 (3,04) | 0,02 (0,00) |
+| 10 | 2C + 2M | Golem de pierre | 100 % (100 %) | 3,80 (3,80) | 0,00 (0,00) |
 | 10 | 2C + 2M | Naga gardien | 100 % (100 %) | 3,06 (3,06) | 0,00 (0,00) |
-| 15 | 2C + 1M | Dragon de bronze adulte | 83 % (100 %) | 4,79 (4,75) | 0,50 (0,00) |
-| 15 | 2C + 1M | Seigneur momie | 100 % (100 %) | 2,11 (2,10) | 0,00 (0,00) |
-| 15 | 2C + 1M | Ver pourpre | 100 % (100 %) | 5,01 (5,00) | 0,02 (0,00) |
-| 15 | 2C + 2M | Dragon de bronze adulte | 99 % (100 %) | 3,87 (3,84) | 0,13 (0,00) |
-| 15 | 2C + 2M | Seigneur momie | 100 % (100 %) | 1,73 (1,73) | 0,00 (0,00) |
-| 15 | 2C + 2M | Ver pourpre | 100 % (100 %) | 4,01 (4,01) | 0,00 (0,00) |
-| 20 | 2C + 1M | Dragon d'airain vénérable | 87 % (100 %) | 5,17 (5,10) | 0,39 (0,00) |
-| 20 | 2C + 1M | Dragon blanc vénérable | 77 % (100 %) | 5,88 (5,87) | 0,60 (0,00) |
-| 20 | 2C + 1M | Diantrefosse | 76 % (100 %) | 4,55 (4,63) | 0,62 (0,00) |
-| 20 | 2C + 2M | Dragon d'airain vénérable | 100 % (100 %) | 4,13 (4,13) | 0,08 (0,00) |
-| 20 | 2C + 2M | Dragon blanc vénérable | 99 % (100 %) | 4,77 (4,73) | 0,14 (0,00) |
-| 20 | 2C + 2M | Diantrefosse | 99 % (100 %) | 3,80 (3,73) | 0,16 (0,00) |
+| 15 | 2C + 1M | Dragon de bronze adulte | 62 % (87 %) | 4,44 (4,67) | 1,01 (0,52) |
+| 15 | 2C + 1M | Seigneur momie | 100 % (100 %) | 2,10 (2,11) | 0,00 (0,00) |
+| 15 | 2C + 1M | Ver pourpre | 100 % (100 %) | 4,99 (4,99) | 0,00 (0,00) |
+| 15 | 2C + 2M | Dragon de bronze adulte | 91 % (98 %) | 3,87 (3,84) | 0,52 (0,14) |
+| 15 | 2C + 2M | Seigneur momie | 100 % (100 %) | 1,73 (1,72) | 0,00 (0,00) |
+| 15 | 2C + 2M | Ver pourpre | 100 % (100 %) | 4,03 (4,03) | 0,00 (0,00) |
+| 20 | 2C + 1M | Dragon d'airain vénérable | 74 % (96 %) | 4,98 (5,10) | 0,70 (0,22) |
+| 20 | 2C + 1M | Dragon blanc vénérable | 56 % (89 %) | 5,48 (5,82) | 1,02 (0,49) |
+| 20 | 2C + 1M | Diantrefosse | 99 % (100 %) | 4,65 (4,65) | 0,05 (0,00) |
+| 20 | 2C + 2M | Dragon d'airain vénérable | 96 % (100 %) | 4,16 (4,11) | 0,25 (0,02) |
+| 20 | 2C + 2M | Dragon blanc vénérable | 91 % (99 %) | 4,72 (4,72) | 0,45 (0,08) |
+| 20 | 2C + 2M | Diantrefosse | 100 % (100 %) | 3,74 (3,74) | 0,00 (0,00) |
 
-### Cas hors cible avec la meilleure combinaison (23 sur 30)
+### Cas hors cible avec la meilleure combinaison (24 sur 30)
 
-- **Trop dur** : L1 Armure animée (2C+1M 30 %, 2C+2M 60 %), L5 Gorgone (2C+1M 27 %, 2C+2M 61 %), L5 Géant des collines 2C+1M (67 %).
-- **Trop facile** : L1 Ours brun et Gobelours (les deux groupes), L5 Géant des collines 2C+2M (95 %), tous les cas de niveau 10 et 15 sauf Aboleth/Golem 2C+1M, et les dragons de niveau 20 en 2C+2M (99-100 %).
+- **Trop dur** : L1 Armure animée (2C+1M 30 %, 2C+2M 61 %), L5 Gorgone (2C+1M 71 %, 2C+2M 96 %), L15 dragon de bronze adulte (2C+1M 62 %, 2C+2M 91 %), L20 dragon blanc vénérable 2C+1M (56 %).
+- **Trop facile** : L1 Ours brun (2C+1M 64 %, 2C+2M 92 %) et Gobelours (les deux groupes, 86-98 %), L5 Bulette et Géant des collines (les deux groupes, 95-100 %), tous les cas de niveau 10 (98-100 %, 0,00-0,13 tombés), L15 Seigneur momie et Ver pourpre (les deux groupes), L20 Diantrefosse (les deux groupes) et dragon d'airain 2C+2M (96 %).
 
 ### Effet de chaque levier seul (les autres à leur valeur de base, 2 000 combats/cas)
 
 | Levier | Valeur | Score | Victoires niv. 1 | Tombés niv. 1 | Victoires niv. 20 | Tombés niv. 20 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| kA | 1 | 0/30 | 85 % | 0,79 | 100 % | 0,00 |
-| kA | 0,75 | 0/30 | 85 % | 0,79 | 100 % | 0,00 |
-| kA | 0,5 | 1/30 | 85 % | 0,78 | 100 % | 0,00 |
-| kV | 1 | 0/30 | 85 % | 0,79 | 100 % | 0,00 |
-| kV | 0,75 | 1/30 | 85 % | 0,79 | 100 % | 0,00 |
-| kV | 0,5 | 2/30 | 85 % | 0,81 | 100 % | 0,04 |
-| kB | 1 | 0/30 | 86 % | 0,79 | 100 % | 0,00 |
-| kB | 1,5 | 2/30 | 72 % | 1,18 | 100 % | 0,00 |
-| kB | 2 | 2/30 | 71 % | 1,21 | 100 % | 0,01 |
-| bonusV | 0 | 0/30 | 85 % | 0,79 | 100 % | 0,00 |
-| bonusV | 1 | 1/30 | 96 % | 0,27 | 100 % | 0,00 |
-| bonusV | 2 | 1/30 | 99 % | 0,10 | 100 % | 0,00 |
+| kA | 1 | 2/30 | 85 % | 0,78 | 97 % | 0,14 |
+| kA | 0,75 | 2/30 | 85 % | 0,82 | 96 % | 0,19 |
+| kA | 0,5 | 3/30 | 85 % | 0,78 | 93 % | 0,27 |
+| kV | 1 | 2/30 | 85 % | 0,79 | 97 % | 0,15 |
+| kV | 0,75 | 4/30 | 85 % | 0,79 | 90 % | 0,41 |
+| kV | 0,5 | 2/30 | 84 % | 0,82 | 70 % | 1,17 |
+| kV | 0,25 | 3/30 | 85 % | 0,80 | 39 % | 1,85 |
+| kB | 1 | 2/30 | 85 % | 0,80 | 97 % | 0,13 |
+| kB | 1,5 | 4/30 | 71 % | 1,19 | 91 % | 0,30 |
+| kB | 2 | 5/30 | 72 % | 1,18 | 88 % | 0,39 |
+| kB | 3 | 4/30 | 59 % | 1,41 | 81 % | 0,51 |
+| bonusV | 0 | 2/30 | 85 % | 0,80 | 97 % | 0,14 |
+| bonusV | 1 | 1/30 | 96 % | 0,27 | 98 % | 0,10 |
+| bonusV | 2 | 0/30 | 99 % | 0,09 | 99 % | 0,07 |
+| bonusV | 3 | 0/30 | 100 % | 0,03 | 99 % | 0,05 |
 
 ### Constats pour Fred (leviers)
 
-Mesures de la simulation du 2 décembre (81 combinaisons, 2 000 combats/cas au balayage, 20 000 pour le top 5, graine 3000). À arbitrer, pas des faits établis. Aucune règle ni donnée n'est modifiée : les leviers sont des paramètres de simulation.
+Mesures de la simulation du 2 décembre (192 combinaisons, 2 000 combats/cas au balayage, 20 000 pour le top 5, graine 3000 ; les monstres ont maintenant leur souffle et leurs actions légendaires). À arbitrer, pas des faits établis. Aucune règle ni donnée n'est modifiée : les leviers sont des paramètres de simulation.
 
-1. **kA (seuils) seul fait presque rien** : 0/30 à kA=1 et 0,75, 1/30 à kA=0,5 ; les victoires de niveau 1 restent à 85 % et celles de niveau 20 à 100 %. Abaisser les seuils rend les héros un peu plus durs à tuer (plus de cases par coup en-dessous du Majeur) mais ne change pas l'ordre de grandeur.
-2. **kV (Vitalité) seul aide surtout en haut de gamme** : 0/30 → 2/30 à kV=0,5 ; niveau 20 passe de 0,00 à 0,04 héros tombé, niveau 1 quasi inchangé (0,79 → 0,81 tombés). Moins de Vitalité = les héros tombent plus vite, ce qui rapproche le haut de gamme de la cible sans toucher au bas.
-3. **kB (dés des monstres) est le levier le plus fort sur le bas de gamme** : 0/30 → 2/30 déjà à kB=1,5 ; niveau 1 passe de 85 % à 71-72 % de victoires et de 0,79 à 1,2 tombés par combat (dans la cible « groupe de 3 »), niveau 20 quasi inchangé (100 %, 0,00-0,01 tombés).
-4. **bonusV va dans le mauvais sens** : 1/30 à bonusV=1 et 2, mais niveau 1 passe de 85 % à 96-99 % de victoires avec seulement 0,27-0,10 tombés — le bas de gamme devient trop facile, c'est l'inverse du besoin.
-5. **En combinaison, la meilleure est kA=1, kV=0,5, kB=2, bonusV=0 — 7/30** (la valeur actuelle fait 0/30). Elle corrige le bas de gamme (L1 Gobelours 86 %, 0,75 tombé ; L10 Aboleth 94 %, 0,30 ; L20 Diantrefosse 2C+1M 76 %, 0,62 tombé) mais laisse 23 cas hors cible : trop dur contre Armure animée L1 (30 %) et Gorgone L5 (27-61 %), trop facile partout à partir du niveau 10 en 2C+2M (99-100 %, 0,00-0,16 tombés). **Point à arbitrer :** les trois leviers agissent sur tous les niveaux à la fois, alors que le déséquilibre est différent selon le niveau (trop dur en L1, trop facile en L10+) — un réglage unique ne peut pas tout corriger ; soit la cible est à resserrer/ressortir, soit il faut des leviers qui dépendent du niveau (ou des FP par niveau), soit les monstres de bas niveau (Armure animée, Gorgone) sont trop forts pour leur FP. C'est Fred qui choisit ; rien n'est décidé ici.
+1. **kA (seuils) seul fait presque rien** : 2/30 à kA=1 et 0,75, 3/30 à kA=0,5 ; les victoires de niveau 1 restent à 85 % et celles de niveau 20 passent de 97 % à 93 % (les héros sont un peu plus durs à tuer, les dragons les tuent un peu moins vite). L'effet existe mais reste de l'ordre de grandeur.
+2. **kV (Vitalité) est le levier le plus fort en haut de gamme, mais il casse vite** : 2/30 → 4/30 à kV=0,75 (niveau 20 : 0,15 → 0,41 tombé), puis 2/30 à kV=0,5 (niveau 20 : 70 % de victoires, 1,17 tombés — le haut de gamme devient trop dur) et 3/30 à kV=0,25 (niveau 20 : 39 % de victoires, 1,85 tombés). Moins de Vitalité gagnée par niveau rapproche le haut de gamme de la cible, mais la plage utile est étroite (0,75 semble le point d'équilibre, 0,5 le dépasse).
+3. **kB (dés des monstres, souffle compris) est le levier le plus fort sur le bas de gamme** : 2/30 → 4/30 à kB=1,5, 5/30 à kB=2, 4/30 à kB=3 ; niveau 1 passe de 85 % à 71-72 % de victoires et de 0,80 à 1,2 tombés par combat (dans la cible « groupe de 3 »), niveau 20 passe de 97 % à 88-91 % et de 0,13 à 0,39-0,51 tombés. kB=3 pousse trop loin en bas (59 % de victoires au niveau 1).
+4. **bonusV, seul, va dans le mauvais sens** : 1/30 à bonusV=1, 0/30 à bonusV=2-3 ; niveau 1 passe de 85 % à 96-100 % de victoires avec seulement 0,03-0,27 tombés — le bas de gamme devient trop facile. Mais **associé à kV < 1**, il devient un levier qui dépend du niveau (plus de cases au départ, moins gagnées ensuite) : c'est pourquoi le top 5 l'inclut (bonusV=1-2 avec kV=0,25-0,75).
+5. **En combinaison, la meilleure est kA=0,5, kV=1, kB=1,5, bonusV=0 — 6/30** (la valeur actuelle fait 2/30). Elle corrige le bas de gamme (L1 Gobelours 86 %, 0,74 tombé ; L5 Gorgone 2C+1M 71 %, 0,73 tombé) et garde le haut de gamme jouable (L20 dragon blanc 2C+2M 91 %, 0,45 tombé) mais laisse 24 cas hors cible : trop dur contre Armure animée L1 (30-61 %), dragon de bronze L15 2C+1M (62 %) et dragon blanc L20 2C+1M (56 %), trop facile partout à partir du niveau 10 en 2C+2M (96-100 %, 0,00-0,25 tombés). **Point à arbitrer :** les leviers agissent sur tous les niveaux à la fois, alors que le déséquilibre est différent selon le niveau (trop dur en L1, trop facile en L10) — un réglage unique ne peut pas tout corriger ; soit la cible est à resserrer/ressortir, soit il faut des leviers qui dépendent du niveau (ou des FP par niveau), soit certains monstres (Armure animée, dragon de bronze adulte) sont trop forts pour leur FP. C'est Fred qui choisit ; rien n'est décidé ici.
 
-Limites : mêmes limites que le combat de groupe (souffle, actions légendaires, sorts des monstres non simulés ; cible tirée au hasard ; plafond 100 rounds) ; la cible « adapté » est une proposition à valider par Fred ; le balayage à 2 000 combats/cas est bruité (±2 points de score), le top 5 est donc raffiné à 20 000 combats/cas.
+Limites : mêmes limites que le combat de groupe (sorts des monstres et effets non simulés ; cible tirée au hasard ; souffle supposé toucher tout le groupe ; plafond 100 rounds) ; la cible « adapté » est une proposition à valider par Fred ; le balayage à 2 000 combats/cas est bruité (±2 points de score), le top 5 est donc raffiné à 20 000 combats/cas.
 
 > **Lecture de Claude (2 décembre).** (1) Le « trop facile dès le niveau 10 » est encore en partie dû à la simulation : les monstres de haut niveau y n'utilisent ni **souffle**, ni **actions légendaires**, ni **sorts** ; ce sont pourtant l'essentiel de leur danger (le souffle d'un dragon vénérable touche tout le groupe). Avant de baisser la résistance des héros de haut niveau, il faut simuler ces capacités. (2) bonusV n'est pas à écarter : seul, il rend le niveau 1 trop facile, mais **associé à kV < 1** (moins de Vitalité gagnée par niveau), c'est justement un levier qui dépend du niveau — plus de cases au départ, moins à l'arrivée. Les plages testées (kV ≥ 0,5, kB ≤ 2) étaient aussi trop étroites pour les hauts niveaux.

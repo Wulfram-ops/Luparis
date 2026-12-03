@@ -63,7 +63,7 @@ SEED_MON = 1000             # graine du sens monstre → héros (indépendante)
 SEED_GRP = 2000             # graine du combat de groupe (indépendante)
 SEED_LEV = 3000             # graine du balayage des leviers (indépendante)
 COMBATS = 20000             # nombre de combats par cas (consigne : au moins 20 000)
-COMBATS_SWEEP = 2000        # combats par cas pour le balayage des 81 combinaisons (vitesse)
+COMBATS_SWEEP = 2000        # combats par cas pour le balayage des 192 combinaisons (vitesse)
 MAX_ROUNDS = 100            # plafond de rounds d'un combat de groupe (consigne) ; au-delà : défaite
 
 # ---------------------------------------------------------------------------
@@ -169,8 +169,9 @@ MONSTERS = _load_monsters()
 # recopiés à la main) : noms dans srd-monsters.json, défense par conv() de
 # src/js/25-bestiary.js (esq = ca, maj = arrondi(7 + FP), sev = 2 × maj,
 # cases = max(1, arrondi(PV / (4 + FP)))), attaques du round par
-# parse_multiattack (action « Multiattack » de srd-luparis.json) et mast.
-# Non simulés : souffle, actions légendaires, sorts des monstres.
+# parse_multiattack (action « Multiattack » de srd-luparis.json), souffle
+# (parse_breath) et actions légendaires (parse_legendary), et mast.
+# Non simulés : sorts des monstres, effets (effrayé, pétrifié, à terre, …).
 # ---------------------------------------------------------------------------
 GROUP_MONSTERS = {
     1: ["Armure animée", "Ours brun", "Gobelours"],
@@ -233,6 +234,99 @@ def parse_multiattack(block):
     return [atks[0]] * n, True
 
 
+# ---------------------------------------------------------------------------
+# Souffle et actions légendaires (mission du 2 décembre) — simulation seulement.
+# Règles (rules/fr.html) : « Souffles et capacités à recharge : le MJ choisit la
+# recharge, de 1 à 3 tours. Dégâts = Tier dés par tour de recharge … La recharge
+# baisse d'un tour au début de chacun de ses tours. » ; « Sauvegarde : la menace
+# fixe le domaine, le récit fixe l'intention (Résistance par défaut) » ;
+# « Une sauvegarde réussie divise les dégâts par deux, arrondis à l'inférieur ».
+# HYPOTHÈSES (non écrites dans les règles, à arbitrer par Fred) :
+#   - BREATH_RECHARGE : le MJ choisit 1-3 ; la simulation prend 3 (recharge D&D
+#     convertie, version « burst » — la moyenne de dégâts par tour est la même
+#     pour 1, 2 ou 3, seule la répartition change) ;
+#   - LEGENDARY_POINTS : les règles ne couvrent pas les actions légendaires ;
+#     hypothèse : 3 points par round, dépensés à la fin du tour de chaque héros.
+# ---------------------------------------------------------------------------
+BREATH_RECHARGE = 3
+LEGENDARY_POINTS = 3
+
+
+def parse_breath(block):
+    """Souffle (champ act, texte anglais) : l'action dont le nom contient
+    « recharge … turns » et qui inflige des dégâts avec sauvegarde (« DC N
+    Physical/Mental save », « XdY per turn of recharge », « half as much damage
+    on a successful one »). Pour « Breath Weapons » (plusieurs options), l'option
+    qui inflige des dégâts est choisie. Retourne (dc, domaine, nd, dd) ou None.
+    Le nombre de dés au moment de l'usage = nd × BREATH_RECHARGE (règle : « XdY
+    par tour de recharge »)."""
+    for act in block.get("act") or []:
+        name = act[0].lower()
+        if "recharge" not in name or "turn" not in name:
+            continue
+        text = act[2].lower()
+        m = re.search(r"dc (\d+) (physical|mental) save[^.]*?(\d+)d(\d+) per turn of recharge", text)
+        if m:
+            return {"dc": int(m.group(1)), "domain": m.group(2), "nd": int(m.group(3)), "dd": int(m.group(4))}
+        m = re.search(r"(\d+)d(\d+) per turn of recharge[^.]*?dc (\d+) (physical|mental) save", text)
+        if m:
+            return {"dc": int(m.group(3)), "domain": m.group(4), "nd": int(m.group(1)), "dd": int(m.group(2))}
+    return None
+
+
+def parse_legendary(block):
+    """Actions légendaires (champ leg, texte anglais) : seulement celles qui
+    attaquent — « makes one X attack » (coût 1 point, attaque X de atk) ou
+    « DC N Domaine save or take XdY+Z … damage » (coût 2 points si « Costs 2
+    Actions », sinon 1). Les effets sans dégâts (Detect, Blinding Dust, Psychic
+    Drain qui ne touche que les charmés, …) sont ignorés : effets, non simulés.
+    Retourne la liste des actions {cost, kind, …}."""
+    atks = block["atk"]
+    out = []
+    for leg in block.get("leg") or []:
+        name = leg[0]
+        text = leg[2].lower()
+        cost = 2 if "costs 2 actions" in name.lower() else 1
+        # « makes one X attack » (Tail Attack, Tail Swipe) ou « makes one attack
+        # with its X » (Seigneur momie : rotting fist)
+        m = re.search(r"makes (?:one )?([a-z\- ]+) attack", text)
+        if m is None:
+            m = re.search(r"makes one attack with its ([a-z\- ]+)", text)
+        if m:
+            a = _match_atk(m.group(1).strip(), atks)
+            if a is not None:
+                out.append({"cost": cost, "kind": "attack", "atk": a})
+                continue
+        # « DC N Domaine save or take XdY+Z … damage » (Wing Attack)
+        m = re.search(r"dc (\d+) (physical|mental) save or take (\d+)d(\d+)\+(\d+)", text)
+        if m:
+            out.append(
+                {
+                    "cost": cost,
+                    "kind": "save",
+                    "dc": int(m.group(1)),
+                    "domain": m.group(2),
+                    "nd": int(m.group(3)),
+                    "dd": int(m.group(4)),
+                    "mod": int(m.group(5)),
+                }
+            )
+    return out
+
+
+def monster_round(block):
+    """Plan d'un round de monstre, lu dans srd-luparis.json : attaques
+    (parse_multiattack), souffle (parse_breath) et actions légendaires
+    (parse_legendary). Testé par _selftest (Dragon blanc vénérable, Gobelours)."""
+    round_atks, ma_ok = parse_multiattack(block)
+    return {
+        "round": round_atks,
+        "ma_ok": ma_ok,
+        "breath": parse_breath(block),
+        "legendary": parse_legendary(block),
+    }
+
+
 def _fp_num(fp):
     """fpNum de src/js/25-bestiary.js : « 1/8 » → 1/8, sinon la valeur."""
     fp = str(fp)
@@ -258,7 +352,7 @@ def _load_group_monsters():
             b = blocks[m["id"]]
             f = _fp_num(m["fp"])
             maj = round(7 + f)
-            round_atks, ma_ok = parse_multiattack(b)
+            plan = monster_round(b)
             row.append(
                 {
                     "name": name,
@@ -266,8 +360,10 @@ def _load_group_monsters():
                     "maj": maj,
                     "sev": 2 * maj,
                     "vit": max(1, round(m["pv"] / (4 + f))),
-                    "round": round_atks,  # attaques du round (parse_multiattack)
-                    "ma_ok": ma_ok,  # False = texte non reconnu, repli atk[0]
+                    "round": plan["round"],  # attaques du round (parse_multiattack)
+                    "ma_ok": plan["ma_ok"],  # False = texte non reconnu, repli atk[0]
+                    "breath": plan["breath"],  # None ou {dc, domain, nd, dd}
+                    "legendary": plan["legendary"],  # liste {cost, kind, …}
                     "mast": b["mast"],
                     "nb_atk": len(b["atk"]),
                 }
@@ -287,43 +383,160 @@ def group_heroes(level, n_mages):
     return heroes
 
 
-def group_fight_levers(heroes, monster, mage_die, kA, kV, kB, bonusV):
-    """Combat de groupe avec les leviers d'équilibrage : mêmes règles que
-    group_fight, mais la défense des héros est recalculée (hero_def avec kA, kV,
-    bonusV) et les dés de dégâts des monstres sont Tier × kB arrondis au
-    supérieur. Le reste (attaques des héros, cibles, seuils des monstres) est
-    identique. Non simulés : souffle, actions légendaires, sorts des monstres."""
+def group_heroes_pn(level, n_mages):
+    """Groupe de héros comme (profil, niveau) : 2 combattants + n_mages mages."""
+    return [("Combattant", level)] * 2 + [("Mage", level)] * n_mages
+
+
+def hero_res(pname, level, domain):
+    """Case de sauvegarde d'un héros (règles FR : « Sauvegarde : la menace fixe
+    le domaine, le récit fixe l'intention (Résistance par défaut) ») : Résistance
+    physique = R + Physique, Résistance mentale = R + Mental (tuples du doc)."""
+    s = STATS[pname][level]
+    return s["R"] + (s["Phy"] if domain == "physical" else s["Men"])
+
+
+def save_roll(res, dc):
+    """Sauvegarde d'un héros : d20 + case de Résistance ≥ DD (hypothèse : pas de
+    1/20 naturel automatique, les règles ne le disent pas pour les sauvegardes)."""
+    return random.randint(1, 20) + res >= dc
+
+
+def spend_legendary(act, heroes, h_def, h_vit, kB):
+    """Une action légendaire (hypothèse : 3 points/round, à la fin du tour de
+    chaque héros ; chaque action une fois par round). « attack » : un héros vivant
+    tiré au hasard. « save » : tous les héros vivants sauvegardent (d20 +
+    Résistance du domaine), moitié de dégâts sur réussite (arrondi inférieur)."""
+    if act["kind"] == "attack":
+        alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
+        if not alive:
+            return
+        i = random.choice(alive)
+        a = act["atk"]
+        nd = monster_dice(a, kB)
+        dmg = one_attack(a["ab"], h_def[i]["esq"], nd, a["dd"], a["mod"])
+        if dmg > 0:
+            h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
+        return
+    # kind == "save" : zone qui touche tous les héros vivants (hypothèse : le
+    # groupe est dans la zone)
+    for i in range(len(heroes)):
+        if h_vit[i] <= 0:
+            continue
+        res = hero_res(heroes[i][0], heroes[i][1], act["domain"])
+        full = sum(roll_die(act["dd"]) for _ in range(act["nd"])) + act["mod"]
+        dmg = full if not save_roll(res, act["dc"]) else full // 2
+        if dmg > 0:
+            h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
+
+
+def use_breath(breath, heroes, h_def, h_vit, kB):
+    """Souffle du monstre (règles FR : « Dégâts = Tier dés par tour de recharge »,
+    « la recharge baisse d'un tour au début de chacun de ses tours ») : touche
+    tous les héros vivants (hypothèse : le groupe est dans le cône/la ligne),
+    sauvegarde d20 + Résistance du domaine, moitié de dégâts sur réussite
+    (arrondi inférieur). Nombre de dés = nd × BREATH_RECHARGE ; le levier kB
+    s'applique aussi (les dés du souffle sont des dés de Tier : « Tier dés par
+    tour de recharge »), arrondi au supérieur."""
+    nd = max(1, math.ceil(breath["nd"] * kB)) * BREATH_RECHARGE
+    for i in range(len(heroes)):
+        if h_vit[i] <= 0:
+            continue
+        res = hero_res(heroes[i][0], heroes[i][1], breath["domain"])
+        full = sum(roll_die(breath["dd"]) for _ in range(nd))
+        dmg = full if not save_roll(res, breath["dc"]) else full // 2
+        if dmg > 0:
+            h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
+
+
+def group_fight_full(heroes, monster, mage_die, kA=1.0, kV=1.0, kB=1.0, bonusV=0):
+    """Un combat de groupe complet : chaque round, chaque héros vivant attaque le
+    monstre (attaque de base) ; à la fin du tour de chaque héros, le monstre
+    dépense ses points d'action légendaires (hypothèse : 3/round) ; puis le
+    monstre agit : son souffle s'il est rechargé (dès qu'il est disponible, à la
+    place de ses attaques), sinon ses attaques du round (parse_multiattack),
+    chacune contre un héros vivant tiré au hasard. Victoire = le monstre tombe ;
+    défaite = tous les héros tombent (ou le plafond MAX_ROUNDS est atteint).
+    Retourne (victoire, rounds, héros tombés). Les leviers kA/kV/bonusV
+    recalculent la défense des héros (hero_def), kB multiplie les dés de dégâts
+    des monstres (monster_dice). Non simulés : sorts des monstres, effets
+    (effrayé, pétrifié, à terre, …)."""
     h_def = [hero_def(pname, level, kA, kV, bonusV) for (pname, level) in heroes]
     h_vit = [d["vit"] for d in h_def]
     m_vit = monster["vit"]
+    breath = monster["breath"]
+    legendary = monster["legendary"]
+    recharge = BREATH_RECHARGE if breath else 0  # la recharge baisse au début de chaque tour
     for rnd in range(1, MAX_ROUNDS + 1):
+        leg_points = LEGENDARY_POINTS
+        used_leg = set()
         for i, (pname, level) in enumerate(heroes):
             if h_vit[i] <= 0 or m_vit <= 0:
                 continue
             prof = PROFILES[pname][level]
-            die = mage_die if prof["die"] == 8 else prof["die"]
+            die = mage_die if prof["die"] == 8 else prof["die"]  # variante d10 : le mage seul
             dmg = one_attack(prof["case"], monster["esq"], prof["tier"], die, prof["case"])
             if dmg > 0:
                 m_vit -= monster_cases_lost(dmg, monster["maj"], monster["sev"])
+            # actions légendaires à la fin du tour du héros (hypothèse), les moins
+            # chères d'abord, chaque action une fois par round
+            if legendary and leg_points > 0:
+                for j, act in enumerate(sorted(legendary, key=lambda a: a["cost"])):
+                    if leg_points <= 0 or j in used_leg:
+                        continue
+                    if act["cost"] > leg_points:
+                        continue
+                    leg_points -= act["cost"]
+                    used_leg.add(j)
+                    spend_legendary(act, heroes, h_def, h_vit, kB)
         if m_vit <= 0:
             return True, rnd, h_vit.count(0)
-        for a in monster["round"]:
-            alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
-            if not alive:
-                return False, rnd, h_vit.count(0)
-            i = random.choice(alive)
-            nd = monster_dice(a, kB)
-            dmg = one_attack(a["ab"], h_def[i]["esq"], nd, a["dd"], a["mod"])
-            if dmg > 0:
-                h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
+        if all(v <= 0 for v in h_vit):
+            return False, rnd, h_vit.count(0)
+        # tour du monstre : la recharge baisse d'un tour au début de son tour
+        if breath:
+            recharge -= 1
+            if recharge <= 0:
+                use_breath(breath, heroes, h_def, h_vit, kB)
+                recharge = BREATH_RECHARGE
+            else:
+                for a in monster["round"]:
+                    alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
+                    if not alive:
+                        break
+                    i = random.choice(alive)
+                    nd = monster_dice(a, kB)
+                    dmg = one_attack(a["ab"], h_def[i]["esq"], nd, a["dd"], a["mod"])
+                    if dmg > 0:
+                        h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
+        else:
+            for a in monster["round"]:
+                alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
+                if not alive:
+                    break
+                i = random.choice(alive)
+                nd = monster_dice(a, kB)
+                dmg = one_attack(a["ab"], h_def[i]["esq"], nd, a["dd"], a["mod"])
+                if dmg > 0:
+                    h_vit[i] -= hero_cases_lost(dmg, h_def[i]["min"], h_def[i]["maj"], h_def[i]["sev"])
         if all(v <= 0 for v in h_vit):
             return False, rnd, h_vit.count(0)
     return False, MAX_ROUNDS, h_vit.count(0)
 
 
-def group_heroes_pn(level, n_mages):
-    """Groupe de héros comme (profil, niveau) : 2 combattants + n_mages mages."""
-    return [("Combattant", level)] * 2 + [("Mage", level)] * n_mages
+def simulate_group(level, n_mages, monster, mage_die):
+    """Moyennes sur COMBATS combats de groupe : % de victoires, rounds moyens,
+    héros tombés par combat."""
+    heroes = group_heroes_pn(level, n_mages)
+    wins = 0
+    sum_rounds = 0
+    sum_fallen = 0
+    for _ in range(COMBATS):
+        victory, rounds, fallen = group_fight_full(heroes, monster, mage_die)
+        wins += 1 if victory else 0
+        sum_rounds += rounds
+        sum_fallen += fallen
+    return wins / COMBATS, sum_rounds / COMBATS, sum_fallen / COMBATS
 
 
 def simulate_group_levers(level, n_mages, monster, kA, kV, kB, bonusV, combats):
@@ -334,60 +547,11 @@ def simulate_group_levers(level, n_mages, monster, kA, kV, kB, bonusV, combats):
     sum_rounds = 0
     sum_fallen = 0
     for _ in range(combats):
-        victory, rounds, fallen = group_fight_levers(heroes, monster, 8, kA, kV, kB, bonusV)
+        victory, rounds, fallen = group_fight_full(heroes, monster, 8, kA, kV, kB, bonusV)
         wins += 1 if victory else 0
         sum_rounds += rounds
         sum_fallen += fallen
     return wins / combats, sum_rounds / combats, sum_fallen / combats
-
-
-def group_fight(heroes, monster, mage_die):
-    """Un combat de groupe : chaque round, chaque héros vivant attaque le monstre
-    (attaque de base), puis le monstre fait toutes les attaques de son round
-    (parse_multiattack), chacune contre un héros vivant tiré au hasard.
-    Victoire = le monstre tombe ; défaite = tous les héros tombent (ou le plafond
-    MAX_ROUNDS est atteint). Retourne (victoire, rounds, héros tombés).
-    mage_die : dé du sort de base du mage (8 = règle, 10 = variante à tester —
-    simulation seulement, aucune règle ne change). Non simulés : souffle, actions
-    légendaires, sorts des monstres."""
-    h_vit = [defn["vit"] for _, defn in heroes]
-    m_vit = monster["vit"]
-    for rnd in range(1, MAX_ROUNDS + 1):
-        for i, (prof, _) in enumerate(heroes):
-            if h_vit[i] <= 0 or m_vit <= 0:
-                continue
-            die = mage_die if prof["die"] == 8 else prof["die"]  # variante d10 : le mage seul
-            dmg = one_attack(prof["case"], monster["esq"], prof["tier"], die, prof["case"])
-            if dmg > 0:
-                m_vit -= monster_cases_lost(dmg, monster["maj"], monster["sev"])
-        if m_vit <= 0:
-            return True, rnd, h_vit.count(0)
-        for a in monster["round"]:
-            alive = [i for i in range(len(heroes)) if h_vit[i] > 0]
-            if not alive:
-                return False, rnd, h_vit.count(0)
-            i = random.choice(alive)
-            dmg = one_attack(a["ab"], heroes[i][1]["esq"], a["nd"], a["dd"], a["mod"])
-            if dmg > 0:
-                h_vit[i] -= hero_cases_lost(dmg, heroes[i][1]["min"], heroes[i][1]["maj"], heroes[i][1]["sev"])
-        if all(v <= 0 for v in h_vit):
-            return False, rnd, h_vit.count(0)
-    return False, MAX_ROUNDS, h_vit.count(0)
-
-
-def simulate_group(level, n_mages, monster, mage_die):
-    """Moyennes sur COMBATS combats de groupe : % de victoires, rounds moyens,
-    héros tombés par combat."""
-    heroes = group_heroes(level, n_mages)
-    wins = 0
-    sum_rounds = 0
-    sum_fallen = 0
-    for _ in range(COMBATS):
-        victory, rounds, fallen = group_fight(heroes, monster, mage_die)
-        wins += 1 if victory else 0
-        sum_rounds += rounds
-        sum_fallen += fallen
-    return wins / COMBATS, sum_rounds / COMBATS, sum_fallen / COMBATS
 
 
 def mage_dps(level, monster, die):
@@ -430,9 +594,9 @@ LEVELS = [1, 5, 10, 15, 20]
 #   bonusV : cases de Vitalité ajoutées aux héros de tous les niveaux
 # ---------------------------------------------------------------------------
 LEVER_KA = [1.0, 0.75, 0.5]
-LEVER_KV = [1.0, 0.75, 0.5]
-LEVER_KB = [1.0, 1.5, 2.0]
-LEVER_BONUSV = [0, 1, 2]
+LEVER_KV = [1.0, 0.75, 0.5, 0.25]
+LEVER_KB = [1.0, 1.5, 2.0, 3.0]
+LEVER_BONUSV = [0, 1, 2, 3]
 
 # Stats des profils (docs/equilibrage-combat.md, table « Hypothèses de calcul ») :
 # Puissance, Finesse, Résistance, Physique, Mental, Tier, dé de vie.
@@ -584,7 +748,10 @@ def _selftest():
       seule attaque) ;
     - hero_def avec les leviers à leur valeur de base (kA=kV=1, bonusV=0) redonne
       exactement HERO_DEF, pour tous les profils et niveaux ;
-    - monster_dice avec kB=1 redonne le nombre de dés des données."""
+    - monster_dice avec kB=1 redonne le nombre de dés des données ;
+    - monster_round sur 2 monstres connus : Dragon blanc vénérable (souffle
+      DC 21 Physique 5d8 par tour de recharge ; Tail Attack + Wing Attack coût 2)
+      et Gobelours (sans souffle ni légendaire)."""
     import json
     import os
 
@@ -613,6 +780,20 @@ def _selftest():
         for m in row:
             for a in m["round"]:
                 assert monster_dice(a, 1.0) == a["nd"], f"selftest monster_dice {m['name']}"
+    # monster_round : Dragon blanc vénérable (souffle + 2 légendaires) et
+    # Gobelours (ni souffle ni légendaire)
+    b = blocks[ids["dragon blanc vénérable"]]
+    plan = monster_round(b)
+    assert plan["breath"] == {"dc": 21, "domain": "physical", "nd": 5, "dd": 8}, f"selftest souffle : {plan['breath']}"
+    assert [a["n"][0] for a in plan["round"]] == ["Bite", "Claw", "Claw"], f"selftest round : {plan['round']}"
+    kinds = sorted((a["kind"], a["cost"]) for a in plan["legendary"])
+    assert kinds == [("attack", 1), ("save", 2)], f"selftest légendaires : {kinds}"
+    wing = next(a for a in plan["legendary"] if a["kind"] == "save")
+    assert (wing["dc"], wing["domain"], wing["nd"], wing["dd"], wing["mod"]) == (21, "physical", 2, 6, 8), f"selftest Wing Attack : {wing}"
+    g = monster_round(blocks[ids["gobelours"]])
+    assert g["breath"] is None, f"selftest Gobelours souffle : {g['breath']}"
+    assert g["legendary"] == [], f"selftest Gobelours légendaires : {g['legendary']}"
+    assert [a["n"][0] for a in g["round"]] == ["Morningstar"], f"selftest Gobelours round : {g['round']}"
 
 
 # ---------------------------------------------------------------------------
@@ -654,15 +835,15 @@ def sweep_levers(kA, kV, kB, bonusV, combats):
 
 
 def run_leviers():
-    """Balayage des 81 combinaisons de leviers (option --leviers) :
-    1) 2 000 combats/cas sur les 81 combinaisons, classement par score ;
+    """Balayage des 192 combinaisons de leviers (option --leviers) :
+    1) 2 000 combats/cas sur les 192 combinaisons, classement par score ;
     2) 20 000 combats/cas sur les 5 meilleures ;
     3) effet de chaque levier seul (les autres à leur valeur de base).
     Aucune règle ni donnée ne change : les leviers sont des paramètres de
     simulation. La cible est une proposition à valider par Fred."""
     random.seed(SEED_LEV)
     combos = [(ka, kv, kb, bv) for ka in LEVER_KA for kv in LEVER_KV for kb in LEVER_KB for bv in LEVER_BONUSV]
-    assert len(combos) == 81
+    assert len(combos) == 192
     results = []
     for c in combos:
         _, score = sweep_levers(*c, COMBATS_SWEEP)
@@ -776,7 +957,7 @@ def print_table(rows, mon_rows, grp_rows):
     print()
     print("Combat de groupe (objectif de Fred) : 2 combattants + mages contre un monstre de même FP.")
     print(f"Plafond {MAX_ROUNDS} rounds (au-delà : défaite). [d10] = variante du sort de base du mage en d10 (simulation seulement).")
-    print("Non simulés : souffle, actions légendaires, sorts des monstres.")
+    print("Non simulés : sorts des monstres, effets (effrayé, pétrifié, à terre, …).")
     print("| Niveau | Groupe | Monstre (FP) | Attaques / round du monstre | Victoires d8 [d10] | Rounds moyens d8 [d10] | Héros tombés / combat d8 [d10] | Dégâts par tour du mage d8 [d10] |")
     print("| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |")
     for lv, n_mages, monster, w8, r8, f8, w10, r10, f10, d8, d10 in grp_rows:
