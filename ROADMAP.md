@@ -37,7 +37,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
 | 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
 | 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
-| 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) | §2, §3 |
+| 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) ; panneau du pion de monstre = attaques Luparis (3 déc.) | §2, §3 |
 | 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |
 
 **Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
@@ -270,7 +270,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 - **À surveiller** : le test « partial redraw matches a full redraw » échoue rarement d'un pixel en vue isométrique (anticrénelage au bord de la zone redessinée) ; il passe en relançant. Piste : arrondir la zone redessinée aux pixels entiers.
 - **À faire** : `makeReorder` (50-ui) ne sert plus qu'au panneau latéral de l'onglet Monde ; l'ancienne clé `luparis-play-layout-v1` reste dans les navigateurs, sans effet.
 - **À faire** : plusieurs fichiers écrits par d'autres agents ne sont pas formatés par Prettier (lignes très longues dans `57-layout.js` d'origine, `58-mapgen.js`, `10-render.js`) ; formater domaine par domaine, en commit séparé.
-- **À faire** (repéré le 26 novembre, port de la magie des monstres) : le panneau du pion d'un monstre SRD (sur la carte) affiche encore le texte brut du SRD et des attaques aux valeurs D&D (`noT` / `monAtk`), alors que la fiche du monstre affiche la version convertie Luparis ; unifier les deux affichages (le panneau du pion doit montrer la conversion, comme la fiche).
+- **Corrigé (3 décembre, WEB-014)** : le panneau du pion d'un monstre du bestiaire affiche ses attaques converties à Luparis, comme sa fiche.
 
 ### Relectures du 25 novembre (avis croisés Claude / Gemini / GPT / Perplexity)
 

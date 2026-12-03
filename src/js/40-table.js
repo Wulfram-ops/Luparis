@@ -1447,9 +1447,22 @@ function renderTok() {
         })
         .join('');
     }
-    const no = m ? noT(m) : k.no;
-    if (no) h += `<p class="tno">${esc(no)}</p>`;
-    const MA = m ? monAtk(m) : parseAtk(no || '');
+    const no = m ? noT(m) : k.no,
+      LU = m && SRDL ? SRDL[srdKey(m)] : null;
+    let MA;
+    if (LU && LU.atk && LU.atk.length) {
+      // converted Luparis block: the panel shows its attacks, not the raw SRD line (the full sheet keeps it)
+      MA = LU.atk.map(a => ({
+        n: Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
+        ab: a.ab,
+        nd: a.nd,
+        dd: a.dd,
+        mod: a.mod || 0,
+      }));
+    } else {
+      if (no) h += `<p class="tno">${esc(no)}</p>`;
+      MA = m ? monAtk(m) : parseAtk(no || '');
+    }
     if (MA.length)
       h +=
         `<div class="matks">${MA.map((a, i) => `<div class="matk"><span>${esc(a.n)}${a.k > 1 ? ' ×' + a.k : ''}</span><button type="button" class="go" data-ma="${i}" data-r="atk" aria-label="${esc(a.n)} : ${t('sk_attack')}">${sgn(a.ab)}</button><button type="button" data-ma="${i}" data-r="dmg" aria-label="${esc(a.n)} : ${t('sk_damage')}">${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</button></div>`).join('')}</div>` +
@@ -1470,6 +1483,12 @@ function renderTok() {
   }
   h += `<div class="row"><button type="button" data-tkact="del">${t('tk_del')}</button><button type="button" data-tkact="close">${t('tk_close')}</button></div>`;
   P.innerHTML = h;
+  if (m && !SRDL) {
+    // the Luparis conversion loads with the first sheet: once it arrives, re-render the panel with the converted attacks
+    srdLuparis().then(() => {
+      if (selTok === k.id && tokens.some(x => x.id === k.id)) renderTok();
+    });
+  }
 }
 $('tk_panel').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -1478,9 +1497,12 @@ $('tk_panel').addEventListener('click', e => {
   if (!k) return;
   if (b.dataset.ma != null) {
     const m = k.mid ? MON.find(x => x.id === k.mid) : null,
-      a = (m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma];
+      LU = m && SRDL ? SRDL[srdKey(m)] : null,
+      conv = !!(LU && LU.atk && LU.atk.length),
+      a = (conv ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma];
     if (!a) return;
-    const nm = (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) + ' · ' + a.n,
+    const n0 = Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
+      nm = (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) + ' · ' + n0,
       key = k.id + '_' + b.dataset.ma;
     if (b.dataset.r === 'atk') {
       const r = dRoll(20),
@@ -1492,7 +1514,7 @@ $('tk_panel').addEventListener('click', e => {
     } else {
       const n = TKCRIT[key] ? a.nd * 2 : a.nd,
         rs = Array.from({ length: n }, () => dRoll(a.dd)),
-        tot = rs.reduce((x, y) => x + y, 0) + a.mod;
+        tot = conv ? Math.max(0, rs.reduce((x, y) => x + y, 0) + a.mod) : rs.reduce((x, y) => x + y, 0) + a.mod;
       TKCRIT[key] = false;
       pushRoll(`${esc(nm)} · ${n}d${a.dd}${a.mod ? sgn(a.mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>`);
     }
