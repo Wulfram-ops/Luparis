@@ -4,3 +4,4 @@ __pycache__/
 Luparis_Full*.json
 world-full.svg
 node_modules/
+.serena/
