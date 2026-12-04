@@ -7626,7 +7626,8 @@ $('reset').onclick = e => {
 };
 function activeView() {
   const key = location.hash.slice(1);
-  return $('v-' + key)?.classList.contains('view') ? key : 'carte';
+  // no tab in the address: the world map (WEB-016); a table display window always shows the board
+  return $('v-' + key)?.classList.contains('view') ? key : TABLE_DISPLAY ? 'carte' : 'monde';
 }
 function route() {
   const v = activeView();

@@ -985,6 +985,10 @@ def run(chrome: str | None) -> None:
         page.keyboard.press("6")
         page.locator("#v-multijoueur").wait_for(state="visible")
         check("multiplayer has its own tab", page.locator("#mp_host").is_visible() and not page.locator("#play_workspace").is_visible())
+        # WEB-016: the address without a tab opens the world map
+        page.goto(url + "?debug=1")
+        page.wait_for_function("typeof DBG === 'function'")
+        check("opening the site without a tab lands on the world map", page.locator("#v-monde").is_visible() and not page.locator("#v-carte").is_visible())
         page.locator("#rl_tog").click()
         check("floating rolls can open outside the Play tab", page.locator("#rl_list").is_visible() and page.locator("#rl_list li.new").count() == 1)
         page.locator("#rl_tog").click()
