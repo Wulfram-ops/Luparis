@@ -1061,6 +1061,7 @@ def run(chrome: str | None) -> None:
                 "  const c = blankC(); c.id = '" + cid + "'; c.name = 'Xplog';\n"
                 "  CH.list.push(c);\n"
                 "  const prev = { c: C, active: CH.active };\n"
+                "  let out;\n"
                 "  CH.active = c.id; C = c;\n"
                 "  saveC();\n"
                 "  " + body + "\n"
@@ -1503,7 +1504,7 @@ def run(chrome: str | None) -> None:
                 };
                 try {
                     localStorage.setItem('luparis-discord', JSON.stringify({ u: 'https://discord.com/api/webhooks/123456789012345678/AbCdEfGhIjKlMnOpQrStUvWx', ch: true, r: true }));
-                    chPost('discord mirror test', '');
+                    DBG("chPost")('discord mirror test', '');
                     await new Promise(r => setTimeout(r, 200));
                 } finally {
                     window.fetch = orig;
@@ -1525,7 +1526,7 @@ def run(chrome: str | None) -> None:
                     return Promise.resolve(new Response(null, { status: 204 }));
                 };
                 try {
-                    chPost('secret whisper', 'gm');
+                    DBG("chPost")('secret whisper', 'gm');
                     await new Promise(r => setTimeout(r, 200));
                 } finally {
                     window.fetch = orig;
@@ -1552,7 +1553,7 @@ def run(chrome: str | None) -> None:
                 const desc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
                 Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true });
                 try {
-                    chPost('offline probe', '');
+                    DBG("chPost")('offline probe', '');
                     await new Promise(r => setTimeout(r, 250));
                 } finally {
                     Object.defineProperty(Navigator.prototype, 'onLine', desc);
@@ -1577,7 +1578,7 @@ def run(chrome: str | None) -> None:
                 let n = 0;
                 window.fetch = () => { n++; return Promise.reject(new TypeError('Failed to fetch')); };
                 try {
-                    chPost('network probe', '');
+                    DBG("chPost")('network probe', '');
                     await new Promise(r => setTimeout(r, 250));
                 } finally {
                     window.fetch = orig;
