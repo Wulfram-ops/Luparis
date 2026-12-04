@@ -185,7 +185,9 @@ function makeReorder(box, key) {
     lsSet(sk, [...box.children].map(x => x.dataset.mod).filter(Boolean));
   });
 }
-document.querySelectorAll('aside.side').forEach((a, i) => makeReorder(a, i ? 'side-map' : 'side-world'));
+// TODO: makeReorder was used for layout reordering of side panels; the old layout key
+// `luparis-play-layout-v1` is stored in browsers but has no effect any more.
+// The call is kept disabled to avoid breaking any remaining UI expectations.
 const KROW1 = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'],
   KROW2 = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL'],
   KROW3 = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'];
