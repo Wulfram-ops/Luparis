@@ -28,7 +28,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 1 | WEB-004 | État de campagne en ligne et reprise des données locales | VALIDÉ | À FAIRE (lots F, G) | §1.4 |
 | 1 | WEB-005 | Multijoueur fiable et confidentialité | VALIDÉ | PARTIEL | §1.1, §1.2 |
 | 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | À FAIRE | ci-dessous |
-| 2 | WEB-006 | Grille de l'onglet Jeu : 5 colonnes, cellules carrées | DEMANDÉ | À FAIRE | §2 |
+| 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | À FAIRE : conception par Claude | ci-dessous |
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
 | 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS | §2 |
 | 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
@@ -40,7 +40,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) ; panneau du pion de monstre = attaques Luparis (3 déc.) ; dégâts « en plus » du pion = fiche (3 déc.) | §2, §3 |
 | 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |
 
-**Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
+**Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 (carte et fiche séparées) conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
 
 ### Fiches courtes
 
@@ -54,7 +54,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-005 — Multijoueur.** Fait : rôles, reconnexion, envoi par différences. Reste : **deux onglets du même joueur** (WEB-007), curseurs des autres, révisions et verrou léger, identité liée au compte, grandes cartes. Recette : l'hôte fait foi ; le spectateur ne fait que regarder ; rien de caché, aucun chiffre secret ni chuchotement ne fuit.
 
-**WEB-006 — Grille de l'onglet Jeu.** Passer de 12 à 5 colonnes à cellules carrées (détail en §2). À concevoir **en même temps que WEB-007 et WEB-018** pour ne faire qu'une migration des dispositions. Recette : aucune disposition perdue, pas de barre de défilement interne, déplacer, annuler et redimensionner marchent toujours, téléphone compris. Mettre `AGENTS.md` à jour une fois la grille validée.
+**WEB-006 — Carte et fiche séparées (décision de Fred, 4 décembre, remplace la grille modulaire).** Fred abandonne l'onglet Jeu modulaire (grille, modules du personnage, presets, « Personnaliser ») : **l'onglet Jeu montre la carte**, la **fiche de personnage est classique, dans son propre onglet**, et un joueur l'ouvre sur un autre écran s'il veut les deux (rejoint WEB-007). L'ancienne demande « 5 colonnes à cellules carrées » (28 novembre) est **annulée**. Conception par Claude avant tout code : ce qui reste à côté de la carte (initiative, pion, notes MJ), ce que devient chaque module, la migration sans perte des réglages. Recette : jets, cartes d'action et suivi des PV toujours accessibles depuis la fiche ; aucune donnée perdue ; `AGENTS.md` mis à jour dans le même commit que le changement.
 
 **WEB-007 — Second écran.** Décision de Fred (30 novembre) : **aucun bouton ni outil pour ouvrir la carte seule** ; un joueur ouvre un deuxième onglet du site et va sur la carte. Reste : qu'un deuxième onglet du même joueur rejoigne la même partie avec le même personnage, sans compter comme un nouveau joueur ni couper le premier onglet. L'ancien affichage de table (`TABLE_DISPLAY`) ne se développe plus.
 
@@ -234,7 +234,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 ## 2. Améliorations prévues (sans ordre strict)
 
-- **WEB-006 — Grille de l'onglet Jeu (demande de Fred, 28 novembre)** : passer la grille de placement des modules de 12 colonnes à **5 colonnes**, avec des **cellules carrées** (aujourd'hui des rangées de 8 px). Points à reprendre : `GL[key]=[c,r,w,h]` et les presets (`gBuild`, `PLAY_PRESETS`), le redimensionnement, `gGrow`/`gFit` (rien ne doit défiler), et la conversion des dispositions déjà enregistrées (`luparis-play-grid-v1` → nouvelle version) pour que personne ne perde la sienne.
+- ~~**WEB-006 — Grille de l'onglet Jeu (demande de Fred, 28 novembre)**~~ **Annulé le 4 décembre** (Fred abandonne le modulaire : voir WEB-006 en tête de fichier). Texte historique : passer la grille de placement des modules de 12 colonnes à **5 colonnes**, avec des **cellules carrées** (aujourd'hui des rangées de 8 px). Points à reprendre : `GL[key]=[c,r,w,h]` et les presets (`gBuild`, `PLAY_PRESETS`), le redimensionnement, `gGrow`/`gFit` (rien ne doit défiler), et la conversion des dispositions déjà enregistrées (`luparis-play-grid-v1` → nouvelle version) pour que personne ne perde la sienne.
 
 - **WEB-018 (30 novembre, PROPOSITION à arbitrer) : navigation World Map → Map → Battlemap sur un seul onglet, espace MJ « jour J », import de battlemap.** Fait le 30 novembre : **import d'une battlemap** (image + nombre de cases en largeur, aperçu de la grille, plateau ajusté à l'image, annulable, image envoyée une fois à chaque joueur, gardée dans IndexedDB et non dans les sauvegardes) et **« Placer le groupe »** (pions des joueurs connectés, ou de la campagne de la fiche ouverte, au plus près du centre). Reste à arbitrer avant de coder : les 7 entrées côté joueur, l'organisation du Studio, les battlemaps préparées avec pions pré-placés et leur comportement si la scène a été jouée, le décalage de grille à l'import. Pas de fenêtre autonome (tranché par Fred le 30 novembre). Les battlemaps importées peuvent être gardées dans « Cartes enregistrées » et les sauvegardes complètes contiennent désormais toutes les images (galerie, lieux, battlemaps), pour les revoir plus tard.
 - **WEB-007 — Carte de bataille et second écran ( précisé par Fred le 30 novembre)** : **pas de bouton ni d'outil pour ouvrir la carte seule.** Les joueurs ouvriront simplement un deuxième onglet du site et iront sur la carte normalement. À prévoir : qu'un deuxième onglet du même joueur fonctionne (se reconnecte à la même partie avec le même personnage sans compter comme un nouveau joueur ni voler la connexion du premier), et l'onglet carte unifié de WEB-018 (monde → lieu → battlemap). L'ancien affichage de table (`TABLE_DISPLAY`, `gDisplayBoot`) n'est pas à développer.
