@@ -132,7 +132,7 @@ def main() -> int:
             print(f"Out of date: {p.relative_to(ROOT)} — run python3 tools/talents.py")
         return 1 if stale else 0
     for p in stale:
-        p.write_text(targets[p], encoding="utf-8")
+        p.write_text(targets[p], encoding="utf-8", newline="\n")
         print(f"written: {p.relative_to(ROOT)}")
     if not stale:
         print("Talents already up to date.")

@@ -42,6 +42,7 @@ def build_app() -> str:
 
 def short_hash(data: str | bytes) -> str:
     raw = data.encode("utf-8") if isinstance(data, str) else data
+    raw = raw.replace(b"\r\n", b"\n")  # same hash on a Windows (CRLF) copy and in CI (LF)
     return hashlib.sha256(raw).hexdigest()[:10]
 
 
