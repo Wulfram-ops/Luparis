@@ -44,7 +44,8 @@ def stamp_index(html: str, app: str) -> str:
     css_v = short_hash(CSS.read_bytes())
     app_v = short_hash(app)
     html = re.sub(r'href="css/luparis\.css\?v=[^"]*"', f'href="css/luparis.css?v={css_v}"', html)
-    html = re.sub(r'src="app\.js\?v=[^"]*"', f'src="app.js?v={app_v}"', html)
+    # app.js is loaded as an ES module (step 2 of docs/plan-modules-es.md); the tag is rewritten whole
+    html = re.sub(r'<script[^>]*src="app\.js\?v=[^"]*"[^>]*>', f'<script type="module" src="app.js?v={app_v}">', html)
     return html
 
 

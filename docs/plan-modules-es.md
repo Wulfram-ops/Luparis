@@ -4,7 +4,7 @@ Contrainte de départ : `tools/build_site.py` enferme tous les fichiers après `
 
 **Étape 1 — fait (4 déc. 2026)** : `app.js` est généré en mode strict (`"use strict";` ajouté par `build_site.py` après le commentaire d'en-tête). Seuls les tests dépendaient de l'ancien comportement : `out` non déclaré dans l'aide `xplog`, et `chPost` appelé hors de `DBG` (en mode strict, une fonction déclarée dans le bloc n'est plus une globale de `window`).
 
-**Étape 2** : `index.html` charge `app.js` en `type="module"`. Vérifier qu'aucun code ne lit une globale `window` implicite et que `DBG` marche toujours.
+**Étape 2 — fait (4 déc. 2026)** : `index.html` charge `app.js` en `type="module"` : `stamp_index` (`tools/build_site.py`) réécrit toute la balise, avec l'empreinte `?v=`. Aucune correction du site ni des tests n'a été nécessaire ; `DBG` reste accessible par `window.DBG`.
 
 **Étape 3** : premier module feuille, `30-talents-data.js` (données pures). `build_site.py` l'exclut de la concaténation et ajoute en tête de `app.js` : `import { TAL } from './src/js/30-talents-data.js?v=<empreinte>'` (empreinte calculée comme celle de `app.js`, pour que GitHub Pages ne serve jamais un module périmé).
 
