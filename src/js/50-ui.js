@@ -612,7 +612,10 @@ function monSheet(m, tk) {
             rs = Array.from({ length: n }, () => dRoll(a.dd)),
             px = /^\+ ?(\d+)d(\d+)([+-]\d+)?/.exec(a.plus || ''),
             ps = px ? Array.from({ length: +px[1] }, () => dRoll(+px[2])) : [],
-            tot = rs.reduce((x, y) => x + y, 0) + a.mod + ps.reduce((x, y) => x + y, 0) + (px && px[3] ? +px[3] : 0);
+            tot = Math.max(
+              0,
+              rs.reduce((x, y) => x + y, 0) + a.mod + ps.reduce((x, y) => x + y, 0) + (px && px[3] ? +px[3] : 0),
+            ); // never negative (WEB-R-001)
           TKCRIT[key] = false;
           pushRoll(
             `${esc(nm)} · ${n}d${a.dd}${a.mod ? sgn(a.mod) : ''} [${rs.join(', ')}]${px ? ` + ${px[1]}d${px[2]} [${ps.join(', ')}]` : ''} = <b>${tot}</b>`,

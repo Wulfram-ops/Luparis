@@ -10932,6 +10932,7 @@ function renderTok() {
         nd: a.nd,
         dd: a.dd,
         mod: a.mod || 0,
+        plus: a.plus ? (Array.isArray(a.plus) ? a.plus[lang === 'fr' ? 1 : 0] : a.plus) : '',
       }));
     } else {
       if (no) h += `<p class="tno">${esc(no)}</p>`;
@@ -10939,7 +10940,7 @@ function renderTok() {
     }
     if (MA.length)
       h +=
-        `<div class="matks">${MA.map((a, i) => `<div class="matk"><span>${esc(a.n)}${a.k > 1 ? ' ×' + a.k : ''}</span><button type="button" class="go" data-ma="${i}" data-r="atk" aria-label="${esc(a.n)} : ${t('sk_attack')}">${sgn(a.ab)}</button><button type="button" data-ma="${i}" data-r="dmg" aria-label="${esc(a.n)} : ${t('sk_damage')}">${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</button></div>`).join('')}</div>` +
+        `<div class="matks">${MA.map((a, i) => `<div class="matk"><span>${esc(a.n)}${a.k > 1 ? ' ×' + a.k : ''}</span><button type="button" class="go" data-ma="${i}" data-r="atk" aria-label="${esc(a.n)} : ${t('sk_attack')}">${sgn(a.ab)}</button><button type="button" data-ma="${i}" data-r="dmg" aria-label="${esc(a.n)} : ${t('sk_damage')}">${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}${a.plus ? ' ' + esc(a.plus.replace(/^\+ /, '+')).replace(/ .*/, '') : ''}</button></div>`).join('')}</div>` +
         '';
     if (m)
       h += `<p class="small">${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)} · ${m.pv} ${t('hp')}</p>`;
@@ -10986,11 +10987,19 @@ $('tk_panel').addEventListener('click', e => {
         `${esc(nm)} · d20 (${r}) ${sgn(a.ab)} = <b>${tot}</b>${r === 20 ? ` <span class="cr">${t('sk_crit')}</span>` : r === 1 ? ` <span class="ko">${t('sk_miss')}</span>` : ''}`,
       );
     } else {
+      // same as the sheet (monSheet): the main dice double on a natural 20, the "plus" dice do not, and the plus modifier adds on
       const n = TKCRIT[key] ? a.nd * 2 : a.nd,
         rs = Array.from({ length: n }, () => dRoll(a.dd)),
-        tot = conv ? Math.max(0, rs.reduce((x, y) => x + y, 0) + a.mod) : rs.reduce((x, y) => x + y, 0) + a.mod;
+        px = /^\+ ?(\d+)d(\d+)([+-]\d+)?/.exec(a.plus || ''),
+        ps = px ? Array.from({ length: +px[1] }, () => dRoll(+px[2])) : [],
+        tot = Math.max(
+          0,
+          rs.reduce((x, y) => x + y, 0) + a.mod + ps.reduce((x, y) => x + y, 0) + (px && px[3] ? +px[3] : 0),
+        ); // never negative (WEB-R-001)
       TKCRIT[key] = false;
-      pushRoll(`${esc(nm)} · ${n}d${a.dd}${a.mod ? sgn(a.mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>`);
+      pushRoll(
+        `${esc(nm)} · ${n}d${a.dd}${a.mod ? sgn(a.mod) : ''} [${rs.join(', ')}]${px ? ` + ${px[1]}d${px[2]} [${ps.join(', ')}]` : ''} = <b>${tot}</b>`,
+      );
     }
     renderTok();
     return;
@@ -12889,7 +12898,10 @@ function monSheet(m, tk) {
             rs = Array.from({ length: n }, () => dRoll(a.dd)),
             px = /^\+ ?(\d+)d(\d+)([+-]\d+)?/.exec(a.plus || ''),
             ps = px ? Array.from({ length: +px[1] }, () => dRoll(+px[2])) : [],
-            tot = rs.reduce((x, y) => x + y, 0) + a.mod + ps.reduce((x, y) => x + y, 0) + (px && px[3] ? +px[3] : 0);
+            tot = Math.max(
+              0,
+              rs.reduce((x, y) => x + y, 0) + a.mod + ps.reduce((x, y) => x + y, 0) + (px && px[3] ? +px[3] : 0),
+            ); // never negative (WEB-R-001)
           TKCRIT[key] = false;
           pushRoll(
             `${esc(nm)} · ${n}d${a.dd}${a.mod ? sgn(a.mod) : ''} [${rs.join(', ')}]${px ? ` + ${px[1]}d${px[2]} [${ps.join(', ')}]` : ''} = <b>${tot}</b>`,

@@ -327,20 +327,19 @@ def run(chrome: str | None) -> None:
               first = P.querySelector('.matk'),
               atk = first && first.querySelector('[data-r="atk"]'),
               dmg = first && first.querySelector('[data-r="dmg"]'),
-              hasRaw = raw ? P.innerHTML.includes(raw) : false, // read before the token is removed
-              hasTno = !!P.querySelector('.tno');
+              out = { // every state is read while the token is still there
+                id: m.id,
+                expAtk: sgn(LU.atk[0].ab),
+                expDmg: LU.atk[0].nd + 'd' + LU.atk[0].dd + (LU.atk[0].mod ? sgn(LU.atk[0].mod) : ''),
+                atk: atk ? atk.textContent : null,
+                dmg: dmg ? dmg.textContent : null,
+                hasRaw: raw ? P.innerHTML.includes(raw) : false,
+                hasTno: !!P.querySelector('.tno'),
+              };
             const i = tokens.findIndex(x => x.id === 'w14');
             if (i >= 0) tokens.splice(i, 1);
             selTok = null; renderTok();
-            return JSON.stringify({
-              id: m.id,
-              expAtk: sgn(LU.atk[0].ab),
-              expDmg: LU.atk[0].nd + 'd' + LU.atk[0].dd + (LU.atk[0].mod ? sgn(LU.atk[0].mod) : ''),
-              atk: atk ? atk.textContent : null,
-              dmg: dmg ? dmg.textContent : null,
-              hasRaw,
-              hasTno,
-            });
+            return JSON.stringify(out);
           })"""))
         check(
             "token panel: a bestiary monster shows its Luparis attacks, not the raw SRD line",
@@ -350,6 +349,47 @@ def run(chrome: str | None) -> None:
             and not w14["hasRaw"]
             and not w14["hasTno"],
             str(w14),
+        )
+        # WEB-014: the panel's damage button shows the "plus" dice, word for word like the sheet (monSheet)
+        w14b = json.loads(D("""srdLuparis().then(async () => {
+            const m = MON.find(x => { const LU = SRDL && SRDL[srdKey(x)]; return LU && LU.atk && LU.atk.length && LU.atk[0].plus; });
+            if (!m) return JSON.stringify({ err: 'no monster with a plus attack' });
+            const LU = SRDL[srdKey(m)];
+            tokens.push({ id: 'w14b', mid: m.id, no: noT(m), x: 5, y: 5, sz: 'L', t: 'foe', ab: 'W1', n: 'W11', ty: m.type, nm: m.n, num: 1, esq: 15, maj: 10, sev: 20, hp: 3, hpMax: 3, init: 0 });
+            selTok = 'w14b'; renderTok();
+            const P = document.getElementById('tk_panel'),
+              pdmg = P.querySelector('.matk [data-r="dmg"]');
+            monSheet(m); // the sheet, for the same attack; it repaints once the conversion arrives
+            // wait (up to 2 s) for the sheet's converted repaint instead of a fixed delay; a real mismatch still fails
+            const sel = '.msa .msai:first-child .msah [data-sbr="dmg"]';
+            for (let i = 0; i < 40; i++) {
+              const e = document.querySelector('#sbdlg ' + sel);
+              if (e && pdmg && e.textContent === pdmg.textContent) break;
+              await new Promise(r => setTimeout(r, 50));
+            }
+            const dlg = document.getElementById('sbdlg'),
+              sdmg = dlg && dlg.querySelector('.msa .msai:first-child .msah [data-sbr="dmg"]'),
+              out = { // read before closing the sheet and removing the token
+                id: m.id,
+                plus: LU.atk[0].plus,
+                pdmg: pdmg ? pdmg.textContent : null,
+                sdmg: sdmg ? sdmg.textContent : null,
+              };
+            if (dlg) dlg.close();
+            const i = tokens.findIndex(x => x.id === 'w14b');
+            if (i >= 0) tokens.splice(i, 1);
+            selTok = null; renderTok();
+            return JSON.stringify(out);
+          })"""))
+        check(
+            "token panel: the damage button shows the 'plus' dice, identical to the sheet's",
+            bool(w14b)
+            and not w14b.get("err")
+            and w14b.get("pdmg") is not None
+            and w14b.get("sdmg") is not None
+            and w14b["pdmg"] == w14b["sdmg"]
+            and "+" in w14b["pdmg"],
+            str(w14b),
         )
         # WEB-R-001: damage = Mastery dice + the Matrix cell rolled for the attack; the Aegis shield takes 1 off
         dmg = json.loads(D("""JSON.stringify((() => {
