@@ -507,12 +507,18 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function applyState(d) {
-  if (!(d && d.H && d.N)) return false;
-  N = d.N;
+  // a broken map (saved, imported or received) is refused whole, before anything is replaced.
+  // N up to 128: the slider sizes, and a battle map fitted to an imported picture.
+  const n = d && d.N;
+  if (!Number.isInteger(n) || n < 1 || n > 128) return false;
+  const grid = G =>
+    Array.isArray(G) && G.length === n && G.every(r => (typeof r === 'string' || Array.isArray(r)) && r.length === n);
+  if (!grid(d.H)) return false;
+  N = n;
   H = decG(d.H, 1);
-  F = Array.isArray(d.F) && d.F.length === d.N ? decG(d.F, 0) : blank(d.N);
+  F = grid(d.F) ? decG(d.F, 0) : blank(n);
   if (d.scene) scene = d.scene;
-  tokens = d.tokens || [];
+  tokens = Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [];
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';

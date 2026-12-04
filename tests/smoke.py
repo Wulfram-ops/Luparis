@@ -296,10 +296,79 @@ def check_campaign_journal(browser, url: str) -> None:
     ctx.close()
 
 
+def check_backup_import(browser, url: str) -> None:
+    """WEB-014: a backup file is checked before it replaces anything (real gesture: choose the file, click twice)."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    page.evaluate("""() => {
+        localStorage.setItem('luparis-ai-keys', JSON.stringify({ gemini: 'MINE' }));
+        localStorage.removeItem('luparis-discord');
+        localStorage.removeItem('luparis-kblayout');
+    }""")
+    before = page.evaluate("localStorage.getItem('luparis-chars')")
+    monster = {"id": "u1", "n": "Loup gris", "type": "beast", "fp": "1", "ca": 12, "pv": 11}
+    data = {
+        "luparis-ai-keys": json.dumps({"gemini": "STOLEN"}),
+        "luparis-discord": json.dumps("https://discord.invalid/hook"),
+        "luparis-kblayout": "azerty",
+        "luparis-bestiary-v2": json.dumps([monster, {"id": 5}, None, {"n": "sans id", "type": "beast"}]),
+        "luparis-chars": "{broken",
+        "luparis-tac": json.dumps({"N": 16, "H": [[1]], "tokens": "x"}),
+    }
+    payload = {"name": "luparis-backup.json", "mimeType": "application/json",
+               "buffer": json.dumps({"app": "luparis", "date": "2026-12-04", "data": data}).encode()}
+
+    page.click("#bk_open")
+    page.locator("#bk_file").set_input_files(payload)
+    page.wait_for_selector("#bk_yes")
+    ask = page.inner_text("#bk_ask")
+    check("backup import: the question names what is ignored",
+          all(k in ask for k in ("luparis-ai-keys", "luparis-discord", "luparis-chars")), ask)
+    page.click("#bk_no")
+    check("backup import: cancelling writes nothing",
+          page.evaluate("localStorage.getItem('luparis-kblayout')") is None and page.locator("#bk_ask").count() == 0)
+
+    page.locator("#bk_file").set_input_files(payload)  # the same file again, as after a cancel
+    page.wait_for_selector("#bk_yes")
+    page.click("#bk_yes")
+    check("backup import: one click replaces nothing",
+          page.evaluate("localStorage.getItem('luparis-kblayout')") is None and page.locator("#bk_yes").count() == 1)
+    with page.expect_navigation():
+        page.click("#bk_yes")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    ls = lambda k: page.evaluate("k => localStorage.getItem(k)", k)  # noqa: E731
+    check("backup import: AI keys are never overwritten", json.loads(ls("luparis-ai-keys") or "{}") == {"gemini": "MINE"})
+    check("backup import: the Discord webhook is never imported", ls("luparis-discord") is None)
+    check("backup import: unreadable JSON is ignored", ls("luparis-chars") == before)
+    check("backup import: plain-text settings still come back", ls("luparis-kblayout") == "azerty")
+    best = json.loads(ls("luparis-bestiary-v2") or "null")
+    check("backup import: the bestiary keeps only drawable monsters",
+          isinstance(best, list) and [m.get("id") for m in best] == ["u1"] and best[0].get("hab") == [], str(best))
+    check("backup import: a broken map is refused and the board stays usable",
+          D("N >= 8 && H.length === N && H.every(r => r.length === N) && Array.isArray(tokens)"))
+    page.click('.tabs a[data-v="bestiaire"]')
+    page.wait_for_timeout(300)
+    check("backup import: the bestiary draws after the import", D("MON.some(m => m.id === 'u1')"))
+    check("applyState refuses malformed maps without touching the board", D("""(() => {
+        const keep = JSON.stringify({ N, H, F });
+        const bad = [null, {}, { N: 0, H: [] }, { N: 2.5, H: [] }, { N: 300, H: [] }, { N: '16', H: [] },
+          { N: 8, H: 'x' }, { N: 8, H: Array(8).fill('abc') }, { N: 8, H: [...Array(7).fill('cccccccc'), 5] }];
+        return bad.every(d => applyState(d) === false) && JSON.stringify({ N, H, F }) === keep;
+    })()"""))
+    check("backup import: no script error", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        check_backup_import(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")

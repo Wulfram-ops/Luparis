@@ -570,12 +570,18 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function applyState(d) {
-  if (!(d && d.H && d.N)) return false;
-  N = d.N;
+  // a broken map (saved, imported or received) is refused whole, before anything is replaced.
+  // N up to 128: the slider sizes, and a battle map fitted to an imported picture.
+  const n = d && d.N;
+  if (!Number.isInteger(n) || n < 1 || n > 128) return false;
+  const grid = G =>
+    Array.isArray(G) && G.length === n && G.every(r => (typeof r === 'string' || Array.isArray(r)) && r.length === n);
+  if (!grid(d.H)) return false;
+  N = n;
   H = decG(d.H, 1);
-  F = Array.isArray(d.F) && d.F.length === d.N ? decG(d.F, 0) : blank(d.N);
+  F = grid(d.F) ? decG(d.F, 0) : blank(n);
   if (d.scene) scene = d.scene;
-  tokens = d.tokens || [];
+  tokens = Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [];
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';
@@ -7277,10 +7283,26 @@ document.getElementById('pbest').addEventListener('click', e => {
     m = b && PBEST.find(x => x.id === b.dataset.pbs);
   if (m) monSheet(m);
 });
+// keeps the monsters the bestiary can draw: an id, a name and a type; habitats always a list
+function bestiaryClean(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(
+      m =>
+        m &&
+        typeof m === 'object' &&
+        typeof m.id === 'string' &&
+        m.id &&
+        (typeof m.n === 'string' || Array.isArray(m.n)) &&
+        typeof m.type === 'string',
+    )
+    .map(m => ({ ...m, hab: Array.isArray(m.hab) ? m.hab.filter(h => typeof h === 'string') : [] }));
+}
+
 function loadMon() {
   try {
     const d = lsGet('luparis-bestiary-v2', null);
-    if (Array.isArray(d)) return d;
+    if (Array.isArray(d)) return bestiaryClean(d);
   } catch (e) {}
   return DEF.map(m => ({ ...m, hab: [...m.hab] }));
 }
@@ -13197,12 +13219,78 @@ function bkCollect() {
   const data = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    // the AI key never leaves this browser, not even in a backup
-    if (k && k.startsWith('luparis-') && !k.startsWith('luparis-ai-key') && !k.startsWith('luparis-discord')) {
+    // AI keys, the Discord webhook and the session never leave this browser, not even in a backup
+    if (k && k.startsWith('luparis-') && !bkSensitive(k)) {
       data[k] = localStorage.getItem(k);
     }
   }
   return { app: 'luparis', schema: LS_SCHEMA, date: new Date().toISOString(), data };
+}
+// the one list of keys kept out of a backup, on export and on import
+function bkSensitive(k) {
+  return k.startsWith('luparis-ai-key') || k.startsWith('luparis-discord') || k === 'sb-luparis-auth';
+}
+// keys stored as plain text (every other luparis-* key holds JSON)
+const BK_RAW = new Set(['luparis-kblayout']);
+function bkIsRaw(k) {
+  return BK_RAW.has(k) || k.startsWith('luparis-ai-model');
+}
+// sorts a backup's entries: what can be written, and what is refused and why
+function bkCheck(data) {
+  const ok = [],
+    bad = [];
+  for (const k of Object.keys(data)) {
+    const v = data[k];
+    let why = '';
+    if (!/^luparis-[\w-]{1,40}$/.test(k)) why = 'name';
+    else if (bkSensitive(k)) why = 'sensitive';
+    else if (typeof v !== 'string') why = 'type';
+    else if (v.length > 5 * 1024 * 1024) why = 'size';
+    else if (!bkIsRaw(k))
+      try {
+        const p = JSON.parse(v);
+        if (k === 'luparis-bestiary-v2' && !Array.isArray(p)) why = 'json';
+      } catch (e) {
+        why = 'json';
+      }
+    if (why) bad.push({ k, why });
+    else ok.push(k);
+  }
+  return { ok, bad };
+}
+// asks inside the backup dialog; the replacing button needs two clicks (same pattern as c_del in 35-character.js)
+function bkAsk(d, text) {
+  return new Promise(resolve => {
+    d.querySelector('#bk_ask')?.remove();
+    const box = document.createElement('div');
+    box.id = 'bk_ask';
+    box.innerHTML = `<p class="small"></p><div class="row"><button type="button" class="go" id="bk_yes">${L2('Replace', 'Remplacer')}</button><button type="button" id="bk_no">${L2('Cancel', 'Annuler')}</button></div>`;
+    box.querySelector('p').textContent = text;
+    d.querySelector('#bk_msg').before(box);
+    const yes = box.querySelector('#bk_yes');
+    const end = v => {
+      box.remove();
+      d.removeEventListener('close', no);
+      resolve(v);
+    };
+    const no = () => end(false);
+    d.addEventListener('close', no);
+    box.querySelector('#bk_no').onclick = no;
+    yes.onclick = () => {
+      if (!yes.dataset.armed) {
+        yes.dataset.armed = '1';
+        yes.textContent = L2('Click again to replace', 'Cliquer encore pour remplacer');
+        setTimeout(() => {
+          if (yes.isConnected) {
+            delete yes.dataset.armed;
+            yes.textContent = L2('Replace', 'Remplacer');
+          }
+        }, 3000);
+        return;
+      }
+      end(true);
+    };
+  });
 }
 // pictures kept in IndexedDB (gallery, place illustrations, imported battle maps): in the backup too,
 // so a campaign's maps can be looked at again years later on another computer
@@ -13259,23 +13347,36 @@ function bkOpen() {
   d.querySelector('#bk_file').onchange = async e => {
     const f = e.target.files[0];
     if (!f) return;
+    e.target.value = ''; // the same file can be chosen again after a cancel
     const msg = d.querySelector('#bk_msg');
     try {
       const o = JSON.parse(await f.text());
       if (!o || o.app !== 'luparis' || typeof o.data !== 'object') throw 0;
-      const keys = Object.keys(o.data).filter(k => /^luparis-[\w-]{1,40}$/.test(k));
-      if (
-        !confirm(
-          L2(
-            `Replace this browser's data with the backup of ${String(o.date || '').slice(0, 10)} (${keys.length} entries)?`,
-            `Remplacer les données de ce navigateur par la sauvegarde du ${String(o.date || '').slice(0, 10)} (${keys.length} entrées) ?`,
-          ),
-        )
-      )
-        return;
-      for (const k of keys) {
-        const v = o.data[k];
-        localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      const { ok, bad } = bkCheck(o.data);
+      if (!ok.length) throw 0;
+      const why = {
+        name: L2('unknown name', 'nom inconnu'),
+        sensitive: L2('secret, never imported', 'secret, jamais importé'),
+        type: L2('not text', 'pas du texte'),
+        size: L2('over 5 MB', 'plus de 5 Mo'),
+        json: L2('unreadable', 'illisible'),
+      };
+      const date = String(o.date || '').slice(0, 10);
+      const ask =
+        L2(
+          `Replace this browser's data with the backup of ${date} (${ok.length} entries)?`,
+          `Remplacer les données de ce navigateur par la sauvegarde du ${date} (${ok.length} entrées) ?`,
+        ) +
+        (bad.length
+          ? ' ' +
+            L2(`${bad.length} ignored: `, `${bad.length} ignorées : `) +
+            bad.map(x => `${x.k.slice(0, 48)} (${why[x.why]})`).join(', ')
+          : '');
+      msg.textContent = '';
+      if (!(await bkAsk(d, ask))) return;
+      for (const k of ok) {
+        const v = k === 'luparis-bestiary-v2' ? JSON.stringify(bestiaryClean(JSON.parse(o.data[k]))) : o.data[k];
+        localStorage.setItem(k, v);
       }
       for (const x of Array.isArray(o.images) ? o.images : [])
         if (x && typeof x.id === 'string' && /^[a-z0-9]{2,20}$/i.test(x.id) && imgOk(x.d))

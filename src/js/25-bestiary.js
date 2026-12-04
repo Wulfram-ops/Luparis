@@ -151,10 +151,26 @@ document.getElementById('pbest').addEventListener('click', e => {
     m = b && PBEST.find(x => x.id === b.dataset.pbs);
   if (m) monSheet(m);
 });
+// keeps the monsters the bestiary can draw: an id, a name and a type; habitats always a list
+function bestiaryClean(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(
+      m =>
+        m &&
+        typeof m === 'object' &&
+        typeof m.id === 'string' &&
+        m.id &&
+        (typeof m.n === 'string' || Array.isArray(m.n)) &&
+        typeof m.type === 'string',
+    )
+    .map(m => ({ ...m, hab: Array.isArray(m.hab) ? m.hab.filter(h => typeof h === 'string') : [] }));
+}
+
 function loadMon() {
   try {
     const d = lsGet('luparis-bestiary-v2', null);
-    if (Array.isArray(d)) return d;
+    if (Array.isArray(d)) return bestiaryClean(d);
   } catch (e) {}
   return DEF.map(m => ({ ...m, hab: [...m.hab] }));
 }
