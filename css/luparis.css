@@ -156,6 +156,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 .sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pill{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:15px;white-space:nowrap}
 .pill b{font-variant-numeric:tabular-nums}.pill.bad{border-color:#c0392b;color:#c0392b}
+.xplog{margin:8px 0 0}.xplog ol{margin:6px 0;padding-left:20px;display:flex;flex-direction:column;gap:3px}.xplog li{display:flex;gap:8px;align-items:baseline;font-size:14px}.xplog li .d{color:var(--muted);white-space:nowrap;font-size:13px}.xplog li .w{flex:1}.xplog li b{font-variant-numeric:tabular-nums;white-space:nowrap}.xplog li b.neg{color:#2e7d32}.xplog .xplog-more{margin:4px 0}.xplog [data-xpundo]{margin-top:6px}
 .sgrid{display:block;column-width:340px;column-gap:14px;margin-top:8px}
 .sgrid.sfix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;column-width:auto}
 .sfix .scol{display:flex;flex-direction:column;gap:14px;min-width:0}.sfix .mod{margin:0}.sfix .scolh{font:600 12px/1 var(--sans,inherit);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 2px 0}

@@ -32,7 +32,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
 | 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS | §2 |
 | 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
-| 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | À FAIRE | §2, §3 |
+| 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL : historique et annulation des achats d'XP (4 déc.) | §2, §3 |
 | 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |
 | 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
 | 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
@@ -60,7 +60,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-008 — Carte tactique.** Brouillard (pinceau du MJ, puis vision des héros), annotations partagées, cibles d'une zone affichées sur les pions, meilleure génération et aquarelle, portes et intérieurs (liste en §2). Recette : aucune case secrète envoyée aux joueurs ; aperçu et annulation pour toute génération ; vue de dessus seulement (ne pas réintroduire l'isométrique).
 
-**WEB-009 — Outils de jeu.** Historique et annulation des achats d'XP, rencontres prêtes à poser avec difficulté, trajets et calendrier sur la carte du monde, panneau des monstres SRD aligné sur leur fiche Luparis (§3). Recette : aucun chiffre D&D présenté comme une règle de Luparis.
+**WEB-009 — Outils de jeu.** Historique et annulation des achats d'XP, rencontres prêtes à poser avec difficulté, trajets et calendrier sur la carte du monde, panneau des monstres SRD aligné sur leur fiche Luparis (§3). Recette : aucun chiffre D&D présenté comme une règle de Luparis. Fait (4 déc.) : historique des achats d'XP sur la fiche (date, changement, coût) et bouton « Annuler le dernier achat » (`src/js/37-xp-log.js`, 5 tests smoke).
 
 **WEB-010 — Guilde.** Règles faites (§0.4). L'automatisation des contrats, rangs et frais attend l'accord de Fred. Recette : aucun prélèvement récurrent inventé (les frais de 10 PO sont uniques, par groupe).
 

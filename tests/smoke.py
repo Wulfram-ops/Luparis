@@ -981,6 +981,114 @@ def run(chrome: str | None) -> None:
               return first.includes(tr(WP.taille)) && first.includes('<b>6</b>') && !second.includes(tr(WP.taille));
             } finally { Math.random=original;sweepUsed.delete(c.id);weaponInputs.delete(k);weaponStrikes.delete(k); }
         })()"""))
+        # WEB-009: XP purchase history on the sheet, with "undo last purchase"
+        # a fresh sheet, made active, drives the real saveC() path (the 37-xp-log wrapper)
+        def xplog(cid: str, body: str):
+            js = (
+                "JSON.stringify((() => {\n"
+                "  const c = blankC(); c.id = '" + cid + "'; c.name = 'Xplog';\n"
+                "  CH.list.push(c);\n"
+                "  const prev = { c: C, active: CH.active };\n"
+                "  CH.active = c.id; C = c;\n"
+                "  saveC();\n"
+                "  " + body + "\n"
+                "  const i = CH.list.findIndex(x => x.id === '" + cid + "'); if (i >= 0) CH.list.splice(i, 1);\n"
+                "  CH.active = prev.active; C = prev.c;\n"
+                "  return out;\n"
+                "})())"
+            )
+            return json.loads(D(js))
+
+        # the real path: a sheet opened (rendered), then one click on + — no save beforehand
+        x0 = json.loads(D("""JSON.stringify((() => {
+          const c = blankC(); c.id = 'xplog0'; c.name = 'Xplog0'; CH.list.push(c);
+          const prev = { c: C, active: CH.active };
+          CH.active = c.id; C = c; renderSheet();
+          c.st.P = 1; syncCells(c); saveC();
+          const out = { n: (c.xpLog || []).length };
+          CH.list.splice(CH.list.indexOf(c), 1); CH.active = prev.active; C = prev.c; renderSheet();
+          return out;
+        })())"""))
+        check("XP history: the first purchase after opening a sheet is logged", x0["n"] == 1, str(x0))
+        x1 = xplog(
+            "xplog1",
+            """
+          const before = spent(c);
+          c.st.P = 1; syncCells(c);
+          saveC();
+          const e = (c.xpLog || [])[0];
+          out = { n: (c.xpLog || []).length, d: e && e.d, delta: spent(c) - before, prevP: e && (e.prev.st || {}).P };
+        """,
+        )
+        check(
+            "XP history: raising a stat logs one entry whose cost equals the spent() delta",
+            x1["n"] == 1 and x1["d"] == x1["delta"] and x1["delta"] == 20 and x1["prevP"] == 0,
+            str(x1),
+        )
+        x2 = xplog(
+            "xplog2",
+            """
+          const before = spent(c);
+          c.st.P = 1; syncCells(c); saveC();
+          c.st.P = 2; syncCells(c); saveC();
+          c.st.P = 3; syncCells(c); saveC();
+          const e = (c.xpLog || [])[0];
+          out = { n: (c.xpLog || []).length, d: e && e.d, delta: spent(c) - before };
+        """,
+        )
+        check(
+            "XP history: three rapid clicks on the same + merge into one entry",
+            x2["n"] == 1 and x2["d"] == x2["delta"] and x2["delta"] == 140,
+            str(x2),
+        )
+        x3 = xplog(
+            "xplog3",
+            """
+          c.name = 'Renamed';
+          c.people = 'Dwarf';
+          c.notes = 'a note';
+          saveC();
+          out = { hasLog: 'xpLog' in c, n: (c.xpLog || []).length };
+        """,
+        )
+        check(
+            "XP history: changing an uncounted field (name, notes) logs nothing",
+            x3["hasLog"] is False and x3["n"] == 0,
+            str(x3),
+        )
+        x4 = xplog(
+            "xplog4",
+            """
+          const before = spent(c);
+          c.st.P = 1; syncCells(c);
+          saveC();
+          const n1 = (c.xpLog || []).length;
+          xpLogUndo(c);
+          out = { n1, n2: (c.xpLog || []).length, spentAfter: spent(c), before, P: c.st.P };
+        """,
+        )
+        check(
+            "XP history: undo restores spent() to the previous value and removes the entry",
+            x4["n1"] == 1
+            and x4["n2"] == 0
+            and x4["spentAfter"] == x4["before"]
+            and x4["P"] == 0,
+            str(x4),
+        )
+        x5 = xplog(
+            "xplog5",
+            """
+          c.demo = true;
+          c.st.P = 1; syncCells(c);
+          saveC();
+          out = { hasLog: 'xpLog' in c, n: (c.xpLog || []).length };
+        """,
+        )
+        check(
+            "XP history: a demo sheet never gets a log",
+            x5["hasLog"] is False and x5["n"] == 0,
+            str(x5),
+        )
         # multiplayer (same browser): a player's roll reaches the GM cleaned of any script
         host = ctx.new_page()
         host.goto(url + "?debug=1&local=1")

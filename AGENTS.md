@@ -127,6 +127,8 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Mage reflex shield: reaction paid in Mana, +2 Evasion per point (Aegis +3 and on an ally).
 - Campaign folders with campaign XP (GM only), rename and delete; XP purchases by players go through the host.
 - Monsters follow the same logic (Fred, 26 November): to hit = modifier only, damage = Tier dice + that same modifier (spells: + Mental Power), DC = 8 + modifier + Tier (`tools/srd.py`, `tools/srd_luparis.py`, the AI monster prompt in `40-table.js`).
+- `c.xpLog` (WEB-009, `37-xp-log.js`): the sheet's XP purchase history — up to 50 entries, each `{ t (ISO date), d (±XP spent), what (short FR/EN description of the change), prev (snapshot of the tracked fields before the change) }`; "Annuler le dernier achat" restores `prev` and drops the entry.
+- `c.xpLog` only tracks the fields `spent()` reads (`st`, `sch`, `fam`, `apex`, `tal`, `sf`, `prof`, `dv`) — never HP, Mana, equipment or earned XP; demo sheets (`c.demo`) never get a log.
 
 ## When you finish
 
