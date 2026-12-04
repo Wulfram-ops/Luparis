@@ -42,6 +42,10 @@ function lsWarn() {
 (function migrate() {
   if (TABLE_DISPLAY) return;
   let v = +localStorage.getItem('luparis-schema') || 0;
+  // layout of the old Play tab (before the module grid): no longer read by anything
+  try {
+    localStorage.removeItem('luparis-play-layout-v1');
+  } catch (e) {}
   /* future migrations: if(v<2){...;v=2} */ if (v !== LS_SCHEMA)
     try {
       localStorage.setItem('luparis-schema', String(LS_SCHEMA));
@@ -12719,6 +12723,7 @@ function makeReorder(box, key) {
     lsSet(sk, [...box.children].map(x => x.dataset.mod).filter(Boolean));
   });
 }
+// the cards of the World tab's side panel can be dragged into the order each GM prefers
 document.querySelectorAll('aside.side').forEach((a, i) => makeReorder(a, i ? 'side-map' : 'side-world'));
 const KROW1 = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'],
   KROW2 = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL'],

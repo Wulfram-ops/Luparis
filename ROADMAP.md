@@ -268,7 +268,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 - **À surveiller** : deux projections (iso / dessus) partagent les mêmes fonctions (`scr`, `tileQuad`, `tilePoint`, `pick`) ; tout nouveau dessin doit passer par elles, jamais par des calculs `TW / 2` ou `TW / 4` en dur.
 - **À surveiller** : `57-layout.js` réécrit `renderHand` et `renderTok` ; une IA qui modifie ces fonctions doit garder les modules `data-gk` (sinon la grille perd ses cartes).
 - **À surveiller** : le test « partial redraw matches a full redraw » échoue rarement d'un pixel en vue isométrique (anticrénelage au bord de la zone redessinée) ; il passe en relançant. Piste : arrondir la zone redessinée aux pixels entiers.
-- **À faire** : `makeReorder` (50-ui) ne sert plus qu'au panneau latéral de l'onglet Monde ; l'ancienne clé `luparis-play-layout-v1` reste dans les navigateurs, sans effet.
+- **Corrigé (4 décembre, WEB-014)** : l'ancienne clé `luparis-play-layout-v1` est effacée des navigateurs au chargement. `makeReorder` (50-ui) reste : il permet de réordonner les cartes du panneau latéral de l'onglet Monde.
 - **À faire** : plusieurs fichiers écrits par d'autres agents ne sont pas formatés par Prettier (lignes très longues dans `57-layout.js` d'origine, `58-mapgen.js`, `10-render.js`) ; formater domaine par domaine, en commit séparé.
 - **Corrigé (3 décembre, WEB-014)** : le panneau du pion d'un monstre du bestiaire affiche ses attaques converties à Luparis, comme sa fiche.
 

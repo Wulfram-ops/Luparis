@@ -379,6 +379,9 @@ def run(chrome: str | None) -> None:
         page.wait_for_timeout(1200)
         D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
 
+        check("the World side panel cards can be reordered",
+              D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
+
         # every tab opens without a script error
         for tab in ("monde", "fiche", "bestiaire", "regles", "carte"):
             page.click(f'.tabs a[data-v="{tab}"]')

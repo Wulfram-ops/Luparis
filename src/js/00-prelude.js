@@ -41,6 +41,10 @@ function lsWarn() {
 (function migrate() {
   if (TABLE_DISPLAY) return;
   let v = +localStorage.getItem('luparis-schema') || 0;
+  // layout of the old Play tab (before the module grid): no longer read by anything
+  try {
+    localStorage.removeItem('luparis-play-layout-v1');
+  } catch (e) {}
   /* future migrations: if(v<2){...;v=2} */ if (v !== LS_SCHEMA)
     try {
       localStorage.setItem('luparis-schema', String(LS_SCHEMA));
