@@ -147,8 +147,12 @@ def rules_md(lang: str) -> str:
 
 def talents() -> dict:
     js = (ROOT / "src/js/30-talents-data.js").read_text(encoding="utf-8")
-    i = js.find("const TAL=")
-    return json.JSONDecoder().raw_decode(js, i + len("const TAL="))[0] if i >= 0 else {}
+    token = "export const TAL="
+    i = js.find(token)
+    if i < 0:
+        token = "const TAL="
+        i = js.find(token)
+    return json.JSONDecoder().raw_decode(js, i + len(token))[0] if i >= 0 else {}
 
 
 def world() -> tuple[dict, str]:

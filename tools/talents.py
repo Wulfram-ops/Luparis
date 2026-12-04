@@ -73,7 +73,7 @@ G = {'mar': ('Martial', 'Martiaux'), 'pac': ('Bonds and pacts', 'Liens et pactes
 def js():
     """The JS declaration of TAL, TALG, STANCES, SFC and PATR."""
     o = {t['k']: {'g': t['g'], 'c': t['c'], 'n': list(t['n']), 'r': [list(x) for x in t['r']], **({'q': list(t['req'])} if t.get('req') else {}), **({'rq': t['rq']} if t.get('rq') else {})} for t in TAL}
-    return ('const TAL=' + json.dumps(o, ensure_ascii=False, separators=(',', ':')) + ',TALG=' + json.dumps({k: list(v) for k, v in G.items()}, ensure_ascii=False) +
+    return ('export const TAL=' + json.dumps(o, ensure_ascii=False, separators=(',', ':')) + ',TALG=' + json.dumps({k: list(v) for k, v in G.items()}, ensure_ascii=False) +
             ',STANCES=' + json.dumps([list(s) for s in STANCES], ensure_ascii=False, separators=(',', ':')) + ',SFC=' + json.dumps(SF) + ',PATR=' + json.dumps({k: {'n': list(n), 'd': list(d), 'g': [list(x) for x in g]} for k, n, d, g in PATRONS}, ensure_ascii=False, separators=(',', ':')) + ';')
 
 def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;')
