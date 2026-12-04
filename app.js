@@ -4949,15 +4949,17 @@ function apply(c, inv) {
     if (placing.ally) {
       const ch = CH.list.find(x => x.id === placing.ally);
       if (!ch) return;
-      placeAlly(ch, c);
-      // a player places their own token: the GM's table decides, then sends the map back
+      // a player only asks: the GM's table creates the token and sends it back with its own id
+      // (a local copy here would stay as a second, unsynchronised "ghost" token)
       if (MP.role === 'player') {
         mpSend({ type: 'place', me: ch.id, x: c.x, y: c.y });
         painting = null;
         placing = null;
         setTool('move');
-        mpRender();
+        mpRender(L2('Token sent to the game master…', 'Pion envoyé au MJ…'));
+        return;
       }
+      placeAlly(ch, c);
       return;
     }
     const m = placing,

@@ -1343,6 +1343,14 @@ def run(chrome: str | None) -> None:
             "a player places their own token",
             host.evaluate("id => DBG('tokens.some(k=>k.cid===' + JSON.stringify(id) + '&&k.x===2&&k.y===2)')", created_id),
         )
+        mine = "id => JSON.stringify(DBG('tokens.filter(k=>k.cid===' + JSON.stringify(id) + ').map(k=>k.id)'))"
+        creator.wait_for_function(
+            "id => DBG('tokens.some(k=>k.cid===' + JSON.stringify(id) + ')')", arg=created_id, timeout=5000)
+        check(
+            "the player sees one token, the GM's (no ghost copy)",
+            json.loads(creator.evaluate(mine, created_id)) == json.loads(host.evaluate(mine, created_id))
+            and len(json.loads(host.evaluate(mine, created_id))) == 1,
+        )
         host.evaluate("DBG(`OBJS.push({x:6,y:6,k:'door',o:false,r:0});save();mpPush()`)")
         creator.wait_for_timeout(600)
         creator.evaluate("DBG(`mpSend({type:'obj',x:6,y:6})`)")
