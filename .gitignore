@@ -5,3 +5,6 @@ Luparis_Full*.json
 world-full.svg
 node_modules/
 .serena/
+
+# captures d'écran des tests de séance (WEB-005 B) : non commitées
+tests/screenshots/

@@ -903,7 +903,9 @@ function mpClientMsg(m) {
   renderTok && renderTok();
   if (CH.active) renderSheet();
   else renderList();
-  mpRender();
+  // the GM's map has arrived: « Connexion… », « Connexion perdue… » or « Pion envoyé… » are over
+  // (the « click a square » hint stays while the player is placing their token)
+  mpRender(tool === 'place' ? undefined : '');
   if (first) setTool('move');
 }
 function mpStop() {
