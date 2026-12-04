@@ -954,6 +954,9 @@ function mpLoadPeer() {
     if (window.Peer) return ok();
     const sc = document.createElement('script');
     sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    // same file as the npm package peerjs@1.5.4: the browser refuses it if unpkg ever serves something else
+    sc.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
+    sc.crossOrigin = 'anonymous';
     sc.onload = () => ok();
     sc.onerror = () => ko(new Error('peerjs'));
     document.head.append(sc);
