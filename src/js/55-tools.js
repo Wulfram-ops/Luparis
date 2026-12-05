@@ -12,7 +12,14 @@ function bkCollect() {
 }
 // the one list of keys kept out of a backup, on export and on import
 function bkSensitive(k) {
-  return k.startsWith('luparis-ai-key') || k.startsWith('luparis-discord') || k === 'sb-luparis-auth';
+  // the multiplayer ids of this browser (WEB-007) belong to it, not to a backup restored elsewhere
+  return (
+    k.startsWith('luparis-ai-key') ||
+    k.startsWith('luparis-discord') ||
+    k === 'sb-luparis-auth' ||
+    k === 'luparis-mp-device' ||
+    k === 'luparis-mp-last'
+  );
 }
 // keys stored as plain text (every other luparis-* key holds JSON)
 const BK_RAW = new Set(['luparis-kblayout']);

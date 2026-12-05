@@ -577,6 +577,131 @@ def check_saved_maps(browser, url: str) -> None:
     ctx.close()
 
 
+def check_two_screens(browser, url: str) -> None:
+    """WEB-007 « Jeu + Monde »: the World tab follows the active scene with the game's own board; the map module
+    of the Play tab can be hidden; a second tab of the same player joins with the same character."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors: list[str] = []
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#monde")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    D("(() => { tokens.push({id:'ws1',x:2,y:2,t:'pj',n:'Ana'},{id:'ws2',x:4,y:4,t:'foe',n:'Gob'}); save(); draw(); return 1; })()")
+    check("the World tab shows the world map until the scene is followed",
+          page.locator("#w_stage").is_visible() and page.locator("#w_scene").is_hidden())
+    page.locator("#w_follow").check()
+    page.wait_for_timeout(200)
+    st = D("JSON.stringify({p: stage.parentElement.id, w: Math.round(stage.getBoundingClientRect().width), cw: cv.width})")
+    st = json.loads(st)
+    check("« Follow the active scene » shows the game's own board in the World tab (moved, not copied)",
+          st["p"] == "w_scene_map" and st["w"] > 600 and st["cw"] > 600 and page.locator("#w_stage").is_hidden()
+          and page.locator("#cv").count() == 1, str(st))
+    D("document.getElementById('in_roll').click()")
+    page.wait_for_timeout(100)
+    cur = page.locator("#w_ini li.cur")
+    check("the followed scene shows the turn order, current turn highlighted",
+          page.locator("#w_ini li").count() == 2 and cur.count() == 1, page.locator("#w_ini").inner_text())
+    was = cur.inner_text()
+    D("document.getElementById('in_next').click()")
+    check("the turn order in the World tab follows the game", page.locator("#w_ini li.cur").inner_text() != was)
+    page.click('.tabs a[data-v="carte"]')
+    page.wait_for_timeout(200)
+    check("back in the Play tab, the board is in the map module again",
+          D("stage.parentElement.classList.contains('play-map-column') && stage.getBoundingClientRect().width > 300") is True)
+    page.reload()
+    page.wait_for_function("typeof window.DBG === 'function'")
+    page.click('.tabs a[data-v="monde"]')
+    page.wait_for_timeout(200)
+    check("following the scene is remembered after a reload",
+          page.locator("#w_follow").is_checked() and D("stage.parentElement.id") == "w_scene_map")
+    page.locator("#w_follow").uncheck()
+    page.wait_for_timeout(100)
+    check("unticking brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#w_scene").is_hidden())
+    # the map module of the Play tab can be hidden; the modules under it rise, and come back under it
+    page.click('.tabs a[data-v="carte"]')
+    page.wait_for_timeout(200)
+    D("playUsePreset('table', true)")
+    page.wait_for_timeout(200)
+    before = json.loads(D("JSON.stringify(GL)"))
+    page.locator("#play_customize").click()
+    box = page.locator('#play_modules input[data-gmod="map"]')
+    check("the map module can be unticked in « Customize »", box.is_enabled())
+    box.uncheck()
+    page.wait_for_timeout(200)
+    after = json.loads(D("JSON.stringify(GL)"))
+    m = before["map"]
+    under = [k for k, r in before.items() if k != "map" and r[1] >= m[1] + m[3] and r[0] < m[0] + m[2] and m[0] < r[0] + r[2]
+             and D(f"gShown({json.dumps(k)})")]
+    check("hiding the map: the modules below it rise, the map keeps its place",
+          page.locator(".play-map-column").is_hidden() and after["map"] == m and bool(under)
+          and all(after[k][1] < before[k][1] for k in under), f"{under} {[(before[k], after[k]) for k in under]}")
+    saved = json.loads(D("JSON.stringify(lsGet(PLAY_GRID_KEY, {}).table.lay.table.hide)"))
+    check("the hidden map is saved with the preset", "map" in saved, str(saved))
+    box.check()
+    page.wait_for_timeout(200)
+    again = json.loads(D("JSON.stringify(GL)"))
+    clash = D("Object.keys(GL).filter(k => k !== 'map' && gShown(k) && gHit(GL[k], GL.map)).length")
+    check("showing the map again puts it back without overlapping a module",
+          page.locator(".play-map-column").is_visible() and again["map"] == m and clash == 0, str(clash))
+    page.keyboard.press("Escape")
+    # a second tab of the same player: same game, same character, the first tab keeps playing
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1")
+    host.wait_for_function("typeof window.DBG === 'function'")
+    host.evaluate("DBG(`{const c=blankC();c.id='two-scr';c.name='Iris';CH.list.push(c);saveC()}`)")
+    host.click('.tabs a[data-v="multijoueur"]')
+    host.locator("#mp_host").click()
+    host.wait_for_timeout(400)
+    code = host.evaluate("DBG('MP.code')")
+    first = ctx.new_page()
+    first.on("pageerror", lambda e: errors.append(str(e)))
+    first.goto(url + "?debug=1&local=1")
+    first.wait_for_function("typeof window.DBG === 'function'")
+    first.evaluate(f"DBG(\"mpJoin('{code}',{{me:'two-scr',name:'Iris'}})\")")
+    first.wait_for_timeout(800)
+    second = ctx.new_page()
+    second.on("pageerror", lambda e: errors.append(str(e)))
+    second.goto(url + "?debug=1&local=1#monde")
+    second.wait_for_function("typeof window.DBG === 'function'")
+    second.wait_for_timeout(1200)
+    host.wait_for_timeout(200)
+    check("a second tab of the same player joins the same game by itself, with the same character",
+          second.evaluate("DBG('MP.got && MP.code')") == code and second.evaluate("DBG('MP.me')") == "two-scr")
+    check("the first tab keeps its character", first.evaluate("DBG('MP.me')") == "two-scr")
+    check("the GM sees the second tab as a second screen, not a new player",
+          host.evaluate("DBG(`MP.conns.filter(c => c.me === 'two-scr').length`)") == 2
+          and "second" in host.locator("#mp_box").inner_text().lower()
+          and host.locator("#mp_box .mppl li").filter(has_text="Iris").count() == 2)
+    host.evaluate("DBG(`chPost('psst', 'two-scr')`)")
+    first.wait_for_timeout(300)
+    check("a whisper to that player reaches both tabs",
+          first.evaluate("DBG(`CHT.some(m => m.x === 'psst')`)") and second.evaluate("DBG(`CHT.some(m => m.x === 'psst')`)"))
+    # a tab duplicated by the browser copies the first tab's session (tab id, game): it becomes a second screen too
+    uid = first.evaluate("DBG('MP.uid')")
+    join = first.evaluate("sessionStorage.getItem('luparis-mp-join')")
+    dup = ctx.new_page()
+    dup.on("pageerror", lambda e: errors.append(str(e)))
+    dup.add_init_script(f"sessionStorage.setItem('luparis-uid', {json.dumps(uid)}); sessionStorage.setItem('luparis-mp-join', {json.dumps(join)});")
+    dup.goto(url + "?debug=1&local=1")
+    dup.wait_for_function("typeof window.DBG === 'function'")
+    dup.wait_for_timeout(1200)
+    check("a duplicated tab takes a new tab id and plays the same character without taking it from the first",
+          dup.evaluate("DBG('MP.uid')") != uid and dup.evaluate("DBG('MP.me')") == "two-scr"
+          and first.evaluate("DBG('MP.me')") == "two-scr"
+          and host.evaluate("DBG(`MP.conns.filter(c => c.me === 'two-scr').length`)") == 3)
+    other = browser.new_context()
+    stranger = other.new_page()
+    stranger.goto(url + "?debug=1&local=1")
+    stranger.wait_for_function("typeof window.DBG === 'function'")
+    check("another browser does not follow that game by itself", stranger.evaluate("DBG('MP.role')") is None)
+    other.close()
+    check("the device id stays out of backups", page.evaluate("DBG(`bkSensitive('luparis-mp-device') && bkSensitive('luparis-mp-last')`)") is True)
+    check("no script error with two screens", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def check_map_files(browser, url: str) -> None:
     """WEB-018 I: a saved map goes to one file with its picture and comes back as a new map; bad files are refused."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce", accept_downloads=True)
@@ -653,6 +778,7 @@ def run(chrome: str | None) -> None:
         check_player_modules(browser, url)
         check_map_files(browser, url)
         check_rail_and_menu(browser, url)
+        check_two_screens(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")

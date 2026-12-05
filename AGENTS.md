@@ -112,6 +112,11 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - A saved map can be downloaded as one `.luparis-carte.json` file (`memExport` in `57c-map-files.js`: state, thumbnail, picture as a data URL) and imported back (`memImport`), to keep maps in Fred's Drive (Fred, 5 December: browser + one file per map, nothing online). The import checks everything before writing (`memFileCheck`, `stateOk`, `imgOk`, 12 MB cap), always creates a new map and a new picture id, and never changes the open map.
 - No separate map-only window (Fred, 30 November): players open a second tab of the site.
 
+### One or two screens (`57e-world-scene.js`, WEB-007, « Jeu + Monde », Fred 5 December)
+- World tab, « Follow the active scene » (`#w_follow`, personal setting `luparis-world-follow`): the World tab shows the game's battle map instead of the world map. It is **the same board**: `#stage` moves between the Play map module and `#w_scene_map` (`wScenePlace`), never a copy, so tokens, fog, zones and the turn order (`#w_ini`, current turn highlighted) are the game's state. No popup, no window opened by the site, no second preset.
+- The map module of the Play tab can be hidden in « Customize » like any module; the modules under it rise (`gLift`), the map keeps its place and comes back there (`gPush`). The hidden state is saved with the preset.
+- A second tab of the same browser joins the game the other tab plays (`luparis-mp-last`, refreshed every 20 s, fresh for 60 s) with the same character: the host shares the character between two connections of the same browser (`luparis-mp-device`) and name (`mpTwin`) instead of taking it from the first tab; the GM's list marks it « second screen »; whispers reach both tabs. A reload keeps its tab id and takes its character back as before. Both keys stay out of backups (`bkSensitive`).
+
 ### World map (`45-world.js`)
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
 

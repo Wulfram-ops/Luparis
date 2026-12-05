@@ -31,6 +31,9 @@ Object.assign(T.en, {
   w_fit: 'Whole map',
   w_goparty: 'Go to the party',
   w_layers: 'Show',
+  w_follow: 'Follow the active scene',
+  w_follow_hint:
+    'The battle map of the game, the same one as in the Play tab: tokens, fog and turn order follow the game. Open this tab on a second screen and keep the Play tab on the first.',
   w_l_states: 'Borders',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivers',
@@ -98,6 +101,9 @@ Object.assign(T.fr, {
   w_fit: 'Carte entière',
   w_goparty: 'Aller au groupe',
   w_layers: 'Afficher',
+  w_follow: 'Suivre la scène active',
+  w_follow_hint:
+    'La carte de bataille de la partie, la même que dans l’onglet Jeu : pions, brouillard et ordre du tour suivent la partie. Ouvre cet onglet sur un second écran et garde l’onglet Jeu sur le premier.',
   w_l_states: 'Frontières',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivières',
