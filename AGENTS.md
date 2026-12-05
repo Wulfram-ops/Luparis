@@ -64,7 +64,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - The floating **Chat** and **Rolls** panels at the bottom right, available from every tab; the newest roll at the bottom; your own rolls highlighted.
 
 ### Play tab (`#carte`, file `57-layout.js`)
-- **Decision of Fred, 4 December 2026 (WEB-006 in `ROADMAP.md`): the modular Play tab below is being replaced** by the map on its own tab and a classic character sheet on a separate tab. Until that change lands, keep the current behaviour working; do not build new features on the modular grid, and do not implement the old "5 columns" request.
+- **Decision of Fred, 5 December 2026 (WEB-006 in `ROADMAP.md`): the modular grid and its presets stay.** This reverses his 4 December decision to replace them by a fixed map tab (that work, missions F/G, was not merged). Each preset keeps and autosaves its own layout, per player; new modules (monsters on the map, player summary, favourites, resources…) are added to the grid; the full character sheet stays on the Character tab. Do not implement the old "5 columns" request.
 - A **12-column modular grid** (rows of 8 px). Every panel is a module: the map, the character header (`hero`), the check matrix (`pf`), **each character card** (`c:k-…`), initiative, token, markers/zones, illustrations, GM notes.
 - A module moves by its **title** (the map by its ⠿ grip) and resizes by its corner; the modules in the way **move down as a live preview**; release keeps, Esc cancels; double-click the corner fits the content.
 - **No module ever needs an inner scrollbar**: heights fit the content and grow with it (`gGrow`).
