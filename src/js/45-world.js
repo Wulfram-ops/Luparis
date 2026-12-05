@@ -642,34 +642,70 @@ const PIN = {
   bmap: { c: '#7a5a1e', d: ['M-4.5,-3.5 L-1.5,-4.5 L1.5,-3.5 L4.5,-4.5 L4.5,3.5 L1.5,4.5 L-1.5,3.5 L-4.5,4.5Z'] },
 };
 let memPlace = null;
+function memItem(m, world) {
+  const open = CTX === 'mem:' + m.id ? ' · ' + L2('open', 'ouverte') : '';
+  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
+}
 function renderMem() {
-  const L = $('w_mem');
-  if (!L) return;
-  const l = memList();
-  L.innerHTML = l.length
-    ? l
-        .map(
-          m =>
-            `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`,
-        )
-        .join('')
-    : `<li class="small">${L2('No saved map yet. In the Map tab, use “Save the map”.', "Aucune carte enregistrée. Dans l'onglet Carte, utilise « Enregistrer la carte ».")}</li>`;
+  const w = $('w_mem');
+  if (w)
+    w.innerHTML = memList().length
+      ? memList()
+          .map(m => memItem(m, true))
+          .join('')
+      : `<li class="small">${L2('No saved map yet. In the Map tab, use “Save the map”.', "Aucune carte enregistrée. Dans l'onglet Carte, utilise « Enregistrer la carte ».")}</li>`;
+  const ml = $('mem_list');
+  if (ml)
+    ml.innerHTML = memList().length
+      ? memList()
+          .map(m => memItem(m, false))
+          .join('')
+      : `<li class="small">${L2('No saved map yet. Use “Save the map”.', 'Aucune carte enregistrée. Utilise « Enregistrer la carte ».')}</li>`;
   const hint = $('w_memhint');
   if (hint)
     hint.textContent = memPlace
       ? L2('Click on the world map to place it.', 'Clique sur la carte du monde pour la placer.')
       : '';
 }
-$('w_mem').addEventListener('click', e => {
+function memDropPic(id) {
+  if (!id) return;
+  const tac = () => {
+    try {
+      return JSON.parse(localStorage.getItem('luparis-tac') || 'null')?.img?.id === id;
+    } catch (e) {
+      return true;
+    }
+  };
+  if (
+    memList().some(x => x.st && x.st.img && x.st.img.id === id) ||
+    Object.values(towns() || {}).some(o => o && o.img && o.img.id === id) ||
+    (MIMG && MIMG.id === id) ||
+    tac() ||
+    hist.some(s => typeof s === 'string' && s.includes('"id":"' + id + '"'))
+  )
+    return;
+  imgTx('readwrite', s => s.delete(id));
+}
+function memClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
   const ds = b.dataset;
-  if (ds.mo) openMem(ds.mo);
-  else if (ds.mp) {
-    memPlace = memPlace === ds.mp ? null : ds.mp;
+  if (ds.mo) {
+    const d = $('mem_dialog');
+    if (d && d.open) d.close();
+    openMem(ds.mo);
+  } else if (ds.mp) {
+    const d = $('mem_dialog');
+    if (d && d.contains(b)) {
+      // from the Play tab: go to the world map, the next click there places the pin
+      d.close();
+      memPlace = ds.mp;
+      location.hash = '#monde';
+    } else memPlace = memPlace === ds.mp ? null : ds.mp;
     renderMem();
   } else if (ds.md) {
     if (b.dataset.armed) {
+      const pic = (memList().find(x => x.id === ds.md) || {}).st?.img?.id;
       memSave(memList().filter(x => x.id !== ds.md));
       WST.pins = WST.pins.filter(p => p.mid !== ds.md);
       try {
@@ -680,6 +716,7 @@ $('w_mem').addEventListener('click', e => {
       wSave();
       wRender();
       renderMem();
+      memDropPic(pic);
     } else {
       b.dataset.armed = '1';
       b.textContent = t('confirm');
@@ -691,7 +728,24 @@ $('w_mem').addEventListener('click', e => {
       }, 3000);
     }
   }
-});
+}
+$('w_mem').addEventListener('click', memClick);
+$('mem_list').addEventListener('click', memClick);
+function memLabels() {
+  const s = (id, en, fr) => {
+    const e = $(id);
+    if (e) e.textContent = L2(en, fr);
+  };
+  s('mem_open', 'My maps', 'Mes cartes');
+  s('mem_title', 'My maps', 'Mes cartes');
+  s('mem_close', 'Close', 'Fermer');
+}
+$('mem_open').onclick = () => {
+  renderMem();
+  $('mem_dialog').showModal();
+};
+document.addEventListener('play-labels', memLabels);
+memLabels();
 
 let wP = new Map(),
   wDrag = null,

@@ -751,3 +751,5 @@ body.mp-player [data-journal-open]{display:none}
 .gs-use{border-collapse:collapse;width:100%}.gs-use th,.gs-use td{text-align:left;padding:2px 6px;border-bottom:1px solid var(--line)}
 .gs-edit{width:min(560px,calc(100% - 24px));border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 #cj_ai_view h4{margin:14px 0 4px}
+body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!important}
+#mem_list li{grid-template-columns:96px 1fr}

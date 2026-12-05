@@ -424,11 +424,109 @@ def check_rail_and_menu(browser, url: str) -> None:
     ctx.close()
 
 
+def check_saved_maps(browser, url: str) -> None:
+    """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    D("(localStorage.removeItem('luparis-maps'), 1)")
+
+    page.click("#savemap")
+    page.fill("#save_n", "Crypte")
+    page.click("#save_new")
+    first = json.loads(D("JSON.stringify([memList().length, memList()[0].id, CTX, CTXN])"))
+    check(
+        "saving a map switches to it",
+        first[0] == 1 and first[2] == "mem:" + first[1] and first[3] == "Crypte",
+        str(first),
+    )
+
+    page.click("#savemap")
+    check(
+        "saving an open map offers Update and Copy",
+        page.locator("#save_upd").is_visible()
+        and page.locator("#save_copy").is_visible()
+        and not page.locator("#save_new").is_visible()
+        and page.input_value("#save_n") == "Crypte",
+    )
+
+    before = D("memList()[0].st.H[0]")
+    D("(H[0][0] = H[0][0] === 2 ? 3 : 2, save(), 1)")
+    page.click("#save_upd")
+    upd = json.loads(D("JSON.stringify([memList().length, memList()[0].id, memList()[0].st.H[0]])"))
+    check(
+        "Update changes the saved map instead of adding one",
+        upd[0] == 1 and upd[1] == first[1] and upd[2] != before,
+        f"{before} -> {upd}",
+    )
+
+    page.click("#savemap")
+    page.fill("#save_n", "Crypte 2")
+    page.click("#save_copy")
+    copy = json.loads(D("JSON.stringify([memList().length, memList()[0].id, CTX])"))
+    check(
+        "Save a copy adds a second map",
+        copy[0] == 2 and copy[1] != first[1] and copy[2] == "mem:" + copy[1],
+        str(copy),
+    )
+
+    page.click("#mem_open")
+    items = page.locator("#mem_list li")
+    listed = page.evaluate("document.getElementById('mem_dialog').open") and items.count() == 2
+    page.locator(f'#mem_list button[data-mo="{first[1]}"]').click()
+    check(
+        "My maps lists the saved maps in the Play tab",
+        listed and not page.evaluate("document.getElementById('mem_dialog').open") and D("CTXN") == "Crypte",
+    )
+
+    page.click("#mem_open")
+    page.locator(f'#mem_list button[data-mp="{first[1]}"]').click()
+    placed = json.loads(D("JSON.stringify([document.getElementById('mem_dialog').open, location.hash, memPlace])"))
+    check("My maps can place a map on the world", placed == [False, "#monde", first[1]], str(placed))
+    D("(memPlace = null, renderMem(), 1)")
+
+    # two pictures: tpic1 named by one map only, tpic2 named by two maps
+    page.evaluate("""() => DBG(`(async () => {
+        const png = 'data:image/png;base64,iVBORw0KGgo=';
+        await imgTx('readwrite', s => s.put({ id: 'tpic1', k: 'bmap', d: png }));
+        await imgTx('readwrite', s => s.put({ id: 'tpic2', k: 'bmap', d: png }));
+        const st = id => ({ ...memStateNow(), img: { id, c: 8, r: 8, g: 0 } });
+        const l = memList();
+        l.push({ id: 'mp1', n: 'Pic A', d: new Date().toISOString(), st: st('tpic1'), th: '' });
+        l.push({ id: 'mp2', n: 'Pic B', d: new Date().toISOString(), st: st('tpic2'), th: '' });
+        l.push({ id: 'mp3', n: 'Pic C', d: new Date().toISOString(), st: st('tpic2'), th: '' });
+        memSave(l);
+        renderMem();
+        return 1;
+    })()`)""")
+
+    def delete(mid: str) -> None:
+        b = page.locator(f'#w_mem button[data-md="{mid}"]')
+        b.click()
+        page.locator(f'#w_mem button[data-md="{mid}"]').click()
+        page.wait_for_timeout(300)
+
+    delete("mp1")
+    gone = page.evaluate("() => DBG(\"imgTx('readonly', s => s.get('tpic1')).then(x => !!x)\")")
+    check("deleting a saved map frees its picture", gone is False and D("memList().some(m => m.id === 'mp1')") is False)
+    delete("mp2")
+    kept = page.evaluate("() => DBG(\"imgTx('readonly', s => s.get('tpic2')).then(x => !!x)\")")
+    check("a picture still used by another map is kept", kept is True)
+
+    check("saved maps: no script error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
         check_backup_import(browser, url)
+        check_saved_maps(browser, url)
         check_rail_and_menu(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
