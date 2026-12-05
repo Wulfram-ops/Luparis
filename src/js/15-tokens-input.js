@@ -704,6 +704,7 @@ function areaApply(ar) {
         if (H[x][y] >= 0) F[x][y] = surfSel;
       }
     }
+  if (tool === 'fog') fogRect(x0, y0, x1, y1, fogMode());
 }
 cv.addEventListener('pointerdown', e => {
   const [mx, my] = pos(e),
@@ -773,6 +774,15 @@ cv.addEventListener('pointerdown', e => {
     draw();
     return;
   }
+  // fog of war (GM): a dragged rectangle, or a brush that paints while the button is held
+  if (tool === 'fog') {
+    if (fogBrush()) {
+      painting = { inv, fog: true };
+      fogPaint(c);
+    } else painting = { inv, area: { a: c, b: c } };
+    draw();
+    return;
+  }
   if (AREA_T.has(tool) && !inv) {
     painting = { inv, area: { a: c, b: c } };
     draw();
@@ -812,7 +822,11 @@ cv.addEventListener('pointermove', e => {
       if (meas && meas.drag) meas.b = { x: c.x, y: c.y };
     }
   } else if (painting && painting.area && c) painting.area.b = c;
-  else if (painting && c && (tool === 'up' || tool === 'down' || tool === 'flat' || tool === 'env')) {
+  else if (painting && painting.fog && c) {
+    fogPaint(c);
+    draw();
+    return;
+  } else if (painting && c && (tool === 'up' || tool === 'down' || tool === 'flat' || tool === 'env')) {
     apply(c, painting.inv);
     drawDirty(c);
     return;
@@ -998,6 +1012,7 @@ document.getElementById('undo').onclick = () => {
   ENV = d.env || {};
   OBJS = d.objs || [];
   TPLS = d.tpls || [];
+  if (d.fog !== undefined) FOG = d.fog;
   if (d.N) {
     N = d.N;
     bio = d.bio;
@@ -1079,6 +1094,7 @@ document.getElementById('clear').onclick = () => {
   OBJS = [];
   TPLS = [];
   ENV = {};
+  FOG = null;
   save();
   draw();
 };

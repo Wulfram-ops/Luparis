@@ -31,7 +31,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | module Monstres sur la carte et pion du joueur (G2) faits | ci-dessous |
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
 | 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS ; mettre à jour une carte enregistrée, « Mes cartes » dans l'onglet Jeu (5 déc.) | §2 |
-| 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
+| 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL : brouillard de guerre manuel du MJ (5 déc.) | §1.1, §2 « Carte de bataille » |
 | 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL : historique et annulation des achats d'XP (4 déc.) | §2, §3 |
 | 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |
 | 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
@@ -143,7 +143,9 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 - L'hôte filtre ce qu'il envoie : rien de ce qui est caché, aucun chiffre de monstre (Esquive, seuils, cases, notes), seulement « indemne / blessé / à terre ». Jets secrets du MJ en option.
 - Outil 👁 Cacher (MJ) : token, objet, repère, danger ou zone ; le MJ le voit en transparence.
 - Spectateur : lecture seule (ni jet, ni déplacement, ni personnage).
-- Reste : brouillard de guerre (zones de carte non révélées).
+- **Fait (5 décembre, WEB-008) : brouillard de guerre manuel.** Outil 🌫 Brouillard du MJ (en Partie comme en Édition) : Révéler ou Cacher, au rectangle ou au pinceau (1, 3 ou 5 cases), « Tout couvrir », « Tout révéler », case « Vue des joueurs » pour voir la carte comme eux. Les joueurs voient une encre opaque avec un lavis doux en bordure ; le MJ un voile bleuté. `fogView` (`57d-fog.js`), appelé par `mpView`, aplatit le relief et retire monstres, objets, repères, dangers et zones sous le brouillard (et de l'initiative) avant tout envoi ; les pions des joueurs restent visibles. Le brouillard (`fog`, N chaînes de 0/1) est enregistré avec la carte, dans les cartes enregistrées et la sauvegarde, et suit Annuler. 14 tests smoke.
+  - Limite connue : l'image d'une battlemap importée part entière chez les joueurs (message `bmap`), le brouillard la recouvre à l'écran seulement. La couper par case avant l'envoi demanderait de la renvoyer à chaque révélation.
+  - Suite : révélation par la vision des héros (lignes de vue).
 
 ### 1.2 Multijoueur fiable (WEB-005)
 - **Fait (27 novembre) : envoyer des différences, pas l'état complet.** L'hôte compare la vue envoyée (copie profonde — la vue contient des références vivantes aux pions) avec la vue actuelle et n'envoie que : `tok` (un pion par id, position, PV, états), `cells` (listes de `[[x, y, h, f], …]`, regroupées par le débounce de 200 ms de la sauvegarde), `ini` (ordre d'initiative). Chaque message porte un numéro de révision par connexion ; un joueur qui détecte un trou demande un `resync` (état complet à lui seul, au plus un par 200 ms). L'état complet ne part plus qu'à la connexion, en secours, et quand une donnée non ciblée change. Les jets et le chat gardent leurs propres messages. Objets, zones, gabarits, biome, taille de carte, personnages, dossiers, bestiaire et rolls voyagent encore en état complet (rolls : flux inchangé par décision du 27 novembre). Mesure (1 MJ + 1 joueur, 5 déplacements + 20 cases + 3 jets) : avant, 9 messages de 17 018 o, tous des états complets (un état seul pèse 2 027 o) ; après, 9 messages de 8 500 o — 4 `tok` de 86 o, 1 `cells` de 274 o, 4 états complets (3 jets + le premier push après l'arrivée du joueur). 20 cases peintes reconstruisent l'aquarelle du joueur une fois, pas 20 fois. Un joueur ne peut forger ni pion ni case (l'hôte fait foi).
@@ -241,7 +243,7 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 - **Carte de bataille (WEB-008)**
   - Logique de génération par l'IA : pas encore retravaillée (noté le 27 novembre, à reprendre).
-  - Brouillard de guerre (calque d'ombre, révélé au pinceau par le MJ puis par la vision des héros) et crayon d'annotation partagé : prévus avec le style aquarelle, pas encore faits.
+  - Brouillard de guerre manuel : fait le 5 décembre (§1.1). Restent la révélation par la vision des héros et le crayon d'annotation partagé.
   - Aquarelle : berges et routes vraiment sinueuses (aujourd'hui elles suivent encore les cases), murs effondrés en pierres éparses, courbes de niveau pour le relief, et une construction plus rapide des grandes cartes (≈ 2 s en 64×64).
   - Code mort de la vue isométrique retiré (1er décembre 2026, WEB-014).
   - Bâtiments des scènes Taverne et Village : intérieurs, portes vers la rue (aujourd'hui des blocs pleins).

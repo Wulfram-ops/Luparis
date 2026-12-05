@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=51858fd58d">
+<link rel="stylesheet" href="css/luparis.css?v=8dd4f554c5">
 </head>
 <body>
 <header class="rail">
@@ -75,6 +75,8 @@
     <label class="scn" data-for="tpl"><span class="vh" data-i18n="t_tpl"></span><select id="tplk"></select></label><label class="scn" data-for="tpl"><input id="tplsz" type="number" min="5" max="300" step="5" value="20" aria-label="Taille (pieds)" style="width:4.5em"> <span class="small">ft</span></label>
     <button data-t="obj" data-i18n="t_obj"></button>
     <label class="scn" data-for="obj"><span class="vh" data-i18n="t_obj"></span><select id="objk"></select></label><button type="button" data-for="obj" id="objrot" class="rotb"></button>
+    <button data-t="fog" data-i18n="t_fog"></button>
+    <label class="scn" data-for="fog"><span class="vh" data-i18n="t_fog"></span><select id="fogm"></select></label><label class="scn" data-for="fog"><span class="vh" data-i18n="t_fog"></span><select id="fogb"></select></label><button type="button" data-for="fog" id="fog_all"></button><button type="button" data-for="fog" id="fog_none"></button><label class="scn" data-for="fog"><input type="checkbox" id="fog_pv"> <span id="fog_pv_l"></span></label>
     <button data-t="pref" data-i18n="t_pref"></button>
     <label class="scn" data-for="pref"><span class="vh" data-i18n="t_pref"></span><select id="prefk"></select></label><button type="button" data-for="pref" id="prefrot" class="rotb"></button><button type="button" data-for="pref" id="prefroll"></button>
     <span class="small thint" id="thint" aria-live="polite"></span>
@@ -356,6 +358,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=13af5a01f9"></script>
+<script type="module" src="app.js?v=aa61000bac"></script>
 </body>
 </html>
