@@ -1594,7 +1594,12 @@ document.getElementById('savebox').addEventListener('submit', e => {
 document.getElementById('save_cancel').addEventListener('click', () => {
   document.getElementById('savebox').hidden = true;
 });
+// the scene is the GM's (Fred, 5 December): a connected player never opens a map, they see the one the GM shows
+function sceneMine() {
+  return MP.role !== 'player';
+}
 function openMem(id) {
+  if (!sceneMine()) return;
   const m = memList().find(x => x.id === id);
   if (!m) return;
   if (!CTX) save();
@@ -1607,6 +1612,7 @@ function openMem(id) {
 }
 
 function openTown(id, name, d) {
+  if (!sceneMine()) return;
   if (!CTX) save();
   CTX = 'town:' + id;
   CTXN = name;
@@ -1617,6 +1623,7 @@ function openTown(id, name, d) {
   location.hash = '#carte';
 }
 function leaveTown() {
+  if (!sceneMine()) return;
   CTX = null;
   CTXN = '';
   try {

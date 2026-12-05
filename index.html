@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=4464a534ad">
+<link rel="stylesheet" href="css/luparis.css?v=31815d2e62">
 </head>
 <body>
 <header class="rail">
@@ -33,7 +33,7 @@
 <aside class="side">
   <section class="card"><h3 data-i18n="w_find"></h3><label><span class="small" data-i18n="w_find_hint"></span><input id="w_q" type="search" autocomplete="off" data-i18n-ph="w_find_ph"></label><div class="pres" id="w_res"></div></section>
   <section class="card" id="w_sel" hidden></section>
-  <section class="card"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
+  <section class="card" id="w_memcard"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
   <section class="card"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
 </aside></div>
 <p class="small band" style="padding-top:8px" data-i18n="w_note"></p>
@@ -42,6 +42,7 @@
 <div class="bar">
   <div class="grp wswitch" role="group"><a href="#monde" data-wv="monde" data-i18n="w_v_world"></a><a href="#carte" data-wv="carte" data-i18n="w_v_scene"></a></div>
   <div class="grp" id="scene_gm" role="group"><button type="button" class="go" id="scene_show" data-i18n="sc_show"></button><label class="chk"><input type="checkbox" id="scene_back"><span data-i18n="sc_back"></span></label><span class="small" id="scene_msg" aria-live="polite"></span></div>
+  <div class="grp" id="scene_pl"><span class="small" data-i18n="sc_pl"></span></div>
   <div class="grp modes" id="modes" role="group"><button type="button" data-mode="play" id="mode_play"></button><button type="button" data-mode="edit" id="mode_edit"></button></div>
   <div class="grp" id="tools" data-tool="move">
     <button data-t="move" aria-pressed="true" data-i18n="t_move"></button>
@@ -364,6 +365,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=a017666f5d"></script>
+<script type="module" src="app.js?v=35c56593ab"></script>
 </body>
 </html>

@@ -36,6 +36,7 @@ Object.assign(T.en, {
   sc_show: 'Show the players',
   sc_back: 'Backstage',
   sc_go: 'Go to the scene',
+  sc_pl: 'The GM chooses this scene',
   f_v_play: 'In play',
   f_v_sheet: 'Full sheet',
   w_l_states: 'Borders',
@@ -110,6 +111,7 @@ Object.assign(T.fr, {
   sc_show: 'Montrer aux joueurs',
   sc_back: 'En coulisse',
   sc_go: 'Aller à la scène',
+  sc_pl: 'Scène choisie par le MJ',
   f_v_play: 'En jeu',
   f_v_sheet: 'Fiche complète',
   w_l_states: 'Frontières',
@@ -955,7 +957,7 @@ function wShow(g) {
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
  <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
- <p class="small">${t('w_citynote')}</p>`;
+ <p class="small w-gm">${t('w_citynote')}</p>`;
   wLoreImg(b.id);
 }
 // the sheet of a place (town or pin): description, a link, and an illustration kept in the image gallery
