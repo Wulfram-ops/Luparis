@@ -30,7 +30,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | PARTIEL : clés IA déplacées vers Studio MJ (4 déc.) ; adresse sans onglet ouvre la carte du monde (4 déc.) | ci-dessous |
 | 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | module Monstres sur la carte et pion du joueur (G2) faits | ci-dessous |
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
-| 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS ; mettre à jour une carte enregistrée, « Mes cartes » dans l'onglet Jeu (5 déc.) | §2 |
+| 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS ; mettre à jour une carte enregistrée, « Mes cartes » dans l'onglet Jeu, export et import d'une carte en fichier (5 déc.) | §2 |
 | 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
 | 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL : historique et annulation des achats d'XP (4 déc.) | §2, §3 |
 | 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |

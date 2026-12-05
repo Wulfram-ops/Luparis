@@ -506,14 +506,22 @@ document.addEventListener('visibilitychange', () => {
     if (saveCT) saveCNow();
   }
 });
+// a board of N×N cells (N up to 128: the slider sizes, and a battle map fitted to an imported picture)
+function stateGrid(G, n) {
+  return (
+    Array.isArray(G) && G.length === n && G.every(r => (typeof r === 'string' || Array.isArray(r)) && r.length === n)
+  );
+}
+// a map state that can be applied: checked without changing anything
+function stateOk(d) {
+  const n = d && d.N;
+  return Number.isInteger(n) && n >= 1 && n <= 128 && stateGrid(d.H, n);
+}
 function applyState(d) {
   // a broken map (saved, imported or received) is refused whole, before anything is replaced.
-  // N up to 128: the slider sizes, and a battle map fitted to an imported picture.
-  const n = d && d.N;
-  if (!Number.isInteger(n) || n < 1 || n > 128) return false;
-  const grid = G =>
-    Array.isArray(G) && G.length === n && G.every(r => (typeof r === 'string' || Array.isArray(r)) && r.length === n);
-  if (!grid(d.H)) return false;
+  if (!stateOk(d)) return false;
+  const n = d.N,
+    grid = G => stateGrid(G, n);
   N = n;
   H = decG(d.H, 1);
   F = grid(d.F) ? decG(d.F, 0) : blank(n);

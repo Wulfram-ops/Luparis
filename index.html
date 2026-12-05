@@ -31,7 +31,7 @@
 <aside class="side">
   <section class="card"><h3 data-i18n="w_find"></h3><label><span class="small" data-i18n="w_find_hint"></span><input id="w_q" type="search" autocomplete="off" data-i18n-ph="w_find_ph"></label><div class="pres" id="w_res"></div></section>
   <section class="card" id="w_sel" hidden></section>
-  <section class="card"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul></section>
+  <section class="card"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
   <section class="card"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
 </aside></div>
 <p class="small band" style="padding-top:8px" data-i18n="w_note"></p>
@@ -133,9 +133,11 @@
     </div>
   </div>
 </dialog>
+<input type="file" id="mem_file" accept=".json,application/json" hidden>
 <dialog class="map-editor-dialog" id="mem_dialog" aria-labelledby="mem_title">
   <form method="dialog" class="map-dialog-head"><h2 id="mem_title"></h2><button type="submit" id="mem_close"></button></form>
   <ul class="pins mem" id="mem_list"></ul>
+  <div class="row"><button type="button" data-mem-import id="mem_import"></button></div><p class="small" id="mem_msg" role="status"></p>
 </dialog>
 <dialog class="map-editor-dialog" id="map_ai_dialog" aria-labelledby="map_ai_title">
   <form method="dialog" class="map-dialog-head"><h2 id="map_ai_title" data-i18n="map_ai"></h2><button type="submit" data-i18n="map_dialog_close"></button></form>
@@ -356,6 +358,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=13af5a01f9"></script>
+<script type="module" src="app.js?v=8dc11b6e13"></script>
 </body>
 </html>
