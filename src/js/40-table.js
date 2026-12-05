@@ -873,7 +873,7 @@ function playSheetHeader(c, D, u, sel) {
       ${c.img ? `<img class="play-portrait" src="${esc(c.img)}" alt="">` : ''}
       <div><h3>${esc(c.name || '?')}</h3><p>${details}</p></div>
       <div class="play-sheet-links">
-        <button type="button" class="play-jump" data-play-jump="stage">${L2('Map', 'Carte')}</button>
+        <a class="play-jump" href="#carte">${L2('Scene', 'Scène')}</a>
         <button type="button" data-ha="sheet">${L2('Full sheet', 'Fiche complète')}</button>
       </div>
     </div>
@@ -1016,7 +1016,7 @@ function renderHand() {
       MP.role === 'player'
         ? `<a href="#multijoueur">${t('mp_title')}</a>`
         : `<a href="#fiche">${L2('Manage characters', 'Gérer les personnages')}</a>`;
-    P.innerHTML = `<div class="hhead"><h3>${L2('Character', 'Personnage')}</h3><button type="button" class="play-jump" data-play-jump="stage">${L2('Map', 'Carte')}</button></div><div class="play-empty-sheet">${sel}<p>${prompt}</p>${link}</div>`;
+    P.innerHTML = `<div class="hhead"><h3>${L2('Character', 'Personnage')}</h3><a class="play-jump" href="#carte">${L2('Scene', 'Scène')}</a></div><div class="play-empty-sheet">${sel}<p>${prompt}</p>${link}</div>`;
     return;
   }
   const D = derived(c),
@@ -1212,6 +1212,7 @@ document.getElementById('hand').addEventListener('click', e => {
     CH.active = c.id;
     C = c;
     renderSheet();
+    fSetView('sheet');
     location.hash = '#fiche';
     return;
   }

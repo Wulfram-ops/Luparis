@@ -48,7 +48,7 @@ input[type=range]{width:96px;accent-color:var(--acc)}
 .sb h4{font:700 17px "IM Fell English SC",Georgia,serif;color:#7a1f14;border-bottom:1px solid #7a1f14;margin:12px 0 6px}.sb p{margin:4px 0}.sbab{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;gap:4px}.sbab div{display:flex;flex-direction:column}.sbab b{color:#7a1f14}
 .sb .matks{margin:4px 0}.sb .matk button{border:1px solid #c9b58e;min-height:32px}.sb .matk button.go{background:#7a1f14;color:#fff;border-color:#7a1f14}.sbsrc{margin-top:12px!important;color:#7a6a58}.sbd{font-style:italic}
 .mpcode{font:700 20px/1 "Alegreya Sans",monospace;letter-spacing:.12em;color:var(--acc2)}#mp_box .row{gap:6px;flex-wrap:wrap;margin-top:6px}#mp_box input{min-width:0}.mpmsg{color:var(--acc2)}
-body.mp-player #tools button:not([data-t=move]):not([data-t=measure]):not([data-t=tpl]):not([data-t=env]):not(#rot):not(#proj),body.mp-player #tools label:not([data-for=tpl]):not([data-for=env]),body.mp-player #tools .scn:not([data-for=tpl]):not([data-for=env]),body.mp-player .bar>.grp:not(#tools):not(.play-layout-bar),body.mp-player #sn_card,body.mp-player #mk_card .small{display:none!important}
+body.mp-player #tools button:not([data-t=move]):not([data-t=measure]):not([data-t=tpl]):not([data-t=env]):not(#rot):not(#proj),body.mp-player #tools label:not([data-for=tpl]):not([data-for=env]),body.mp-player #tools .scn:not([data-for=tpl]):not([data-for=env]),body.mp-player .bar>.grp:not(#tools):not(.play-layout-bar):not(.wswitch):not(.fswitch),body.mp-player #sn_card,body.mp-player #mk_card .small{display:none!important}
 #tools [data-for]{display:none}#tools[data-tool="surf"] [data-for~="surf"]{display:inline-flex}#tools[data-tool="env"] [data-for~="env"]{display:inline-flex}#tools[data-tool="tpl"] [data-for~="tpl"]{display:inline-flex}#tools[data-tool="obj"] [data-for~="obj"]{display:inline-flex}#tools[data-tool="pref"] [data-for~="pref"]{display:inline-flex}#tools[data-tool="fog"] [data-for~="fog"]{display:inline-flex}
 #tools[data-tool="env"] .envdc{display:inline-flex}.thint{max-width:26em;line-height:1.25;align-self:center}
 .lswarn{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99;background:#5a1f1f;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);cursor:pointer;max-width:90vw}
@@ -430,7 +430,6 @@ body.table-display.table-ready .stage{visibility:visible}
 .play-presets button[hidden],.play-jumps button[hidden]{display:none!important}
 #play_customize{border:1px solid var(--line);margin-right:2px}
 .play-jumps{display:none;gap:3px}
-.play-jump{display:none}
 .play-jumps button{color:var(--acc2);font-size:13px}
 #play_layout_dialog{width:min(390px,calc(100vw - 24px));padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 #play_layout_dialog::backdrop{background:#0007}
@@ -454,8 +453,8 @@ body.table-display.table-ready .stage{visibility:visible}
 .play-workspace [data-gk]:hover>.ggrip{opacity:.9}
 @media(min-width:901px){.play-workspace [data-gk] :is(h3,h4,.ht,.play-identity){cursor:grab;user-select:none}.play-workspace .gdrag :is(h3,h4,.ht,.play-identity){cursor:grabbing}}
 .play-map-column{display:flex;flex-direction:column}
-#play_workspace #stage{flex:1;min-height:0;height:auto!important;width:100%!important;aspect-ratio:auto!important;margin:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
-#play_workspace .play-aux-pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+#scene_wrap #stage{flex:1;min-height:0;height:auto!important;width:100%!important;aspect-ratio:auto!important;margin:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.play-aux-pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .play-aux-pane>.card{border:0;border-radius:0;padding:2px 0;background:transparent;margin:0}
 .play-aux-pane>.card>h3{font-size:15px;margin:0 0 5px}
 #play_pane_tk #tk_panel:not([hidden])~.play-tk-empty{display:none}
@@ -515,7 +514,7 @@ body.mode-edit:not(.mp-player) .map-edit-action{display:inline-flex}
 .play-identity p{margin:3px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .play-portrait{width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
 .play-sheet-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;margin-left:auto;align-self:flex-start;flex:none}
-.play-sheet-links button,.play-jump{min-height:30px;padding:2px 7px;font-size:13px;border:1px solid var(--line);border-radius:7px;white-space:nowrap}
+.play-sheet-links button,.play-jump{display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:30px;padding:2px 7px;font-size:13px;border:1px solid var(--line);border-radius:7px;white-space:nowrap}
 #play_workspace .hsel{flex-direction:row;align-items:center;gap:6px;padding:0;color:var(--muted);font-size:13px}
 #play_workspace .hside .hsel select{flex:1;min-height:30px}
 .play-combat-stats,.play-resources{display:grid;gap:5px}
@@ -556,7 +555,6 @@ button.play-stat{border-color:var(--acc)}
 #play_workspace .pfmods{margin:5px 0 7px}
 @media(max-width:900px){
   .play-workspace{display:flex;flex-direction:column;height:auto;min-height:0}
-  .play-map-column{flex:none;height:clamp(300px,55vh,620px)}
   .play-workspace .gsz,.play-workspace .ggrip{display:none}
   .play-jump,.play-jumps{display:inline-flex}
   .play-jump[hidden]{display:none}
@@ -582,21 +580,21 @@ button.play-stat{border-color:var(--acc)}
 @media(max-width:360px){
   #v-carte>.bar #tools>button{padding-inline:4px;font-size:13px}
 }
-body.table-display #v-carte>*:not(#play_workspace){display:none!important}
-body.table-display #play_workspace{display:block!important;margin:0;width:100vw;height:100dvh;min-height:0}
+body.table-display #v-carte>*:not(#scene_wrap){display:none!important}
+body.table-display #scene_wrap{display:block!important;margin:0;width:100vw;height:100dvh;min-height:0}
 body.table-display .play-map-column{height:100%;display:block;pointer-events:none}
-body.table-display #play_workspace #stage{width:100%!important;height:100%!important;min-height:0;border-radius:0;visibility:hidden}
-body.table-display.table-ready #play_workspace #stage{visibility:visible}
-body.table-display #play_aux,body.table-display #play_workspace #hand,body.table-display #info{display:none!important}
+body.table-display #scene_wrap #stage{width:100%!important;height:100%!important;min-height:0;border-radius:0;visibility:hidden}
+body.table-display.table-ready #scene_wrap #stage{visibility:visible}
+body.table-display #play_aux,body.table-display #info{display:none!important}
 /* Play cards: one structure for every module — family colour on top, family line, title, content, buttons */
-#play_workspace .hc .ht,#play_workspace .play-aux-pane::before{display:block;font:500 12px/1.3 'Alegreya Sans',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);opacity:1}
-#play_workspace .hc .hn,#play_workspace .play-aux-pane>.card>h3{font:700 17px/1.25 'Alegreya Sans',sans-serif;margin:0 0 2px}
-#play_workspace .play-aux-pane{border-top:3px solid #5b6b78;padding:9px}
-#play_workspace .play-aux-pane::before{content:attr(data-fam);margin-bottom:1px}
+#play_workspace .hc .ht,.play-aux-pane::before{display:block;font:500 12px/1.3 'Alegreya Sans',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);opacity:1}
+#play_workspace .hc .hn,.play-aux-pane>.card>h3{font:700 17px/1.25 'Alegreya Sans',sans-serif;margin:0 0 2px}
+.play-aux-pane{border-top:3px solid #5b6b78;padding:9px}
+.play-aux-pane::before{content:attr(data-fam);margin-bottom:1px}
 #play_workspace .hside{border-top:3px solid #6b7a3c}
 #play_workspace .pf.hc{display:block;border-top-width:3px;padding:9px}
 #play_workspace .pf.hc .pfmods{margin:6px 0}
-#play_workspace .hc .hbt button,#play_workspace .play-aux-pane .row button{min-height:34px;padding:3px 10px;font-size:14px}
+#play_workspace .hc .hbt button,.play-aux-pane .row button{min-height:34px;padding:3px 10px;font-size:14px}
 #play_workspace .hc .hbt button b{font-weight:700}
 #play_workspace .hc .chip{min-height:30px;font-size:14px}
 #play_workspace .hmore,#play_workspace .hhint{margin:2px 0 0;color:var(--muted);font-size:12.5px}
@@ -753,17 +751,22 @@ body.mp-player [data-journal-open]{display:none}
 #cj_ai_view h4{margin:14px 0 4px}
 body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!important}
 #mem_list li{grid-template-columns:96px 1fr}
-/* World tab following the active scene (WEB-007): the battle map of the game replaces the world map */
-#v-monde.w-following>.mapwrap,#v-monde.w-following>.wnote,#v-monde.w-following>.bar>.grp:not(#w_followg){display:none}
-.wscene{margin:6px max(2vw,8px) 0}
-.wscene .wsini{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px}
-.wscene .wini{display:flex;flex-wrap:wrap;gap:4px 8px;list-style:none;margin:0;padding:0}
-.wscene .wini:empty{display:none}
-.wscene .wini li{padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
-.wscene .wini li.ally{border-left:4px solid var(--acc)}
-.wscene .wini li.cur{background:color-mix(in srgb,var(--acc) 28%,var(--panel));font-weight:600;outline:2px solid var(--acc)}
-#w_scene_map #stage{margin:0;width:100%;height:calc(100vh - 150px)!important;min-height:320px;aspect-ratio:auto!important;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
-@media(max-width:600px){#w_scene_map #stage{height:62vh!important}}
 .hc.k-fav,.hc.k-dice{border-top-color:#4f6478}.hc.k-cond{border-top-color:#b0453a}
 .favl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.favl li{display:flex;gap:4px}.favl li>button:first-child{flex:1;text-align:left;min-height:34px}.favl .favx{min-width:34px}.favadd select{min-height:32px;margin-top:6px}
 .dicew{display:flex;gap:8px;margin-bottom:6px}.dicew label{display:flex;flex-direction:column;font-size:12px;flex:1}.dicew input{min-height:32px}.hc.k-cond .trk{margin-top:8px}.tcond{color:#b0453a}
+/* no Play tab (Fred, 5 December): the World tab switches between the world map and the scene; the scene is the
+   battle map with the table panels on its right; the Character tab switches between « In play » and the full sheet */
+.wswitch a,.fswitch button{padding:6px 14px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.wswitch a.on,.fswitch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.scene-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;align-items:start;margin:6px max(1vw,8px) 0}
+.scene-wrap .play-map-column{position:sticky;top:6px}
+#scene_wrap #stage{flex:none;height:calc(100vh - 120px)!important;min-height:360px}
+.scene-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.scene-side .play-aux-body{display:flex;flex-direction:column;gap:8px}
+.scene-side .play-aux-pane[hidden]{display:none}
+@media(max-width:900px){.scene-wrap{grid-template-columns:minmax(0,1fr)}.scene-wrap .play-map-column{position:static}#scene_wrap #stage{height:62vh!important}}
+#v-fiche.f-play>.band.sheet,#v-fiche.f-sheet>#play_workspace,#v-fiche.f-sheet .play-layout-bar{display:none}
+#scene_gm{display:none}body.mp-host #scene_gm{display:flex;align-items:center}
+.scene-call{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:var(--panel);border:2px solid var(--acc);box-shadow:0 8px 24px #0003}
+.scene-call[hidden]{display:none}.scene-call a.go{padding:6px 14px;border-radius:999px;text-decoration:none;background:var(--acc);color:#fff;font-weight:600}
+.wswitch a.call{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}

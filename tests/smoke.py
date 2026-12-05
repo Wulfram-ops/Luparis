@@ -426,13 +426,13 @@ def check_rail_and_menu(browser, url: str) -> None:
 
 
 def check_player_modules(browser, url: str) -> None:
-    """Brainstorm of 5 December (Fred): Favourites, Conditions and Dice are modules of the Play grid."""
+    """Brainstorm of 5 December (Fred): Favourites, Conditions and Dice are modules of the grid (Character tab, In play)."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
     page = ctx.new_page()
-    page.goto(url + "?debug=1#carte")
+    page.goto(url + "?debug=1#fiche")
     page.wait_for_function("typeof DBG === 'function'")
     D = lambda x: page.evaluate("x => DBG(x)", x)
-    D("(lang = 'fr', applyLang(), handId = CH.list.find(c => c.weapons && c.weapons.length).id, renderHand(), playUsePreset('combat'), 1)")
+    D("(lang = 'fr', applyLang(), fSetView('play'), handId = CH.list.find(c => c.weapons && c.weapons.length).id, renderHand(), playUsePreset('combat'), 1)")
     page.wait_for_timeout(300)
     check("player modules: Favourites, Conditions and Dice are grid modules",
           D("['c:k-fav', 'c:k-cond', 'c:k-dice'].every(k => gEl(k) && GL[k])") is True)
@@ -578,73 +578,86 @@ def check_saved_maps(browser, url: str) -> None:
 
 
 def check_two_screens(browser, url: str) -> None:
-    """WEB-007 « Jeu + Monde »: the World tab follows the active scene with the game's own board; the map module
-    of the Play tab can be hidden; a second tab of the same player joins with the same character."""
+    """Fred, 5 December: no Play tab. World = world map or scene (battle map + table panels); Character = the modular
+    grid « In play » or the full sheet. WEB-007: a second tab of the same player joins with the same character."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     errors: list[str] = []
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(url + "?debug=1#monde")
+    page.goto(url + "?debug=1")
     page.wait_for_function("typeof window.DBG === 'function'")
     D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
-    D("(() => { tokens.push({id:'ws1',x:2,y:2,t:'pj',n:'Ana'},{id:'ws2',x:4,y:4,t:'foe',n:'Gob'}); save(); draw(); return 1; })()")
-    check("the World tab shows the world map until the scene is followed",
-          page.locator("#w_stage").is_visible() and page.locator("#w_scene").is_hidden())
-    page.locator("#w_follow").check()
-    page.wait_for_timeout(200)
-    st = D("JSON.stringify({p: stage.parentElement.id, w: Math.round(stage.getBoundingClientRect().width), cw: cv.width})")
-    st = json.loads(st)
-    check("« Follow the active scene » shows the game's own board in the World tab (moved, not copied)",
-          st["p"] == "w_scene_map" and st["w"] > 600 and st["cw"] > 600 and page.locator("#w_stage").is_hidden()
-          and page.locator("#cv").count() == 1, str(st))
-    D("document.getElementById('in_roll').click()")
+    tabs = page.evaluate("[...document.querySelectorAll('.tabs a')].map(a => a.dataset.v)")
+    check("no Play tab: World, Character, Bestiary, Rules, Multiplayer", tabs == ["monde", "fiche", "bestiaire", "regles", "multijoueur"], str(tabs))
+    page.keyboard.press("Digit2")
     page.wait_for_timeout(100)
-    cur = page.locator("#w_ini li.cur")
-    check("the followed scene shows the turn order, current turn highlighted",
-          page.locator("#w_ini li").count() == 2 and cur.count() == 1, page.locator("#w_ini").inner_text())
-    was = cur.inner_text()
-    D("document.getElementById('in_next').click()")
-    check("the turn order in the World tab follows the game", page.locator("#w_ini li.cur").inner_text() != was)
-    page.click('.tabs a[data-v="carte"]')
+    check("number keys follow the five tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
+    page.click('.tabs a[data-v="monde"]')
+    page.locator('#v-monde .wswitch a[data-wv="carte"]').click()
     page.wait_for_timeout(200)
-    check("back in the Play tab, the board is in the map module again",
-          D("stage.parentElement.classList.contains('play-map-column') && stage.getBoundingClientRect().width > 300") is True)
+    st = json.loads(D("JSON.stringify({h: location.hash, w: Math.round(stage.getBoundingClientRect().width), cur: document.querySelector('.tabs a[aria-current]')?.dataset.v})"))
+    check("the World tab's « Scene » shows the battle map, the World tab stays lit", st["h"] == "#carte" and st["w"] > 600 and st["cur"] == "monde", str(st))
+    check("the table panels sit beside the map in the scene",
+          page.locator("#play_pane_in").is_visible() and page.locator("#play_pane_mo").is_visible()
+          and page.locator("#play_aux").bounding_box()["x"] > page.locator("#stage").bounding_box()["x"] + 600)
+    check("the scene has no character module", page.locator("#v-carte #hand").count() == 0)
+    page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
+    page.wait_for_timeout(200)
+    check("« World map » brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#v-carte").is_hidden())
+    # Character tab: « In play » (the grid and its presets) or the full sheet
+    page.click('.tabs a[data-v="fiche"]')
+    page.locator('[data-fv="play"]').click()
+    page.wait_for_timeout(300)
+    check("Character « In play » shows the modular grid with its presets",
+          page.locator("#play_workspace").is_visible() and page.locator("#play_presets [data-play-preset]").count() == 3
+          and page.locator("#hand .hside").is_visible() and page.locator(".band.sheet").is_hidden())
+    page.locator('[data-fv="sheet"]').click()
+    page.wait_for_timeout(100)
+    check("« Full sheet » shows the list and the editor", page.locator(".band.sheet").is_visible() and page.locator("#play_workspace").is_hidden())
     page.reload()
     page.wait_for_function("typeof window.DBG === 'function'")
-    page.click('.tabs a[data-v="monde"]')
+    page.click('.tabs a[data-v="fiche"]')
+    check("the Character view is remembered", page.locator(".band.sheet").is_visible())
+    page.locator('[data-fv="play"]').click()
     page.wait_for_timeout(200)
-    check("following the scene is remembered after a reload",
-          page.locator("#w_follow").is_checked() and D("stage.parentElement.id") == "w_scene_map")
-    page.locator("#w_follow").uncheck()
+    D("handId = CH.list[0].id; renderHand(); playUsePreset('combat', true)")
+    page.wait_for_timeout(200)
+    page.locator("#hand [data-ha='sheet']").first.click()
     page.wait_for_timeout(100)
-    check("unticking brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#w_scene").is_hidden())
-    # the map module of the Play tab can be hidden; the modules under it rise, and come back under it
-    page.click('.tabs a[data-v="carte"]')
+    check("the hero's « Full sheet » button opens the full sheet", page.locator(".band.sheet").is_visible() and D("CH.active") == D("CH.list[0].id"))
+    page.locator('[data-fv="play"]').click()
     page.wait_for_timeout(200)
-    D("playUsePreset('table', true)")
+    page.locator("#hand a.play-jump").first.click()
+    page.wait_for_timeout(150)
+    check("the hero's « Scene » link opens the battle map", page.evaluate("location.hash") == "#carte" and page.locator("#stage").is_visible())
+    page.click('.tabs a[data-v="fiche"]')
     page.wait_for_timeout(200)
+    # hiding a module leaves no hole: the modules under it rise, and go back under it
     before = json.loads(D("JSON.stringify(GL)"))
+    k = "hero"
+    h = before[k]
+    under = [o for o, r in before.items() if o != k and r[1] >= h[1] + h[3] and r[0] < h[0] + h[2] and h[0] < r[0] + r[2]
+             and D(f"gShown({json.dumps(o)})")]
     page.locator("#play_customize").click()
-    box = page.locator('#play_modules input[data-gmod="map"]')
-    check("the map module can be unticked in « Customize »", box.is_enabled())
+    box = page.locator(f'#play_modules input[data-gmod="{k}"]')
     box.uncheck()
     page.wait_for_timeout(200)
     after = json.loads(D("JSON.stringify(GL)"))
-    m = before["map"]
-    under = [k for k, r in before.items() if k != "map" and r[1] >= m[1] + m[3] and r[0] < m[0] + m[2] and m[0] < r[0] + r[2]
-             and D(f"gShown({json.dumps(k)})")]
-    check("hiding the map: the modules below it rise, the map keeps its place",
-          page.locator(".play-map-column").is_hidden() and after["map"] == m and bool(under)
-          and all(after[k][1] < before[k][1] for k in under), f"{under} {[(before[k], after[k]) for k in under]}")
-    saved = json.loads(D("JSON.stringify(lsGet(PLAY_GRID_KEY, {}).table.lay.table.hide)"))
-    check("the hidden map is saved with the preset", "map" in saved, str(saved))
+    check("hiding a module: the modules below it rise, it keeps its place",
+          bool(under) and after[k] == h and all(after[o][1] < before[o][1] for o in under), f"{under}")
     box.check()
     page.wait_for_timeout(200)
-    again = json.loads(D("JSON.stringify(GL)"))
-    clash = D("Object.keys(GL).filter(k => k !== 'map' && gShown(k) && gHit(GL[k], GL.map)).length")
-    check("showing the map again puts it back without overlapping a module",
-          page.locator(".play-map-column").is_visible() and again["map"] == m and clash == 0, str(clash))
+    clash = D(f"Object.keys(GL).filter(o => o !== {json.dumps(k)} && gShown(o) && gHit(GL[o], GL[{json.dumps(k)}])).length")
+    check("showing it again puts it back without overlapping a module", clash == 0 and D(f"GL[{json.dumps(k)}][1]") == h[1], str(clash))
     page.keyboard.press("Escape")
+    old = '{"table":{"preset":"combat","lay":{"combat":{"GL":{"map":[1,1,9,60],"hero":[1,61,9,20]},"hide":[]}}}}'
+    page.evaluate(f"localStorage.setItem('luparis-play-grid-v1', {json.dumps(old)})")
+    page.reload()
+    page.wait_for_function("typeof window.DBG === 'function'")
+    page.click('.tabs a[data-v="fiche"]')
+    page.wait_for_timeout(300)
+    check("a layout saved with the old map is rebuilt from its preset (no hole where the map was)",
+          D("GL.hero[1]") == 1 and D("!('map' in lsGet(PLAY_GRID_KEY, {}).table.lay.combat.GL)") is True, str(D("JSON.stringify(GL.hero)")))
     # a second tab of the same player: same game, same character, the first tab keeps playing
     host = ctx.new_page()
     host.on("pageerror", lambda e: errors.append(str(e)))
@@ -691,6 +704,31 @@ def check_two_screens(browser, url: str) -> None:
           dup.evaluate("DBG('MP.uid')") != uid and dup.evaluate("DBG('MP.me')") == "two-scr"
           and first.evaluate("DBG('MP.me')") == "two-scr"
           and host.evaluate("DBG(`MP.conns.filter(c => c.me === 'two-scr').length`)") == 3)
+    # the active scene: backstage keeps the players on their scene while the GM prepares another one;
+    # « Show the players » sends the open map and calls them to it
+    HD = lambda js: host.evaluate("x => DBG(x)", js)  # noqa: E731
+    host.evaluate("location.hash = '#carte'")
+    first.evaluate("location.hash = '#monde'")
+    host.wait_for_timeout(200)
+    check("the GM's scene buttons show while hosting, never for a player",
+          host.locator("#scene_show").is_visible() and first.evaluate("DBG(`location.hash = '#carte', getComputedStyle($('scene_gm')).display`)") == "none")
+    first.evaluate("location.hash = '#monde'")
+    host.locator("#scene_back").check()
+    HD("(tokens.push({id: 'bk1', x: 3, y: 3, t: 'foe', n: 'Ogre'}), H[2][2] = 3, save(), 1)")
+    host.wait_for_timeout(600)
+    check("backstage: the players do not see the map the GM is preparing",
+          first.evaluate("DBG(`tokens.some(k => k.id === 'bk1')`)") is False and host.locator("#scene_msg").inner_text() != "")
+    first.evaluate("DBG(`mpSend({type: 'resync'})`)")
+    first.wait_for_timeout(400)
+    check("backstage: a player who asks for the state still gets the frozen scene", first.evaluate("DBG(`tokens.some(k => k.id === 'bk1')`)") is False)
+    host.locator("#scene_show").click()
+    first.wait_for_timeout(600)
+    check("« Show the players » sends the open map", first.evaluate("DBG(`tokens.some(k => k.id === 'bk1')`)") is True and not host.locator("#scene_back").is_checked())
+    check("the players are called to the scene", first.locator("#scene_call").is_visible() and first.locator('#v-monde .wswitch a.call[data-wv="carte"]').count() == 1)
+    first.locator("#scene_go").click()
+    first.wait_for_timeout(200)
+    check("« Go to the scene » opens the battle map, the call goes away",
+          first.evaluate("location.hash") == "#carte" and first.locator("#stage").is_visible() and first.locator("#scene_call").is_hidden())
     other = browser.new_context()
     stranger = other.new_page()
     stranger.goto(url + "?debug=1&local=1")
@@ -698,7 +736,7 @@ def check_two_screens(browser, url: str) -> None:
     check("another browser does not follow that game by itself", stranger.evaluate("DBG('MP.role')") is None)
     other.close()
     check("the device id stays out of backups", page.evaluate("DBG(`bkSensitive('luparis-mp-device') && bkSensitive('luparis-mp-last')`)") is True)
-    check("no script error with two screens", not errors, "; ".join(errors[:3]))
+    check("no script error in the World and Character views", not errors, "; ".join(errors[:3]))
     ctx.close()
 
 
@@ -843,9 +881,13 @@ def run(chrome: str | None) -> None:
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
 
         # every tab opens without a script error
-        for tab in ("monde", "fiche", "bestiaire", "regles", "carte"):
+        for tab in ("monde", "fiche", "bestiaire", "regles", "multijoueur"):
             page.click(f'.tabs a[data-v="{tab}"]')
             page.wait_for_timeout(700 if tab != "monde" else 1500)
+        # the scene (battle map) is the World tab's second view
+        page.evaluate("location.hash = '#carte'")
+        page.wait_for_timeout(150)
+        page.wait_for_timeout(700)
         check("tabs open without errors", not errors, "; ".join(errors[:3]))
         check("bestiary rendered on open", page.locator("#bt tr").count() > 100)
         # WEB-014: the token panel of a bestiary monster shows its Luparis-converted attacks, like its sheet
@@ -1169,7 +1211,8 @@ def run(chrome: str | None) -> None:
         page.set_viewport_size(viewport)
         page.click(f'#langs button[data-lang="{original_lang}"]')
         page.locator("#r-aide").scroll_into_view_if_needed()
-        page.click('.tabs a[data-v="carte"]')
+        page.evaluate("location.hash = '#carte'")
+        page.wait_for_timeout(150)
         page.wait_for_timeout(300)
 
         # map: generate, paint, and compare the cached scene with a full redraw
@@ -1300,15 +1343,16 @@ def run(chrome: str | None) -> None:
         check("square radius two has 13 cells", D("tplCells({k:'circle',x:5,y:5,s:10,a:0}).length===13"))
         check("four rotations round trip", D("(()=>{const old=rot;try{for(rot=0;rot<4;rot++){const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{rot=old}})()"))
         check("hex-era saves retain cells and entities", D("""(()=>{const original=JSON.parse(JSON.stringify(memStateNow()));try{for(const grid of ['hex','hex-offset']){const d={...original,grid,rot:5};if(!applyState(d))return false;const s=memStateNow();if(s.grid!=='square'||rot<0||rot>3)return false;for(const k of ['N','H','F','tokens','marks','objs','env','ini'])if(JSON.stringify(s[k])!==JSON.stringify(original[k]))return false;}return true;}finally{applyState(original);layout();}})()"""))
-        # The default layout keeps the map and sheet together on different screen sizes.
-        page.click('.tabs a[data-v="carte"]')
+        # The scene keeps the map and the table panels side by side (one under the other on narrow screens).
+        page.evaluate("location.hash = '#carte'")
+        page.wait_for_timeout(150)
         D("fitMap()")
         for width, height in ((1400, 900), (1280, 720), (2560, 1080), (800, 900)):
             page.set_viewport_size({"width": width, "height": height})
             page.wait_for_timeout(150)
-            m, h = page.locator("#stage").bounding_box(), page.locator('[data-gk="hero"]').bounding_box()
-            check(f"map and sheet visible {width}x{height}", bool(m and h and m["width"]>0 and h["width"]>0))
-            check(f"responsive workspace {width}x{height}", bool(m and h and (m["x"]+m["width"]<=h["x"]+1 if width>900 else m["y"]+m["height"]<=h["y"]+1)))
+            m, h = page.locator("#stage").bounding_box(), page.locator("#play_aux").bounding_box()
+            check(f"map and table panels visible {width}x{height}", bool(m and h and m["width"]>0 and h["width"]>0))
+            check(f"responsive scene {width}x{height}", bool(m and h and (m["x"]+m["width"]<=h["x"]+1 if width>900 else m["y"]+m["height"]<=h["y"]+1)))
             check("board corners visible", D("""[[0,0],[0,N-1],[N-1,0],[N-1,N-1]].flatMap(p=>tileCorners(...view(...p),0)).every(([x,y])=>x>=0&&x<=W&&y>=0&&y<=Hc)"""))
         page.set_viewport_size({"width":1400,"height":900})
         check("map quality selector removed", page.locator("#perfq").count() == 0)
@@ -1317,80 +1361,108 @@ def run(chrome: str | None) -> None:
         check("map zoom is available from the keyboard", D("CAM.z > 1"))
         page.keyboard.press("c")
         check("fit restores the full map", D("CAM.z === 1"))
+        for target in ("#in_round", "#mk_card", "#sn_box", "#img_box", "#mo_card"):
+            check(f"table panel {target} shown beside the map", page.locator(target).is_visible())
+        # the Character tab's « In play » view: the modular grid and its presets
+        page.click('.tabs a[data-v="fiche"]')
+        page.locator('[data-fv="play"]').click()
+        page.wait_for_timeout(200)
         check("the character preset is gone", page.locator('[data-play-preset="sheet"]').count() == 0)
-        for preset in ("table", "combat", "explore", "prepare"):
+        check("the map preset « Preparation » is gone with the Play tab", page.locator('[data-play-preset="prepare"]').count() == 0)
+        for preset in ("table", "combat", "explore"):
             D(f"playUsePreset('{preset}', true)")
             page.wait_for_timeout(150)
-            check(f"{preset}: no module needs scrolling", D("[...document.querySelectorAll('#play_workspace [data-gk]')].every(e=>e.hidden||e.dataset.gk==='map'||e.scrollHeight<=e.clientHeight+1)"))
+            check(f"{preset}: no module needs scrolling", D("[...document.querySelectorAll('#play_workspace [data-gk]')].every(e=>e.hidden||e.scrollHeight<=e.clientHeight+1)"))
             check(f"{preset}: modules never overlap", D("(()=>{const k=Object.keys(GL).filter(gShown);return k.every(a=>k.every(b=>a===b||!gHit(GL[a],GL[b])))})()"))
         D("playUsePreset('table')")
         page.locator('[data-play-preset="combat"]').click()
-        ini, m = page.locator('[data-gk="in"]').bounding_box(), page.locator("#stage").bounding_box()
-        check("combat keeps the turn order above the map", ini["y"] + ini["height"] <= m["y"] + 1 and page.locator("#in_round").is_visible())
+        pf, hero = page.locator('[data-gk="pf"]').bounding_box(), page.locator('[data-gk="hero"]').bounding_box()
+        check("combat puts the matrix on the right of the character", pf["x"] >= hero["x"] + hero["width"] - 1)
         page.locator('[data-play-preset="explore"]').click()
-        check("exploration shows markers beside a large map", page.locator("#mk_card").is_visible() and not page.locator('[data-gk="in"]').is_visible())
+        check("exploration shows checks and gear", page.locator('[data-gk="pf"]').is_visible() and page.locator('#play_workspace .k-inv').first.is_visible())
         # a module moves by its title; the others make room; the layout is kept per preset
-        before = D("JSON.stringify(GL.mk)")
-        t = page.locator('[data-gk="mk"] h3').first.bounding_box()
+        K = "c:k-eq"
+        sel = f'[data-gk="{K}"] .ht'
+        before = D(f"JSON.stringify(GL['{K}'])")
+        t = page.locator(sel).first.bounding_box()
         page.mouse.move(t["x"] + 20, t["y"] + 5)
         page.mouse.down()
         page.mouse.move(t["x"] + 20, t["y"] + 85, steps=6)
-        check("dragging previews the move", D("JSON.stringify(GL.mk)") != before)
+        check("dragging previews the move", D(f"JSON.stringify(GL['{K}'])") != before)
         page.keyboard.press("Escape")
-        check("Esc cancels the move", D("JSON.stringify(GL.mk)") == before)
+        check("Esc cancels the move", D(f"JSON.stringify(GL['{K}'])") == before)
         page.mouse.up()
         page.mouse.move(t["x"] + 20, t["y"] + 5)
         page.mouse.down()
         page.mouse.move(t["x"] + 20, t["y"] + 85, steps=6)
         page.mouse.up()
-        moved = D("JSON.stringify(GL.mk)")
-        check("a module moves by its title", moved != before and D("[...document.querySelectorAll('#play_workspace [data-gk]')].every(e=>e.hidden||e.dataset.gk==='map'||e.scrollHeight<=e.clientHeight+1)"))
+        moved = D(f"JSON.stringify(GL['{K}'])")
+        check("a module moves by its title", moved != before and D("[...document.querySelectorAll('#play_workspace [data-gk]')].every(e=>e.hidden||e.scrollHeight<=e.clientHeight+1)"))
         page.locator("#play_customize").click()
-        page.locator('[data-gmod="img"]').uncheck()
+        page.locator('[data-gmod="c:k-note"]').uncheck()
         page.locator("#play_layout_dialog button[type=submit]").click()
         page.reload()
-        page.wait_for_function("typeof DBG==='function' && DBG('W>0')")
+        page.wait_for_function("typeof DBG==='function'")
+        page.wait_for_timeout(300)
         check("layout and hidden modules persist by preset", page.locator('[data-play-preset="explore"]').get_attribute("aria-pressed") == "true"
-            and D("JSON.stringify(GL.mk)") == moved and not page.locator("#img_card").is_visible())
+            and D(f"JSON.stringify(GL['{K}'])") == moved and not page.locator('[data-gk="c:k-note"]').is_visible())
         page.locator("#play_customize").click()
         page.locator("#play_restore").click()
         page.locator("#play_layout_dialog button.go").click()
-        check("reset restores the exploration default", page.locator("#img_card").is_visible() and D("JSON.stringify(GL.mk)") != moved)
+        check("reset restores the exploration default", page.locator('[data-gk="c:k-note"]').is_visible() and D(f"JSON.stringify(GL['{K}'])") != moved)
         # dragging a lower tile while scrolled down must never jump the page back to the top (WEB-002)
         D("playUsePreset('table', true)")
         page.wait_for_timeout(150)
-        # scrolled so the markers module is in view (more cards on the sheet move it further down)
-        page.evaluate("window.scrollTo(0, Math.max(1200, document.querySelector('[data-gk=\"mk\"] h3').getBoundingClientRect().top + window.scrollY - 400))")
+        low = D("Object.keys(GL).filter(k => gShown(k) && gEl(k).querySelector('.ht')).sort((a, b) => GL[b][1] - GL[a][1])[0]")
+        lsel = f'[data-gk="{low}"] .ht'
+        page.evaluate(f"window.scrollTo(0, Math.max(0, document.querySelector({json.dumps(lsel)}).getBoundingClientRect().top + window.scrollY - 400))")
         page.wait_for_timeout(100)
         scroll_before = page.evaluate("Math.round(window.scrollY)")
-        mk_row_before = D("GL.mk[1]")
-        mk_box = page.locator('[data-gk="mk"] h3').first.bounding_box()
-        page.mouse.move(mk_box["x"] + 20, mk_box["y"] + 5)
+        row_before = D(f"GL[{json.dumps(low)}][1]")
+        box = page.locator(lsel).first.bounding_box()
+        page.mouse.move(box["x"] + 20, box["y"] + 5)
         page.mouse.down()
-        page.mouse.move(mk_box["x"] + 20, mk_box["y"] - 155, steps=6)
+        page.mouse.move(box["x"] + 20, box["y"] - 155, steps=6)
         scroll_mid = page.evaluate("Math.round(window.scrollY)")
         page.mouse.up()
         page.wait_for_timeout(150)
         scroll_after = page.evaluate("Math.round(window.scrollY)")
-        mk_row_after = D("GL.mk[1]")
+        row_after = D(f"GL[{json.dumps(low)}][1]")
         check(
             "dragging a scrolled tile keeps the scroll position (no jump to top)",
-            scroll_before >= 500
+            scroll_before >= 300
             and abs(scroll_mid - scroll_before) <= 2
             and abs(scroll_after - scroll_before) <= 2
-            and mk_row_after < mk_row_before,
-            f"scroll={scroll_before}->{scroll_mid}->{scroll_after}, row={mk_row_before}->{mk_row_after}",
+            and row_after < row_before,
+            f"scroll={scroll_before}->{scroll_mid}->{scroll_after}, row={row_before}->{row_after}",
         )
         D("playUsePreset('table', true)")
         page.evaluate("window.scrollTo(0, 0)")
         page.set_viewport_size({"width":390,"height":844})
         page.locator("#play_preset_select").select_option("combat")
-        check("mobile preset selector keeps access to the sheet and map", page.locator("#stage").is_visible() and page.locator('[data-gk="hero"]').is_visible())
+        check("mobile preset selector keeps the character in sight", page.locator('[data-gk="hero"]').is_visible())
         page.set_viewport_size({"width":1400,"height":900})
-        page.locator('[data-play-preset="prepare"]').click()
-        check("preparation exposes the generator and templates in the edit toolbar",
+        D("handChar().sch[Object.keys(SCH)[0]]=1;renderHand()")
+        for target in ("[data-ha=atk]", "[data-pfr]", ".k-spl", ".k-inv", "[data-hnotes]"):
+            check(f"character module {target} shown", page.locator(f'#play_workspace {target}').first.is_visible())
+        page.locator('[data-ha="atk"]').first.click()
+        check("weapon attack reaches the roll log from the play sheet", D("RL.at(-1).h.includes('d20')"))
+        check(
+            "roll log floats outside the play workspace",
+            D("$('rolls').parentElement.className === 'floats' && $('rolls').parentElement.parentNode === document.body && getComputedStyle($('rolls').parentElement).position === 'fixed'"),
+        )
+        if page.locator("#rl_tog").get_attribute("aria-expanded") == "true":
+            page.locator("#rl_tog").click()
+        page.locator('[data-ht="hp"][data-d="1"]').click()
+        check("play sheet updates vitality", D("handChar().used.hp === 1"))
+        page.locator('[data-hrest="long"]').click()
+        check("long rest restores resources from the play sheet", D("Object.values(handChar().used).every(n => n === 0)"))
+        # the map editor: Edit mode in the scene (the old « Preparation » preset switched to it)
+        page.evaluate("location.hash = '#carte'")
+        page.wait_for_timeout(150)
+        page.locator("#mode_edit").click()
+        check("edit mode exposes the generator and templates in the toolbar",
               page.locator("#v-carte > .bar #map_ai_open").is_visible() and page.locator("#map_templates_open").is_visible())
-        check("preparation selects the asset mover", D("tool === 'shift'"))
         before = D("mgSnapshot()")
         canvas = page.locator("#cv").bounding_box()
         x = canvas["x"] + canvas["width"] / 2
@@ -1423,27 +1495,10 @@ def run(chrome: str | None) -> None:
         page.locator("#mg_apply").click()
         check("the generator applies the map and returns to the board", not page.locator("#map_ai_dialog").is_visible() and D("bio === 'foret'"))
         page.locator("#undo").click()
-        page.locator('[data-play-preset="table"]').click()
-        check("leaving preparation restores play mode", D("document.body.classList.contains('mode-play')"))
+        page.locator("#mode_play").click()
+        check("Play mode is back", D("document.body.classList.contains('mode-play')"))
         check("AI generation is specific to edit mode", not page.locator("#map_ai_open").is_visible())
-        D("handChar().sch[Object.keys(SCH)[0]]=1;renderHand()")
-        for target in ("[data-ha=atk]", "[data-pfr]", ".k-spl", ".k-inv", "[data-hnotes]"):
-            check(f"character module {target} shown", page.locator(f'#play_workspace {target}').first.is_visible())
-        page.locator('[data-ha="atk"]').first.click()
-        check("weapon attack reaches the roll log from the play sheet", D("RL.at(-1).h.includes('d20')"))
-        check(
-            "roll log floats outside the play workspace",
-            D("$('rolls').parentElement.className === 'floats' && $('rolls').parentElement.parentNode === document.body && getComputedStyle($('rolls').parentElement).position === 'fixed'"),
-        )
-        if page.locator("#rl_tog").get_attribute("aria-expanded") == "true":
-            page.locator("#rl_tog").click()
-        page.locator('[data-ht="hp"][data-d="1"]').click()
-        check("play sheet updates vitality", D("handChar().used.hp === 1"))
-        page.locator('[data-hrest="long"]').click()
-        check("long rest restores resources from the play sheet", D("Object.values(handChar().used).every(n => n === 0)"))
-        for target in ("#in_round", "#mk_card", "#sn_box", "#img_box"):
-            check(f"table module {target} shown", page.locator(target).is_visible())
-        page.keyboard.press("6")
+        page.keyboard.press("5")
         page.locator("#v-multijoueur").wait_for(state="visible")
         check("multiplayer has its own tab", page.locator("#mp_host").is_visible() and not page.locator("#play_workspace").is_visible())
         # WEB-016: the address without a tab opens the world map
@@ -1451,15 +1506,16 @@ def run(chrome: str | None) -> None:
         page.wait_for_function("typeof DBG === 'function'")
         check("opening the site without a tab lands on the world map", page.locator("#v-monde").is_visible() and not page.locator("#v-carte").is_visible())
         page.locator("#rl_tog").click()
-        check("floating rolls can open outside the Play tab", page.locator("#rl_list").is_visible() and page.locator("#rl_list li.new").count() == 1)
+        check("floating rolls can open outside the scene", page.locator("#rl_list").is_visible() and page.locator("#rl_list li.new").count() == 1)
         page.locator("#rl_tog").click()
-        page.click('.tabs a[data-v="carte"]')
+        page.click('.tabs a[data-v="fiche"]')
         page.locator('#langs button[data-lang="fr"]').click()
-        check("French workspace labels", page.locator("#play_customize").inner_text()=="Personnaliser" and page.locator('[data-play-preset="prepare"]').inner_text()=="Préparation")
+        check("French workspace labels", page.locator("#play_customize").inner_text()=="Personnaliser" and page.locator('[data-fv="play"]').inner_text()=="En jeu")
         page.locator('#langs button[data-lang="en"]').click()
         check("English workspace labels", page.locator("#play_customize").inner_text()=="Customize")
-        # Quick placement belongs to the map toolbar, not the draggable layout.
-        page.click('.tabs a[data-v="carte"]')
+        # Quick placement belongs to the map toolbar
+        page.evaluate("location.hash = '#carte'")
+        page.wait_for_timeout(150)
         check("quick place opens from the GM toolbar", not page.locator("#pl_bar").is_visible())
         page.locator("#pl_toggle").click()
         check("quick place is in GM toolbar", page.locator("#v-carte > .bar #pl_bar").is_visible())
@@ -1476,13 +1532,15 @@ def run(chrome: str | None) -> None:
             D("CH.list.some(c=>c.id==='z1'&&!c.camp) && !campaignFolders().includes('Temp')"),
         )
         page.click('.tabs a[data-v="fiche"]')
+        page.locator('[data-fv="sheet"]').click()
         card = page.locator("#v-fiche .cc").first
         card.scroll_into_view_if_needed()
         page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         card.click(button="right")
         check("character context menu opens", page.locator(".ctxm").is_visible())
         page.keyboard.press("Escape")
-        page.click('.tabs a[data-v="carte"]')
+        page.evaluate("location.hash = '#carte'")
+        page.wait_for_timeout(150)
 
         # AI recipes are validated and custom rooms retain their individual dimensions.
         check("AI rejects empty recipes", D("(()=>{try{mgRecipe('{}');return false}catch(e){return true}})()"))
@@ -1634,7 +1692,8 @@ def run(chrome: str | None) -> None:
         host.click('.tabs a[data-v="multijoueur"]')
         host.locator("#mp_host").click()
         host.wait_for_timeout(400)
-        host.click('.tabs a[data-v="carte"]')
+        host.evaluate("location.hash = '#carte'")
+        host.wait_for_timeout(150)
         if host.locator("#rl_tog").get_attribute("aria-expanded") == "false":
             host.locator("#rl_tog").click()
         secret = host.locator("#rolls #mp_secret")
@@ -1736,15 +1795,18 @@ def run(chrome: str | None) -> None:
         HD("(FOGPV = false, fogAll(0), OBJS = OBJS.filter(o => !(o.x === 6 && o.y === 6)), MARKS = MARKS.filter(m => m.id !== 'fogm1'), tokens = tokens.filter(k => k.id !== 'fogpj'), H[1][2] = 0, save(), 1)")
         player.wait_for_function("() => DBG(`!fogOn() && !tokens.some(k => k.id === 'fogpj')`)")
         check("fog: reveal all removes the fog for players", PD("!fogOn()") is True)
-        # a player's Combat layout (Fred, 5 December): turn order above the map, matrix then favourites on the right
-        player.click('.tabs a[data-v="carte"]')
-        player.evaluate("x => DBG(x)", "(playUsePreset('combat'), 1)")
+        # a player's Combat layout (Fred, 5 December), now in the Character tab: the character and its actions on the left,
+        # matrix then favourites on the right; the turn order is beside the map in the scene
+        player.evaluate("location.hash = '#fiche'")
+        player.evaluate("x => DBG(x)", "(fSetView('play'), playUsePreset('combat', true), 1)")
         player.wait_for_timeout(300)
-        lay = json.loads(player.evaluate("x => DBG(x)", "JSON.stringify({in: GL['in'], map: GL['map'], pf: GL['pf'], fav: GL['c:k-fav'], hero: GL['hero']})"))
-        check("a player's Combat: turn order above the map, matrix then favourites on the right, resources below",
-              lay["in"][1] < lay["map"][1] and lay["pf"][0] == 10 and lay["fav"][0] == 10 and lay["pf"][1] < lay["fav"][1] and lay["hero"][1] > lay["map"][1], str(lay))
-        check("the GM keeps the Combat layout already chosen", host.evaluate("x => DBG(x)", "(playUsePreset('combat'), GL['hero'][0] === 10 && GL['mo'][0] === 10)") is True)
+        lay = json.loads(player.evaluate("x => DBG(x)", "JSON.stringify({pf: GL['pf'], fav: GL['c:k-fav'], hero: GL['hero']})"))
+        check("a player's Combat: the character on the left, matrix then favourites on the right",
+              lay["pf"][0] == 10 and lay["fav"][0] == 10 and lay["pf"][1] < lay["fav"][1] and lay["hero"][0] == 1, str(lay))
+        check("a player sees the turn order beside the map, never the monster list or the GM notes",
+              player.evaluate("x => DBG(x)", "(location.hash = '#carte', sceneApply(), !$('play_pane_in').hidden && $('play_pane_mo').hidden && $('play_pane_sn').hidden)") is True)
         player.click('.tabs a[data-v="fiche"]')
+        player.locator('[data-fv="sheet"]').click()
         player.locator('[data-open="xp-test"]').click()
         host.evaluate("x => DBG(x)", "(WST.party = { x: 512, y: 300 }, mpPush(), 1)")
         host.wait_for_timeout(700)
@@ -1791,11 +1853,16 @@ def run(chrome: str | None) -> None:
         player.evaluate("DBG(`{const c=CH.list.find(c=>c.id==='xp-test');mpSend({type:'char',c:{...c,xp:999999}})}`)")
         host.wait_for_timeout(600)
         check("host ignores forged XP even with valid allocation", host.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').xp\")") == 150)
-        player.click('.tabs a[data-v="carte"]')
+        player.evaluate("location.hash = '#carte'")
+        player.wait_for_timeout(150)
         player.locator("#v-carte").wait_for(state="visible")
         check("quick place toolbar hidden for players", not player.locator("#pl_bar").is_visible())
         check("GM notes not accessible to players", not player.locator("#sn_card").is_visible())
-        check("player has integrated sheet", player.locator('[data-gk="hero"]').is_visible())
+        check("the scene shows players no character module", player.locator("#v-carte [data-gk]").count() == 0)
+        player.evaluate("location.hash = '#fiche'")
+        player.locator('[data-fv="play"]').click()
+        player.wait_for_timeout(200)
+        check("player has their sheet in the Character tab « In play »", player.locator('[data-gk="hero"]').is_visible())
         check("player sees their own character and combat preset", player.locator('[data-gk="hero"] h3').first.inner_text() == "XP Test" and player.locator('[data-play-preset="combat"]').is_visible())
         check("player cannot access preparation or map templates", not player.locator('[data-play-preset="prepare"]').is_visible() and not player.locator("#map_templates_open").is_visible())
         player.click('.tabs a[data-v="multijoueur"]')
@@ -1803,6 +1870,7 @@ def run(chrome: str | None) -> None:
         check("player session controls accessible", player.locator("#mp_box").is_visible())
         # Campaign folders exist even when empty and are shared with players.
         host.click('.tabs a[data-v="fiche"]')
+        host.locator('[data-fv="sheet"]').click()
         host.evaluate("DBG('CH.active=null;renderSheet()')")
         host.fill("#c_folder_name", "Northern Expedition")
         host.locator("#c_folder_form button[type=submit]").click()

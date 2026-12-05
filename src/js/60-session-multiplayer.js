@@ -246,8 +246,31 @@ function mpView(st, rolls) {
     rolls: (rolls || []).filter(r => !r.gm).slice(0, 40),
   };
 }
+// ---- active scene (Fred, 5 December): the GM chooses what the players see. « Backstage » keeps the players on
+// the scene they have (a frozen copy of the map, on the GM's computer only) while the GM opens and prepares another
+// map; « Show the players » makes the open map the active scene and calls every player to it.
+function mpScene() {
+  return MP.backstage && MP.frozen ? MP.frozen : memStateNow();
+}
+function mpBackstage(on) {
+  if (MP.role !== 'host') return;
+  MP.backstage = !!on;
+  MP.frozen = on ? JSON.parse(JSON.stringify(memStateNow())) : null;
+  MP.frozenN = on ? CTXN || '' : '';
+  if (!on) mpPushNow();
+  sceneUI();
+}
+function mpShowScene() {
+  if (MP.role !== 'host') return;
+  MP.backstage = false;
+  MP.frozen = null;
+  MP.sceneN = CTXN || '';
+  mpPushNow();
+  mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
+  sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
+}
 function mpState() {
-  const v = mpView(memStateNow(), RL);
+  const v = mpView(mpScene(), RL);
   return {
     type: 'state',
     best: revList(),
@@ -371,7 +394,7 @@ function mpPushNow(syncConn = null) {
     MP_SENT = null;
     return;
   }
-  const cur = mpView(memStateNow(), null),
+  const cur = mpView(mpScene(), null),
     chars = JSON.stringify(CH.list),
     folders = JSON.stringify(campaignFolders()),
     best = JSON.stringify(revList()),
@@ -594,6 +617,11 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (conn.prole === 'spec') return;
+  // backstage: the map the GM has open is not the players' scene; their map actions are refused and their
+  // view is put back to the scene they see
+  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env'].includes(m.type)) {
+    return mpSendRev(mpState(), conn);
+  }
   if (m.type === 'create-char') {
     if (conn.prole !== 'player' || typeof m.request !== 'string' || !/^[a-zA-Z0-9_-]{8,100}$/.test(m.request)) return;
     const reply = (me, msg = '') => mpSend({ type: 'created-char', request: m.request, me, msg }, conn);
@@ -816,6 +844,10 @@ function mpClientMsg(m) {
     setTimeout(mpLeave, 1500);
     return;
   }
+  if (m.type === 'goscene') {
+    sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
+    return;
+  }
   if (m.type === 'you') {
     mpSetRole(m.role);
     MP.me = MP.prole === 'spec' ? null : m.me || null;
@@ -1027,6 +1059,8 @@ async function mpHost(code) {
   MP.code = code || mpCode();
   MP.role = 'host';
   MP.conns = [];
+  MP.backstage = false;
+  MP.frozen = null;
   MP_SENT = null;
   document.body.classList.add('mp-host');
   ssSet(MPH, { code: MP.code, local: MP.local });
