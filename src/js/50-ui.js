@@ -680,3 +680,45 @@ function railSetMini(on) {
     more.setAttribute('aria-expanded', 'false');
   });
 }
+// ---- the left menu's right edge can be dragged to widen it (160–320 px); double-click restores it
+{
+  const rail = document.querySelector('header.rail'),
+    W0 = 212,
+    clamp = w => Math.max(160, Math.min(320, Math.round(w) || W0)),
+    setW = (w, keep) => {
+      w = clamp(w);
+      document.documentElement.style.setProperty('--rail', w + 'px');
+      if (keep) lsSet('luparis-rail-w', w);
+      return w;
+    };
+  let w = setW(lsGet('luparis-rail-w', W0)),
+    drag = null;
+  if (rail) {
+    const grip = document.createElement('div');
+    grip.className = 'rail-grip';
+    grip.tabIndex = 0;
+    grip.setAttribute('role', 'separator');
+    grip.setAttribute('aria-orientation', 'vertical');
+    grip.setAttribute('aria-label', L2('Resize the menu', 'Redimensionner le menu'));
+    rail.append(grip);
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      drag = { x: e.clientX, w };
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', e => {
+      if (drag) w = setW(drag.w + e.clientX - drag.x);
+    });
+    grip.addEventListener('pointerup', () => {
+      if (drag) w = setW(w, true);
+      drag = null;
+    });
+    grip.addEventListener('dblclick', () => (w = setW(W0, true)));
+    grip.addEventListener('keydown', e => {
+      const d = { ArrowRight: 8, ArrowLeft: -8 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      w = setW(w + d, true);
+    });
+  }
+}

@@ -388,11 +388,48 @@ def check_backup_import(browser, url: str) -> None:
     ctx.close()
 
 
+def check_rail_and_menu(browser, url: str) -> None:
+    """WEB-014 E: right-click menu readable in the dark theme; left menu resizable, without a scrollbar."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 700}, color_scheme="dark", reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof DBG === 'function'")
+    contrast = page.evaluate("""() => {
+        const m = document.createElement('div'); m.className = 'ctxm';
+        m.innerHTML = '<button type="button">x</button>'; document.body.append(m);
+        const lum = c => { const [r, g, b] = c.match(/[0-9.]+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const a = lum(getComputedStyle(m).backgroundColor), b = lum(getComputedStyle(m.firstChild).color);
+        m.remove();
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }""")
+    check("the map's right-click menu is readable in the dark theme", contrast >= 4.5, f"contrast {contrast:.2f}")
+    check("the left menu has no scrollbar at 1440×700",
+          page.evaluate("(r => r.scrollHeight <= r.clientHeight + 1)(document.querySelector('header.rail'))"))
+    width = "() => document.querySelector('header.rail').getBoundingClientRect().width"
+    w0 = page.evaluate(width)
+    box = page.locator(".rail-grip").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 60, y, steps=6)
+    page.mouse.up()
+    w1 = page.evaluate(width)
+    check("dragging the left menu's edge to the right widens it", w1 > w0 + 40, f"{w0} -> {w1}")
+    page.reload()
+    page.wait_for_function("typeof DBG === 'function'")
+    check("the menu keeps its width after a reload", abs(page.evaluate(width) - w1) < 2, f"{w1} -> {page.evaluate(width)}")
+    page.locator(".rail-grip").dblclick()
+    check("double-clicking the menu's edge restores its width", abs(page.evaluate(width) - w0) < 2, f"{w0} vs {page.evaluate(width)}")
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
         check_backup_import(browser, url)
+        check_rail_and_menu(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")

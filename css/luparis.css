@@ -339,7 +339,7 @@ body:not(.mp-host) #tools button[data-t=hide]{display:none}
 .mgf{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1 1 100%}.mgf input{flex:1 1 16em;min-width:10em}#mg_msg{flex:1 1 100%}
 #mgdlg{max-width:28em;border-radius:10px}.mgd{display:flex;flex-direction:column;gap:8px}.mgd h3{margin:0}
 
-.ctxm{position:fixed;z-index:1000;min-width:170px;max-width:260px;max-height:70vh;overflow:auto;padding:4px;border-radius:8px;background:var(--card,#fbf6ec);border:1px solid var(--line,#0003);box-shadow:0 6px 24px #0004;display:flex;flex-direction:column}
+.ctxm{position:fixed;z-index:1000;min-width:170px;max-width:260px;max-height:70vh;overflow:auto;padding:4px;border-radius:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line,#0003);box-shadow:0 6px 24px #0004;display:flex;flex-direction:column}
 .ctxm button{all:unset;box-sizing:border-box;padding:6px 10px;border-radius:5px;cursor:pointer;font-size:13px}
 .ctxm button:hover,.ctxm button:focus-visible{background:var(--acc2,#c9a46a)33;background:color-mix(in srgb,var(--acc2,#c9a46a) 22%,transparent)}
 .ctxm button.ko{color:#b3261e}.ctxm hr{border:0;border-top:1px solid var(--line,#0002);margin:3px 0}.ctxh{font-size:11px;opacity:.65;padding:4px 10px 2px;text-transform:uppercase;letter-spacing:.04em}
@@ -650,6 +650,17 @@ details.help[open]>summary{grid-column:1/-1}
   header.rail .prefs.open{display:flex}
   header.rail .usb{width:auto;flex:1}
 }
+.rail-grip{position:absolute;top:0;right:0;width:8px;height:100%;cursor:ew-resize;z-index:45;display:flex;align-items:center;justify-content:center}
+.rail-grip::before{content:"";width:3px;height:40px;border-radius:2px;background:var(--line);opacity:.6;transition:opacity .15s,background .15s}
+.rail-grip:hover::before,.rail-grip:focus-visible::before{background:var(--acc);opacity:1}
+.rail-grip:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+body.rail-mini .rail-grip{display:none}
+@media(max-width:900px){.rail-grip{display:none}}
+@media (max-height: 760px) {
+  header.rail { gap: 8px; padding: 8px 6px; }
+  header.rail .tabs a { min-height: 32px; padding: 6px 8px; }
+}
+
 @media(max-width:560px){header.rail .tabs a span{display:none}header.rail .tabs a{padding:6px 10px}}
 @media(max-width:900px){#v-carte>.bar .play-layout-bar{flex:1 1 100%;margin:0;flex-wrap:wrap}#play_preset_select{min-width:9em}}
 .chat [hidden]{display:none!important}
