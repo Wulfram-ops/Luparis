@@ -807,6 +807,55 @@ def check_map_files(browser, url: str) -> None:
     ctx.close()
 
 
+def check_map_links(browser, url: str) -> None:
+    """WEB-018: a saved map placed on another one (a shop in a town) opens with a double-click, and the bar goes back up."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    D("(localStorage.removeItem('luparis-maps'), 1)")
+    page.click("#savemap")
+    page.fill("#save_n", "Échoppe")
+    page.click("#save_new")
+    page.click("#savemap")
+    page.fill("#save_n", "Ville")
+    page.click("#save_copy")
+    ids = json.loads(D("JSON.stringify(Object.fromEntries(memList().map(m => [m.n, m.id])))"))
+    page.click("#mem_open")
+    page.locator(f'#mem_list button[data-ml="{ids["Échoppe"]}"]').click()
+    cell = json.loads(D("JSON.stringify((() => { const r = cv.getBoundingClientRect(), c = { x: Math.floor(N / 2), y: Math.floor(N / 2) }, p = ctr(c); return [r.left + p[0], r.top + p[1]]; })())"))
+    page.mouse.click(cell[0], cell[1])
+    mk = json.loads(D("JSON.stringify(MARKS.filter(m => m.mid).map(m => [m.mid, m.l, !!m.hid]))"))
+    check(
+        "a saved map can be placed on the open map",
+        mk == [[ids["Échoppe"], "Échoppe", True]] and D("memLinkPlace") is None,
+        str(mk),
+    )
+    seen = D("JSON.stringify(mpView({ ...memStateNow(), marks: MARKS.map(m => ({ ...m, hid: 0 })) }, []).marks)")
+    check("players never get the linked map", '"mid"' not in seen and "Échoppe" in seen, seen)
+    page.mouse.dblclick(cell[0], cell[1])
+    page.wait_for_function("() => DBG('CTXN') === 'Échoppe'", timeout=5000)
+    up = page.locator("#ctx_up")
+    check("double-clicking the link opens the map, with a way back", up.count() == 1 and "Ville" in (up.text_content() or ""))
+    up.click()
+    back = json.loads(D("JSON.stringify([CTXN, MARKS.filter(m => m.mid).length, !!document.getElementById('ctx_up')])"))
+    check("the way back returns to the map it came from", back == ["Ville", 1, False], str(back))
+    D(f"(memSave(memList().filter(m => m.id !== '{ids['Échoppe']}')), 1)")
+    page.mouse.dblclick(cell[0], cell[1])
+    page.wait_for_timeout(200)
+    msg = page.locator("#save_msg").text_content() or ""
+    check(
+        "a link to a deleted map says so and changes nothing",
+        D("CTXN") == "Ville" and ("no longer" in msg or "plus dans" in msg),
+        msg,
+    )
+    check("map links: no script error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -815,6 +864,7 @@ def run(chrome: str | None) -> None:
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
         check_map_files(browser, url)
+        check_map_links(browser, url)
         check_rail_and_menu(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)

@@ -658,7 +658,7 @@ const PIN = {
 let memPlace = null;
 function memItem(m, world) {
   const open = CTX === 'mem:' + m.id ? ' · ' + L2('open', 'ouverte') : '';
-  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button><button type="button" data-mx="${esc(m.id)}" title="${L2('Download this map as a file', 'Télécharger cette carte dans un fichier')}">${L2('File', 'Fichier')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
+  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button>${world || CTX === 'mem:' + m.id ? '' : `<button type="button" data-ml="${esc(m.id)}" title="${L2('Put a link to this map on the open map', 'Poser un lien vers cette carte sur la carte ouverte')}">${L2('Place on this map', 'Poser sur cette carte')}</button>`}<button type="button" data-mx="${esc(m.id)}" title="${L2('Download this map as a file', 'Télécharger cette carte dans un fichier')}">${L2('File', 'Fichier')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
 }
 function renderMem() {
   const w = $('w_mem');
@@ -705,6 +705,7 @@ function memClick(e) {
   if (!b) return;
   const ds = b.dataset;
   if (ds.mx) memExport(ds.mx);
+  else if (ds.ml) memLinkArm(ds.ml);
   else if (ds.mo) {
     const d = $('mem_dialog');
     if (d && d.open) d.close();
