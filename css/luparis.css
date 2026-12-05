@@ -753,3 +753,6 @@ body.mp-player [data-journal-open]{display:none}
 #cj_ai_view h4{margin:14px 0 4px}
 body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!important}
 #mem_list li{grid-template-columns:96px 1fr}
+.hc.k-fav,.hc.k-dice{border-top-color:#4f6478}.hc.k-cond{border-top-color:#b0453a}
+.favl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.favl li{display:flex;gap:4px}.favl li>button:first-child{flex:1;text-align:left;min-height:34px}.favl .favx{min-width:34px}.favadd select{min-height:32px;margin-top:6px}
+.dicew{display:flex;gap:8px;margin-bottom:6px}.dicew label{display:flex;flex-direction:column;font-size:12px;flex:1}.dicew input{min-height:32px}.hc.k-cond .trk{margin-top:8px}.tcond{color:#b0453a}
