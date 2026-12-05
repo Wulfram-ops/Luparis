@@ -484,8 +484,11 @@ $('reset').onclick = e => {
     b.textContent = t('reset_c');
   }
 };
+// Fred, 5 December: the Compendium tab holds the rules and the bestiary, the Options tab the preferences and the game
+const VIEW_ALIAS = { compendium: 'regles', options: 'multijoueur' };
 function activeView() {
-  const key = location.hash.slice(1);
+  const h = location.hash.slice(1),
+    key = VIEW_ALIAS[h] || h;
   // no tab in the address: the world map (WEB-016); a table display window always shows the board
   return $('v-' + key)?.classList.contains('view') ? key : TABLE_DISPLAY ? 'carte' : 'monde';
 }
@@ -496,7 +499,8 @@ function route() {
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
   // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
-  const tab = v === 'carte' ? 'monde' : v;
+  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' ? 'regles' : v;
+  for (const a of document.querySelectorAll('.cswitch a')) a.classList.toggle('on', a.dataset.cv === v);
   for (const a of document.querySelectorAll('.tabs a'))
     (a.toggleAttribute('aria-current', a.dataset.v === tab),
       a.dataset.v === tab && a.setAttribute('aria-current', 'page'));

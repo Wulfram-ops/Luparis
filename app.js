@@ -260,6 +260,15 @@ const T = {
     tab_map: 'Play',
     tab_best: 'Bestiary',
     tab_rules: 'Rules',
+    tab_comp: 'Compendium',
+    tab_opts: 'Options',
+    opt_title: 'Preferences',
+    opt_lang: 'Language',
+    opt_units: 'Distances',
+    opt_theme: 'Theme',
+    opt_th_auto: 'Like the device',
+    opt_th_light: 'Light',
+    opt_th_dark: 'Dark',
     toc: 'Contents',
     ver: 'Draft v0.7, filled in as we go',
     t_up: 'Raise',
@@ -355,6 +364,15 @@ const T = {
     tab_map: 'Jeu',
     tab_best: 'Bestiaire',
     tab_rules: 'Règles',
+    tab_comp: 'Compendium',
+    tab_opts: 'Options',
+    opt_title: 'Préférences',
+    opt_lang: 'Langue',
+    opt_units: 'Distances',
+    opt_theme: 'Thème',
+    opt_th_auto: "Comme l'appareil",
+    opt_th_light: 'Clair',
+    opt_th_dark: 'Sombre',
     toc: 'Sommaire',
     ver: 'Brouillon v0.7, complété au fur et à mesure',
     t_up: 'Monter',
@@ -1098,8 +1116,8 @@ function cloudDialogFill(d) {
     d.innerHTML = `<h3>${L2('Your account', 'Ton compte')}</h3>
 <p><b>${esc(CLOUD.name)}</b>${CLOUD.owner ? ` <span class="pill">${L2('owner', 'propriétaire')}</span>` : ''}<br><span class="small">${esc(CLOUD.user.email || '')}</span></p>
 <p class="small">${L2(
-      'Your settings and Play layouts sync across your devices. Your characters will follow soon; campaigns and roles are given by the owner.',
-      'Tes réglages et dispositions de l’onglet Jeu suivent ton compte sur tous tes appareils. Tes personnages suivront bientôt ; les campagnes et les rôles sont donnés par le propriétaire.',
+      'Your settings and In play layouts sync across your devices. Your characters will follow soon; campaigns and roles are given by the owner.',
+      'Tes réglages et dispositions « En jeu » suivent ton compte sur tous tes appareils. Tes personnages suivront bientôt ; les campagnes et les rôles sont donnés par le propriétaire.',
     )}</p>
 ${privacy}
 <p class="small acct-err" aria-live="polite">${esc(CLOUD.err)}</p>
@@ -7717,8 +7735,11 @@ $('reset').onclick = e => {
     b.textContent = t('reset_c');
   }
 };
+// Fred, 5 December: the Compendium tab holds the rules and the bestiary, the Options tab the preferences and the game
+const VIEW_ALIAS = { compendium: 'regles', options: 'multijoueur' };
 function activeView() {
-  const key = location.hash.slice(1);
+  const h = location.hash.slice(1),
+    key = VIEW_ALIAS[h] || h;
   // no tab in the address: the world map (WEB-016); a table display window always shows the board
   return $('v-' + key)?.classList.contains('view') ? key : TABLE_DISPLAY ? 'carte' : 'monde';
 }
@@ -7729,7 +7750,8 @@ function route() {
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
   // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
-  const tab = v === 'carte' ? 'monde' : v;
+  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' ? 'regles' : v;
+  for (const a of document.querySelectorAll('.cswitch a')) a.classList.toggle('on', a.dataset.cv === v);
   for (const a of document.querySelectorAll('.tabs a'))
     (a.toggleAttribute('aria-current', a.dataset.v === tab),
       a.dataset.v === tab && a.setAttribute('aria-current', 'page'));
@@ -10834,14 +10856,14 @@ function renderHand() {
   if (!c) {
     const prompt =
       MP.role === 'player'
-        ? L2('Choose your character in the Multiplayer tab.', 'Choisis ton personnage dans l’onglet Multijoueur.')
+        ? L2('Choose your character in the Options tab.', 'Choisis ton personnage dans l’onglet Options.')
         : L2(
             'Choose a character here or select their token on the map.',
             'Choisis un personnage ici ou sélectionne son pion sur la carte.',
           );
     const link =
       MP.role === 'player'
-        ? `<a href="#multijoueur">${t('mp_title')}</a>`
+        ? `<a href="#multijoueur">${t('tab_opts')}</a>`
         : `<a href="#fiche">${L2('Manage characters', 'Gérer les personnages')}</a>`;
     P.innerHTML = `<div class="hhead"><h3>${L2('Character', 'Personnage')}</h3><a class="play-jump" href="#carte">${L2('Scene', 'Scène')}</a></div><div class="play-empty-sheet">${sel}<p>${prompt}</p>${link}</div>`;
     return;
@@ -11819,7 +11841,7 @@ Object.assign(T.en, {
   w_battle: 'Open the playable map',
   w_openlink: 'Open the link',
   w_citynote:
-    "The playable map opens in the Map tab (64×64 for a town, 128×128 for a city), always built the same way from this town's data; your edits, tokens and landmarks stay saved for it.",
+    "The playable map opens in the Scene (64×64 for a town, 128×128 for a city), always built the same way from this town's data; your edits, tokens and landmarks stay saved for it.",
   w_pk: {
     place: 'Place',
     temple: 'Temple, monastery',
@@ -11894,7 +11916,7 @@ Object.assign(T.fr, {
   w_battle: 'Ouvrir la carte jouable',
   w_openlink: 'Ouvrir le lien',
   w_citynote:
-    "La carte jouable s'ouvre dans l'onglet Carte (64×64 pour un bourg, 128×128 pour une cité), toujours construite de la même façon d'après les données de la ville ; tes modifications, pions et repères restent enregistrés pour elle.",
+    "La carte jouable s'ouvre dans la Scène (64×64 pour un bourg, 128×128 pour une cité), toujours construite de la même façon d'après les données de la ville ; tes modifications, pions et repères restent enregistrés pour elle.",
   w_pk: {
     place: 'Lieu',
     temple: 'Temple, monastère',
@@ -12479,7 +12501,7 @@ function renderMem() {
       ? memList()
           .map(m => memItem(m, true))
           .join('')
-      : `<li class="small">${L2('No saved map yet. In the Map tab, use “Save the map”.', "Aucune carte enregistrée. Dans l'onglet Carte, utilise « Enregistrer la carte ».")}</li>`;
+      : `<li class="small">${L2('No saved map yet. In the Scene, use “Save the map”.', 'Aucune carte enregistrée. Dans la Scène, utilise « Enregistrer la carte ».')}</li>`;
   const ml = $('mem_list');
   if (ml)
     ml.innerHTML = memList().length
@@ -13166,6 +13188,21 @@ $('units').addEventListener('click', e => {
   savePrefs();
   applyLang();
 });
+// light or dark whatever the device says (Options tab); kept on this device only
+function themeApply() {
+  const th = lsGet('luparis-theme', 'auto');
+  if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
+  else delete document.documentElement.dataset.theme;
+  for (const b of document.querySelectorAll('#themes button'))
+    b.setAttribute('aria-pressed', b.dataset.th === (th === 'light' || th === 'dark' ? th : 'auto'));
+}
+$('themes').addEventListener('click', e => {
+  const b = e.target.closest('button[data-th]');
+  if (!b) return;
+  lsSet('luparis-theme', b.dataset.th);
+  themeApply();
+});
+themeApply();
 applyLang();
 route();
 function makeReorder(box, key) {
@@ -14131,7 +14168,7 @@ function usItems() {
   const seen = new Set();
   document
     .querySelectorAll(
-      '.view button[id], .view select[id], .view input[id][type=checkbox], header button[data-lang], header button[data-u], .tabs a',
+      '.view button[id], .view select[id], .view input[id][type=checkbox], #langs button, #units button, #themes button, .tabs a',
     )
     .forEach(el => {
       if (el.closest('#usdlg')) return;
@@ -14153,10 +14190,11 @@ function usItems() {
         d: vid
           ? {
               monde: L2('World', 'Monde'),
-              carte: L2('Map', 'Carte'),
+              carte: L2('Scene', 'Scène'),
               fiche: L2('Character', 'Personnage'),
               bestiaire: L2('Bestiary', 'Bestiaire'),
               regles: L2('Rules', 'Règles'),
+              multijoueur: L2('Options', 'Options'),
             }[vid]
           : '',
         go: () => {

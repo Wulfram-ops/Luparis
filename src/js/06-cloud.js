@@ -407,8 +407,8 @@ function cloudDialogFill(d) {
     d.innerHTML = `<h3>${L2('Your account', 'Ton compte')}</h3>
 <p><b>${esc(CLOUD.name)}</b>${CLOUD.owner ? ` <span class="pill">${L2('owner', 'propriétaire')}</span>` : ''}<br><span class="small">${esc(CLOUD.user.email || '')}</span></p>
 <p class="small">${L2(
-      'Your settings and Play layouts sync across your devices. Your characters will follow soon; campaigns and roles are given by the owner.',
-      'Tes réglages et dispositions de l’onglet Jeu suivent ton compte sur tous tes appareils. Tes personnages suivront bientôt ; les campagnes et les rôles sont donnés par le propriétaire.',
+      'Your settings and In play layouts sync across your devices. Your characters will follow soon; campaigns and roles are given by the owner.',
+      'Tes réglages et dispositions « En jeu » suivent ton compte sur tous tes appareils. Tes personnages suivront bientôt ; les campagnes et les rôles sont donnés par le propriétaire.',
     )}</p>
 ${privacy}
 <p class="small acct-err" aria-live="polite">${esc(CLOUD.err)}</p>

@@ -116,6 +116,21 @@ $('units').addEventListener('click', e => {
   savePrefs();
   applyLang();
 });
+// light or dark whatever the device says (Options tab); kept on this device only
+function themeApply() {
+  const th = lsGet('luparis-theme', 'auto');
+  if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
+  else delete document.documentElement.dataset.theme;
+  for (const b of document.querySelectorAll('#themes button'))
+    b.setAttribute('aria-pressed', b.dataset.th === (th === 'light' || th === 'dark' ? th : 'auto'));
+}
+$('themes').addEventListener('click', e => {
+  const b = e.target.closest('button[data-th]');
+  if (!b) return;
+  lsSet('luparis-theme', b.dataset.th);
+  themeApply();
+});
+themeApply();
 applyLang();
 route();
 function makeReorder(box, key) {

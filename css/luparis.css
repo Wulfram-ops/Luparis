@@ -756,8 +756,8 @@ body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!impo
 .dicew{display:flex;gap:8px;margin-bottom:6px}.dicew label{display:flex;flex-direction:column;font-size:12px;flex:1}.dicew input{min-height:32px}.hc.k-cond .trk{margin-top:8px}.tcond{color:#b0453a}
 /* no Play tab (Fred, 5 December): the World tab switches between the world map and the scene; the scene is the
    battle map with the table panels on its right; the Character tab switches between « In play » and the full sheet */
-.wswitch a,.fswitch button{padding:6px 14px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);font-weight:600}
-.wswitch a.on,.fswitch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.wswitch a,.cswitch a,.fswitch button{padding:6px 14px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.wswitch a.on,.cswitch a.on,.fswitch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .scene-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;align-items:start;margin:6px max(1vw,8px) 0}
 .scene-wrap .play-map-column{position:sticky;top:6px}
 #scene_wrap #stage{flex:none;height:calc(100vh - 120px)!important;min-height:360px}
@@ -773,3 +773,8 @@ body.mp-player :is(#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [data-town],
 .scene-call{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:var(--panel);border:2px solid var(--acc);box-shadow:0 8px 24px #0003}
 .scene-call[hidden]{display:none}.scene-call a.go{padding:6px 14px;border-radius:999px;text-decoration:none;background:var(--acc);color:#fff;font-weight:600}
 .wswitch a.call{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+
+/* Options tab (Fred, 5 December): preferences above the game */
+.opt-card{width:min(720px,calc(100% - 24px));margin:12px auto}.opt-card h2{margin:0 0 8px;font:600 19px Cinzel,serif}
+.opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:6px 0}.opt-row>span{min-width:110px;color:var(--muted)}
+#v-regles>.bar{padding-bottom:0}
