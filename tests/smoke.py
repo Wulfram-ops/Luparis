@@ -729,6 +729,19 @@ def check_two_screens(browser, url: str) -> None:
     first.wait_for_timeout(200)
     check("« Go to the scene » opens the battle map, the call goes away",
           first.evaluate("location.hash") == "#carte" and first.locator("#stage").is_visible() and first.locator("#scene_call").is_hidden())
+    # Fred, 5 December: the scene is the GM's, the world map is everyone's
+    check("a player sees « The GM chooses this scene » and no map context bar",
+          first.locator("#scene_pl").is_visible() and first.locator("#ctxbar").is_hidden() and host.locator("#scene_pl").is_hidden())
+    first.evaluate("location.hash = '#monde'")
+    first.wait_for_timeout(200)
+    check("on the world map a player keeps zoom, pins and measure but not the GM's maps or editing",
+          first.locator("#w_zin").is_visible() and first.locator('#w_tools [data-w="pin"]').is_visible()
+          and first.locator('#w_tools [data-w="meas"]').is_visible() and first.locator("#w_memcard").is_hidden()
+          and first.locator('#w_tools [data-w="edit"]').is_hidden())
+    first.evaluate("DBG(`openTown('t-x', 'Xville', {}), openMem('nope'), leaveTown(), 1`)")
+    first.wait_for_timeout(200)
+    check("a player cannot open another map: the scene stays the GM's",
+          first.evaluate("location.hash") == "#monde" and first.evaluate("DBG(`tokens.some(k => k.id === 'bk1') && !CTX`)") is True)
     other = browser.new_context()
     stranger = other.new_page()
     stranger.goto(url + "?debug=1&local=1")
