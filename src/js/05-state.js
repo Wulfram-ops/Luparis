@@ -417,6 +417,9 @@ let N = 16,
   lastPainted = '',
   bio = 'gen',
   MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
+  FOG = null, // fog of war: null, or N×N of 0/1 (1 = hidden from players), 57d-fog.js
+  FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
+  FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
@@ -477,6 +480,7 @@ function saveNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    fog: fogEnc(),
   };
   try {
     if (saveCtx) {
@@ -534,6 +538,7 @@ function applyState(d) {
   rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
   bio = B[d.bio] ? d.bio : 'gen';
   MIMG = mimgValid(d.img);
+  FOG = fogDec(d.fog, n);
   INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
   MARKS = Array.isArray(d.marks) ? d.marks : [];
   ENV = d.env && typeof d.env === 'object' ? d.env : {};
@@ -570,7 +575,7 @@ function tid() {
   return 't' + Math.random().toString(36).slice(2, 9);
 }
 function snap() {
-  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS }));
+  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG }));
   if (hist.length > 60) hist.shift();
 }
 const SIZES = [8, 16, 24, 32, 64, 128];
@@ -590,6 +595,11 @@ function resizeTo(n) {
       nh[x][y] = H[x][y];
       nf[x][y] = F[x][y];
     }
+  if (fogOn()) {
+    const g = blank(n);
+    for (let x = 0; x < Math.min(n, N); x++) for (let y = 0; y < Math.min(n, N); y++) g[x][y] = FOG[x][y];
+    FOG = g;
+  }
   N = n;
   H = nh;
   F = nf;

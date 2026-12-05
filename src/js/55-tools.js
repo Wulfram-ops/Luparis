@@ -547,6 +547,10 @@ function toolHint() {
       'Clique sur un token, un objet, un repère, un danger ou une zone : caché aux joueurs, ou de nouveau visible.',
     ],
     surf: ['Paint the chosen surface.', 'Peins la surface choisie.'],
+    fog: [
+      'Drag a rectangle or paint with the brush to reveal or hide. Players receive nothing that lies under the fog.',
+      'Glisse un rectangle ou peins au pinceau pour révéler ou cacher. Les joueurs ne reçoivent rien de ce qui est sous le brouillard.',
+    ],
     env: ['Paint a hazard with its DC.', 'Peins un danger avec son DD.'],
     tpl: [
       'Circle, sphere, cube: one click. Cone, line: origin, then direction.',
