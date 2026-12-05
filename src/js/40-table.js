@@ -957,7 +957,23 @@ function hMore(n) {
 function hKey(h) {
   const m = /class="hc (k-[a-z]+)/.exec(h),
     cl = m ? m[1] : 'k';
-  if (['k-def', 'k-man', 'k-inv', 'k-eq', 'k-sf', 'k-add', 'k-atk', 'k-note', 'k-rest', 'k-training'].includes(cl))
+  if (
+    [
+      'k-def',
+      'k-man',
+      'k-inv',
+      'k-eq',
+      'k-sf',
+      'k-add',
+      'k-atk',
+      'k-note',
+      'k-rest',
+      'k-training',
+      'k-fav',
+      'k-cond',
+      'k-dice',
+    ].includes(cl)
+  )
     return cl;
   const n = /<div class="hn">([\s\S]*?)<\/div>/.exec(h);
   return cl + ':' + (n ? n[1].replace(/<[^>]*>/g, '').trim() : '');
@@ -1087,6 +1103,8 @@ function renderHand() {
         `<div class="hc k-sf"><div class="ht">${L2('Checks', 'Tests')}</div><div class="hn">${L2('Expertise', 'Savoir-faire')}</div><div class="sfl">${sfs.map(([f, i]) => `<button type="button" class="${Q.sf === i ? 'on' : ''}" data-pfs="${i}" aria-pressed="${Q.sf === i}"><span>${esc(f.n)}</span><b>+${2 * f.r}</b></button>`).join('')}</div><p class="small">${L2('Pick one, then click a cell of the matrix: d20 + cell + expertise.', 'Choisis-en un, puis clique une case de la matrice : d20 + case + savoir-faire.')}</p></div>`,
       );
   }
+  // Favourites, Conditions, Dice (42-play-cards.js)
+  cards.push(...playCards(c));
   const disciplines = discs(c).map(([kind, key, tier]) => {
     const name = kind === 'sch' ? tr(SCH[key]) : kind === 'fam' ? tr(FAM[key].n) : 'Apex';
     return `<li>${esc(name)} <b>+${mb(tier)}</b></li>`;
@@ -1426,7 +1444,9 @@ function renderTok() {
     h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj + ' / ' + k.sev)}${st('Init', sgn(+k.init || 0))}</div>
   <div class="trk"><div><b>${t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
     if (ch) {
-      const D = derived(ch);
+      const D = derived(ch),
+        cl = condLine(ch);
+      if (cl) h += `<p class="tline tcond"><b>${L2('Conditions', 'États')}</b> · ${esc(cl)}</p>`;
       for (const [key, lab, mx] of [
         ['mana', 'Mana', D.mana],
         ['st', t('sk_st'), D.st],

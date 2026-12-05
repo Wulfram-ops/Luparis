@@ -455,6 +455,8 @@ function cleanCharPatch(c) {
   if (typeof c.patron === 'string' && (!c.patron || Object.hasOwn(PATR, c.patron))) o.patron = c.patron;
   if (typeof c.patronN === 'string') o.patronN = S(c.patronN, 60);
   if (Array.isArray(c.corder)) o.corder = c.corder.slice(0, 40).map(x => S(x, 40));
+  // conditions and exhaustion (42-play-cards.js): only known ids, level 0 to 6
+  if (c.cond != null || c.exh != null) Object.assign(o, condClean(c));
   return o;
 }
 // The GM owns earned XP. Accept only a legal allocation of that XP on the claimed sheet.
