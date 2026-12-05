@@ -27,7 +27,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 1 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | PARTIEL : lots A, B, C, D, H faits ; **E à faire** (avec le choix de la campagne d'un personnage) | §1.4 |
 | 1 | WEB-004 | État de campagne en ligne et reprise des données locales | VALIDÉ | À FAIRE (lots F, G) | §1.4 |
 | 1 | WEB-005 | Multijoueur fiable et confidentialité | VALIDÉ | PARTIEL | §1.1, §1.2 |
-| 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | PARTIEL : l'adresse sans onglet ouvre la carte du monde (4 déc.) | ci-dessous |
+| 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | PARTIEL : clés IA déplacées vers Studio MJ (4 déc.) ; adresse sans onglet ouvre la carte du monde (4 déc.) | ci-dessous |
 | 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | À FAIRE : conception par Claude | ci-dessous |
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
 | 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS | §2 |

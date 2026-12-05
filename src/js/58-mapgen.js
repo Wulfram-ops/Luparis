@@ -1845,7 +1845,7 @@ function mgApplyPreview() {
     MG.pending = null;
     $('mg_preview').hidden = true;
   };
-  document.getElementById('mg_set').onclick = () => {
+  function mgKeysDialog() {
     let d = document.getElementById('mgdlg');
     if (!d) {
       d = document.createElement('dialog');
@@ -1872,5 +1872,6 @@ function mgApplyPreview() {
       );
     };
     d.showModal();
-  };
+  }
+  window.mgKeysDialog = mgKeysDialog;
 }

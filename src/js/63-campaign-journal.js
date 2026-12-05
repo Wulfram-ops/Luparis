@@ -46,6 +46,12 @@ const journalText = {
   memory: ['Memory', 'Mémoire'],
   props: ['Proposals', 'Propositions'],
   aiTab: ['AI', 'IA'],
+  cloudKeysTitle: ['Online AI for maps', 'IA en ligne pour les cartes'],
+  cloudKeysDesc: [
+    'Online AI keys for map generation. They stay in this browser, never shared with the players.',
+    'Clés IA en ligne pour la génération de cartes. Elles restent dans ce navigateur, jamais partagées avec les joueurs.',
+  ],
+  cloudKeysBtn: ['Online AI keys', 'Clés IA en ligne'],
   test: ['Test', 'Tester'],
   modelAnalysis: ['Analysis model', 'Modèle d’analyse'],
   modelCreative: ['Creative model', 'Modèle créatif'],
@@ -315,6 +321,7 @@ $('cj_url').oninput = journalResetModels;
 $('cj_token').oninput = journalResetModels;
 for (const button of journalDialog.querySelectorAll('[data-cj-view]'))
   button.onclick = () => journalView(button.dataset.cjView);
+$('cj_cloud_keys').onclick = () => window.mgKeysDialog();
 for (const field of ['notes', 'plan'])
   $(field === 'notes' ? 'cj_save_notes' : 'cj_save_plan').onclick = () => {
     const input = $(`cj_${field}`),

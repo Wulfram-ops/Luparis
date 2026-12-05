@@ -9740,7 +9740,7 @@ Object.assign(T.en, {
   mg_engine_auto: 'AI / auto',
   mg_engine_local: 'Local',
   mg_variant: 'New variant',
-  mg_keys: 'AI settings',
+  mg_keys_hint: 'AI keys: Campaign journal → AI tab',
   mg_auto_size: 'Automatic',
   mg_replace: 'Replace the map',
   mg_discard: 'Discard preview',
@@ -9813,7 +9813,7 @@ Object.assign(T.fr, {
   mg_engine_auto: 'IA / auto',
   mg_engine_local: 'Local',
   mg_variant: 'Nouvelle variante',
-  mg_keys: 'Réglages IA',
+  mg_keys_hint: 'Clés IA : Journal de campagne → onglet IA',
   mg_auto_size: 'Automatique',
   mg_replace: 'Remplacer la carte',
   mg_discard: 'Écarter l’aperçu',
@@ -17430,7 +17430,7 @@ function mgApplyPreview() {
     MG.pending = null;
     $('mg_preview').hidden = true;
   };
-  document.getElementById('mg_set').onclick = () => {
+function mgKeysDialog() {
     let d = document.getElementById('mgdlg');
     if (!d) {
       d = document.createElement('dialog');
@@ -17457,7 +17457,8 @@ function mgApplyPreview() {
       );
     };
     d.showModal();
-  };
+  }
+window.mgKeysDialog = mgKeysDialog;
 }
 // ---- 59-map-presets.js
 const MAP_PRESETS = {
@@ -19971,6 +19972,12 @@ const journalText = {
   memory: ['Memory', 'Mémoire'],
   props: ['Proposals', 'Propositions'],
   aiTab: ['AI', 'IA'],
+  cloudKeysTitle: ['Online AI for maps', 'IA en ligne pour les cartes'],
+  cloudKeysDesc: [
+    'Online AI keys for map generation. They stay in this browser, never shared with the players.',
+    'Clés IA en ligne pour la génération de cartes. Elles restent dans ce navigateur, jamais partagées avec les joueurs.',
+  ],
+  cloudKeysBtn: ['Online AI keys', 'Clés IA en ligne'],
   test: ['Test', 'Tester'],
   modelAnalysis: ['Analysis model', 'Modèle d’analyse'],
   modelCreative: ['Creative model', 'Modèle créatif'],
@@ -20240,6 +20247,7 @@ $('cj_url').oninput = journalResetModels;
 $('cj_token').oninput = journalResetModels;
 for (const button of journalDialog.querySelectorAll('[data-cj-view]'))
   button.onclick = () => journalView(button.dataset.cjView);
+$('cj_cloud_keys').onclick = () => window.mgKeysDialog();
 for (const field of ['notes', 'plan'])
   $(field === 'notes' ? 'cj_save_notes' : 'cj_save_plan').onclick = () => {
     const input = $(`cj_${field}`),

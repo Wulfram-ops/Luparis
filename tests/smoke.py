@@ -154,6 +154,30 @@ def check_gm_studio(browser, url: str) -> None:
               D("!JSON.stringify(mpState()).includes('Tlanoxa garde') && !JSON.stringify(mpState()).includes('Orlen')"))
         page.locator('[data-cj-view="ai"]').click()
         check("GM studio: AI usage lists the calls", "appel" in page.locator("#cj_usage").inner_text())
+
+        # WEB-016 D: online AI keys from GM Studio
+        page.locator("#cj_cloud_keys").click()
+        page.locator("#mgdlg").wait_for(state="visible")
+        check("the online AI keys open from the GM Studio", page.locator("#mgdlg").is_visible())
+
+        # enter fake Gemini key and save
+        page.fill('[data-mgk="gemini"]', "fake-gemini-key-123")
+        page.locator("#mgdlg button[value=save]").click()
+        page.wait_for_timeout(400)
+        key_val = page.evaluate("""() => JSON.parse(localStorage.getItem('luparis-ai-keys') || '{}').gemini""")
+        check("keys saved from the Studio are the ones the map generator uses", key_val == "fake-gemini-key-123", f"got {key_val!r}")
+
+        # clean up: forget all keys
+        page.locator("#cj_cloud_keys").click()
+        page.locator("#mgdlg").wait_for(state="visible")
+        page.locator("#mgdlg button[value=del]").click()
+        page.wait_for_timeout(400)
+        page.wait_for_function("() => !localStorage.getItem('luparis-ai-keys')", timeout=5000)
+
+        # verify mg_set no longer in page
+        check("the map dialog no longer holds the AI key settings",
+              page.locator("#mg_set").count() == 0)
+
         page.locator("#cj_close").click()
         r = page.evaluate("""() => DBG("mgAI('une auberge au bord de la route').then(r => r.via, e => 'ERR ' + e.message)")""")
         check("map generation: the connected local AI is used first", r == "IA locale", r)

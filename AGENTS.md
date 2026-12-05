@@ -114,6 +114,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - A sentence becomes a recipe (keywords, or an AI with the GM's keys, tried in order: Gemini, Groq, Cerebras, OpenRouter, Mistral, Claude, OpenAI). The recipe is cleaned (`mgClean`) before drawing; a preview is shown before replacing the map; Undo restores.
 - Coherence rules: underground places are dug into rock; no scene that contradicts the setting; doors only in real doorways; every place reachable (`mgAccess`); groups instead of lonely rocks, trees or puddles (`mgTidy`); enough cover and a high point (`mgCover`); "night" is not a darkness zone.
 - Never generate a map in Fred's browser without telling him: it replaces his current map.
+- The AI keys are set in the campaign journal's AI tab (GM Studio), not in the map dialog (Fred, 4 December).
 
 ### Multiplayer (`60-session-multiplayer.js`)
 - PeerJS; the host filters what it sends (`mpView`): no hidden element, no monster numbers, no secret GM roll; players only act for their own character.

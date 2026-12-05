@@ -140,7 +140,7 @@
     <label><span data-i18n="mg_engine"></span><select id="mg_engine"><option value="auto" data-i18n="mg_engine_auto"></option><option value="local" data-i18n="mg_engine_local"></option></select></label>
     <button type="button" id="mg_cancel" data-i18n="undo" hidden></button>
     <button type="button" id="mg_again" data-i18n="mg_variant"></button>
-    <button type="button" id="mg_set" data-i18n="mg_keys"></button>
+    <p class="small" data-i18n="mg_keys_hint"></p>
     <span class="small" id="mg_msg" aria-live="polite"></span>
     <div id="mg_preview" hidden>
       <strong id="mg_source"></strong>
@@ -325,6 +325,11 @@
   <section id="cj_props_view" class="gs" hidden></section>
   <section id="cj_ai_view" hidden>
    <div id="cj_ai">
+    <div class="cj-fields cj-cloud">
+     <h4 data-cj-label="cloudKeysTitle"></h4>
+     <p class="small" data-cj-label="cloudKeysDesc"></p>
+     <button type="button" id="cj_cloud_keys" data-cj-label="cloudKeysBtn"></button>
+    </div>
     <div class="cj-fields">
      <label><span data-cj-label="provider"></span><select id="cj_provider"><option value="ollama">Ollama</option><option value="lmstudio">LM Studio</option></select></label>
      <label><span data-cj-label="address"></span><input id="cj_url" inputmode="url" spellcheck="false" maxlength="100"></label>
@@ -345,6 +350,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=a97261cc6a"></script>
+<script type="module" src="app.js?v=c73a8cd773"></script>
 </body>
 </html>
