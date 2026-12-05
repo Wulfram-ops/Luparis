@@ -1523,30 +1523,72 @@ function memStateNow() {
     img: MIMG,
   };
 }
+function memCur() {
+  return CTX && CTX.startsWith('mem:') ? memList().find(x => 'mem:' + x.id === CTX) || null : null;
+}
+function memFocus(id, n) {
+  if (saveT) saveNow();
+  CTX = 'mem:' + id;
+  CTXN = n;
+  save();
+  ctxBar();
+  layout();
+}
 document.getElementById('savemap').addEventListener('click', () => {
   const box = document.getElementById('savebox');
   box.hidden = false;
-  const d = new Date();
-  document.getElementById('save_n').value = (CTX && CTXN ? CTXN : tr(B[bio].n)) + ' — ' + d.toLocaleDateString(lang);
+  const m = memCur();
+  if (m) {
+    document.getElementById('save_n').value = m.n;
+    const upd = document.getElementById('save_upd');
+    upd.hidden = false;
+    upd.textContent = L2('Update “' + m.n + '”', 'Mettre à jour « ' + m.n + ' »');
+    const copy = document.getElementById('save_copy');
+    copy.hidden = false;
+    copy.textContent = L2('Save a copy', 'Enregistrer une copie');
+    document.getElementById('save_new').hidden = true;
+  } else {
+    document.getElementById('save_upd').hidden = true;
+    document.getElementById('save_copy').hidden = true;
+    document.getElementById('save_new').hidden = false;
+    const d = new Date();
+    document.getElementById('save_n').value = (CTX && CTXN ? CTXN : tr(B[bio].n)) + ' — ' + d.toLocaleDateString(lang);
+  }
   document.getElementById('save_n').focus();
   document.getElementById('save_n').select();
 });
 document.getElementById('savebox').addEventListener('submit', e => {
   e.preventDefault();
   const n = document.getElementById('save_n').value.trim().slice(0, 80) || L2('Battle map', 'Battle map');
-  const l = memList();
-  l.unshift({ id: 'm' + Date.now().toString(36), n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() });
-  if (memSave(l)) {
-    document.getElementById('savebox').hidden = true;
-    document.getElementById('save_msg').textContent = L2(
-      'Saved. Find it in the World tab, “Saved maps”.',
-      "Enregistrée. Retrouve-la dans l'onglet Monde, « Cartes enregistrées ».",
-    );
-    setTimeout(() => {
-      document.getElementById('save_msg').textContent = '';
-    }, 4000);
-    if (typeof renderMem === 'function') renderMem();
+  const cur = memCur();
+  const upd = !!cur && e.submitter && e.submitter.id === 'save_upd';
+  if (upd) {
+    const l = memList();
+    const i = l.findIndex(x => x.id === cur.id);
+    if (i >= 0) l[i] = { ...l[i], n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() };
+    if (memSave(l)) {
+      CTXN = n;
+      save();
+      ctxBar();
+      document.getElementById('save_msg').textContent = L2('Map updated.', 'Carte mise à jour.');
+    }
+  } else {
+    const l = memList();
+    const id = 'm' + Date.now().toString(36);
+    l.unshift({ id, n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() });
+    if (memSave(l)) {
+      memFocus(id, n);
+      document.getElementById('save_msg').textContent = L2(
+        'Saved. Find it in “My maps”.',
+        'Enregistrée. Retrouve-la dans « Mes cartes ».',
+      );
+    }
   }
+  document.getElementById('savebox').hidden = true;
+  setTimeout(() => {
+    document.getElementById('save_msg').textContent = '';
+  }, 4000);
+  if (typeof renderMem === 'function') renderMem();
 });
 document.getElementById('save_cancel').addEventListener('click', () => {
   document.getElementById('savebox').hidden = true;
