@@ -214,7 +214,7 @@ function mpView(st, rolls) {
     ...st,
     tokens,
     ini: { ...st.ini, o: io, cur: ci },
-    marks: (st.marks || []).filter(m => !m.hid),
+    marks: (st.marks || []).filter(m => !m.hid).map(({ mid, ...m }) => m),
     objs: (st.objs || []).filter(x => !x.hid),
     tpls: (st.tpls || []).filter(x => !x.hid),
     env,
