@@ -764,3 +764,6 @@ body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!impo
 .wscene .wini li.cur{background:color-mix(in srgb,var(--acc) 28%,var(--panel));font-weight:600;outline:2px solid var(--acc)}
 #w_scene_map #stage{margin:0;width:100%;height:calc(100vh - 150px)!important;min-height:320px;aspect-ratio:auto!important;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
 @media(max-width:600px){#w_scene_map #stage{height:62vh!important}}
+.hc.k-fav,.hc.k-dice{border-top-color:#4f6478}.hc.k-cond{border-top-color:#b0453a}
+.favl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.favl li{display:flex;gap:4px}.favl li>button:first-child{flex:1;text-align:left;min-height:34px}.favl .favx{min-width:34px}.favadd select{min-height:32px;margin-top:6px}
+.dicew{display:flex;gap:8px;margin-bottom:6px}.dicew label{display:flex;flex-direction:column;font-size:12px;flex:1}.dicew input{min-height:32px}.hc.k-cond .trk{margin-top:8px}.tcond{color:#b0453a}

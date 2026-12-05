@@ -15,6 +15,7 @@ import functools
 import http.server
 import io
 import json
+import re
 import shutil
 import sys
 import threading
@@ -424,6 +425,61 @@ def check_rail_and_menu(browser, url: str) -> None:
     ctx.close()
 
 
+def check_player_modules(browser, url: str) -> None:
+    """Brainstorm of 5 December (Fred): Favourites, Conditions and Dice are modules of the Play grid."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof DBG === 'function'")
+    D = lambda x: page.evaluate("x => DBG(x)", x)
+    D("(lang = 'fr', applyLang(), handId = CH.list.find(c => c.weapons && c.weapons.length).id, renderHand(), playUsePreset('combat'), 1)")
+    page.wait_for_timeout(300)
+    check("player modules: Favourites, Conditions and Dice are grid modules",
+          D("['c:k-fav', 'c:k-cond', 'c:k-dice'].every(k => gEl(k) && GL[k])") is True)
+    # favourites: add the first weapon's attack from the list, one click rolls it
+    sel = page.locator("#hand [data-favadd]")
+    sel.select_option(index=1)
+    page.wait_for_timeout(150)
+    w = D("handChar().weapons[0].n")
+    check("favourites: an action picked in the list is pinned", D("favOf(handChar()).length === 1 && favOf(handChar())[0].t === 'atk'") is True)
+    n0 = D("RL.length")
+    page.locator("#hand [data-favi='0']").click()
+    check("favourites: one click plays the pinned weapon attack", D("RL.length") == min(40, n0 + 1) and w in D("RL[0].h"), D("RL[0] && RL[0].h"))
+    # a pinned set of maneuvers is restored, then used (Breath spent)
+    D("(handSel[handChar().id + '_m'] = new Set([0]), renderHand(), 1)")
+    opt = D("favChoices(handChar()).findIndex(f => f.t === 'man')")
+    page.locator("#hand [data-favadd]").select_option(value=str(opt))
+    D("(handSel[handChar().id + '_m'] = new Set(), renderHand(), 1)")
+    st0 = D("handChar().used.st || 0")
+    page.locator("#hand [data-favi='1']").click()
+    check("favourites: a pinned maneuver set is restored and used", D("handChar().used.st || 0") > st0 and D("RL[0].h").find(D("tr(MAN[0][1])")) >= 0, D("RL[0].h"))
+    page.locator("#hand [data-favdel='0']").click()
+    check("favourites: × removes a favourite (kept per character in this browser)",
+          D("favOf(handChar()).length === 1 && favOf(handChar())[0].t === 'man' && !!lsGet('luparis-favs', {})[handChar().id]") is True)
+    # conditions and exhaustion
+    page.locator("#hand [data-cond='prone']").click()
+    check("conditions: a click sets a condition on the character", D("handChar().cond.includes('prone') && condLine(handChar()).includes('À terre')") is True)
+    page.locator("#hand .k-cond [data-exh='1']").click()
+    page.locator("#hand .k-cond [data-exh='1']").click()
+    check("conditions: exhaustion goes up by level", D("handChar().exh") == 2)
+    D("(restCharacter(handChar(), true), 1)")
+    check("conditions: a long rest removes one level of exhaustion (rules §9)", D("handChar().exh") == 1)
+    check("conditions: a player's sheet only sends known conditions, exhaustion 0 to 6",
+          D("JSON.stringify(cleanCharPatch({cond: ['prone', 'evil'], exh: 9}))").find('"cond":["prone"],"exh":6') >= 0)
+    D("(tokens.push({id: 'pmk', x: 2, y: 2, t: 'pj', cid: handChar().id, n: 'K', nm: 'K', esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}), selTok = 'pmk', renderTok(), 1)")
+    check("conditions: the token panel shows them", "À terre" in page.locator("#tk_panel").inner_text())
+    # dice
+    page.locator("#hand [data-dicen]").fill("2")
+    page.locator("#hand [data-dicen]").dispatch_event("change")
+    page.locator("#hand [data-dicem]").fill("3")
+    page.locator("#hand [data-dicem]").dispatch_event("change")
+    page.locator("#hand [data-dice='6']").click()
+    h = D("RL[0].h")
+    m = re.search(r"2d6\+3 · \((\d), (\d)\) \+3 = <b>(\d+)</b>", h)
+    check("dice: 2d6+3 goes to the Rolls panel with each die", bool(m) and int(m[1]) + int(m[2]) + 3 == int(m[3]), h)
+    ctx.close()
+
+
 def check_saved_maps(browser, url: str) -> None:
     """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -719,6 +775,7 @@ def run(chrome: str | None) -> None:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
         check_backup_import(browser, url)
         check_saved_maps(browser, url)
+        check_player_modules(browser, url)
         check_map_files(browser, url)
         check_rail_and_menu(browser, url)
         check_two_screens(browser, url)
@@ -1252,7 +1309,8 @@ def run(chrome: str | None) -> None:
         # dragging a lower tile while scrolled down must never jump the page back to the top (WEB-002)
         D("playUsePreset('table', true)")
         page.wait_for_timeout(150)
-        page.evaluate("window.scrollTo(0, 1200)")
+        # scrolled so the markers module is in view (more cards on the sheet move it further down)
+        page.evaluate("window.scrollTo(0, Math.max(1200, document.querySelector('[data-gk=\"mk\"] h3').getBoundingClientRect().top + window.scrollY - 400))")
         page.wait_for_timeout(100)
         scroll_before = page.evaluate("Math.round(window.scrollY)")
         mk_row_before = D("GL.mk[1]")
@@ -1628,6 +1686,14 @@ def run(chrome: str | None) -> None:
         HD("(FOGPV = false, fogAll(0), OBJS = OBJS.filter(o => !(o.x === 6 && o.y === 6)), MARKS = MARKS.filter(m => m.id !== 'fogm1'), tokens = tokens.filter(k => k.id !== 'fogpj'), H[1][2] = 0, save(), 1)")
         player.wait_for_function("() => DBG(`!fogOn() && !tokens.some(k => k.id === 'fogpj')`)")
         check("fog: reveal all removes the fog for players", PD("!fogOn()") is True)
+        # a player's Combat layout (Fred, 5 December): turn order above the map, matrix then favourites on the right
+        player.click('.tabs a[data-v="carte"]')
+        player.evaluate("x => DBG(x)", "(playUsePreset('combat'), 1)")
+        player.wait_for_timeout(300)
+        lay = json.loads(player.evaluate("x => DBG(x)", "JSON.stringify({in: GL['in'], map: GL['map'], pf: GL['pf'], fav: GL['c:k-fav'], hero: GL['hero']})"))
+        check("a player's Combat: turn order above the map, matrix then favourites on the right, resources below",
+              lay["in"][1] < lay["map"][1] and lay["pf"][0] == 10 and lay["fav"][0] == 10 and lay["pf"][1] < lay["fav"][1] and lay["hero"][1] > lay["map"][1], str(lay))
+        check("the GM keeps the Combat layout already chosen", host.evaluate("x => DBG(x)", "(playUsePreset('combat'), GL['hero'][0] === 10 && GL['mo'][0] === 10)") is True)
         player.click('.tabs a[data-v="fiche"]')
         player.locator('[data-open="xp-test"]').click()
         host.evaluate("x => DBG(x)", "(WST.party = { x: 512, y: 300 }, mpPush(), 1)")

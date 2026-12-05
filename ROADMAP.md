@@ -28,7 +28,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 1 | WEB-004 | État de campagne en ligne et reprise des données locales | VALIDÉ | À FAIRE (lots F, G) | §1.4 |
 | 1 | WEB-005 | Multijoueur fiable et confidentialité | VALIDÉ | PARTIEL | §1.1, §1.2 |
 | 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | PARTIEL : clés IA déplacées vers Studio MJ (4 déc.) ; adresse sans onglet ouvre la carte du monde (4 déc.) | ci-dessous |
-| 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | module Monstres sur la carte et pion du joueur (G2) faits | ci-dessous |
+| 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | module Monstres sur la carte et pion du joueur (G2) faits ; grille gardée (Fred, 5 déc.) ; modules joueur Favoris, États, Dés et Combat du joueur (5 déc.) | ci-dessous |
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ ; « Jeu + Monde » VALIDÉ (Fred, 5 déc.) | DÉPLOYÉ : onglet Monde « Suivre la scène active », module carte masquable dans Jeu, deuxième onglet du même joueur (5 déc.) | §2 |
 | 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS ; mettre à jour une carte enregistrée, « Mes cartes » dans l'onglet Jeu, export et import d'une carte en fichier (5 déc.) | §2 |
 | 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL : brouillard de guerre manuel du MJ (5 déc.) | §1.1, §2 « Carte de bataille » |

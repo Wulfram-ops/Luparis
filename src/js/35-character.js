@@ -601,8 +601,11 @@ function syncCharacterVitality(c, max) {
   draw();
 }
 function restCharacter(c, long) {
-  if (long) c.used = { hp: 0, mana: 0, st: 0 };
-  else {
+  if (long) {
+    c.used = { hp: 0, mana: 0, st: 0 };
+    // rules §9: a long rest removes one level of exhaustion
+    if (c.exh > 0) c.exh = Math.max(0, Math.round(+c.exh) - 1);
+  } else {
     c.used.hp = Math.floor((c.used.hp || 0) / 2);
     // Mana does not come back on a short rest (Fred, 27 November 2026): only a long rest refills it
     c.used.st = 0;

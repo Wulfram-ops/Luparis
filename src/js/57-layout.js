@@ -72,6 +72,29 @@ const PLAY_PRESETS = {
         items: [['hero'], ['tk'], ['mo'], ['c:k-atk'], ['c:k-spl*'], ['c:k-man'], ['c:k-def'], ['c:k-rest']],
       },
     ],
+    // a player's Combat (Fred, 5 December): turn order above the map, matrix then favourites on the right,
+    // resources and the other cards under the map. Every module still moves and hides freely.
+    player: [
+      {
+        c: 1,
+        w: 9,
+        cols: 3,
+        items: [
+          ['in', 'full'],
+          ['map', 'full', 'fill'],
+          ['hero', 'full'],
+          ['c:k-atk'],
+          ['c:k-spl*'],
+          ['c:k-man'],
+          ['c:k-cond'],
+          ['c:k-dice'],
+          ['c:k-def'],
+          ['c:k-inv'],
+        ],
+        rest: true,
+      },
+      { c: 10, w: 3, cols: 1, items: [['pf'], ['c:k-fav'], ['tk']] },
+    ],
   },
   explore: {
     label: ['Exploration', 'Exploration'],
@@ -108,6 +131,9 @@ const GORDER = [
   'c:k-sf',
   'c:k-inv',
   'c:k-eq',
+  'c:k-fav',
+  'c:k-cond',
+  'c:k-dice',
   'c:k-tal',
   'c:k-cus',
   'c:k-training',
@@ -317,9 +343,14 @@ const gGrowSoon = () => {
   });
 };
 // a module not in the layout yet (new card, new character): under the others of the main region
+// a preset may lay out a player's screen differently (Combat); the GM keeps the main layout
+function gReg(id) {
+  const P = PLAY_PRESETS[id];
+  return playRole === 'player' && P.player ? P.player : P.reg;
+}
 function gAddMissing() {
-  const P = PLAY_PRESETS[playPreset],
-    R = P.reg.find(r => r.rest) || P.reg[0],
+  const reg = gReg(playPreset),
+    R = reg.find(r => r.rest) || reg[0],
     sw = Math.max(2, Math.floor(R.w / R.cols)),
     added = [];
   for (const [k] of gMods())
@@ -352,7 +383,7 @@ function gAvailRows(extra = 0) {
   return Math.max(48, Math.floor((window.innerHeight - top - 12) / GROW) - extra);
 }
 function gBuild(id) {
-  const P = PLAY_PRESETS[id],
+  const P = { reg: gReg(id) },
     mods = gMods(),
     keys = [...mods.keys()].filter(gShown),
     out = {},
