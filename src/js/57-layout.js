@@ -302,6 +302,22 @@ function gPush(snap, k, n) {
   }
   return out;
 }
+// a hidden module leaves no hole: the modules below it, in its columns, rise as far as they can.
+// The hidden module keeps its place, so showing it again (gPush) pushes them back under it.
+function gLift(snap, k) {
+  const out = {};
+  for (const o in snap) out[o] = [...snap[o]];
+  const h = out[k];
+  if (!h) return out;
+  const under = o =>
+    o !== k && gShown(o) && out[o][1] >= h[1] && out[o][0] < h[0] + h[2] && h[0] < out[o][0] + out[o][2];
+  const others = Object.keys(out).filter(o => o !== k && gShown(o));
+  for (const o of others.filter(under).sort((a, b) => out[a][1] - out[b][1] || out[a][0] - out[b][0])) {
+    const r = out[o];
+    while (r[1] > 1 && !others.some(d => d !== o && gHit([r[0], r[1] - 1, r[2], r[3]], out[d]))) r[1]--;
+  }
+  return out;
+}
 // a module whose content grew gets taller, so nothing ever scrolls inside it
 function gGrow() {
   if (!gWide() || gAct || $('v-carte').hidden) return;
@@ -571,7 +587,7 @@ function gCustomize() {
     .sort(([a], [b]) => (a === 'map' ? -1 : b === 'map' ? 1 : gOrd(a) - gOrd(b)))
     .map(
       ([k, e]) =>
-        `<label><input type="checkbox" data-gmod="${esc(k)}"${GHIDE.has(k) ? '' : ' checked'}${k === 'map' ? ' disabled' : ''}><span>${esc(gLabel(k, e))}</span></label>`,
+        `<label><input type="checkbox" data-gmod="${esc(k)}"${GHIDE.has(k) ? '' : ' checked'}><span>${esc(gLabel(k, e))}</span></label>`,
     )
     .join('');
   $('play_layout_dialog').showModal();
@@ -661,6 +677,8 @@ function gCustomize() {
     const k = c.dataset.gmod;
     if (c.checked) GHIDE.delete(k);
     else GHIDE.add(k);
+    // the map hidden (it is shown in the World tab on another screen): the modules under it rise
+    if (!c.checked && k === 'map') GL = gLift(GL, k);
     if (c.checked) {
       // a module shown again finds room where it was, pushing the others down
       gApply();

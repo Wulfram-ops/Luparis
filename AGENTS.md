@@ -113,6 +113,11 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Maps on maps (Fred, 5 December: a shop in a town, ruins in a region; `57d-map-links.js`): “Place on this map” in My maps lays a marker carrying `mid` (the saved map's id), hidden from players by default. Double-click, the right-click menu or ↗ in the marker list opens it; the context bar then offers ← back to the map it came from (`MEMUP`). `mpView` strips `mid` from the markers players get.
 - No separate map-only window (Fred, 30 November): players open a second tab of the site.
 
+### One or two screens (`57e-world-scene.js`, WEB-007, « Jeu + Monde », Fred 5 December)
+- World tab, « Follow the active scene » (`#w_follow`, personal setting `luparis-world-follow`): the World tab shows the game's battle map instead of the world map. It is **the same board**: `#stage` moves between the Play map module and `#w_scene_map` (`wScenePlace`), never a copy, so tokens, fog, zones and the turn order (`#w_ini`, current turn highlighted) are the game's state. No popup, no window opened by the site, no second preset.
+- The map module of the Play tab can be hidden in « Customize » like any module; the modules under it rise (`gLift`), the map keeps its place and comes back there (`gPush`). The hidden state is saved with the preset.
+- A second tab of the same browser joins the game the other tab plays (`luparis-mp-last`, refreshed every 20 s, fresh for 60 s) with the same character: the host shares the character between two connections of the same browser (`luparis-mp-device`) and name (`mpTwin`) instead of taking it from the first tab; the GM's list marks it « second screen »; whispers reach both tabs. A reload keeps its tab id and takes its character back as before. Both keys stay out of backups (`bkSensitive`).
+
 ### World map (`45-world.js`)
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
 
