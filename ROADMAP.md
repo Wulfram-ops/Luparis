@@ -1,8 +1,8 @@
 # Feuille de route — Luparis
 
-Mise à jour : 4 décembre 2026. Ce fichier suit ce qui est fait, ce qui vient ensuite et la dette technique repérée à la relecture.
+Mise à jour : 5 décembre 2026. Ce fichier suit ce qui est fait, ce qui vient ensuite et la dette technique repérée à la relecture.
 
-Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trouver l'utile**. Un bandeau latéral gauche porte la navigation et les réglages. L'onglet **Jeu** est l'écran de partie : une grille de modules (carte, personnage, matrice, chaque carte, initiative, pion, repères, images, notes) que chacun dispose à sa guise, avec des presets. L'onglet **Personnage** est une fiche fixe qui sert à monter de niveau.
+Principe d'interface retenu : **sobre et minimaliste, sans défilement pour trouver l'utile**. Un bandeau latéral gauche porte la navigation et les réglages. L'onglet **Jeu** est l'écran de partie : aujourd'hui une grille de modules avec des presets, **en cours de remplacement** par la carte seule et une fiche de personnage classique dans son onglet (WEB-006, décision de Fred du 4 décembre). L'onglet **Personnage** est la fiche.
 
 **Pour les IA qui reprennent le projet : lire `AGENTS.md` avant tout changement.** Il liste les fondamentaux qui ne doivent pas disparaître.
 
@@ -28,17 +28,22 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 1 | WEB-004 | État de campagne en ligne et reprise des données locales | VALIDÉ | À FAIRE (lots F, G) | §1.4 |
 | 1 | WEB-005 | Multijoueur fiable et confidentialité | VALIDÉ | PARTIEL | §1.1, §1.2 |
 | 1 | WEB-016 | Espaces Play / Studio, administration sans code | VALIDÉ (principe) ; À SPÉCIFIER | PARTIEL : clés IA déplacées vers Studio MJ (4 déc.) ; adresse sans onglet ouvre la carte du monde (4 déc.) | ci-dessous |
-| 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) | À FAIRE : conception par Claude | ci-dessous |
+| 2 | WEB-006 | Onglet Jeu = la carte ; fiche de personnage classique dans un onglet séparé (remplace la grille modulaire) | VALIDÉ (Fred, 4 déc.) ; **vue MJ À ARBITRER** (presets personnalisables du brainstorm du 5 déc., §1.6) | EN COURS : conception faite (5 déc.), missions F puis G | ci-dessous, §1.6 |
 | 2 | WEB-007 | Second écran sans fenêtre autonome | DEMANDÉ | À FAIRE | §2 |
-| 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap | PROPOSITION / À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS | §2 |
-| 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | §1.1, §2 « Carte de bataille » |
-| 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL : historique et annulation des achats d'XP (4 déc.) | §2, §3 |
+| 2 | WEB-018 | Cartes monde → lieu → battlemap sur un onglet, espace MJ « jour J », import de battlemap ; lieux préparés épinglés à la carte | VALIDÉ en partie (5 déc., §1.6) ; reste À ARBITRER | PARTIEL : import et « Placer le groupe » DÉPLOYÉS | §2, §1.6 |
+| 3 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ ; **brouillard manuel = priorité du chantier** (Fred, 5 déc.) | PARTIEL | §1.1, §2 « Carte de bataille », §1.6 |
+| 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres ; jets en un clic et résolution assistée | PROPOSITION ; jets et résolution VALIDÉS (5 déc., §1.6) | PARTIEL : historique et annulation des achats d'XP (4 déc.) | §2, §3, §1.6 |
 | 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |
 | 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
 | 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
 | 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
 | 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) ; panneau du pion de monstre = attaques Luparis (3 déc.) ; dégâts « en plus » du pion = fiche (3 déc.) ; menu du clic droit lisible en thème sombre, bandeau de gauche redimensionnable et sans ascenseur (5 déc.) | §2, §3 |
 | 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |
+| 3 | WEB-019 | Calendrier de Yorm et horloge de campagne | VALIDÉ (principe, 5 déc.) ; chiffres À CONFIRMER | À FAIRE | §1.6 |
+| 3 | WEB-020 | Inventaires interactifs (coffres, marchands, butins, échanges), sans encombrement | VALIDÉ (principe, 5 déc.) ; détails À ARBITRER | À FAIRE | §1.6 |
+| 4 | WEB-021 | Encyclopédie du lore : éditeur visuel + Markdown, graphe des liens | VALIDÉ (principe, 5 déc.) ; détails À ARBITRER | À FAIRE | §1.6 |
+| 4 | WEB-022 | Journal collaboratif des joueurs, synchronisé | VALIDÉ (principe, 5 déc.) ; détails À ARBITRER | À FAIRE | §1.6 |
+| 4 | WEB-023 | Assistant IA des joueurs (questions sur le Compendium et le journal), plusieurs fournisseurs gratuits | DEMANDÉ (5 déc.) ; architecture À ARBITRER (contredit `AGENTS.md`, voir §1.6) | À FAIRE | §1.6 |
 
 **Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 (carte et fiche séparées) conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
 
@@ -58,7 +63,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-007 — Second écran.** Décision de Fred (30 novembre) : **aucun bouton ni outil pour ouvrir la carte seule** ; un joueur ouvre un deuxième onglet du site et va sur la carte. Reste : qu'un deuxième onglet du même joueur rejoigne la même partie avec le même personnage, sans compter comme un nouveau joueur ni couper le premier onglet. L'ancien affichage de table (`TABLE_DISPLAY`) ne se développe plus.
 
-**WEB-008 — Carte tactique.** Brouillard (pinceau du MJ, puis vision des héros), annotations partagées, cibles d'une zone affichées sur les pions, meilleure génération et aquarelle, portes et intérieurs (liste en §2). Recette : aucune case secrète envoyée aux joueurs ; aperçu et annulation pour toute génération ; vue de dessus seulement (ne pas réintroduire l'isométrique).
+**WEB-008 — Carte tactique.** **Priorité fixée par Fred (5 déc.) : le brouillard manuel d'abord** (révéler, masquer, réinitialiser ; synchronisé, gardé par scène), l'éclairage dynamique et la vision ensuite (§1.6). Brouillard (pinceau du MJ, puis vision des héros), annotations partagées, cibles d'une zone affichées sur les pions, meilleure génération et aquarelle, portes et intérieurs (liste en §2). Recette : aucune case secrète envoyée aux joueurs ; aperçu et annulation pour toute génération ; vue de dessus seulement (ne pas réintroduire l'isométrique).
 
 **WEB-009 — Outils de jeu.** Historique et annulation des achats d'XP, rencontres prêtes à poser avec difficulté, trajets et calendrier sur la carte du monde, panneau des monstres SRD aligné sur leur fiche Luparis (§3). Recette : aucun chiffre D&D présenté comme une règle de Luparis. Fait (4 déc.) : historique des achats d'XP sur la fiche (date, changement, coût) et bouton « Annuler le dernier achat » (`src/js/37-xp-log.js`, 5 tests smoke).
 
@@ -79,6 +84,16 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 **WEB-017 — Nomenclature magique.** Fait : l'école s'affiche Alchimie / Alchemy ; l'identifiant `creuset` reste dans les données. « Creuset » ne désigne plus que le plan physique. À valider par Fred : les termes anglais (the Web, the Crucible, the Dreams).
 
 **WEB-018 — Cartes et espace MJ « jour J ».** Fait : import de battlemap (gardée dans « Cartes enregistrées », images dans les sauvegardes complètes) et « Placer le groupe » (§2, `57b-battlemap-import.js`). **À arbitrer avant de coder le reste** : les 7 entrées du joueur (carte du monde, carte de jeu, fiche, choix du personnage, bestiaire, règles, paramètres et multijoueur) ; un seul onglet de cartes monde → lieu → battlemap par clic sur un repère, avec fil d'Ariane et lore sous la carte ; l'organisation du Studio ; les battlemaps préparées avec pions pré-placés (et si la scène a déjà été jouée ?) ; le décalage de grille à l'import. Recette : les repères et outils du MJ ne sont jamais envoyés aux joueurs.
+
+**WEB-019 — Calendrier et horloge (5 déc., §1.6).** Calendrier commun de Yorm, horloge propre à chaque campagne, avancée par le MJ. Pas d'années bissextiles ni de jours intercalaires. Le canon vient des Markdown de Fred ; mois, jours, saisons et lunes à confirmer avec lui avant de coder. Recette : passages de jour, mois, année et ère testés ; aucune date inventée.
+
+**WEB-020 — Inventaires interactifs (5 déc., §1.6).** Coffres, marchands, butins, échanges, affichés quand le MJ le décide. Aucun poids, aucune limite de cases, aucun malus d'encombrement. Échanges, prix, identification des objets : à arbitrer. Recette : aucune propriété cachée d'objet envoyée aux joueurs avant révélation ; pas de doublon ni de stock négatif.
+
+**WEB-021 — Encyclopédie (5 déc., §1.6).** Articles avec éditeur visuel et bascule Markdown sur le même contenu, graphe des liens pour le MJ, lecture simple pour les joueurs. Recette : aucun titre, lien ni voisin secret dans les vues des joueurs ; rien du Drive privé dans ce dépôt.
+
+**WEB-022 — Journal des joueurs (5 déc., §1.6).** Journal de campagne partagé par le groupe, très accessible, synchronisé, consultable hors séance. Distinct du journal privé du MJ. Recette : notes jamais promues seules au canon ; historique et récupération.
+
+**WEB-023 — Assistant IA des joueurs (5 déc., §1.6).** Questions sur le Compendium révélé, le journal du groupe, les règles et le bestiaire partagé, avec plusieurs fournisseurs gratuits en relais et l'IA locale de Fred en dernier recours. **Architecture à arbitrer avant tout code** : elle contredit la règle des clés dans `AGENTS.md`. Recette : jamais de donnée MJ ni d'autre campagne dans ce que voit le modèle ; aucun basculement payant ; lecture seule.
 
 ---
 
@@ -229,6 +244,40 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 ### 1.5 Google Drive (WEB-013)
 - Mettre à jour les documents de règles et de lore sur Drive depuis le site (export des règles, des fiches, des notes de séance).
+
+### 1.6 Brainstorm des 4–5 décembre 2026 (Fred avec ChatGPT) — décisions de Fred
+
+L'export complet reste privé (projet Claude de Fred), il ne va ni dans ce dépôt ni dans `ai/`. Ne figurent ici que **les décisions de Fred**, rangées par chantier, puis les pistes non validées. Rien de ce qui suit n'autorise à coder une PROPOSITION ou un point À ARBITRER sans son accord.
+
+**Décisions de Fred (VALIDÉ)**
+
+- **Fiche et carte séparées (WEB-006, WEB-007)** : une fiche simple, sur une page distincte de la carte ; les joueurs les mettent de toute façon sur deux écrans. Confirme WEB-006 côté joueur.
+- **Accès hors séance (WEB-003, WEB-005)** : tout reste accessible même hors séance (fiche, carte, règles, bestiaire partagé, journal). **Pas de verrou global** lié à l'état d'une séance. Mais les joueurs **ne lancent pas de projet et ne déplacent pas leur personnage sur la carte sans l'accord du MJ**. Consulter, zoomer ou parcourir la carte n'est pas un déplacement. Aucune activité asynchrone obligatoire, le temps n'avance pas tout seul. Les droits précis (XP, achats, ressources) restent à définir.
+- **Connaissances de groupe** : ce que le groupe découvre est commun ; pas de découvertes individuelles.
+- **Cartes (WEB-018)** : zoom avec des couches qui apparaissent ou disparaissent selon le niveau ; **carte du monde propre à chaque campagne**, qui évolue avec elle ; le site doit accepter des changements profonds de la carte à l'avenir, sans dépendre de la géographie actuelle (versions d'atlas, à concevoir).
+- **Lieux préparés épinglés à la carte (WEB-018)** : la préparation se fait par points d'intérêt, en bac à sable, sans route imposée. Une fiche de lieu épinglée à un endroit de la carte peut contenir battlemap, monstres pré-placés, narration, notes, butin, PNJ liés, illustrations, journal ou résumé (aucun champ obligatoire). Un lieu prêt le reste et se retrouve depuis son repère si les joueurs y reviennent. Pas d'arbre de scénarios : les conséquences se traitent au débrief. Monde dynamique **sans microgestion** (« pas traquer des caravanes sur les routes de Yorm »).
+- **Table du MJ (WEB-006 G, WEB-009, WEB-016)** : stat blocks accessibles depuis la battlemap ; cliquer sur une case de la Matrice d'un monstre lance toucher et dégâts ; Esquive du monstre affichée sur son pion (**au MJ seulement** tant que Fred n'a pas dit autre chose, voir `AGENTS.md`) ; images sur les pions de monstres ; glisser-déposer une image sur la carte pour la montrer aux joueurs, ou des assets à la volée ; édition simple des règles (WEB-012) et des monstres.
+- **Jets et résolution (WEB-009)** : bouton pour lancer toucher et dégâts, **jamais obligatoire** (les dés physiques restent possibles). Résolution **B par défaut** (le site calcule et propose d'appliquer en un clic, le MJ valide ou corrige), **C en option** (application automatique, annulable). Mode manuel toujours possible. Toujours les vraies règles de Luparis.
+- **Brouillard et vision (WEB-008)** : **priorité du chantier = brouillard manuel** (révéler, masquer, réinitialiser), sans attendre le reste. Cible à terme : éclairage dynamique complet et vision des personnages, le brouillard manuel restant disponible pour les cartes posées vite. À terme, les battlemaps générées sont des scènes jouables (éclairage, vision, exploration) dans le style lavis et aquarelle vu de dessus, grille posée par le site. Objectif : tout faire sur le site ; un outil externe peut servir en attendant, **sans achat validé**.
+- **Espaces du MJ (WEB-016)** : configurations distinctes et personnalisables (Combat, Exploration, peut-être Roleplay et Préparation). Chaque preset garde sa disposition et **s'enregistre automatiquement** ; changer de preset ne remet rien à zéro ; la disposition est séparée de l'état de jeu. Preset Combat, par priorité : (1) battlemap, initiative, stat block du monstre sélectionné ; (2) panneau compact des joueurs : PV, seuil(s), Esquive, conditions, Souffle, Mana, sans armes ni capacités ni inventaire ; (3) illustration et utilitaires, secondaires. **À concilier avec WEB-006** (panneau MJ fixe) : arbitrage demandé à Fred le 5 décembre.
+- **Calendrier (WEB-019)** : le canon est celui des Markdown, pas l'ancien calendrier. **Pas d'années bissextiles ni de jours intercalaires.** Horloge de campagne avancée par le MJ ; le prototype a plu (boutons et durées non validés). Année fixe de 325 jours proposée, à confirmer.
+- **Encyclopédie (WEB-021)** : intuitive pour les joueurs, pratique comme Obsidian ; **graphe des liens** entre éléments du lore pour organiser les idées du créateur ; éditeur **visuel par défaut avec bascule Markdown**, sur le même contenu.
+- **Source principale (WEB-004, WEB-013)** : à terme, le site devient la source principale du lore et du travail de création (pour ne pas dépendre du PC). Tant qu'une migration n'est pas validée et vérifiée, les Markdown de Fred restent la référence.
+- **Journal des joueurs (WEB-022)** : journal de campagne collaboratif, très accessible, synchronisé entre les joueurs, consultable hors séance. Distinct du journal privé du MJ.
+- **Assistant IA des joueurs (WEB-023)** : poser des questions sur le site, réponses fondées sur les notes des joueurs et le Compendium, avec des clés gratuites, **plusieurs fournisseurs en relais** et l'IA locale de Fred en dernier recours quand elle est disponible. **Aucun basculement payant.**
+- **Inventaires (WEB-020)** : inventaires interactifs (coffres, marchands, butins, échanges). **Aucun poids ni encombrement** (choix A, confirmé avec les joueurs) ; les sacs servent à ranger.
+
+**Contradictions avec `AGENTS.md`, à trancher avant tout code (ne rien changer d'ici là)**
+
+- Assistant des joueurs (WEB-023) : il faudrait des clés côté serveur (fonction Supabase, par exemple). Or `AGENTS.md` dit que les clés IA vivent **seulement dans le navigateur du MJ** et ne vont **jamais** dans Supabase. Changer cette règle demande l'accord de Fred et une mise à jour de `AGENTS.md`, sans affaiblir les autres garanties (connecteur local en boucle seulement, pas de repli cloud pour l'IA du MJ).
+- Site source principale : `AGENTS.md` et WEB-004 gardent le journal privé du MJ, les transcriptions et l'index de l'IA **hors ligne**. Décider explicitement ce qui part en ligne avant toute migration.
+- Esquive sur le pion : `AGENTS.md` interdit d'envoyer les chiffres des monstres aux joueurs ; l'afficher au MJ seulement.
+
+**Pistes du brainstorm, NON validées (PROPOSITION)**
+
+Zoom sémantique monde → région → localité → battlemap ; atlas versionné avec identifiants durables et niveaux de révélation (inconnu, rumeur, découvert, exploré) ; horloges narratives d'intrigues ; calendrier de 8 mois, semaines de 8 jours, 325 jours (graphies à vérifier) ; liens `[[…]]`, rétroliens, statuts éditoriaux ; stockage Supabase avec sauvegardes externes et export Markdown ; journal par bouton flottant ; routeur IA (Groq, Cloudflare, OpenRouter… à vérifier) et relais vers le PC de Fred par une file sortante ; modèle commun de contenants et transactions côté serveur ; saisie d'un dé physique pour calcul assisté ; couches de scène (murs, lumières, vision) ; état d'un lieu après visite distinct de sa préparation ; liens de musique d'ambiance ; ordre des chantiers par dépendances. Les valeurs des maquettes (quotas, statistiques, dates) sont fictives.
+
+**Questions ouvertes** : navigation entre échelles de carte ; visibilité de l'Esquive pour les joueurs ; choix décor / pion / illustration au glisser-déposer ; graphies et paramètres du calendrier, lunes ; bascule d'une campagne vers une nouvelle version de carte ; champs et liens de l'encyclopédie, graphe public ou non ; stockage, quotas, sauvegardes ; droits du journal ; droits hors séance (XP, achats) ; périmètre de l'assistant ; échanges et identification des objets ; détail des calculs de combat ; outils précis du brouillard et protection des zones cachées ; plusieurs battlemaps par lieu ; contenu des presets autres que Combat.
 
 ---
 
