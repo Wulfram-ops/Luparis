@@ -521,12 +521,80 @@ def check_saved_maps(browser, url: str) -> None:
     ctx.close()
 
 
+def check_map_files(browser, url: str) -> None:
+    """WEB-018 I: a saved map goes to one file with its picture and comes back as a new map; bad files are refused."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce", accept_downloads=True)
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    page.evaluate("""() => DBG(`(async () => {
+        localStorage.removeItem('luparis-maps');
+        const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+        const g = c.getContext('2d'); g.fillStyle = '#c03030'; g.fillRect(0, 0, 16, 16);
+        await imgTx('readwrite', s => s.put({ id: 'tpicx', k: 'bmap', n: 'gue.png', d: c.toDataURL('image/png') }));
+        memSave([{ id: 'mx1', n: 'Gué', d: new Date().toISOString(), st: { ...memStateNow(), img: { id: 'tpicx', c: 8, r: 8, g: 0 } }, th: '' }]);
+        renderMem();
+        return 1;
+    })()`)""")
+    page.click("#mem_open")
+    with page.expect_download() as dl:
+        page.locator('#mem_list button[data-mx="mx1"]').click()
+    path = dl.value.path()
+    raw = open(path, encoding="utf-8").read()
+    f = json.loads(raw)
+    check(
+        "a saved map downloads as a file with its picture",
+        f.get("format") == "luparis-carte"
+        and f.get("n") == "Gué"
+        and str((f.get("pic") or {}).get("d", "")).startswith("data:image/png")
+        and dl.value.suggested_filename == "gue.luparis-carte.json",
+        dl.value.suggested_filename,
+    )
+    ctx_before = D("CTX")
+    page.set_input_files("#mem_file", path)
+    page.wait_for_function("() => DBG('memList().length') === 2")
+    got = json.loads(D("JSON.stringify([memList()[0].n, memList()[0].st.img && memList()[0].st.img.id])"))
+    has_pic = page.evaluate("id => DBG(`imgTx('readonly', s => s.get('${id}')).then(x => !!(x && x.d))`)", got[1] or "none")
+    check(
+        "a map file is imported as a new map with its own picture",
+        got[0] == "Gué" and got[1] not in (None, "tpicx") and has_pic is True,
+        str(got),
+    )
+    check("importing a file does not change the open map", D("CTX") == ctx_before)
+    page.set_input_files("#mem_file", {"name": "x.json", "mimeType": "application/json", "buffer": b'{"format":"autre"}'})
+    page.wait_for_function("() => document.getElementById('mem_msg').textContent !== '' && !/ajout|added/i.test(document.getElementById('mem_msg').textContent)")
+    msg = page.locator("#mem_msg").text_content() or ""
+    check(
+        "a file that is not a Luparis map is refused",
+        D("memList().length") == 2 and ("pas une carte" in msg or "not a Luparis map" in msg),
+        msg,
+    )
+    bad = page.evaluate(
+        """raw => DBG(`(() => {
+            const f = () => JSON.parse(${JSON.stringify(raw)});
+            const a = f(); a.st.N = 200;
+            const b = f(); b.st.H = b.st.H.slice(1);
+            const c = f(); c.pic = null;
+            const d = f(); d.pic.d = 'javascript:alert(1)';
+            return [a, b, c, d].map(x => memFileCheck(x) === null).concat([!!memFileCheck(f())]);
+        })()`)""",
+        raw,
+    )
+    check("a map file with a broken board or a missing picture is refused", bad == [True] * 5, str(bad))
+    check("map files: no script error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
         check_backup_import(browser, url)
         check_saved_maps(browser, url)
+        check_map_files(browser, url)
         check_rail_and_menu(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
