@@ -575,14 +575,22 @@ document.addEventListener('visibilitychange', () => {
     if (saveCT) saveCNow();
   }
 });
+// a board of N×N cells (N up to 128: the slider sizes, and a battle map fitted to an imported picture)
+function stateGrid(G, n) {
+  return (
+    Array.isArray(G) && G.length === n && G.every(r => (typeof r === 'string' || Array.isArray(r)) && r.length === n)
+  );
+}
+// a map state that can be applied: checked without changing anything
+function stateOk(d) {
+  const n = d && d.N;
+  return Number.isInteger(n) && n >= 1 && n <= 128 && stateGrid(d.H, n);
+}
 function applyState(d) {
   // a broken map (saved, imported or received) is refused whole, before anything is replaced.
-  // N up to 128: the slider sizes, and a battle map fitted to an imported picture.
-  const n = d && d.N;
-  if (!Number.isInteger(n) || n < 1 || n > 128) return false;
-  const grid = G =>
-    Array.isArray(G) && G.length === n && G.every(r => (typeof r === 'string' || Array.isArray(r)) && r.length === n);
-  if (!grid(d.H)) return false;
+  if (!stateOk(d)) return false;
+  const n = d.N,
+    grid = G => stateGrid(G, n);
   N = n;
   H = decG(d.H, 1);
   F = grid(d.F) ? decG(d.F, 0) : blank(n);
@@ -12060,7 +12068,7 @@ const PIN = {
 let memPlace = null;
 function memItem(m, world) {
   const open = CTX === 'mem:' + m.id ? ' · ' + L2('open', 'ouverte') : '';
-  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
+  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button><button type="button" data-mx="${esc(m.id)}" title="${L2('Download this map as a file', 'Télécharger cette carte dans un fichier')}">${L2('File', 'Fichier')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
 }
 function renderMem() {
   const w = $('w_mem');
@@ -12106,7 +12114,8 @@ function memClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
   const ds = b.dataset;
-  if (ds.mo) {
+  if (ds.mx) memExport(ds.mx);
+  else if (ds.mo) {
     const d = $('mem_dialog');
     if (d && d.open) d.close();
     openMem(ds.mo);
@@ -12155,6 +12164,8 @@ function memLabels() {
   s('mem_open', 'My maps', 'Mes cartes');
   s('mem_title', 'My maps', 'Mes cartes');
   s('mem_close', 'Close', 'Fermer');
+  s('mem_import', 'Import a map file', 'Importer un fichier de carte');
+  s('w_mem_import', 'Import a map file', 'Importer un fichier de carte');
 }
 $('mem_open').onclick = () => {
   renderMem();
@@ -15783,6 +15794,130 @@ $('bmi_remove').onclick = bmiRemove;
 $('party_place').onclick = partyPlace;
 document.addEventListener('play-labels', bmiLabels);
 bmiLabels();
+// ---- 57c-map-files.js
+// ---- WEB-018 I: one saved map as one file (state, thumbnail and imported picture), to keep in a Drive and open on any computer.
+// File: { format: 'luparis-carte', v: 1, n, d, st, th, pic: { n, d } | null }. The import checks everything before writing,
+// always makes a new map and a new picture id, and leaves the open map alone.
+const MEMF_MAX = 12e6;
+let memMsgT = 0;
+function memMsg(txt) {
+  for (const id of ['mem_msg', 'save_msg']) {
+    const e = $(id);
+    if (e) e.textContent = txt;
+  }
+  clearTimeout(memMsgT);
+  memMsgT = setTimeout(() => {
+    for (const id of ['mem_msg', 'save_msg']) {
+      const e = $(id);
+      if (e) e.textContent = '';
+    }
+  }, 5000);
+}
+function memSlug(n) {
+  const s = String(n || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+  return s || 'carte';
+}
+async function memExport(id) {
+  const m = memList().find(x => x.id === id);
+  if (!m) return;
+  let pic = null;
+  if (m.st && m.st.img) {
+    const d = await mimgBytes(m.st.img.id);
+    if (!d) {
+      memMsg(
+        L2(
+          'The picture of this map is missing from this browser.',
+          "L'image de cette carte manque dans ce navigateur.",
+        ),
+      );
+      return;
+    }
+    pic = { n: m.st.img.n || '', d };
+  }
+  const o = { format: 'luparis-carte', v: 1, n: m.n, d: m.d, st: m.st, th: m.th || '', pic },
+    b = new Blob([JSON.stringify(o)], { type: 'application/json' }),
+    a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = memSlug(m.n) + '.luparis-carte.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 500);
+  memMsg(L2('File downloaded: keep it in your Drive.', 'Fichier téléchargé : range-le dans ton Drive.'));
+}
+// pure: the cleaned map, or null when the file is refused
+function memFileCheck(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  if (o.format !== 'luparis-carte' || o.v !== 1 || !stateOk(o.st)) return null;
+  const st = { ...o.st };
+  if (st.img) {
+    const img = mimgValid(st.img);
+    if (!img || !o.pic || typeof o.pic !== 'object' || !imgOk(o.pic.d)) return null;
+    st.img = img;
+  } else {
+    if (o.pic) return null;
+    st.img = null;
+  }
+  const th = typeof o.th === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.th) ? o.th : '';
+  return {
+    n:
+      String(o.n || '')
+        .trim()
+        .slice(0, 80) || L2('Battle map', 'Battlemap'),
+    st,
+    th,
+    pic: st.img ? { n: typeof o.pic.n === 'string' ? o.pic.n.slice(0, 80) : '', d: o.pic.d } : null,
+  };
+}
+async function memImport(file) {
+  const no = () => memMsg(L2('This file is not a Luparis map.', "Ce fichier n'est pas une carte Luparis."));
+  if (!file || MP.role === 'player' || MP.role === 'spec') return;
+  if (file.size > MEMF_MAX) return no();
+  let o = null;
+  try {
+    o = memFileCheck(JSON.parse(await file.text()));
+  } catch (e) {
+    o = null;
+  }
+  if (!o) return no();
+  const st = o.st;
+  if (o.pic) {
+    const pid = tid();
+    const ok = await imgTx('readwrite', s => s.put({ id: pid, k: 'bmap', n: o.pic.n, d: o.pic.d, t: Date.now() }));
+    if (!ok) {
+      memMsg(
+        L2(
+          'The browser refused to store the picture (storage full or private browsing).',
+          "Le navigateur a refusé d'enregistrer l'image (stockage plein ou navigation privée).",
+        ),
+      );
+      return;
+    }
+    MIMGD[pid] = o.pic.d;
+    st.img = { ...st.img, id: pid };
+  }
+  const l = memList();
+  l.unshift({ id: 'm' + Date.now().toString(36), n: o.n, d: new Date().toISOString(), st, th: o.th });
+  if (!memSave(l)) return;
+  renderMem();
+  memMsg(L2('Map “' + o.n + '” added to My maps.', 'Carte « ' + o.n + ' » ajoutée à Mes cartes.'));
+}
+$('mem_file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  memImport(f);
+});
+for (const b of document.querySelectorAll('[data-mem-import]'))
+  b.addEventListener('click', () => $('mem_file').click());
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
 // The sentence becomes a recipe (biome, scene, size, buildings, state, objects, hazards). Without an AI key the recipe

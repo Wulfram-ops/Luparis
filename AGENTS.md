@@ -107,6 +107,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - "Place the party" (GM only): connected players' characters, or the campaign of the open sheet.
 - The import can keep the map in "Saved maps" (`luparis-maps`, the state only names the picture). Full backups carry every IndexedDB picture (`images` in the backup file, `bkImages()`): never drop them.
 - Saved maps (`luparis-maps`, WEB-018 H): saving switches to the saved map (`CTX = 'mem:<id>'`); with a saved map open, the save form offers Update (same id) or Save a copy. “My maps” (`#mem_open`, GM only) lists them in the Play tab, opens one and can place it on the world map (one pin per map, kept in the GM's browser, never sent to players). Deleting a saved map deletes its picture only when nothing else names it (`memDropPic`). The battle map import keeps the map without switching to it (Undo must not overwrite it).
+- A saved map can be downloaded as one `.luparis-carte.json` file (`memExport` in `57c-map-files.js`: state, thumbnail, picture as a data URL) and imported back (`memImport`), to keep maps in Fred's Drive (Fred, 5 December: browser + one file per map, nothing online). The import checks everything before writing (`memFileCheck`, `stateOk`, `imgOk`, 12 MB cap), always creates a new map and a new picture id, and never changes the open map.
 - No separate map-only window (Fred, 30 November): players open a second tab of the site.
 
 ### World map (`45-world.js`)
