@@ -160,6 +160,8 @@ snRender();
 // ---- multiplayer: host = GM, players and spectators join with a code. PeerJS (WebRTC) or ?local=1 (BroadcastChannel, same browser)
 // The host sends each participant a filtered view: hidden items, monster numbers and secret GM rolls never leave the GM's computer.
 // one id per tab, kept across reloads: tells which rolls are yours
+const MPDEV = 'luparis-mp-device',
+  MPLAST = 'luparis-mp-last';
 MP.uid = (() => {
   try {
     let u = sessionStorage.getItem('luparis-uid');
@@ -168,6 +170,29 @@ MP.uid = (() => {
   } catch (e) {
     return Math.random().toString(36).slice(2, 10);
   }
+})();
+// a tab duplicated by the browser copies sessionStorage, hence this tab id: the original tab answers and
+// the copy takes a new id before it joins (300 ms later), so it is a second screen, not a reload
+if (typeof BroadcastChannel === 'function' && !TABLE_DISPLAY) {
+  const load = Math.random().toString(36).slice(2, 10),
+    tabs = new BroadcastChannel('luparis-tabs');
+  tabs.onmessage = e => {
+    const d = e.data || {};
+    if (d.q === MP.uid && d.from !== load) tabs.postMessage({ taken: MP.uid, to: d.from });
+    else if (d.taken === MP.uid && d.to === load) {
+      MP.uid = Math.random().toString(36).slice(2, 10);
+      try {
+        sessionStorage.setItem('luparis-uid', MP.uid);
+      } catch (x) {}
+    }
+  };
+  tabs.postMessage({ q: MP.uid, from: load });
+}
+// one id per browser (every tab of it): tells a second screen of the same player from someone else
+MP.dev = (() => {
+  let d = lsGet(MPDEV, '');
+  if (typeof d !== 'string' || !/^[a-z0-9]{6,40}$/.test(d)) lsSet(MPDEV, (d = Math.random().toString(36).slice(2, 12)));
+  return d;
 })();
 MP.local = /[?&]local=1/.test(location.search);
 MP.prole = TABLE_DISPLAY ? 'spec' : 'player';
@@ -517,8 +542,13 @@ function cleanProgression(incoming, current) {
   if (Object.keys(patch).some(k => JSON.stringify(patch[k]) !== JSON.stringify(current[k]))) patch.demo = false;
   return patch;
 }
+// two tabs of the same browser, same name (WEB-007): a second screen of the same player, who keeps the
+// character in both tabs instead of taking it from the first one. A reload keeps its tab id (sessionStorage).
+function mpTwin(a, b) {
+  return !!(a && b && a !== b && a.dev && a.dev === b.dev && a.tab !== b.tab && a.pname === b.pname);
+}
 function mpTaken(id, conn) {
-  return MP.conns.some(c => c !== conn && (c.open || MP.local) && c.me === id);
+  return MP.conns.some(c => c !== conn && (c.open || MP.local) && c.me === id && !mpTwin(c, conn));
 }
 function mpYou(conn, msg) {
   mpSend({ type: 'you', role: conn.prole, me: conn.me || null, msg: msg || '' }, conn);
@@ -539,10 +569,13 @@ function mpHostMsg(m, conn) {
   if (m.type === 'hello') {
     conn.pname = String(m.name || '').slice(0, 30) || L2('Player', 'Joueur');
     conn.prole = m.role === 'spec' ? 'spec' : 'player';
+    conn.dev = /^[a-z0-9]{6,40}$/i.test(String(m.dev || '')) ? String(m.dev) : '';
+    conn.tab = /^[a-z0-9]{4,40}$/i.test(String(m.tab || '')) ? String(m.tab) : '';
     const id = String(m.me || '');
-    // the same person coming back (reload, lost network) takes their character back from the dead connection
+    // the same person coming back (reload, lost network) takes their character back from the dead connection;
+    // a second tab of the same browser shares it instead (second screen, WEB-007)
     for (const c of MP.conns)
-      if (c !== conn && c.me === id && c.pname === conn.pname) {
+      if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn)) {
         c.me = null;
         if (!MP.local)
           try {
@@ -753,7 +786,18 @@ function mpSetRole(r) {
   document.body.classList.toggle('mp-spec', MP.prole === 'spec');
 }
 function mpRemember() {
-  if (MP.role === 'player') ssSet(MPK, { code: MP.code, name: MP.name || '', role: MP.prole, me: MP.me || '' });
+  if (MP.role !== 'player') return;
+  const s = { code: MP.code, name: MP.name || '', role: MP.prole, me: MP.me || '' };
+  ssSet(MPK, s);
+  // a second tab opened while this one plays joins the same game with the same character (WEB-007)
+  if (!TABLE_DISPLAY && !MP.closed) lsSet(MPLAST, { ...s, local: !!MP.local, t: Date.now() });
+}
+// the game seen from another tab of this browser, if that tab is still playing (refreshed every 20 s)
+function mpLastFresh() {
+  const l = lsGet(MPLAST, null);
+  if (!l || typeof l !== 'object' || typeof l.code !== 'string' || !/^[A-Z0-9]{3,8}$/.test(l.code)) return null;
+  if (!(Date.now() - (+l.t || 0) < 60000) || !!l.local !== MP.local) return null;
+  return l;
 }
 function mpClientMsg(m) {
   if (m && m.type === 'chunk') {
@@ -764,6 +808,7 @@ function mpClientMsg(m) {
     MP.closed = true;
     mpRender(L2('The game master closed the game.', 'Le MJ a fermé la partie.'));
     ssSet(MPK, null);
+    lsSet(MPLAST, null);
     setTimeout(mpLeave, 1500);
     return;
   }
@@ -943,6 +988,7 @@ function mpStop() {
 function mpLeave() {
   MP.closed = true;
   ssSet(MPK, null);
+  lsSet(MPLAST, null);
   try {
     MP.conn && MP.conn.close();
     MP.peer && MP.peer.destroy();
@@ -1052,7 +1098,7 @@ function mpConnect() {
   MP.conn = MP.peer.connect('luparis-' + code, { reliable: true, serialization: 'json' });
   MP.conn.on('open', () => {
     MP.tries = 0;
-    mpSend({ type: 'hello', name: MP.name || '', role: MP.prole, me: MP.me || '' });
+    mpSend({ type: 'hello', name: MP.name || '', role: MP.prole, me: MP.me || '', dev: MP.dev, tab: MP.uid });
   });
   MP.conn.on('data', mpClientMsg);
   MP.conn.on('close', mpRetry);
@@ -1110,13 +1156,17 @@ async function mpJoin(code, opt) {
   mpRemember();
   mpRender(L2('Connecting…', 'Connexion…'));
   if (MP.local) {
+    // joining again (a tab that had already followed another tab's game): one channel only
+    try {
+      MP.bc && MP.bc.close();
+    } catch (e) {}
     MP.bc = new BroadcastChannel('luparis-mp-' + code);
     MP.bc.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.from === MP.uid || (m.to && m.to !== MP.uid)) return;
       mpClientMsg(m);
     };
-    mpSend({ type: 'hello', name: MP.name, role: MP.prole, me: MP.me || '' });
+    mpSend({ type: 'hello', name: MP.name, role: MP.prole, me: MP.me || '', dev: MP.dev, tab: MP.uid });
     return;
   }
   try {
@@ -1155,8 +1205,9 @@ function mpRender(msg) {
 <ul class="mppl">${
       P.length
         ? P.map((c, i) => {
-            const ch = c.me && CH.list.find(x => x.id === c.me);
-            return `<li><b>${esc(c.pname || '?')}</b> <span class="small">${ch ? esc(ch.name || '?') : c.prole === 'spec' ? '' : L2('no character yet', 'pas encore de personnage')}</span><select data-mpr="${i}" aria-label="${L2('Role of', 'Rôle de')} ${esc(c.pname || '')}">${Object.entries(
+            const ch = c.me && CH.list.find(x => x.id === c.me),
+              twin = c.me && P.slice(0, i).some(o => o.me === c.me && mpTwin(o, c));
+            return `<li><b>${esc(c.pname || '?')}</b> <span class="small">${ch ? esc(ch.name || '?') : c.prole === 'spec' ? '' : L2('no character yet', 'pas encore de personnage')}${twin ? ' · ' + L2('second screen', 'second écran') : ''}</span><select data-mpr="${i}" aria-label="${L2('Role of', 'Rôle de')} ${esc(c.pname || '')}">${Object.entries(
               ROLE_N,
             )
               .map(([k, v]) => `<option value="${k}"${c.prole === k ? ' selected' : ''}>${L2(...v)}</option>`)
@@ -1259,7 +1310,15 @@ mpRender();
       setTimeout(() => mpJoin(j[1], returning ? s : {}), 300);
     } else if (s && s.code) setTimeout(() => mpJoin(s.code, s), 300);
     else if (h && h.code && !!h.local === MP.local) setTimeout(() => mpHost(h.code), 300);
+    else {
+      // a new tab while another tab of this browser plays: same game, same character (second screen)
+      const l = mpLastFresh();
+      if (l) setTimeout(() => mpJoin(l.code, { name: l.name, role: l.role, me: l.me }), 300);
+    }
   }
+  setInterval(() => {
+    if (MP.role === 'player' && !MP.closed) mpRemember();
+  }, 20000);
 }
 
 // ---- images shown to the players: the GM keeps a gallery (IndexedDB, on this computer) and shows one at a time

@@ -753,3 +753,14 @@ body.mp-player [data-journal-open]{display:none}
 #cj_ai_view h4{margin:14px 0 4px}
 body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!important}
 #mem_list li{grid-template-columns:96px 1fr}
+/* World tab following the active scene (WEB-007): the battle map of the game replaces the world map */
+#v-monde.w-following>.mapwrap,#v-monde.w-following>.wnote,#v-monde.w-following>.bar>.grp:not(#w_followg){display:none}
+.wscene{margin:6px max(2vw,8px) 0}
+.wscene .wsini{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px}
+.wscene .wini{display:flex;flex-wrap:wrap;gap:4px 8px;list-style:none;margin:0;padding:0}
+.wscene .wini:empty{display:none}
+.wscene .wini li{padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.wscene .wini li.ally{border-left:4px solid var(--acc)}
+.wscene .wini li.cur{background:color-mix(in srgb,var(--acc) 28%,var(--panel));font-weight:600;outline:2px solid var(--acc)}
+#w_scene_map #stage{margin:0;width:100%;height:calc(100vh - 150px)!important;min-height:320px;aspect-ratio:auto!important;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+@media(max-width:600px){#w_scene_map #stage{height:62vh!important}}

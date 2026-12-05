@@ -32,8 +32,9 @@ function chSetOpen(on) {
 function chTargets() {
   const o = [`<option value="">${L2('Everyone', 'Tout le monde')}</option>`];
   if (MP.role === 'host') {
+    const seen = new Set();
     for (const c of MP.conns)
-      if ((c.open || MP.local) && c.prole === 'player' && c.me)
+      if ((c.open || MP.local) && c.prole === 'player' && c.me && !seen.has(c.me) && seen.add(c.me))
         o.push(`<option value="${esc(c.me)}">🤫 ${esc(c.pname || L2('Player', 'Joueur'))}</option>`);
   } else if (MP.role === 'player') {
     o.push(`<option value="gm">🤫 ${L2('Whisper the GM', 'Chuchoter au MJ')}</option>`);
@@ -101,8 +102,8 @@ function chPost(x, to) {
     chPersist();
     if (!m.w) mpSend({ type: 'chat', m });
     else {
-      const c = MP.conns.find(c => (c.open || MP.local) && c.me === to);
-      if (c) mpSend({ type: 'chat', m }, c);
+      // every tab of that player (second screen) gets the whisper
+      for (const c of MP.conns) if ((c.open || MP.local) && c.me === to) mpSend({ type: 'chat', m }, c);
     }
     if (!m.w) dcChat(m);
   } else if (MP.role === 'player' && MP.got) {

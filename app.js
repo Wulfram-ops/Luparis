@@ -11455,6 +11455,9 @@ Object.assign(T.en, {
   w_fit: 'Whole map',
   w_goparty: 'Go to the party',
   w_layers: 'Show',
+  w_follow: 'Follow the active scene',
+  w_follow_hint:
+    'The battle map of the game, the same one as in the Play tab: tokens, fog and turn order follow the game. Open this tab on a second screen and keep the Play tab on the first.',
   w_l_states: 'Borders',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivers',
@@ -11522,6 +11525,9 @@ Object.assign(T.fr, {
   w_fit: 'Carte entière',
   w_goparty: 'Aller au groupe',
   w_layers: 'Afficher',
+  w_follow: 'Suivre la scène active',
+  w_follow_hint:
+    'La carte de bataille de la partie, la même que dans l’onglet Jeu : pions, brouillard et ordre du tour suivent la partie. Ouvre cet onglet sur un second écran et garde l’onglet Jeu sur le premier.',
   w_l_states: 'Frontières',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivières',
@@ -13384,7 +13390,14 @@ function bkCollect() {
 }
 // the one list of keys kept out of a backup, on export and on import
 function bkSensitive(k) {
-  return k.startsWith('luparis-ai-key') || k.startsWith('luparis-discord') || k === 'sb-luparis-auth';
+  // the multiplayer ids of this browser (WEB-007) belong to it, not to a backup restored elsewhere
+  return (
+    k.startsWith('luparis-ai-key') ||
+    k.startsWith('luparis-discord') ||
+    k === 'sb-luparis-auth' ||
+    k === 'luparis-mp-device' ||
+    k === 'luparis-mp-last'
+  );
 }
 // keys stored as plain text (every other luparis-* key holds JSON)
 const BK_RAW = new Set(['luparis-kblayout']);
@@ -14941,6 +14954,22 @@ function gPush(snap, k, n) {
   }
   return out;
 }
+// a hidden module leaves no hole: the modules below it, in its columns, rise as far as they can.
+// The hidden module keeps its place, so showing it again (gPush) pushes them back under it.
+function gLift(snap, k) {
+  const out = {};
+  for (const o in snap) out[o] = [...snap[o]];
+  const h = out[k];
+  if (!h) return out;
+  const under = o =>
+    o !== k && gShown(o) && out[o][1] >= h[1] && out[o][0] < h[0] + h[2] && h[0] < out[o][0] + out[o][2];
+  const others = Object.keys(out).filter(o => o !== k && gShown(o));
+  for (const o of others.filter(under).sort((a, b) => out[a][1] - out[b][1] || out[a][0] - out[b][0])) {
+    const r = out[o];
+    while (r[1] > 1 && !others.some(d => d !== o && gHit([r[0], r[1] - 1, r[2], r[3]], out[d]))) r[1]--;
+  }
+  return out;
+}
 // a module whose content grew gets taller, so nothing ever scrolls inside it
 function gGrow() {
   if (!gWide() || gAct || $('v-carte').hidden) return;
@@ -15205,7 +15234,7 @@ function gCustomize() {
     .sort(([a], [b]) => (a === 'map' ? -1 : b === 'map' ? 1 : gOrd(a) - gOrd(b)))
     .map(
       ([k, e]) =>
-        `<label><input type="checkbox" data-gmod="${esc(k)}"${GHIDE.has(k) ? '' : ' checked'}${k === 'map' ? ' disabled' : ''}><span>${esc(gLabel(k, e))}</span></label>`,
+        `<label><input type="checkbox" data-gmod="${esc(k)}"${GHIDE.has(k) ? '' : ' checked'}><span>${esc(gLabel(k, e))}</span></label>`,
     )
     .join('');
   $('play_layout_dialog').showModal();
@@ -15295,6 +15324,8 @@ function gCustomize() {
     const k = c.dataset.gmod;
     if (c.checked) GHIDE.delete(k);
     else GHIDE.add(k);
+    // the map hidden (it is shown in the World tab on another screen): the modules under it rise
+    if (!c.checked && k === 'map') GL = gLift(GL, k);
     if (c.checked) {
       // a module shown again finds room where it was, pushing the others down
       gApply();
@@ -15918,6 +15949,69 @@ $('mem_file').addEventListener('change', e => {
 });
 for (const b of document.querySelectorAll('[data-mem-import]'))
   b.addEventListener('click', () => $('mem_file').click());
+// ---- 57e-world-scene.js
+// ---- One or two screens (WEB-007, « Jeu + Monde », Fred 5 December): the World tab can follow the
+// active scene. With « Follow the active scene » ticked, the World tab shows the battle map of the game
+// instead of the world map: the very same board (the #stage element moves between the two tabs), so
+// tokens, fog, zones and the turn order are the game's own state, never a copy. A player keeps the Play
+// tab on one screen and opens a second tab of the site on the World tab for the other screen; no popup,
+// no extra preset. The choice is a personal view setting (`luparis-world-follow`).
+const WFOLLOW_KEY = 'luparis-world-follow';
+let wFollow = !!lsGet(WFOLLOW_KEY, false);
+const wFollowBox = $('w_follow'),
+  wScene = $('w_scene'),
+  wSceneMap = $('w_scene_map'),
+  playMapHome = playWorkspace.querySelector('.play-map-column');
+
+// the board goes where it is seen: the World tab when it follows the scene, the Play tab otherwise
+function wScenePlace() {
+  const inWorld = wFollow && activeView() === 'monde';
+  const host = inWorld ? wSceneMap : playMapHome;
+  $('v-monde').classList.toggle('w-following', wFollow);
+  wScene.hidden = !wFollow;
+  if (stage.parentElement !== host) {
+    host.prepend(stage);
+    requestAnimationFrame(layout);
+  }
+  if (inWorld) wSceneIni();
+  // the world map comes back at its size when the scene is no longer followed
+  else if (!wFollow && activeView() === 'monde' && WS) requestAnimationFrame(wApply);
+}
+// the turn order above the followed map: names only, the current turn highlighted for everyone
+// (the host already leaves hidden tokens out of what players receive, so nothing secret shows here)
+function wSceneIni() {
+  const L = $('w_ini');
+  if (!L || !wFollow) return;
+  const o = Array.isArray(INI.o) ? INI.o.filter(e => e && tokens.some(k => k.id === e.id)) : [];
+  L.setAttribute('aria-label', t('in_title'));
+  $('w_round').textContent = o.length ? t('in_rnd')(INI.round) : '';
+  L.innerHTML = o
+    .map((e, i) => {
+      const k = tokens.find(k => k.id === e.id),
+        nm = k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n;
+      return `<li class="${i === INI.cur ? 'cur' : ''} ${k.t === 'pj' ? 'ally' : 'foe'}"${i === INI.cur ? ' aria-current="true"' : ''}>${esc(nm || '?')}</li>`;
+    })
+    .join('');
+}
+function wSetFollow(on) {
+  wFollow = !!on;
+  lsSet(WFOLLOW_KEY, wFollow);
+  wFollowBox.checked = wFollow;
+  wScenePlace();
+}
+{
+  const originalIni = renderIni;
+  renderIni = function () {
+    const r = originalIni.apply(this, arguments);
+    wSceneIni();
+    return r;
+  };
+  wFollowBox.checked = wFollow;
+  wFollowBox.addEventListener('change', () => wSetFollow(wFollowBox.checked));
+  // registered after route(): the views are already shown or hidden when the board moves
+  window.addEventListener('hashchange', wScenePlace);
+  wScenePlace();
+}
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
 // The sentence becomes a recipe (biome, scene, size, buildings, state, objects, hazards). Without an AI key the recipe
@@ -18141,6 +18235,8 @@ snRender();
 // ---- multiplayer: host = GM, players and spectators join with a code. PeerJS (WebRTC) or ?local=1 (BroadcastChannel, same browser)
 // The host sends each participant a filtered view: hidden items, monster numbers and secret GM rolls never leave the GM's computer.
 // one id per tab, kept across reloads: tells which rolls are yours
+const MPDEV = 'luparis-mp-device',
+  MPLAST = 'luparis-mp-last';
 MP.uid = (() => {
   try {
     let u = sessionStorage.getItem('luparis-uid');
@@ -18149,6 +18245,29 @@ MP.uid = (() => {
   } catch (e) {
     return Math.random().toString(36).slice(2, 10);
   }
+})();
+// a tab duplicated by the browser copies sessionStorage, hence this tab id: the original tab answers and
+// the copy takes a new id before it joins (300 ms later), so it is a second screen, not a reload
+if (typeof BroadcastChannel === 'function' && !TABLE_DISPLAY) {
+  const load = Math.random().toString(36).slice(2, 10),
+    tabs = new BroadcastChannel('luparis-tabs');
+  tabs.onmessage = e => {
+    const d = e.data || {};
+    if (d.q === MP.uid && d.from !== load) tabs.postMessage({ taken: MP.uid, to: d.from });
+    else if (d.taken === MP.uid && d.to === load) {
+      MP.uid = Math.random().toString(36).slice(2, 10);
+      try {
+        sessionStorage.setItem('luparis-uid', MP.uid);
+      } catch (x) {}
+    }
+  };
+  tabs.postMessage({ q: MP.uid, from: load });
+}
+// one id per browser (every tab of it): tells a second screen of the same player from someone else
+MP.dev = (() => {
+  let d = lsGet(MPDEV, '');
+  if (typeof d !== 'string' || !/^[a-z0-9]{6,40}$/.test(d)) lsSet(MPDEV, (d = Math.random().toString(36).slice(2, 12)));
+  return d;
 })();
 MP.local = /[?&]local=1/.test(location.search);
 MP.prole = TABLE_DISPLAY ? 'spec' : 'player';
@@ -18498,8 +18617,13 @@ function cleanProgression(incoming, current) {
   if (Object.keys(patch).some(k => JSON.stringify(patch[k]) !== JSON.stringify(current[k]))) patch.demo = false;
   return patch;
 }
+// two tabs of the same browser, same name (WEB-007): a second screen of the same player, who keeps the
+// character in both tabs instead of taking it from the first one. A reload keeps its tab id (sessionStorage).
+function mpTwin(a, b) {
+  return !!(a && b && a !== b && a.dev && a.dev === b.dev && a.tab !== b.tab && a.pname === b.pname);
+}
 function mpTaken(id, conn) {
-  return MP.conns.some(c => c !== conn && (c.open || MP.local) && c.me === id);
+  return MP.conns.some(c => c !== conn && (c.open || MP.local) && c.me === id && !mpTwin(c, conn));
 }
 function mpYou(conn, msg) {
   mpSend({ type: 'you', role: conn.prole, me: conn.me || null, msg: msg || '' }, conn);
@@ -18520,10 +18644,13 @@ function mpHostMsg(m, conn) {
   if (m.type === 'hello') {
     conn.pname = String(m.name || '').slice(0, 30) || L2('Player', 'Joueur');
     conn.prole = m.role === 'spec' ? 'spec' : 'player';
+    conn.dev = /^[a-z0-9]{6,40}$/i.test(String(m.dev || '')) ? String(m.dev) : '';
+    conn.tab = /^[a-z0-9]{4,40}$/i.test(String(m.tab || '')) ? String(m.tab) : '';
     const id = String(m.me || '');
-    // the same person coming back (reload, lost network) takes their character back from the dead connection
+    // the same person coming back (reload, lost network) takes their character back from the dead connection;
+    // a second tab of the same browser shares it instead (second screen, WEB-007)
     for (const c of MP.conns)
-      if (c !== conn && c.me === id && c.pname === conn.pname) {
+      if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn)) {
         c.me = null;
         if (!MP.local)
           try {
@@ -18734,7 +18861,18 @@ function mpSetRole(r) {
   document.body.classList.toggle('mp-spec', MP.prole === 'spec');
 }
 function mpRemember() {
-  if (MP.role === 'player') ssSet(MPK, { code: MP.code, name: MP.name || '', role: MP.prole, me: MP.me || '' });
+  if (MP.role !== 'player') return;
+  const s = { code: MP.code, name: MP.name || '', role: MP.prole, me: MP.me || '' };
+  ssSet(MPK, s);
+  // a second tab opened while this one plays joins the same game with the same character (WEB-007)
+  if (!TABLE_DISPLAY && !MP.closed) lsSet(MPLAST, { ...s, local: !!MP.local, t: Date.now() });
+}
+// the game seen from another tab of this browser, if that tab is still playing (refreshed every 20 s)
+function mpLastFresh() {
+  const l = lsGet(MPLAST, null);
+  if (!l || typeof l !== 'object' || typeof l.code !== 'string' || !/^[A-Z0-9]{3,8}$/.test(l.code)) return null;
+  if (!(Date.now() - (+l.t || 0) < 60000) || !!l.local !== MP.local) return null;
+  return l;
 }
 function mpClientMsg(m) {
   if (m && m.type === 'chunk') {
@@ -18745,6 +18883,7 @@ function mpClientMsg(m) {
     MP.closed = true;
     mpRender(L2('The game master closed the game.', 'Le MJ a fermé la partie.'));
     ssSet(MPK, null);
+    lsSet(MPLAST, null);
     setTimeout(mpLeave, 1500);
     return;
   }
@@ -18924,6 +19063,7 @@ function mpStop() {
 function mpLeave() {
   MP.closed = true;
   ssSet(MPK, null);
+  lsSet(MPLAST, null);
   try {
     MP.conn && MP.conn.close();
     MP.peer && MP.peer.destroy();
@@ -19033,7 +19173,7 @@ function mpConnect() {
   MP.conn = MP.peer.connect('luparis-' + code, { reliable: true, serialization: 'json' });
   MP.conn.on('open', () => {
     MP.tries = 0;
-    mpSend({ type: 'hello', name: MP.name || '', role: MP.prole, me: MP.me || '' });
+    mpSend({ type: 'hello', name: MP.name || '', role: MP.prole, me: MP.me || '', dev: MP.dev, tab: MP.uid });
   });
   MP.conn.on('data', mpClientMsg);
   MP.conn.on('close', mpRetry);
@@ -19091,13 +19231,17 @@ async function mpJoin(code, opt) {
   mpRemember();
   mpRender(L2('Connecting…', 'Connexion…'));
   if (MP.local) {
+    // joining again (a tab that had already followed another tab's game): one channel only
+    try {
+      MP.bc && MP.bc.close();
+    } catch (e) {}
     MP.bc = new BroadcastChannel('luparis-mp-' + code);
     MP.bc.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.from === MP.uid || (m.to && m.to !== MP.uid)) return;
       mpClientMsg(m);
     };
-    mpSend({ type: 'hello', name: MP.name, role: MP.prole, me: MP.me || '' });
+    mpSend({ type: 'hello', name: MP.name, role: MP.prole, me: MP.me || '', dev: MP.dev, tab: MP.uid });
     return;
   }
   try {
@@ -19136,8 +19280,9 @@ function mpRender(msg) {
 <ul class="mppl">${
       P.length
         ? P.map((c, i) => {
-            const ch = c.me && CH.list.find(x => x.id === c.me);
-            return `<li><b>${esc(c.pname || '?')}</b> <span class="small">${ch ? esc(ch.name || '?') : c.prole === 'spec' ? '' : L2('no character yet', 'pas encore de personnage')}</span><select data-mpr="${i}" aria-label="${L2('Role of', 'Rôle de')} ${esc(c.pname || '')}">${Object.entries(
+            const ch = c.me && CH.list.find(x => x.id === c.me),
+              twin = c.me && P.slice(0, i).some(o => o.me === c.me && mpTwin(o, c));
+            return `<li><b>${esc(c.pname || '?')}</b> <span class="small">${ch ? esc(ch.name || '?') : c.prole === 'spec' ? '' : L2('no character yet', 'pas encore de personnage')}${twin ? ' · ' + L2('second screen', 'second écran') : ''}</span><select data-mpr="${i}" aria-label="${L2('Role of', 'Rôle de')} ${esc(c.pname || '')}">${Object.entries(
               ROLE_N,
             )
               .map(([k, v]) => `<option value="${k}"${c.prole === k ? ' selected' : ''}>${L2(...v)}</option>`)
@@ -19240,7 +19385,15 @@ mpRender();
       setTimeout(() => mpJoin(j[1], returning ? s : {}), 300);
     } else if (s && s.code) setTimeout(() => mpJoin(s.code, s), 300);
     else if (h && h.code && !!h.local === MP.local) setTimeout(() => mpHost(h.code), 300);
+    else {
+      // a new tab while another tab of this browser plays: same game, same character (second screen)
+      const l = mpLastFresh();
+      if (l) setTimeout(() => mpJoin(l.code, { name: l.name, role: l.role, me: l.me }), 300);
+    }
   }
+  setInterval(() => {
+    if (MP.role === 'player' && !MP.closed) mpRemember();
+  }, 20000);
 }
 
 // ---- images shown to the players: the GM keeps a gallery (IndexedDB, on this computer) and shows one at a time
@@ -19833,8 +19986,9 @@ function chSetOpen(on) {
 function chTargets() {
   const o = [`<option value="">${L2('Everyone', 'Tout le monde')}</option>`];
   if (MP.role === 'host') {
+    const seen = new Set();
     for (const c of MP.conns)
-      if ((c.open || MP.local) && c.prole === 'player' && c.me)
+      if ((c.open || MP.local) && c.prole === 'player' && c.me && !seen.has(c.me) && seen.add(c.me))
         o.push(`<option value="${esc(c.me)}">🤫 ${esc(c.pname || L2('Player', 'Joueur'))}</option>`);
   } else if (MP.role === 'player') {
     o.push(`<option value="gm">🤫 ${L2('Whisper the GM', 'Chuchoter au MJ')}</option>`);
@@ -19902,8 +20056,8 @@ function chPost(x, to) {
     chPersist();
     if (!m.w) mpSend({ type: 'chat', m });
     else {
-      const c = MP.conns.find(c => (c.open || MP.local) && c.me === to);
-      if (c) mpSend({ type: 'chat', m }, c);
+      // every tab of that player (second screen) gets the whisper
+      for (const c of MP.conns) if ((c.open || MP.local) && c.me === to) mpSend({ type: 'chat', m }, c);
     }
     if (!m.w) dcChat(m);
   } else if (MP.role === 'player' && MP.got) {
