@@ -1521,6 +1521,7 @@ function memStateNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    fog: fogEnc(),
   };
 }
 function memCur() {

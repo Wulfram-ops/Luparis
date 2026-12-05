@@ -79,6 +79,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Play / Edit modes; the asset mover (`shift`); doors and levers that players can open; right-drag pans; wheel and keys zoom; no zoom, fit or quality buttons (Fred removed them).
 - Wounded monsters show a red ring and a drop of blood.
 - Map size up to 128×128 must stay in sync in multiplayer (messages are cut into 48 KB pieces).
+- **Fog of war** (`57d-fog.js`, WEB-008, Fred): the GM's 🌫 Fog tool reveals or hides with a rectangle or a 1/3/5-square brush, plus "Cover all", "Reveal all" and "Players' view". `FOG` is null or N×N of 0/1, saved as `fog` (N strings) with the map and in undo. `fogView`, called first by `mpView`, never sends players what lies under the fog: terrain flattened, monsters, objects, markers, hazards and zones left out (and out of initiative); players' own tokens stay. Players see opaque ink, the GM a light veil.
 
 ### Accounts and campaigns (ROADMAP §1.4, planned with Supabase, decided by Fred on 28 November)
 - Only the owner (Fred) creates campaigns and gives roles; a role (GM or player) is per campaign.

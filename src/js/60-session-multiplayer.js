@@ -191,6 +191,7 @@ function ssSet(k, v) {
 }
 // what players and spectators may see of the table
 function mpView(st, rolls) {
+  st = fogView(st);
   const hid = new Set(st.tokens.filter(k => k.hid).map(k => k.id)),
     tokens = st.tokens
       .filter(k => !k.hid)
@@ -366,7 +367,8 @@ function mpPushNow(syncConn = null) {
     JSON.stringify(prev.marks) !== JSON.stringify(cur.marks) ||
     JSON.stringify(prev.objs) !== JSON.stringify(cur.objs) ||
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
-    JSON.stringify(prev.env) !== JSON.stringify(cur.env);
+    JSON.stringify(prev.env) !== JSON.stringify(cur.env) ||
+    JSON.stringify(prev.fog) !== JSON.stringify(cur.fog);
   const full = other || syncConn ? mpState() : null;
   if (other) {
     for (const c of conns) mpSendRev(full, c);

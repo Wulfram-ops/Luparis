@@ -486,6 +486,9 @@ let N = 16,
   lastPainted = '',
   bio = 'gen',
   MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
+  FOG = null, // fog of war: null, or N×N of 0/1 (1 = hidden from players), 57d-fog.js
+  FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
+  FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
@@ -546,6 +549,7 @@ function saveNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    fog: fogEnc(),
   };
   try {
     if (saveCtx) {
@@ -603,6 +607,7 @@ function applyState(d) {
   rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
   bio = B[d.bio] ? d.bio : 'gen';
   MIMG = mimgValid(d.img);
+  FOG = fogDec(d.fog, n);
   INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
   MARKS = Array.isArray(d.marks) ? d.marks : [];
   ENV = d.env && typeof d.env === 'object' ? d.env : {};
@@ -639,7 +644,7 @@ function tid() {
   return 't' + Math.random().toString(36).slice(2, 9);
 }
 function snap() {
-  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS }));
+  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG }));
   if (hist.length > 60) hist.shift();
 }
 const SIZES = [8, 16, 24, 32, 64, 128];
@@ -659,6 +664,11 @@ function resizeTo(n) {
       nh[x][y] = H[x][y];
       nf[x][y] = F[x][y];
     }
+  if (fogOn()) {
+    const g = blank(n);
+    for (let x = 0; x < Math.min(n, N); x++) for (let y = 0; y < Math.min(n, N); y++) g[x][y] = FOG[x][y];
+    FOG = g;
+  }
   N = n;
   H = nh;
   F = nf;
@@ -2732,7 +2742,9 @@ function hoverInfo() {
     const ti = tokAt(hover),
       tk = ti >= 0 ? tokens[ti] : null;
     const mk = MARKS.findIndex(m => m.x === hover.x && m.y === hover.y);
-    if (mk >= 0 && !(tokAt(hover) >= 0)) {
+    if (fogBlind() && fogAt(hover.x, hover.y) && !tk)
+      info.textContent = `${t('tile')} ${hover.x + 1}, ${hover.y + 1} — ${L2('Fog of war', 'Brouillard de guerre')}`;
+    else if (mk >= 0 && !(tokAt(hover) >= 0)) {
       info.textContent = `${t('t_mark')} ${mk + 1} · ${MARKS[mk].l || t('mk_ph')}`;
     } else
       info.textContent =
@@ -2888,6 +2900,7 @@ function drawNow(partOk) {
   drawFloat();
   if (typeof drawTpls === 'function') drawTpls();
   drawMarks();
+  drawFog();
   if (part) {
     const dpr = BCAM.dpr,
       x = Math.max(0, Math.floor((part[0] + M) * dpr)),
@@ -5076,6 +5089,7 @@ function areaApply(ar) {
         if (H[x][y] >= 0) F[x][y] = surfSel;
       }
     }
+  if (tool === 'fog') fogRect(x0, y0, x1, y1, fogMode());
 }
 cv.addEventListener('pointerdown', e => {
   const [mx, my] = pos(e),
@@ -5145,6 +5159,15 @@ cv.addEventListener('pointerdown', e => {
     draw();
     return;
   }
+  // fog of war (GM): a dragged rectangle, or a brush that paints while the button is held
+  if (tool === 'fog') {
+    if (fogBrush()) {
+      painting = { inv, fog: true };
+      fogPaint(c);
+    } else painting = { inv, area: { a: c, b: c } };
+    draw();
+    return;
+  }
   if (AREA_T.has(tool) && !inv) {
     painting = { inv, area: { a: c, b: c } };
     draw();
@@ -5184,7 +5207,11 @@ cv.addEventListener('pointermove', e => {
       if (meas && meas.drag) meas.b = { x: c.x, y: c.y };
     }
   } else if (painting && painting.area && c) painting.area.b = c;
-  else if (painting && c && (tool === 'up' || tool === 'down' || tool === 'flat' || tool === 'env')) {
+  else if (painting && painting.fog && c) {
+    fogPaint(c);
+    draw();
+    return;
+  } else if (painting && c && (tool === 'up' || tool === 'down' || tool === 'flat' || tool === 'env')) {
     apply(c, painting.inv);
     drawDirty(c);
     return;
@@ -5370,6 +5397,7 @@ document.getElementById('undo').onclick = () => {
   ENV = d.env || {};
   OBJS = d.objs || [];
   TPLS = d.tpls || [];
+  if (d.fog !== undefined) FOG = d.fog;
   if (d.N) {
     N = d.N;
     bio = d.bio;
@@ -5451,6 +5479,7 @@ document.getElementById('clear').onclick = () => {
   OBJS = [];
   TPLS = [];
   ENV = {};
+  FOG = null;
   save();
   draw();
 };
@@ -6978,6 +7007,7 @@ function memStateNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    fog: fogEnc(),
   };
 }
 function memCur() {
@@ -9812,6 +9842,7 @@ Object.assign(T.en, {
   t_mark: 'Landmark',
   t_shift: '✥ Move assets',
   t_hide: '👁 Hide',
+  t_fog: '🌫 Fog',
   mk_title: 'Landmarks',
   mk_ph: 'What is here?',
   mk_none: 'No landmark yet.',
@@ -9885,6 +9916,7 @@ Object.assign(T.fr, {
   t_mark: 'Repère',
   t_shift: '✥ Déplacer',
   t_hide: '👁 Cacher',
+  t_fog: '🌫 Brouillard',
   mk_title: 'Repères',
   mk_ph: "Qu'y a-t-il ici ?",
   mk_none: "Aucun repère pour l'instant.",
@@ -12664,6 +12696,7 @@ function applyLang() {
   if (typeof snRender === 'function' && typeof SN !== 'undefined' && SN) snRender();
   if (typeof aiUI === 'function' && typeof AIC !== 'undefined') aiUI();
   if (typeof fillBio === 'function') fillBio();
+  if (typeof fogFill === 'function') fogFill();
   for (const e of document.querySelectorAll('[data-i18n-html]')) e.innerHTML = t(e.dataset.i18nHtml);
   for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
   for (const b of bz.querySelectorAll('button[data-b]')) b.querySelector('.bn').textContent = tr(B[b.dataset.b].n);
@@ -13912,6 +13945,10 @@ function toolHint() {
       'Clique sur un token, un objet, un repère, un danger ou une zone : caché aux joueurs, ou de nouveau visible.',
     ],
     surf: ['Paint the chosen surface.', 'Peins la surface choisie.'],
+    fog: [
+      'Drag a rectangle or paint with the brush to reveal or hide. Players receive nothing that lies under the fog.',
+      'Glisse un rectangle ou peins au pinceau pour révéler ou cacher. Les joueurs ne reçoivent rien de ce qui est sous le brouillard.',
+    ],
     env: ['Paint a hazard with its DC.', 'Peins un danger avec son DD.'],
     tpl: [
       'Circle, sphere, cube: one click. Cone, line: origin, then direction.',
@@ -15918,6 +15955,198 @@ $('mem_file').addEventListener('change', e => {
 });
 for (const b of document.querySelectorAll('[data-mem-import]'))
   b.addEventListener('click', () => $('mem_file').click());
+// ---- 57d-fog.js
+// ---- fog of war (WEB-008): the GM covers parts of the battle map and reveals them as the heroes explore.
+// FOG is null (no fog) or N×N of 0/1, indexed like H ([x][y]); 1 = hidden from players.
+// The host never sends players what lies under the fog (fogView, called by mpView): terrain is flattened,
+// monsters, objects, markers, hazards and zones are left out. Players' own tokens always stay visible.
+// The fog is saved with the map (luparis-tac, luparis-towns, saved maps) and undone with it.
+function fogOn() {
+  return !!(FOG && FOG.length === N && FOG[0] && FOG[0].length === N);
+}
+function fogAt(x, y) {
+  return fogOn() && x >= 0 && y >= 0 && x < N && y < N && FOG[x][y] === 1;
+}
+function fogEnc() {
+  return fogOn() && FOG.some(r => r.includes(1)) ? FOG.map(r => r.join('')) : null;
+}
+// a received or saved fog is checked whole: N strings of N '0'/'1', anything else means no fog
+function fogDec(g, n) {
+  if (!Array.isArray(g) || g.length !== n) return null;
+  const out = [];
+  for (const r of g) {
+    if (typeof r !== 'string' || r.length !== n || /[^01]/.test(r)) return null;
+    out.push([...r].map(Number));
+  }
+  return out;
+}
+function fogMode() {
+  const e = document.getElementById('fogm');
+  return e && e.value === 'cover' ? 1 : 0;
+}
+// brush size in squares (1, 3, 5), or 0 for the rectangle
+function fogBrush() {
+  const e = document.getElementById('fogb');
+  const v = e ? +e.value : 0;
+  return v > 0 ? v : 0;
+}
+function fogRect(x0, y0, x1, y1, v) {
+  if (MP.role === 'player') return;
+  if (!fogOn()) {
+    if (!v) return;
+    FOG = blank(N);
+  }
+  for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++)
+    for (let y = Math.max(0, y0); y <= Math.min(N - 1, y1); y++) FOG[x][y] = v;
+}
+function fogPaint(c) {
+  const r = (fogBrush() - 1) >> 1;
+  fogRect(c.x - r, c.y - r, c.x + r, c.y + r, fogMode());
+}
+// "Cover all" / "Reveal all"
+function fogAll(v) {
+  if (MP.role === 'player') return;
+  snap();
+  FOG = v ? Array.from({ length: N }, () => Array(N).fill(1)) : null;
+  save();
+  draw();
+  fogUi();
+}
+// what the players receive (st is the encoded map state: H and F as strings)
+function fogView(st) {
+  const g = st.fog;
+  if (!Array.isArray(g) || g.length !== st.N) return st;
+  const hid = (x, y) => !(g[x] && g[x][y] === '0'),
+    allHid = cs => cs.length > 0 && cs.every(([x, y]) => hid(x, y)),
+    foot = k => {
+      const n = tfp(k),
+        cs = [];
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) cs.push([k.x + i, k.y + j]);
+      return cs;
+    },
+    mask = (G, z) =>
+      G.map((r, x) => (typeof r === 'string' ? [...r].map((ch, y) => (hid(x, y) ? z : ch)).join('') : r)),
+    // hiding works like the GM's 👁: mpView then leaves the element out, and out of the initiative
+    hide = x => ({ ...x, hid: 1 }),
+    env = {};
+  for (const e in st.env || {}) {
+    const v = st.env[e],
+      [x, y] = e.split(',').map(Number);
+    env[e] = hid(x, y) ? (v && typeof v === 'object' ? hide(v) : { k: v, hid: 1 }) : v;
+  }
+  return {
+    ...st,
+    H: mask(st.H, 'c'), // 'c' = height 0 in the signed encoding (encG)
+    F: mask(st.F, '0'),
+    tokens: (st.tokens || []).map(k => (k.t === 'pj' || k.cid || !allHid(foot(k)) ? k : hide(k))),
+    objs: (st.objs || []).map(o => (hid(o.x, o.y) ? hide(o) : o)),
+    marks: (st.marks || []).map(m => (hid(m.x, m.y) ? hide(m) : m)),
+    tpls: (st.tpls || []).map(t => {
+      let cs = [];
+      try {
+        cs = tplCells(t);
+      } catch (e) {}
+      return allHid(cs.length ? cs : [[t.x, t.y]]) ? hide(t) : t;
+    }),
+    env,
+  };
+}
+// ---- drawing: the mask is a tiny N×N picture in view order, stretched over the map
+// (FOGC is declared in 05-state.js: a map with fog may be drawn before this file has run)
+function fogCanvas(rgb) {
+  if (!FOGC) FOGC = document.createElement('canvas');
+  if (FOGC.width !== N) {
+    FOGC.width = N;
+    FOGC.height = N;
+  }
+  const g = FOGC.getContext('2d'),
+    im = g.createImageData(N, N),
+    d = im.data;
+  for (let x = 0; x < N; x++)
+    for (let y = 0; y < N; y++) {
+      if (FOG[x][y] !== 1) continue;
+      const [vx, vy] = view(x, y),
+        i = (vy * N + vx) * 4;
+      d[i] = rgb[0];
+      d[i + 1] = rgb[1];
+      d[i + 2] = rgb[2];
+      d[i + 3] = 255;
+    }
+  g.putImageData(im, 0, 0);
+  return FOGC;
+}
+function fogBlind() {
+  return MP.role === 'player' || FOGPV;
+}
+function drawFog() {
+  if (!fogOn()) return;
+  const blind = fogBlind(),
+    c = fogCanvas(blind ? [46, 40, 34] : [58, 66, 92]),
+    w = N * TW;
+  ctx.save();
+  if (blind) {
+    // opaque ink over the hidden squares, with a soft wash spilling onto the edge of the explored part
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = 0.6;
+    ctx.drawImage(c, ox, oy, w, w);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(c, ox, oy, w, w);
+  } else {
+    // the GM still sees the map: a cool veil, so the fog is clear without hiding anything
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(c, ox, oy, w, w);
+  }
+  ctx.restore();
+  // the heroes stay in sight even when they walk into the fog
+  if (blind) for (const k of tokens) if ((k.t === 'pj' || k.cid) && fogAt(k.x, k.y)) drawTokAt(k);
+}
+// ---- toolbar: mode, brush, cover all, reveal all, players' view
+function fogUi() {
+  const pv = document.getElementById('fog_pv');
+  if (pv) pv.checked = FOGPV;
+}
+function fogFill() {
+  const m = document.getElementById('fogm'),
+    b = document.getElementById('fogb');
+  if (m) {
+    const v = m.value || 'reveal';
+    m.innerHTML = [
+      ['reveal', L2('Reveal', 'Révéler')],
+      ['cover', L2('Hide', 'Cacher')],
+    ]
+      .map(([k, n]) => `<option value="${k}">${esc(n)}</option>`)
+      .join('');
+    m.value = v;
+  }
+  if (b) {
+    const v = b.value || '0';
+    b.innerHTML = [
+      ['0', L2('Rectangle', 'Rectangle')],
+      ['1', L2('Brush 1 square', 'Pinceau 1 case')],
+      ['3', L2('Brush 3 squares', 'Pinceau 3 cases')],
+      ['5', L2('Brush 5 squares', 'Pinceau 5 cases')],
+    ]
+      .map(([k, n]) => `<option value="${k}">${esc(n)}</option>`)
+      .join('');
+    b.value = v;
+  }
+  const a = document.getElementById('fog_all'),
+    n = document.getElementById('fog_none'),
+    pl = document.getElementById('fog_pv_l');
+  if (a) a.textContent = L2('Cover all', 'Tout couvrir');
+  if (n) n.textContent = L2('Reveal all', 'Tout révéler');
+  if (pl) pl.textContent = L2("Players' view", 'Vue des joueurs');
+  fogUi();
+}
+document.getElementById('fog_all').addEventListener('click', () => fogAll(1));
+document.getElementById('fog_none').addEventListener('click', () => fogAll(0));
+document.getElementById('fog_pv').addEventListener('change', e => {
+  FOGPV = e.target.checked;
+  draw();
+});
+fogFill();
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
 // The sentence becomes a recipe (biome, scene, size, buildings, state, objects, hazards). Without an AI key the recipe
@@ -16980,6 +17209,7 @@ function mgSnapshot() {
     ini: INI,
     rot,
     img: MIMG,
+    fog: FOG,
   });
 }
 function mgRestore(s) {
@@ -16996,6 +17226,7 @@ function mgRestore(s) {
   scene = d.scene;
   INI = d.ini;
   MIMG = mimgValid(d.img);
+  if (d.fog !== undefined) FOG = d.fog;
   rot = d.rot;
 }
 function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) {
@@ -17307,19 +17538,21 @@ function mgRecipe(text) {
   const raw = mgJSON(text);
   if (!raw || Array.isArray(raw) || typeof raw !== 'object') throw Error('json');
   const r = mgClean(raw);
-  if (!(
-    r.bio ||
-    r.scene ||
-    r.add.length ||
-    r.objs.length ||
-    r.env.length ||
-    r.foes.length ||
-    r.marks.length ||
-    r.terrain.water ||
-    r.terrain.relief ||
-    r.terrain.road === true ||
-    typeof r.terrain.veg === 'number'
-  ))
+  if (
+    !(
+      r.bio ||
+      r.scene ||
+      r.add.length ||
+      r.objs.length ||
+      r.env.length ||
+      r.foes.length ||
+      r.marks.length ||
+      r.terrain.water ||
+      r.terrain.relief ||
+      r.terrain.road === true ||
+      typeof r.terrain.veg === 'number'
+    )
+  )
     throw Error('empty recipe');
   return r;
 }
@@ -18172,6 +18405,7 @@ function ssSet(k, v) {
 }
 // what players and spectators may see of the table
 function mpView(st, rolls) {
+  st = fogView(st);
   const hid = new Set(st.tokens.filter(k => k.hid).map(k => k.id)),
     tokens = st.tokens
       .filter(k => !k.hid)
@@ -18347,7 +18581,8 @@ function mpPushNow(syncConn = null) {
     JSON.stringify(prev.marks) !== JSON.stringify(cur.marks) ||
     JSON.stringify(prev.objs) !== JSON.stringify(cur.objs) ||
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
-    JSON.stringify(prev.env) !== JSON.stringify(cur.env);
+    JSON.stringify(prev.env) !== JSON.stringify(cur.env) ||
+    JSON.stringify(prev.fog) !== JSON.stringify(cur.fog);
   const full = other || syncConn ? mpState() : null;
   if (other) {
     for (const c of conns) mpSendRev(full, c);

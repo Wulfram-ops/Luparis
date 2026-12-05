@@ -1059,6 +1059,7 @@ function mgSnapshot() {
     ini: INI,
     rot,
     img: MIMG,
+    fog: FOG,
   });
 }
 function mgRestore(s) {
@@ -1075,6 +1076,7 @@ function mgRestore(s) {
   scene = d.scene;
   INI = d.ini;
   MIMG = mimgValid(d.img);
+  if (d.fog !== undefined) FOG = d.fog;
   rot = d.rot;
 }
 function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) {
@@ -1386,19 +1388,21 @@ function mgRecipe(text) {
   const raw = mgJSON(text);
   if (!raw || Array.isArray(raw) || typeof raw !== 'object') throw Error('json');
   const r = mgClean(raw);
-  if (!(
-    r.bio ||
-    r.scene ||
-    r.add.length ||
-    r.objs.length ||
-    r.env.length ||
-    r.foes.length ||
-    r.marks.length ||
-    r.terrain.water ||
-    r.terrain.relief ||
-    r.terrain.road === true ||
-    typeof r.terrain.veg === 'number'
-  ))
+  if (
+    !(
+      r.bio ||
+      r.scene ||
+      r.add.length ||
+      r.objs.length ||
+      r.env.length ||
+      r.foes.length ||
+      r.marks.length ||
+      r.terrain.water ||
+      r.terrain.relief ||
+      r.terrain.road === true ||
+      typeof r.terrain.veg === 'number'
+    )
+  )
     throw Error('empty recipe');
   return r;
 }

@@ -1576,7 +1576,9 @@ function hoverInfo() {
     const ti = tokAt(hover),
       tk = ti >= 0 ? tokens[ti] : null;
     const mk = MARKS.findIndex(m => m.x === hover.x && m.y === hover.y);
-    if (mk >= 0 && !(tokAt(hover) >= 0)) {
+    if (fogBlind() && fogAt(hover.x, hover.y) && !tk)
+      info.textContent = `${t('tile')} ${hover.x + 1}, ${hover.y + 1} — ${L2('Fog of war', 'Brouillard de guerre')}`;
+    else if (mk >= 0 && !(tokAt(hover) >= 0)) {
       info.textContent = `${t('t_mark')} ${mk + 1} · ${MARKS[mk].l || t('mk_ph')}`;
     } else
       info.textContent =
@@ -1732,6 +1734,7 @@ function drawNow(partOk) {
   drawFloat();
   if (typeof drawTpls === 'function') drawTpls();
   drawMarks();
+  drawFog();
   if (part) {
     const dpr = BCAM.dpr,
       x = Math.max(0, Math.floor((part[0] + M) * dpr)),
