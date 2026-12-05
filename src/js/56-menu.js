@@ -263,6 +263,7 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
     if (mk)
       ctxMenu(e.clientX, e.clientY, [
         { head: mk.l || L2('Marker', 'Repère') },
+        mk.mid && { label: L2('Open this map', 'Ouvrir cette carte'), fn: () => memOpenLink(mk) },
         hideItem(mk),
         {
           label: L2('Remove', 'Retirer'),

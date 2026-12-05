@@ -2053,7 +2053,7 @@ function renderMarks() {
   L.innerHTML =
     MARKS.map(
       (m, i) =>
-        `<li class="${m.id === selMark ? 'sel' : ''}"><span class="n">${i + 1}</span><input data-id="${esc(m.id)}" value="${esc(m.l)}" placeholder="${esc(t('mk_ph'))}" aria-label="${esc(t('mk_title'))} ${i + 1}"><button type="button" data-mkdel="${esc(m.id)}" aria-label="${esc(t('del'))}">✕</button></li>`,
+        `<li class="${m.id === selMark ? 'sel' : ''}"><span class="n">${i + 1}</span><input data-id="${esc(m.id)}" value="${esc(m.l)}" placeholder="${esc(t('mk_ph'))}" aria-label="${esc(t('mk_title'))} ${i + 1}">${m.mid && MP.role !== 'player' ? `<button type="button" data-mkopen="${esc(m.id)}" title="${esc(L2('Open this map', 'Ouvrir cette carte'))}">↗</button>` : ''}<button type="button" data-mkdel="${esc(m.id)}" aria-label="${esc(t('del'))}">✕</button></li>`,
     ).join('') || `<li class="small">${esc(t('mk_none'))}</li>`;
 }
 document.getElementById('mk_list').addEventListener('input', e => {
@@ -2071,6 +2071,12 @@ document.getElementById('mk_list').addEventListener('focusin', e => {
   }
 });
 document.getElementById('mk_list').addEventListener('click', e => {
+  const o = e.target.closest('[data-mkopen]');
+  if (o) {
+    const m = MARKS.find(x => x.id === o.dataset.mkopen);
+    if (m) memOpenLink(m);
+    return;
+  }
   const b = e.target.closest('[data-mkdel]');
   if (!b) return;
   snap();

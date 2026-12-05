@@ -3219,7 +3219,7 @@ function renderMarks() {
   L.innerHTML =
     MARKS.map(
       (m, i) =>
-        `<li class="${m.id === selMark ? 'sel' : ''}"><span class="n">${i + 1}</span><input data-id="${esc(m.id)}" value="${esc(m.l)}" placeholder="${esc(t('mk_ph'))}" aria-label="${esc(t('mk_title'))} ${i + 1}"><button type="button" data-mkdel="${esc(m.id)}" aria-label="${esc(t('del'))}">✕</button></li>`,
+        `<li class="${m.id === selMark ? 'sel' : ''}"><span class="n">${i + 1}</span><input data-id="${esc(m.id)}" value="${esc(m.l)}" placeholder="${esc(t('mk_ph'))}" aria-label="${esc(t('mk_title'))} ${i + 1}">${m.mid && MP.role !== 'player' ? `<button type="button" data-mkopen="${esc(m.id)}" title="${esc(L2('Open this map', 'Ouvrir cette carte'))}">↗</button>` : ''}<button type="button" data-mkdel="${esc(m.id)}" aria-label="${esc(t('del'))}">✕</button></li>`,
     ).join('') || `<li class="small">${esc(t('mk_none'))}</li>`;
 }
 document.getElementById('mk_list').addEventListener('input', e => {
@@ -3237,6 +3237,12 @@ document.getElementById('mk_list').addEventListener('focusin', e => {
   }
 });
 document.getElementById('mk_list').addEventListener('click', e => {
+  const o = e.target.closest('[data-mkopen]');
+  if (o) {
+    const m = MARKS.find(x => x.id === o.dataset.mkopen);
+    if (m) memOpenLink(m);
+    return;
+  }
   const b = e.target.closest('[data-mkdel]');
   if (!b) return;
   snap();
@@ -12443,7 +12449,7 @@ const PIN = {
 let memPlace = null;
 function memItem(m, world) {
   const open = CTX === 'mem:' + m.id ? ' · ' + L2('open', 'ouverte') : '';
-  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button><button type="button" data-mx="${esc(m.id)}" title="${L2('Download this map as a file', 'Télécharger cette carte dans un fichier')}">${L2('File', 'Fichier')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
+  return `<li>${m.th && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(m.th) ? `<img src="${m.th}" alt="">` : ''}<div><b>${esc(m.n)}</b><div class="small">${new Date(m.d).toLocaleDateString(lang)} · ${m.st.N}×${m.st.N}${WST.pins.some(p => p.mid === m.id) ? ' · ' + L2('on the map', 'sur la carte') : ''}${open}</div><div class="row"><button type="button" class="go" data-mo="${esc(m.id)}">${L2('Open', 'Ouvrir')}</button><button type="button" data-mp="${esc(m.id)}"${world && memPlace === m.id ? ' aria-pressed="true"' : ''}>${L2('Place on the world', 'Placer sur le monde')}</button>${world || CTX === 'mem:' + m.id ? '' : `<button type="button" data-ml="${esc(m.id)}" title="${L2('Put a link to this map on the open map', 'Poser un lien vers cette carte sur la carte ouverte')}">${L2('Place on this map', 'Poser sur cette carte')}</button>`}<button type="button" data-mx="${esc(m.id)}" title="${L2('Download this map as a file', 'Télécharger cette carte dans un fichier')}">${L2('File', 'Fichier')}</button><button type="button" data-md="${esc(m.id)}" aria-label="${L2('Delete', 'Supprimer')}">×</button></div></div></li>`;
 }
 function renderMem() {
   const w = $('w_mem');
@@ -12490,6 +12496,7 @@ function memClick(e) {
   if (!b) return;
   const ds = b.dataset;
   if (ds.mx) memExport(ds.mx);
+  else if (ds.ml) memLinkArm(ds.ml);
   else if (ds.mo) {
     const d = $('mem_dialog');
     if (d && d.open) d.close();
@@ -14887,6 +14894,7 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
     if (mk)
       ctxMenu(e.clientX, e.clientY, [
         { head: mk.l || L2('Marker', 'Repère') },
+        mk.mid && { label: L2('Open this map', 'Ouvrir cette carte'), fn: () => memOpenLink(mk) },
         hideItem(mk),
         {
           label: L2('Remove', 'Retirer'),
@@ -16546,6 +16554,140 @@ document.getElementById('fog_pv').addEventListener('change', e => {
   draw();
 });
 fogFill();
+// ---- 57d-map-links.js
+// ---- WEB-018: saved maps placed on other saved maps (a shop in a town, ruins in a region). The link is a marker
+// (MARKS) carrying `mid`, the id of a saved map: GM only (players never get `mid`, see mpView), hidden from players
+// when it is laid. Opening a linked map remembers where it came from, so the context bar can go back up.
+var MEMUP = []; // [{ ctx, n }] the maps opened on the way down, last one on top
+let memLinkPlace = null;
+function memLinkMsg(txt) {
+  const e = $('save_msg');
+  if (!e) return;
+  e.textContent = txt;
+  clearTimeout(memLinkMsg.t);
+  memLinkMsg.t = setTimeout(() => (e.textContent = ''), 5000);
+}
+function memLinkArm(id) {
+  if (MP.role === 'player') return;
+  const m = memList().find(x => x.id === id);
+  if (!m) return;
+  if (CTX === 'mem:' + id) return;
+  const d = $('mem_dialog');
+  if (d && d.open) d.close();
+  memLinkPlace = id;
+  memLinkMsg(
+    L2(
+      'Click on the map where “' + m.n + '” should be (Esc cancels).',
+      'Clique sur la carte là où doit être « ' + m.n + ' » (Échap annule).',
+    ),
+  );
+}
+// the GM's click on the board lays the link, before any tool sees the click
+cv.addEventListener(
+  'pointerdown',
+  e => {
+    if (!memLinkPlace || e.button !== 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const [mx, my] = pos(e),
+      c = pick(mx, my),
+      m = memList().find(x => x.id === memLinkPlace);
+    memLinkPlace = null;
+    if (!c || !m) {
+      memLinkMsg('');
+      return;
+    }
+    snap();
+    const old = MARKS.find(k => k.x === c.x && k.y === c.y);
+    if (old) {
+      old.mid = m.id;
+      old.l = m.n.slice(0, 200);
+    } else MARKS.push({ id: tid(), x: c.x, y: c.y, l: m.n.slice(0, 200), mid: m.id, hid: 1 });
+    save();
+    draw();
+    if (typeof renderMarks === 'function') renderMarks();
+    memLinkMsg(
+      L2(
+        'Link laid (hidden from players). Double-click it to open the map.',
+        'Lien posé (caché aux joueurs). Double-clique dessus pour ouvrir la carte.',
+      ),
+    );
+  },
+  true,
+);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && memLinkPlace) {
+    memLinkPlace = null;
+    memLinkMsg('');
+  }
+});
+function memOpenLink(mk) {
+  if (!mk || !mk.mid || MP.role === 'player') return;
+  const m = memList().find(x => x.id === mk.mid);
+  if (!m) {
+    memLinkMsg(L2('This map is no longer in My maps.', "Cette carte n'est plus dans Mes cartes."));
+    return;
+  }
+  if (CTX === 'mem:' + m.id) return;
+  MEMUP.push({ ctx: CTX, n: CTXN });
+  if (MEMUP.length > 20) MEMUP.shift();
+  memNav = true;
+  openMem(m.id);
+}
+// double-click on a linked marker (no token on it) opens its map
+cv.addEventListener('dblclick', e => {
+  if (MP.role === 'player') return;
+  const [mx, my] = pos(e),
+    c = pick(mx, my);
+  if (!c || tokAt(c) >= 0) return;
+  const mk = MARKS.find(k => k.x === c.x && k.y === c.y && k.mid);
+  if (mk) memOpenLink(mk);
+});
+function memGoUp() {
+  const u = MEMUP.pop();
+  if (!u) return;
+  if (!u.ctx) return leaveTown();
+  memNav = true;
+  if (u.ctx.startsWith('mem:')) openMem(u.ctx.slice(4));
+  else if (u.ctx.startsWith('town:')) openTown(u.ctx.slice(5), u.n, null);
+  memNav = false;
+}
+const _memCtxBar = ctxBar;
+ctxBar = () => {
+  _memCtxBar();
+  const el = $('ctxbar'),
+    u = MEMUP[MEMUP.length - 1];
+  if (!el || el.hidden || !u) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'ctx_up';
+  b.textContent = '← ' + (u.n || L2('Free table', 'Table libre'));
+  b.title = L2('Back to the map this one was opened from', 'Revenir à la carte d’où celle-ci a été ouverte');
+  el.querySelector('b').after(b);
+};
+$('ctxbar').addEventListener('click', e => {
+  if (e.target.id === 'ctx_up') memGoUp();
+});
+const _memLeave = leaveTown;
+leaveTown = () => {
+  MEMUP.length = 0;
+  _memLeave();
+};
+// any other way of opening a map (My maps, the world map) starts a new path
+let memNav = false;
+const _memOpen = openMem,
+  _memTown = openTown;
+openMem = id => {
+  if (!memNav) MEMUP.length = 0;
+  memNav = false;
+  _memOpen(id);
+};
+openTown = (id, name, d) => {
+  if (!memNav) MEMUP.length = 0;
+  memNav = false;
+  _memTown(id, name, d);
+};
+window.lupOpenTown = openTown;
 // ---- 57e-world-scene.js
 // ---- One or two screens (WEB-007, « Jeu + Monde », Fred 5 December): the World tab can follow the
 // active scene. With « Follow the active scene » ticked, the World tab shows the battle map of the game
@@ -18915,7 +19057,7 @@ function mpView(st, rolls) {
     ...st,
     tokens,
     ini: { ...st.ini, o: io, cur: ci },
-    marks: (st.marks || []).filter(m => !m.hid),
+    marks: (st.marks || []).filter(m => !m.hid).map(({ mid, ...m }) => m),
     objs: (st.objs || []).filter(x => !x.hid),
     tpls: (st.tpls || []).filter(x => !x.hid),
     env,
