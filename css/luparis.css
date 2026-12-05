@@ -27,6 +27,15 @@ input[type=range]{width:96px;accent-color:var(--acc)}
 .items{list-style:none;padding:0;margin:0 0 8px}.items li{display:grid;grid-template-columns:2fr 70px 3fr 36px;gap:6px;margin-bottom:6px}.items input{min-height:36px}#c_inv h4{margin:12px 0 6px}
 .ctxbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px max(2vw,8px) 0;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.ctxbar b{margin-right:auto}.ctxbar[hidden]{display:none}
 .mks{list-style:none;margin:6px 0 0;padding:0}.mks li.small,.mks li:not(:has(input)){display:block}.mks li{display:grid;grid-template-columns:28px 1fr 36px;gap:6px;align-items:center;margin-bottom:6px}.mks .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#7a3fb0;color:#fff;font-weight:700;font-size:13px}.mks input{min-height:36px}.mks li.sel input{outline:2px solid #7a3fb0}
+.mos{list-style:none;margin:8px 0 0;padding:0}
+.mos li{margin-bottom:6px}
+.mos button.mo{width:100%;display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:transparent;text-align:left;cursor:pointer;font:inherit}
+.mos button.mo[aria-pressed=true],.mos button.mo:hover{border-color:var(--acc);background:color-mix(in oklab,var(--acc) 10%,transparent)}
+.mos .mo-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mos .mo-hp{display:block;flex:none;margin-left:auto;position:relative;width:70px;height:6px;background:color-mix(in oklab,var(--line) 60%,transparent);border-radius:3px;overflow:hidden}
+.mos .mo-hp i{display:block;height:6px;background:var(--acc);border-radius:3px}
+.mos .mo-st{margin-left:6px;font-size:13px;color:var(--muted)}
+.mos .mos-empty{color:var(--muted);font-style:italic;padding:6px 8px}
 .hand{margin:10px max(2vw,8px) 0;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .hhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}.hhead h3{margin:0;margin-right:auto}.hsel{display:flex;gap:6px;align-items:center}.hsel select{min-height:38px}
 .htrk{display:flex;gap:6px;align-items:center}.htrk button{width:34px;min-height:34px;padding:0}.htrk b{min-width:44px;text-align:center}

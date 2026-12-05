@@ -14561,6 +14561,7 @@ function setMode(m, savePreference = true) {
 // Presets lay the modules out; each module is as tall as its content, so none needs a scrollbar.
 const PLAY_AUX = {
   in: ['Initiative', 'Initiative'],
+  mo: ['Monsters on the map', 'Monstres sur la carte'],
   tk: ['Token', 'Pion'],
   mk: ['Markers / zones', 'Repères / zones'],
   img: ['Illustrations', 'Illustrations'],
@@ -14580,6 +14581,8 @@ const PLAY_LAYOUT_LABELS = {
   play_help: ['Help and shortcuts', 'Aide et raccourcis'],
   play_tk_title: ['Token', 'Pion'],
   play_tk_empty: ['Select a token on the map to see it here.', 'Sélectionne un pion sur la carte pour le voir ici.'],
+  mo_title: ['Monsters on the map', 'Monstres sur la carte'],
+  mo_empty: ['No monster on the map.', 'Aucun monstre sur la carte.'],
   play_grid_hint: [
     'Drag a module by its title, resize it by its corner (double-click the corner to fit its content). Esc cancels a move.',
     'Glisse un module par son titre, redimensionne-le par son coin (double-clic sur le coin pour l’ajuster au contenu). Échap annule un déplacement.',
@@ -14624,7 +14627,7 @@ const PLAY_PRESETS = {
         c: 10,
         w: 3,
         cols: 1,
-        items: [['hero'], ['tk'], ['c:k-atk'], ['c:k-spl*'], ['c:k-man'], ['c:k-def'], ['c:k-rest']],
+        items: [['hero'], ['tk'], ['mo'], ['c:k-atk'], ['c:k-spl*'], ['c:k-man'], ['c:k-def'], ['c:k-rest']],
       },
     ],
   },
@@ -14645,7 +14648,7 @@ const PLAY_PRESETS = {
     hint: ['Map editor with markers, illustrations and notes', 'Éditeur de carte avec repères, illustrations et notes'],
     reg: [
       { c: 1, w: 9, cols: 3, items: [['map', 'full', 'fill']], rest: true },
-      { c: 10, w: 3, cols: 1, items: [['mk'], ['tk'], ['img'], ['sn'], ['in']] },
+      { c: 10, w: 3, cols: 1, items: [['mk'], ['tk'], ['mo'], ['img'], ['sn'], ['in']] },
     ],
     hide: ['hero', 'pf', 'c:*'],
     gm: true,
@@ -14669,6 +14672,7 @@ const GORDER = [
   'c:k-note',
   'c:k-add',
   'in',
+  'mo',
   'tk',
   'mk',
   'img',
@@ -14708,6 +14712,7 @@ const gOrd = k => {
 // modules a role may see; then the ones hidden in this preset
 function gAllowed(k) {
   if (playRole === 'spectator') return k === 'map' || k === 'img';
+  if (k === 'mo') return MP.role !== 'player';
   if (k === 'sn') return MP.role !== 'player';
   if (k === 'tk') return MP.role !== 'player' || !$('tk_panel').hidden;
   return true;
@@ -14726,6 +14731,45 @@ function gLabel(k, e) {
 }
 const gHit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const gWide = () => !TABLE_DISPLAY && window.innerWidth > 900;
+
+// ---- Play tab: monsters on the map (GM only) ----
+function renderMonsters() {
+  const L = $('mo_list');
+  if (!L) return;
+  if (MP.role === 'player') {
+    L.innerHTML = '';
+    return;
+  }
+  const foes = tokens.filter(k => k.t === 'foe');
+  const iniOrder = INI && Array.isArray(INI.o) ? INI.o.filter(e => e && e.id != null) : [];
+  const iniIndex = new Map(iniOrder.map((o, i) => [o.id, i]));
+  foes.sort((a, b) => {
+    const ia = iniIndex.has(a.id) ? iniIndex.get(a.id) : 9999;
+    const ib = iniIndex.has(b.id) ? iniIndex.get(b.id) : 9999;
+    if (ia !== ib) return ia - ib;
+    const na = String(a.nm ? tr(a.nm) + (a.num ? ' ' + a.num : '') : a.n || '');
+    const nb = String(b.nm ? tr(b.nm) + (b.num ? ' ' + b.num : '') : b.n || '');
+    return na.localeCompare(nb);
+  });
+  if (!foes.length) {
+    L.innerHTML = `<li class="mos-empty">${tr(PLAY_LAYOUT_LABELS.mo_empty)}</li>`;
+    return;
+  }
+  const state = k => {
+    if (!k.hpMax) return '';
+    if (k.hp <= 0) return L2('Down', 'À terre');
+    if (k.hp * 2 <= k.hpMax) return L2('Wounded', 'Blessé');
+    return L2('Healthy', 'Indemne');
+  };
+  L.innerHTML = foes
+    .map(k => {
+      const name = k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n;
+      const pct = k.hpMax ? Math.round((100 * k.hp) / k.hpMax) : 0;
+      const st = state(k);
+      return `<li><button type="button" class="mo" data-mo="${esc(k.id)}"${selTok === k.id ? ' aria-pressed="true"' : ''}><span class="mo-nm">${esc(name)}</span>${k.hpMax ? `<span class="mo-hp"><i style="width:${pct}%"></i></span><span class="mo-st">${esc(st)}</span>` : ''}${k.hid ? ' 👁' : ''}</button></li>`;
+    })
+    .join('');
+}
 
 // ---- the grid
 function gApply() {
@@ -14973,7 +15017,7 @@ function playUsePreset(key, reset) {
 }
 function gJumpTarget(id) {
   if (id === 'hand') return gEl('hero');
-  if (id === 'play_aux') return ['in', 'tk', 'mk', 'img', 'sn'].map(gEl).find(e => e && !e.hidden) || null;
+  if (id === 'play_aux') return ['in', 'mo', 'tk', 'mk', 'img', 'sn'].map(gEl).find(e => e && !e.hidden) || null;
   return $(id);
 }
 function playLabels() {
@@ -15002,6 +15046,7 @@ function playLabels() {
       e.querySelector(':scope > .ggrip')?.setAttribute('title', L2('Drag to move', 'Glisse pour déplacer'));
   }
   if (!TABLE_DISPLAY) playApplyLayout();
+  if (gAllowed('mo')) renderMonsters();
   document.dispatchEvent(new Event('play-labels'));
 }
 // the map module keeps the height the layout gives it; the page itself scrolls if the layout is taller
@@ -15096,13 +15141,31 @@ function gCustomize() {
   };
   const originalTok = renderTok;
   renderTok = function () {
+    // a player's token panel shows their own token by default (WEB-006 G)
+    if (MP.role === 'player' && MP.prole !== 'spec') {
+      if (!tokens.some(x => x.id === selTok)) {
+        const own = tokens.find(x => x.cid === MP.me);
+        if (own) selTok = own.id;
+      }
+    }
     const r = originalTok.apply(this, arguments);
     if (playWorkspace.dataset.ready && !TABLE_DISPLAY) {
+      if (gAllowed('mo')) renderMonsters();
       gApply();
       gGrowSoon();
     }
     return r;
   };
+
+  document.getElementById('mo_list').addEventListener('click', e => {
+    const b = e.target.closest('button.mo[data-mo]');
+    if (!b) return;
+    const k = tokens.find(x => x.id === b.dataset.mo);
+    if (!k) return;
+    selTok = k.id;
+    renderTok();
+    draw();
+  });
   $('v-carte').addEventListener('click', e => {
     const b = e.target.closest('[data-play-jump]');
     if (!b) return;

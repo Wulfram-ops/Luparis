@@ -1252,6 +1252,34 @@ def run(chrome: str | None) -> None:
         player.evaluate(f"DBG(\"mpJoin('{code}',{{me:'xp-test'}})\")")
         player.wait_for_timeout(1000)
         check("player joins the game", player.evaluate("DBG('MP.got')") is True)
+        # WEB-006 G2: GM module "Monsters on the map"
+        host.evaluate("DBG('renderMonsters()')")
+        # Check 1: GM sees every monster on the map, hidden ones marked
+        mon = host.locator("#mo_list").inner_text()
+        check("the GM sees every monster on the map, hidden ones marked",
+              host.locator("#mo_list [data-mo='f1']").count() == 1 and host.locator("#mo_list [data-mo='h1']").count() == 1 and "👁" in mon,
+              mon)
+        # Check 2: clicking a monster opens its token panel
+        host.locator("#mo_list [data-mo='f1']").click()
+        host.wait_for_timeout(300)
+        check("clicking a monster in the list opens its token panel",
+              host.locator("#tk_panel").is_visible() and "Gob" in host.locator("#tk_panel h3").inner_text())
+        # Check 3: players never see the monster list
+        check("players never see the monster list", player.locator("#mo_card").is_hidden())
+        # also verify hidden monster name not in player's mo_list
+        player_mon = player.locator("#mo_list").inner_text()
+        check("players never see the monster list (monster names omitted)",
+              "H" not in player_mon and "Gob" not in player_mon, player_mon)
+        # Check 4: a player's token panel shows their own token
+        player.evaluate("DBG(`tokens.push({id:'pt1',x:5,y:5,t:'pj',cid:'xp-test',nm:'XP Test',num:'1'}); draw(); renderTok();`)")
+        player.wait_for_timeout(200)
+        own = player.evaluate("DBG(`JSON.stringify({sel: selTok, me: MP.me, role: MP.role, hidden: document.getElementById('tk_panel').hidden, h: document.querySelector('#tk_panel h3')?.textContent || '', view: location.hash})`)")
+        check("a player's token panel shows their own token", '"sel":"pt1"' in own and '"hidden":false' in own and "XP Test" in own, own)
+        player.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'pt1'); selTok = null; draw(); renderTok();`)")
+        # Check 5: the Combat preset shows the GM the monster list (the grid and its presets stay)
+        host.evaluate("DBG(`playUsePreset('combat')`)")
+        host.wait_for_timeout(300)
+        check("the Combat preset shows the GM the monster list", host.locator("#play_pane_mo").is_visible())
         check("only the GM can set roll privacy", player.locator("#rl_secret").is_hidden())
         seen = player.evaluate("DBG('JSON.stringify(tokens.filter(k=>k.t===\\'foe\\'))')")
         check(
