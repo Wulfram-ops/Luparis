@@ -153,7 +153,7 @@ def main() -> int:
             check("4. Le joueur glisse son pion de 3 cases ; le MJ le voit", ok, f"MJ={mine(gm, S['cid'])} joueur={mine(pl, S['cid'])}")
 
         def s5():
-            gm.click('.tabs a[data-v="carte"]')
+            gm.evaluate("location.hash = '#carte'")
             if gm.locator('#tools button[data-t="up"]').count() == 0 or not gm.locator('#tools button[data-t="up"]').is_visible():
                 edit = gm.locator("[data-mode='edit'], #mode_edit").first
                 if edit.count():

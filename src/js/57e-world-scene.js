@@ -1,62 +1,83 @@
-// ---- One or two screens (WEB-007, « Jeu + Monde », Fred 5 December): the World tab can follow the
-// active scene. With « Follow the active scene » ticked, the World tab shows the battle map of the game
-// instead of the world map: the very same board (the #stage element moves between the two tabs), so
-// tokens, fog, zones and the turn order are the game's own state, never a copy. A player keeps the Play
-// tab on one screen and opens a second tab of the site on the World tab for the other screen; no popup,
-// no extra preset. The choice is a personal view setting (`luparis-world-follow`).
-const WFOLLOW_KEY = 'luparis-world-follow';
-let wFollow = !!lsGet(WFOLLOW_KEY, false);
-const wFollowBox = $('w_follow'),
-  wScene = $('w_scene'),
-  wSceneMap = $('w_scene_map'),
-  playMapHome = playWorkspace.querySelector('.play-map-column');
+// ---- Tabs without « Play » (Fred, 5 December): the World tab has two views, the world map (#monde) and the
+// scene (#carte: the battle map with the table panels on its side); the Character tab has two views, the
+// character in play (the modular grid and its presets) and the full sheet (list, editor, XP).
+const FVIEW_KEY = 'luparis-fiche-view';
+// var: read by playSync (57-layout) before this file runs, when it is still undefined
+var fView = lsGet(FVIEW_KEY, null);
 
-// the board goes where it is seen: the World tab when it follows the scene, the Play tab otherwise
-function wScenePlace() {
-  const inWorld = wFollow && activeView() === 'monde';
-  const host = inWorld ? wSceneMap : playMapHome;
-  $('v-monde').classList.toggle('w-following', wFollow);
-  wScene.hidden = !wFollow;
-  if (stage.parentElement !== host) {
-    host.prepend(stage);
-    requestAnimationFrame(layout);
+// the World tab stays lit on the scene; its switch says which view is shown
+function wViewApply() {
+  const v = activeView();
+  for (const a of document.querySelectorAll('.wswitch a')) {
+    const on = a.dataset.wv === v;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   }
-  if (inWorld) wSceneIni();
-  // the world map comes back at its size when the scene is no longer followed
-  else if (!wFollow && activeView() === 'monde' && WS) requestAnimationFrame(wApply);
+  if (v === 'carte') document.querySelector('.tabs a[data-v="monde"]').setAttribute('aria-current', 'page');
 }
-// the turn order above the followed map: names only, the current turn highlighted for everyone
-// (the host already leaves hidden tokens out of what players receive, so nothing secret shows here)
-function wSceneIni() {
-  const L = $('w_ini');
-  if (!L || !wFollow) return;
-  const o = Array.isArray(INI.o) ? INI.o.filter(e => e && tokens.some(k => k.id === e.id)) : [];
-  L.setAttribute('aria-label', t('in_title'));
-  $('w_round').textContent = o.length ? t('in_rnd')(INI.round) : '';
-  L.innerHTML = o
-    .map((e, i) => {
-      const k = tokens.find(k => k.id === e.id),
-        nm = k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n;
-      return `<li class="${i === INI.cur ? 'cur' : ''} ${k.t === 'pj' ? 'ally' : 'foe'}"${i === INI.cur ? ' aria-current="true"' : ''}>${esc(nm || '?')}</li>`;
-    })
-    .join('');
+// no choice made yet: a player in a game sees their character in play, everyone else the list of characters
+function fViewNow() {
+  if (fView === 'play' || fView === 'sheet') return fView;
+  return MP.role === 'player' && MP.me ? 'play' : 'sheet';
 }
-function wSetFollow(on) {
-  wFollow = !!on;
-  lsSet(WFOLLOW_KEY, wFollow);
-  wFollowBox.checked = wFollow;
-  wScenePlace();
+function fViewApply() {
+  const v = fViewNow(),
+    sec = $('v-fiche');
+  sec.classList.toggle('f-play', v === 'play');
+  sec.classList.toggle('f-sheet', v === 'sheet');
+  for (const b of sec.querySelectorAll('[data-fv]')) b.setAttribute('aria-pressed', String(b.dataset.fv === v));
+  if (v === 'play' && !sec.hidden) {
+    gApply();
+    playFit();
+  }
+}
+function fSetView(v) {
+  fView = v === 'sheet' ? 'sheet' : 'play';
+  lsSet(FVIEW_KEY, fView);
+  fViewApply();
+}
+// ---- the active scene: the GM's buttons (host only) and the players' call to the scene
+function sceneUI(msg) {
+  $('scene_back').checked = !!MP.backstage;
+  $('scene_msg').textContent =
+    msg !== undefined
+      ? msg
+      : MP.backstage
+        ? L2('The players still see: ', 'Les joueurs voient toujours : ') +
+          (MP.frozenN || L2('the previous map', 'la carte précédente'))
+        : '';
+}
+function sceneCall(n) {
+  $('scene_call_t').textContent = n
+    ? L2('The GM calls you to the scene « ', 'Le MJ vous appelle sur la scène « ') + n + ' »'
+    : L2('The GM calls you to the scene', 'Le MJ vous appelle sur la scène');
+  $('scene_call').hidden = activeView() === 'carte';
+  for (const a of document.querySelectorAll('.wswitch a[data-wv="carte"]')) a.classList.add('call');
+}
+function sceneCallDone() {
+  $('scene_call').hidden = true;
+  for (const a of document.querySelectorAll('.wswitch a.call')) a.classList.remove('call');
 }
 {
-  const originalIni = renderIni;
-  renderIni = function () {
-    const r = originalIni.apply(this, arguments);
-    wSceneIni();
-    return r;
-  };
-  wFollowBox.checked = wFollow;
-  wFollowBox.addEventListener('change', () => wSetFollow(wFollowBox.checked));
-  // registered after route(): the views are already shown or hidden when the board moves
-  window.addEventListener('hashchange', wScenePlace);
-  wScenePlace();
+  $('scene_show').onclick = mpShowScene;
+  $('scene_back').onchange = e => mpBackstage(e.target.checked);
+  $('scene_call_x').onclick = () => ($('scene_call').hidden = true);
+  $('scene_go').onclick = sceneCallDone;
+  window.addEventListener('hashchange', () => {
+    if (activeView() === 'carte') sceneCallDone();
+  });
+}
+{
+  $('v-fiche').addEventListener('click', e => {
+    const b = e.target.closest('[data-fv]');
+    if (b) fSetView(b.dataset.fv);
+  });
+  // registered after route(): the views are already shown or hidden
+  window.addEventListener('hashchange', () => {
+    wViewApply();
+    fViewApply();
+  });
+  wViewApply();
+  fViewApply();
 }

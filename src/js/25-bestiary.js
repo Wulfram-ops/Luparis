@@ -495,8 +495,11 @@ function route() {
   for (const view of document.querySelectorAll('section.view')) view.hidden = view.id !== 'v-' + v;
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
+  // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
+  const tab = v === 'carte' ? 'monde' : v;
   for (const a of document.querySelectorAll('.tabs a'))
-    (a.toggleAttribute('aria-current', a.dataset.v === v), a.dataset.v === v && a.setAttribute('aria-current', 'page'));
+    (a.toggleAttribute('aria-current', a.dataset.v === tab),
+      a.dataset.v === tab && a.setAttribute('aria-current', 'page'));
   if (v === 'carte') {
     requestAnimationFrame(layout);
     if (placing) requestAnimationFrame(() => stage.scrollIntoView({ block: 'center' }));

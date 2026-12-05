@@ -8,7 +8,7 @@ function foldApply(root) {
     const h = sec.querySelector('h3');
     if (!h || sec.closest('#c_mods')) return;
     // The integrated play tabs already provide navigation.
-    if (sec.closest('#play_workspace')) {
+    if (sec.closest('#play_workspace, #play_aux')) {
       sec.classList.remove('fold');
       h.classList.remove('foldh');
       h.removeAttribute('role');

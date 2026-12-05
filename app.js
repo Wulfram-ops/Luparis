@@ -7715,8 +7715,11 @@ function route() {
   for (const view of document.querySelectorAll('section.view')) view.hidden = view.id !== 'v-' + v;
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
+  // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
+  const tab = v === 'carte' ? 'monde' : v;
   for (const a of document.querySelectorAll('.tabs a'))
-    (a.toggleAttribute('aria-current', a.dataset.v === v), a.dataset.v === v && a.setAttribute('aria-current', 'page'));
+    (a.toggleAttribute('aria-current', a.dataset.v === tab),
+      a.dataset.v === tab && a.setAttribute('aria-current', 'page'));
   if (v === 'carte') {
     requestAnimationFrame(layout);
     if (placing) requestAnimationFrame(() => stage.scrollIntoView({ block: 'center' }));
@@ -10684,7 +10687,7 @@ function playSheetHeader(c, D, u, sel) {
       ${c.img ? `<img class="play-portrait" src="${esc(c.img)}" alt="">` : ''}
       <div><h3>${esc(c.name || '?')}</h3><p>${details}</p></div>
       <div class="play-sheet-links">
-        <button type="button" class="play-jump" data-play-jump="stage">${L2('Map', 'Carte')}</button>
+        <a class="play-jump" href="#carte">${L2('Scene', 'Scène')}</a>
         <button type="button" data-ha="sheet">${L2('Full sheet', 'Fiche complète')}</button>
       </div>
     </div>
@@ -10827,7 +10830,7 @@ function renderHand() {
       MP.role === 'player'
         ? `<a href="#multijoueur">${t('mp_title')}</a>`
         : `<a href="#fiche">${L2('Manage characters', 'Gérer les personnages')}</a>`;
-    P.innerHTML = `<div class="hhead"><h3>${L2('Character', 'Personnage')}</h3><button type="button" class="play-jump" data-play-jump="stage">${L2('Map', 'Carte')}</button></div><div class="play-empty-sheet">${sel}<p>${prompt}</p>${link}</div>`;
+    P.innerHTML = `<div class="hhead"><h3>${L2('Character', 'Personnage')}</h3><a class="play-jump" href="#carte">${L2('Scene', 'Scène')}</a></div><div class="play-empty-sheet">${sel}<p>${prompt}</p>${link}</div>`;
     return;
   }
   const D = derived(c),
@@ -11023,6 +11026,7 @@ document.getElementById('hand').addEventListener('click', e => {
     CH.active = c.id;
     C = c;
     renderSheet();
+    fSetView('sheet');
     location.hash = '#fiche';
     return;
   }
@@ -11824,9 +11828,13 @@ Object.assign(T.en, {
   w_fit: 'Whole map',
   w_goparty: 'Go to the party',
   w_layers: 'Show',
-  w_follow: 'Follow the active scene',
-  w_follow_hint:
-    'The battle map of the game, the same one as in the Play tab: tokens, fog and turn order follow the game. Open this tab on a second screen and keep the Play tab on the first.',
+  w_v_world: 'World map',
+  w_v_scene: 'Scene',
+  sc_show: 'Show the players',
+  sc_back: 'Backstage',
+  sc_go: 'Go to the scene',
+  f_v_play: 'In play',
+  f_v_sheet: 'Full sheet',
   w_l_states: 'Borders',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivers',
@@ -11894,9 +11902,13 @@ Object.assign(T.fr, {
   w_fit: 'Carte entière',
   w_goparty: 'Aller au groupe',
   w_layers: 'Afficher',
-  w_follow: 'Suivre la scène active',
-  w_follow_hint:
-    'La carte de bataille de la partie, la même que dans l’onglet Jeu : pions, brouillard et ordre du tour suivent la partie. Ouvre cet onglet sur un second écran et garde l’onglet Jeu sur le premier.',
+  w_v_world: 'Carte du monde',
+  w_v_scene: 'Scène',
+  sc_show: 'Montrer aux joueurs',
+  sc_back: 'En coulisse',
+  sc_go: 'Aller à la scène',
+  f_v_play: 'En jeu',
+  f_v_sheet: 'Fiche complète',
   w_l_states: 'Frontières',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivières',
@@ -15050,9 +15062,11 @@ function setMode(m, savePreference = true) {
   cv.addEventListener('pointercancel', end);
 }
 // ---- 57-layout.js
-// ---- Play tab: a modular grid. Every panel (map, character, matrix, each card, initiative, token, markers,
-// illustrations, GM notes) is a module that anyone can move by its title and resize by its corner.
-// Presets lay the modules out; each module is as tall as its content, so none needs a scrollbar.
+// ---- Character tab, « In play » view: a modular grid. Every part of the character (header, check matrix, each
+// card: attacks, spells, favourites, conditions, dice…) is a module that anyone can move by its title and resize by
+// its corner. Presets lay the modules out; each module is as tall as its content, so none needs a scrollbar.
+// Since Fred removed the Play tab (5 December), the battle map and the table panels (initiative, monsters, token,
+// markers, illustrations, GM notes) live in the World tab's « Scene » view (#v-carte), beside the map.
 const PLAY_AUX = {
   in: ['Initiative', 'Initiative'],
   mo: ['Monsters on the map', 'Monstres sur la carte'],
@@ -15083,57 +15097,26 @@ const PLAY_LAYOUT_LABELS = {
   ],
 };
 // Each preset: regions of the 12-column grid. An item is [module or 'prefix*', 'full' | 1, 'fit' | 'fill'].
-// 'fill' makes the map as tall as the screen allows; everything else fits its content.
-// Choices follow what players praise in the common VTTs: the map stays central with a sidebar on the right
-// (Foundry, Roll20), the turn order stays in sight during a fight instead of hiding behind a tab
-// (combat carousels), attacks are one click away next to the map (token action HUDs), and the
-// character comes first when the table plays without a battle map.
+// Every module fits its content. A player's Combat follows Fred's layout (5 December) without the map, which is now
+// in the Scene view: the character and its actions on the left, the matrix then the favourites on the right.
 const PLAY_PRESETS = {
   table: {
     label: ['Table', 'Table'],
-    hint: [
-      'Map with your character and the turn order on the side',
-      'Carte avec ton personnage et l’ordre du tour sur le côté',
-    ],
+    hint: ['The whole character, cards side by side', 'Tout le personnage, les cartes côte à côte'],
     reg: [
-      { c: 1, w: 8, cols: 2, items: [['map', 'full', 'fill']], rest: true },
-      { c: 9, w: 4, cols: 1, items: [['hero'], ['in'], ['c:k-atk'], ['c:k-def'], ['tk']] },
+      { c: 1, w: 8, cols: 2, items: [['hero', 'full']], rest: true },
+      { c: 9, w: 4, cols: 1, items: [['pf'], ['c:k-fav'], ['c:k-def']] },
     ],
   },
   combat: {
     label: ['Combat', 'Combat'],
-    hint: [
-      'Turn order above the map, every action at hand',
-      'Ordre du tour au-dessus de la carte, toutes les actions à portée',
-    ],
+    hint: ['Attacks, spells and resources first', 'Attaques, sorts et ressources d’abord'],
     reg: [
       {
         c: 1,
         w: 9,
         cols: 3,
         items: [
-          ['in', 'full'],
-          ['map', 'full', 'fill'],
-        ],
-        rest: true,
-      },
-      {
-        c: 10,
-        w: 3,
-        cols: 1,
-        items: [['hero'], ['tk'], ['mo'], ['c:k-atk'], ['c:k-spl*'], ['c:k-man'], ['c:k-def'], ['c:k-rest']],
-      },
-    ],
-    // a player's Combat (Fred, 5 December): turn order above the map, matrix then favourites on the right,
-    // resources and the other cards under the map. Every module still moves and hides freely.
-    player: [
-      {
-        c: 1,
-        w: 9,
-        cols: 3,
-        items: [
-          ['in', 'full'],
-          ['map', 'full', 'fill'],
           ['hero', 'full'],
           ['c:k-atk'],
           ['c:k-spl*'],
@@ -15145,30 +15128,25 @@ const PLAY_PRESETS = {
         ],
         rest: true,
       },
-      { c: 10, w: 3, cols: 1, items: [['pf'], ['c:k-fav'], ['tk']] },
+      { c: 10, w: 3, cols: 1, items: [['pf'], ['c:k-fav']] },
     ],
   },
   explore: {
     label: ['Exploration', 'Exploration'],
-    hint: [
-      'Large map, checks, expertise and gear on the side',
-      'Grande carte, tests, savoir-faire et équipement sur le côté',
-    ],
+    hint: ['Checks, expertise and gear first', 'Tests, savoir-faire et équipement d’abord'],
     reg: [
-      { c: 1, w: 9, cols: 3, items: [['map', 'full', 'fill']], rest: true },
-      { c: 10, w: 3, cols: 1, items: [['hero'], ['mk'], ['c:k-sf'], ['pf'], ['c:k-inv'], ['c:k-eq']] },
+      {
+        c: 1,
+        w: 8,
+        cols: 2,
+        items: [
+          ['hero', 'full'],
+          ['pf', 'full'],
+        ],
+        rest: true,
+      },
+      { c: 9, w: 4, cols: 1, items: [['c:k-sf'], ['c:k-inv'], ['c:k-eq']] },
     ],
-    hide: ['in'],
-  },
-  prepare: {
-    label: ['Preparation', 'Préparation'],
-    hint: ['Map editor with markers, illustrations and notes', 'Éditeur de carte avec repères, illustrations et notes'],
-    reg: [
-      { c: 1, w: 9, cols: 3, items: [['map', 'full', 'fill']], rest: true },
-      { c: 10, w: 3, cols: 1, items: [['mk'], ['tk'], ['mo'], ['img'], ['sn'], ['in']] },
-    ],
-    hide: ['hero', 'pf', 'c:*'],
-    gm: true,
   },
 };
 // order of the modules that no region names
@@ -15191,12 +15169,6 @@ const GORDER = [
   'c:k-training',
   'c:k-note',
   'c:k-add',
-  'in',
-  'mo',
-  'tk',
-  'mk',
-  'img',
-  'sn',
 ];
 const GCOLS = 12,
   GROW = 8,
@@ -15205,8 +15177,8 @@ const GCOLS = 12,
 let playRole = '',
   playPreset = 'table',
   playSaved = {},
-  playModeBeforePrep = null,
   GL = {},
+  gPend = '',
   GHIDE = new Set(),
   playSizeQ = 0,
   gGrowQ = 0,
@@ -15217,8 +15189,7 @@ const playWorkspace = $('play_workspace'),
 
 // ---- modules
 function gMods() {
-  const m = new Map([['map', playWorkspace.querySelector('.play-map-column')]]);
-  for (const p of playAux.querySelectorAll('.play-aux-pane')) m.set(p.dataset.playPane, p);
+  const m = new Map();
   for (const e of playHand.querySelectorAll(':scope > [data-gk]')) m.set(e.dataset.gk, e);
   for (const [k, e] of m) e.dataset.gk = k;
   return m;
@@ -15231,15 +15202,25 @@ const gOrd = k => {
 };
 // modules a role may see; then the ones hidden in this preset
 function gAllowed(k) {
-  if (playRole === 'spectator') return k === 'map' || k === 'img';
-  if (k === 'mo') return MP.role !== 'player';
-  if (k === 'sn') return MP.role !== 'player';
-  if (k === 'tk') return MP.role !== 'player' || !$('tk_panel').hidden;
-  return true;
+  return playRole !== 'spectator' || k === 'hero';
+}
+// the table panels beside the map in the Scene view, by role: the monster list and the GM notes are the GM's;
+// a player sees the token panel once a token is selected; a spectator only sees the turn order and the pictures
+function sceneApply() {
+  const spec = playRole === 'spectator',
+    player = MP.role === 'player';
+  const show = {
+    in: true,
+    mo: !player,
+    tk: !spec && (!player || !$('tk_panel').hidden),
+    mk: !spec,
+    img: true,
+    sn: !player,
+  };
+  for (const p of playAux.querySelectorAll('.play-aux-pane')) p.hidden = !show[p.dataset.playPane];
 }
 const gShown = k => gAllowed(k) && !GHIDE.has(k) && !!gEl(k);
 function gLabel(k, e) {
-  if (k === 'map') return tr(PLAY_LAYOUT_LABELS.play_map);
   if (k === 'hero') return tr(PLAY_LAYOUT_LABELS.play_character);
   if (k === 'pf') return L2('Check matrix', 'Matrice des tests');
   if (PLAY_AUX[k]) return tr(PLAY_AUX[k]);
@@ -15251,8 +15232,10 @@ function gLabel(k, e) {
 }
 const gHit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 const gWide = () => !TABLE_DISPLAY && window.innerWidth > 900;
+// the grid is laid out only while the « In play » view of the Character tab is on screen
+const gSeen = () => !$('v-fiche').hidden && $('v-fiche').classList.contains('f-play');
 
-// ---- Play tab: monsters on the map (GM only) ----
+// ---- Scene view: monsters on the map (GM only) ----
 function renderMonsters() {
   const L = $('mo_list');
   if (!L) return;
@@ -15306,13 +15289,9 @@ function gApply() {
     e.style.order = String(Math.max(0, ord.indexOf(k)));
     if (on && !e.querySelector(':scope > .gsz')) gHandles(e, k);
   }
+  sceneApply();
 }
-function gHandles(e, k) {
-  if (k === 'map')
-    e.insertAdjacentHTML(
-      'beforeend',
-      `<button type="button" class="ggrip" title="${L2('Drag to move', 'Glisse pour déplacer')}" aria-label="${L2('Move the map', 'Déplacer la carte')}">⠿</button>`,
-    );
+function gHandles(e) {
   e.insertAdjacentHTML(
     'beforeend',
     `<div class="gsz" title="${L2('Drag to resize · double-click to fit', 'Glisse pour redimensionner · double-clic pour ajuster')}" aria-hidden="true"></div>`,
@@ -15322,7 +15301,7 @@ const gRows = px => Math.max(3, Math.ceil((px + GGAP) / GROW));
 // rows a module needs to show all its content, measured at its natural height
 function gFit(k) {
   const e = gEl(k);
-  if (!e || k === 'map') return GL[k] ? GL[k][3] : 10;
+  if (!e) return GL[k] ? GL[k][3] : 10;
   const a = e.style.alignSelf,
     h = e.style.height;
   e.style.alignSelf = 'start';
@@ -15335,7 +15314,7 @@ function gFit(k) {
 // rows needed when the content overflows the module now
 function gNeed(k) {
   const e = gEl(k);
-  if (!e || k === 'map' || !GL[k]) return GL[k] ? GL[k][3] : 10;
+  if (!e || !GL[k]) return GL[k] ? GL[k][3] : 10;
   if (e.scrollHeight <= e.clientHeight + 1) return GL[k][3];
   return gRows(e.scrollHeight + e.offsetHeight - e.clientHeight);
 }
@@ -15372,10 +15351,9 @@ function gLift(snap, k) {
 }
 // a module whose content grew gets taller, so nothing ever scrolls inside it
 function gGrow() {
-  if (!gWide() || gAct || $('v-carte').hidden) return;
+  if (!gWide() || gAct || !gSeen()) return;
   let changed = false;
   for (const k of Object.keys(GL).filter(gShown)) {
-    if (k === 'map') continue;
     const need = gNeed(k);
     if (need > GL[k][3]) {
       GL = gPush(GL, k, [GL[k][0], GL[k][1], GL[k][2], need]);
@@ -15401,6 +15379,7 @@ function gReg(id) {
   return playRole === 'player' && P.player ? P.player : P.reg;
 }
 function gAddMissing() {
+  if (gPend) return false;
   const reg = gReg(playPreset),
     R = reg.find(r => r.rest) || reg[0],
     sw = Math.max(2, Math.floor(R.w / R.cols)),
@@ -15461,7 +15440,7 @@ function gBuild(id) {
   playWorkspace.classList.add('g-measure');
   gApply();
   const need = {};
-  for (const { list } of plan) for (const it of list) need[it.k] = it.k === 'map' ? 0 : gRows(gEl(it.k).offsetHeight);
+  for (const { list } of plan) for (const it of list) need[it.k] = gRows(gEl(it.k).offsetHeight);
   playWorkspace.classList.remove('g-measure');
   // masonry: full-width items span the region, the others go to the shortest column
   for (const { R, sw, list } of plan) {
@@ -15498,7 +15477,8 @@ function gStore(sync = true) {
 function gLoadPreset(id, reset) {
   const all = lsGet(PLAY_GRID_KEY, {}) || {},
     s = !reset && all[playRole] && all[playRole].lay && all[playRole].lay[id];
-  if (s && s.GL && typeof s.GL === 'object') {
+  // a layout saved with the map (Play tab, before 5 December) had holes around it: rebuilt from the preset
+  if (s && s.GL && typeof s.GL === 'object' && !s.GL.map) {
     GL = {};
     for (const k in s.GL) {
       const r = s.GL[k];
@@ -15509,6 +15489,10 @@ function gLoadPreset(id, reset) {
     gApply();
     gAddMissing();
     gApply();
+  } else if (!gSeen()) {
+    // a preset is built by measuring its modules: it waits until the grid is on screen
+    gPend = id;
+    return;
   } else {
     const keys = [...gMods().keys()];
     GHIDE = new Set(keys.filter(k => (PLAY_PRESETS[id].hide || []).some(m => gMatch(m, k))));
@@ -15516,13 +15500,13 @@ function gLoadPreset(id, reset) {
     gBuild(id);
     gStore();
   }
+  gPend = '';
   gGrowSoon();
 }
 
 function playPresetAllowed(key) {
   if (!Object.hasOwn(PLAY_PRESETS, key)) return false;
-  if (playRole === 'spectator') return key === 'explore';
-  return !(playRole === 'player' && PLAY_PRESETS[key].gm);
+  return playRole !== 'spectator' || key === 'explore';
 }
 function playApplyLayout() {
   playWorkspace.dataset.preset = playPreset;
@@ -15536,30 +15520,14 @@ function playApplyLayout() {
   }
   $('play_preset_select').value = playPreset;
   gApply();
-  for (const b of document.querySelectorAll('#v-carte [data-play-jump]')) {
-    const t = gJumpTarget(b.dataset.playJump);
-    b.hidden = !t || t.hidden;
-  }
   playFit();
 }
 function playUsePreset(key, reset) {
   if (!playPresetAllowed(key)) return;
-  if (key === 'prepare' && playPreset !== 'prepare') {
-    playModeBeforePrep = document.body.classList.contains('mode-edit') ? 'edit' : 'play';
-    setMode('edit', false);
-  } else if (key !== 'prepare' && playModeBeforePrep) {
-    if (document.body.classList.contains('mode-edit')) setMode(playModeBeforePrep, false);
-    playModeBeforePrep = null;
-  }
   playPreset = key;
   gLoadPreset(key, reset);
   playApplyLayout();
   gStore();
-}
-function gJumpTarget(id) {
-  if (id === 'hand') return gEl('hero');
-  if (id === 'play_aux') return ['in', 'mo', 'tk', 'mk', 'img', 'sn'].map(gEl).find(e => e && !e.hidden) || null;
-  return $(id);
 }
 function playLabels() {
   for (const node of document.querySelectorAll('[data-play-i18n]'))
@@ -15579,12 +15547,10 @@ function playLabels() {
   for (const p of playAux.querySelectorAll('.play-aux-pane')) p.dataset.fam = L2('Table', 'Table');
   $('mode_play').textContent = L2('Play', 'Partie');
   $('mode_edit').textContent = L2('Edit', 'Édition');
-  for (const [k, e] of gMods()) {
+  for (const [, e] of gMods()) {
     const s = e.querySelector(':scope > .gsz');
     if (s)
       s.title = L2('Drag to resize · double-click to fit', 'Glisse pour redimensionner · double-clic pour ajuster');
-    if (k === 'map')
-      e.querySelector(':scope > .ggrip')?.setAttribute('title', L2('Drag to move', 'Glisse pour déplacer'));
   }
   if (!TABLE_DISPLAY) playApplyLayout();
   if (gAllowed('mo')) renderMonsters();
@@ -15592,7 +15558,11 @@ function playLabels() {
 }
 // the map module keeps the height the layout gives it; the page itself scrolls if the layout is taller
 function playFit() {
-  if (TABLE_DISPLAY || $('v-carte').hidden || playSizeQ) return;
+  if (TABLE_DISPLAY || !gSeen() || playSizeQ) return;
+  if (gPend === playPreset) {
+    gLoadPreset(gPend, true);
+    playApplyLayout();
+  }
   playSizeQ = requestAnimationFrame(() => {
     playSizeQ = 0;
     gGrow();
@@ -15600,6 +15570,7 @@ function playFit() {
 }
 function playSync() {
   if (TABLE_DISPLAY) return;
+  fViewApply();
   const role = MP.role === 'player' ? (MP.prole === 'spec' ? 'spectator' : 'player') : 'table';
   if (role !== playRole) {
     playRole = role;
@@ -15636,7 +15607,7 @@ function gCustomize() {
   const box = $('play_modules');
   box.innerHTML = [...gMods()]
     .filter(([k]) => gAllowed(k))
-    .sort(([a], [b]) => (a === 'map' ? -1 : b === 'map' ? 1 : gOrd(a) - gOrd(b)))
+    .sort(([a], [b]) => gOrd(a) - gOrd(b))
     .map(
       ([k, e]) =>
         `<label><input type="checkbox" data-gmod="${esc(k)}"${GHIDE.has(k) ? '' : ' checked'}><span>${esc(gLabel(k, e))}</span></label>`,
@@ -15707,15 +15678,6 @@ function gCustomize() {
     renderTok();
     draw();
   });
-  $('v-carte').addEventListener('click', e => {
-    const b = e.target.closest('[data-play-jump]');
-    if (!b) return;
-    const target = gJumpTarget(b.dataset.playJump);
-    if (!target || target.hidden) return;
-    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
-  });
   $('play_presets').addEventListener('click', e => {
     const b = e.target.closest('[data-play-preset]');
     if (!b || b.dataset.playPreset === playPreset) return;
@@ -15729,8 +15691,8 @@ function gCustomize() {
     const k = c.dataset.gmod;
     if (c.checked) GHIDE.delete(k);
     else GHIDE.add(k);
-    // the map hidden (it is shown in the World tab on another screen): the modules under it rise
-    if (!c.checked && k === 'map') GL = gLift(GL, k);
+    // a hidden module leaves no hole: the modules under it rise
+    if (!c.checked) GL = gLift(GL, k);
     if (c.checked) {
       // a module shown again finds room where it was, pushing the others down
       gApply();
@@ -15808,7 +15770,7 @@ function gCustomize() {
     playWorkspace.classList.remove('gon');
     gApply();
     // a module never ends up shorter than its content
-    if (keep && k !== 'map' && gFit(k) > GL[k][3]) GL = gPush(GL, k, [...GL[k].slice(0, 3), gFit(k)]);
+    if (keep && gFit(k) > GL[k][3]) GL = gPush(GL, k, [...GL[k].slice(0, 3), gFit(k)]);
     gApply();
     playWorkspace.style.minHeight = '';
     gStore();
@@ -15831,7 +15793,7 @@ function gCustomize() {
     const g = e.target.closest('.gsz');
     if (!g || !gWide()) return;
     const k = g.closest('[data-gk]').dataset.gk;
-    if (k === 'map' || !GL[k]) return;
+    if (!GL[k]) return;
     GL[k][3] = gFit(k);
     gApply();
     gStore();
@@ -16547,67 +16509,88 @@ document.getElementById('fog_pv').addEventListener('change', e => {
 });
 fogFill();
 // ---- 57e-world-scene.js
-// ---- One or two screens (WEB-007, « Jeu + Monde », Fred 5 December): the World tab can follow the
-// active scene. With « Follow the active scene » ticked, the World tab shows the battle map of the game
-// instead of the world map: the very same board (the #stage element moves between the two tabs), so
-// tokens, fog, zones and the turn order are the game's own state, never a copy. A player keeps the Play
-// tab on one screen and opens a second tab of the site on the World tab for the other screen; no popup,
-// no extra preset. The choice is a personal view setting (`luparis-world-follow`).
-const WFOLLOW_KEY = 'luparis-world-follow';
-let wFollow = !!lsGet(WFOLLOW_KEY, false);
-const wFollowBox = $('w_follow'),
-  wScene = $('w_scene'),
-  wSceneMap = $('w_scene_map'),
-  playMapHome = playWorkspace.querySelector('.play-map-column');
+// ---- Tabs without « Play » (Fred, 5 December): the World tab has two views, the world map (#monde) and the
+// scene (#carte: the battle map with the table panels on its side); the Character tab has two views, the
+// character in play (the modular grid and its presets) and the full sheet (list, editor, XP).
+const FVIEW_KEY = 'luparis-fiche-view';
+// var: read by playSync (57-layout) before this file runs, when it is still undefined
+var fView = lsGet(FVIEW_KEY, null);
 
-// the board goes where it is seen: the World tab when it follows the scene, the Play tab otherwise
-function wScenePlace() {
-  const inWorld = wFollow && activeView() === 'monde';
-  const host = inWorld ? wSceneMap : playMapHome;
-  $('v-monde').classList.toggle('w-following', wFollow);
-  wScene.hidden = !wFollow;
-  if (stage.parentElement !== host) {
-    host.prepend(stage);
-    requestAnimationFrame(layout);
+// the World tab stays lit on the scene; its switch says which view is shown
+function wViewApply() {
+  const v = activeView();
+  for (const a of document.querySelectorAll('.wswitch a')) {
+    const on = a.dataset.wv === v;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   }
-  if (inWorld) wSceneIni();
-  // the world map comes back at its size when the scene is no longer followed
-  else if (!wFollow && activeView() === 'monde' && WS) requestAnimationFrame(wApply);
+  if (v === 'carte') document.querySelector('.tabs a[data-v="monde"]').setAttribute('aria-current', 'page');
 }
-// the turn order above the followed map: names only, the current turn highlighted for everyone
-// (the host already leaves hidden tokens out of what players receive, so nothing secret shows here)
-function wSceneIni() {
-  const L = $('w_ini');
-  if (!L || !wFollow) return;
-  const o = Array.isArray(INI.o) ? INI.o.filter(e => e && tokens.some(k => k.id === e.id)) : [];
-  L.setAttribute('aria-label', t('in_title'));
-  $('w_round').textContent = o.length ? t('in_rnd')(INI.round) : '';
-  L.innerHTML = o
-    .map((e, i) => {
-      const k = tokens.find(k => k.id === e.id),
-        nm = k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n;
-      return `<li class="${i === INI.cur ? 'cur' : ''} ${k.t === 'pj' ? 'ally' : 'foe'}"${i === INI.cur ? ' aria-current="true"' : ''}>${esc(nm || '?')}</li>`;
-    })
-    .join('');
+// no choice made yet: a player in a game sees their character in play, everyone else the list of characters
+function fViewNow() {
+  if (fView === 'play' || fView === 'sheet') return fView;
+  return MP.role === 'player' && MP.me ? 'play' : 'sheet';
 }
-function wSetFollow(on) {
-  wFollow = !!on;
-  lsSet(WFOLLOW_KEY, wFollow);
-  wFollowBox.checked = wFollow;
-  wScenePlace();
+function fViewApply() {
+  const v = fViewNow(),
+    sec = $('v-fiche');
+  sec.classList.toggle('f-play', v === 'play');
+  sec.classList.toggle('f-sheet', v === 'sheet');
+  for (const b of sec.querySelectorAll('[data-fv]')) b.setAttribute('aria-pressed', String(b.dataset.fv === v));
+  if (v === 'play' && !sec.hidden) {
+    gApply();
+    playFit();
+  }
+}
+function fSetView(v) {
+  fView = v === 'sheet' ? 'sheet' : 'play';
+  lsSet(FVIEW_KEY, fView);
+  fViewApply();
+}
+// ---- the active scene: the GM's buttons (host only) and the players' call to the scene
+function sceneUI(msg) {
+  $('scene_back').checked = !!MP.backstage;
+  $('scene_msg').textContent =
+    msg !== undefined
+      ? msg
+      : MP.backstage
+        ? L2('The players still see: ', 'Les joueurs voient toujours : ') +
+          (MP.frozenN || L2('the previous map', 'la carte précédente'))
+        : '';
+}
+function sceneCall(n) {
+  $('scene_call_t').textContent = n
+    ? L2('The GM calls you to the scene « ', 'Le MJ vous appelle sur la scène « ') + n + ' »'
+    : L2('The GM calls you to the scene', 'Le MJ vous appelle sur la scène');
+  $('scene_call').hidden = activeView() === 'carte';
+  for (const a of document.querySelectorAll('.wswitch a[data-wv="carte"]')) a.classList.add('call');
+}
+function sceneCallDone() {
+  $('scene_call').hidden = true;
+  for (const a of document.querySelectorAll('.wswitch a.call')) a.classList.remove('call');
 }
 {
-  const originalIni = renderIni;
-  renderIni = function () {
-    const r = originalIni.apply(this, arguments);
-    wSceneIni();
-    return r;
-  };
-  wFollowBox.checked = wFollow;
-  wFollowBox.addEventListener('change', () => wSetFollow(wFollowBox.checked));
-  // registered after route(): the views are already shown or hidden when the board moves
-  window.addEventListener('hashchange', wScenePlace);
-  wScenePlace();
+  $('scene_show').onclick = mpShowScene;
+  $('scene_back').onchange = e => mpBackstage(e.target.checked);
+  $('scene_call_x').onclick = () => ($('scene_call').hidden = true);
+  $('scene_go').onclick = sceneCallDone;
+  window.addEventListener('hashchange', () => {
+    if (activeView() === 'carte') sceneCallDone();
+  });
+}
+{
+  $('v-fiche').addEventListener('click', e => {
+    const b = e.target.closest('[data-fv]');
+    if (b) fSetView(b.dataset.fv);
+  });
+  // registered after route(): the views are already shown or hidden
+  window.addEventListener('hashchange', () => {
+    wViewApply();
+    fViewApply();
+  });
+  wViewApply();
+  fViewApply();
 }
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
@@ -18922,8 +18905,31 @@ function mpView(st, rolls) {
     rolls: (rolls || []).filter(r => !r.gm).slice(0, 40),
   };
 }
+// ---- active scene (Fred, 5 December): the GM chooses what the players see. « Backstage » keeps the players on
+// the scene they have (a frozen copy of the map, on the GM's computer only) while the GM opens and prepares another
+// map; « Show the players » makes the open map the active scene and calls every player to it.
+function mpScene() {
+  return MP.backstage && MP.frozen ? MP.frozen : memStateNow();
+}
+function mpBackstage(on) {
+  if (MP.role !== 'host') return;
+  MP.backstage = !!on;
+  MP.frozen = on ? JSON.parse(JSON.stringify(memStateNow())) : null;
+  MP.frozenN = on ? CTXN || '' : '';
+  if (!on) mpPushNow();
+  sceneUI();
+}
+function mpShowScene() {
+  if (MP.role !== 'host') return;
+  MP.backstage = false;
+  MP.frozen = null;
+  MP.sceneN = CTXN || '';
+  mpPushNow();
+  mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
+  sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
+}
 function mpState() {
-  const v = mpView(memStateNow(), RL);
+  const v = mpView(mpScene(), RL);
   return {
     type: 'state',
     best: revList(),
@@ -19047,7 +19053,7 @@ function mpPushNow(syncConn = null) {
     MP_SENT = null;
     return;
   }
-  const cur = mpView(memStateNow(), null),
+  const cur = mpView(mpScene(), null),
     chars = JSON.stringify(CH.list),
     folders = JSON.stringify(campaignFolders()),
     best = JSON.stringify(revList()),
@@ -19270,6 +19276,11 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (conn.prole === 'spec') return;
+  // backstage: the map the GM has open is not the players' scene; their map actions are refused and their
+  // view is put back to the scene they see
+  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env'].includes(m.type)) {
+    return mpSendRev(mpState(), conn);
+  }
   if (m.type === 'create-char') {
     if (conn.prole !== 'player' || typeof m.request !== 'string' || !/^[a-zA-Z0-9_-]{8,100}$/.test(m.request)) return;
     const reply = (me, msg = '') => mpSend({ type: 'created-char', request: m.request, me, msg }, conn);
@@ -19492,6 +19503,10 @@ function mpClientMsg(m) {
     setTimeout(mpLeave, 1500);
     return;
   }
+  if (m.type === 'goscene') {
+    sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
+    return;
+  }
   if (m.type === 'you') {
     mpSetRole(m.role);
     MP.me = MP.prole === 'spec' ? null : m.me || null;
@@ -19703,6 +19718,8 @@ async function mpHost(code) {
   MP.code = code || mpCode();
   MP.role = 'host';
   MP.conns = [];
+  MP.backstage = false;
+  MP.frozen = null;
   MP_SENT = null;
   document.body.classList.add('mp-host');
   ssSet(MPH, { code: MP.code, local: MP.local });
@@ -22859,7 +22876,7 @@ function foldApply(root) {
     const h = sec.querySelector('h3');
     if (!h || sec.closest('#c_mods')) return;
     // The integrated play tabs already provide navigation.
-    if (sec.closest('#play_workspace')) {
+    if (sec.closest('#play_workspace, #play_aux')) {
       sec.classList.remove('fold');
       h.classList.remove('foldh');
       h.removeAttribute('role');
