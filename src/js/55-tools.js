@@ -355,7 +355,7 @@ function usItems() {
   const seen = new Set();
   document
     .querySelectorAll(
-      '.view button[id], .view select[id], .view input[id][type=checkbox], header button[data-lang], header button[data-u], .tabs a',
+      '.view button[id], .view select[id], .view input[id][type=checkbox], #langs button, #units button, #themes button, .tabs a',
     )
     .forEach(el => {
       if (el.closest('#usdlg')) return;
@@ -377,10 +377,11 @@ function usItems() {
         d: vid
           ? {
               monde: L2('World', 'Monde'),
-              carte: L2('Map', 'Carte'),
+              carte: L2('Scene', 'Scène'),
               fiche: L2('Character', 'Personnage'),
               bestiaire: L2('Bestiary', 'Bestiaire'),
               regles: L2('Rules', 'Règles'),
+              multijoueur: L2('Options', 'Options'),
             }[vid]
           : '',
         go: () => {

@@ -1007,14 +1007,14 @@ function renderHand() {
   if (!c) {
     const prompt =
       MP.role === 'player'
-        ? L2('Choose your character in the Multiplayer tab.', 'Choisis ton personnage dans l’onglet Multijoueur.')
+        ? L2('Choose your character in the Options tab.', 'Choisis ton personnage dans l’onglet Options.')
         : L2(
             'Choose a character here or select their token on the map.',
             'Choisis un personnage ici ou sélectionne son pion sur la carte.',
           );
     const link =
       MP.role === 'player'
-        ? `<a href="#multijoueur">${t('mp_title')}</a>`
+        ? `<a href="#multijoueur">${t('tab_opts')}</a>`
         : `<a href="#fiche">${L2('Manage characters', 'Gérer les personnages')}</a>`;
     P.innerHTML = `<div class="hhead"><h3>${L2('Character', 'Personnage')}</h3><a class="play-jump" href="#carte">${L2('Scene', 'Scène')}</a></div><div class="play-empty-sheet">${sel}<p>${prompt}</p>${link}</div>`;
     return;

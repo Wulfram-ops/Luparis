@@ -9,7 +9,7 @@ Object.assign(T.en, {
   w_battle: 'Open the playable map',
   w_openlink: 'Open the link',
   w_citynote:
-    "The playable map opens in the Map tab (64×64 for a town, 128×128 for a city), always built the same way from this town's data; your edits, tokens and landmarks stay saved for it.",
+    "The playable map opens in the Scene (64×64 for a town, 128×128 for a city), always built the same way from this town's data; your edits, tokens and landmarks stay saved for it.",
   w_pk: {
     place: 'Place',
     temple: 'Temple, monastery',
@@ -84,7 +84,7 @@ Object.assign(T.fr, {
   w_battle: 'Ouvrir la carte jouable',
   w_openlink: 'Ouvrir le lien',
   w_citynote:
-    "La carte jouable s'ouvre dans l'onglet Carte (64×64 pour un bourg, 128×128 pour une cité), toujours construite de la même façon d'après les données de la ville ; tes modifications, pions et repères restent enregistrés pour elle.",
+    "La carte jouable s'ouvre dans la Scène (64×64 pour un bourg, 128×128 pour une cité), toujours construite de la même façon d'après les données de la ville ; tes modifications, pions et repères restent enregistrés pour elle.",
   w_pk: {
     place: 'Lieu',
     temple: 'Temple, monastère',
@@ -669,7 +669,7 @@ function renderMem() {
       ? memList()
           .map(m => memItem(m, true))
           .join('')
-      : `<li class="small">${L2('No saved map yet. In the Map tab, use “Save the map”.', "Aucune carte enregistrée. Dans l'onglet Carte, utilise « Enregistrer la carte ».")}</li>`;
+      : `<li class="small">${L2('No saved map yet. In the Scene, use “Save the map”.', 'Aucune carte enregistrée. Dans la Scène, utilise « Enregistrer la carte ».')}</li>`;
   const ml = $('mem_list');
   if (ml)
     ml.innerHTML = memList().length

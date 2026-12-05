@@ -376,7 +376,8 @@ def check_backup_import(browser, url: str) -> None:
           isinstance(best, list) and [m.get("id") for m in best] == ["u1"] and best[0].get("hab") == [], str(best))
     check("backup import: a broken map is refused and the board stays usable",
           D("N >= 8 && H.length === N && H.every(r => r.length === N) && Array.isArray(tokens)"))
-    page.click('.tabs a[data-v="bestiaire"]')
+    page.click('.tabs a[data-v="regles"]')
+    page.locator('#v-regles .cswitch a[data-cv="bestiaire"]').click()
     page.wait_for_timeout(300)
     check("backup import: the bestiary draws after the import", D("MON.some(m => m.id === 'u1')"))
     check("applyState refuses malformed maps without touching the board", D("""(() => {
@@ -588,10 +589,33 @@ def check_two_screens(browser, url: str) -> None:
     page.wait_for_function("typeof window.DBG === 'function'")
     D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
     tabs = page.evaluate("[...document.querySelectorAll('.tabs a')].map(a => a.dataset.v)")
-    check("no Play tab: World, Character, Bestiary, Rules, Multiplayer", tabs == ["monde", "fiche", "bestiaire", "regles", "multijoueur"], str(tabs))
+    check("four tabs: World, Character, Compendium, Options", tabs == ["monde", "fiche", "regles", "multijoueur"], str(tabs))
     page.keyboard.press("Digit2")
     page.wait_for_timeout(100)
-    check("number keys follow the five tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
+    check("number keys follow the four tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
+    # Compendium = rules + bestiary; Options = preferences + the game (Fred, 5 December)
+    page.click('.tabs a[data-v="regles"]')
+    page.locator('#v-regles .cswitch a[data-cv="bestiaire"]').click()
+    page.wait_for_timeout(200)
+    check("Compendium: the switch opens the bestiary, the Compendium tab stays lit",
+          page.locator("#bt").is_visible() and page.evaluate("document.querySelector('.tabs a[aria-current]')?.dataset.v") == "regles"
+          and page.locator('#v-bestiaire .cswitch a.on').get_attribute("data-cv") == "bestiaire")
+    page.evaluate("location.hash = '#compendium'")
+    page.wait_for_timeout(200)
+    check("#compendium opens the rules", page.locator("#v-regles").is_visible())
+    page.evaluate("location.hash = '#options'")
+    page.wait_for_timeout(200)
+    check("Options holds language, distances, theme and the game",
+          page.locator("#langs").is_visible() and page.locator("#units").is_visible() and page.locator("#themes").is_visible()
+          and page.locator("#mp_card").is_visible() and page.locator("header.rail #langs").count() == 0)
+    page.locator('#themes [data-th="dark"]').click()
+    page.reload()
+    page.wait_for_function("typeof window.DBG === 'function'")
+    check("the dark theme is kept", page.evaluate("document.documentElement.dataset.theme") == "dark"
+          and page.evaluate("getComputedStyle(document.body).colorScheme") in ("dark", "normal"))
+    page.evaluate("location.hash = '#options'")
+    page.locator('#themes [data-th="auto"]').click()
+    check("« Like the device » drops the forced theme", page.evaluate("document.documentElement.dataset.theme") is None)
     page.click('.tabs a[data-v="monde"]')
     page.locator('#v-monde .wswitch a[data-wv="carte"]').click()
     page.wait_for_timeout(200)
@@ -894,9 +918,11 @@ def run(chrome: str | None) -> None:
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
 
         # every tab opens without a script error
-        for tab in ("monde", "fiche", "bestiaire", "regles", "multijoueur"):
+        for tab in ("monde", "fiche", "regles", "multijoueur"):
             page.click(f'.tabs a[data-v="{tab}"]')
             page.wait_for_timeout(700 if tab != "monde" else 1500)
+        page.evaluate("location.hash = '#bestiaire'")
+        page.wait_for_timeout(700)
         # the scene (battle map) is the World tab's second view
         page.evaluate("location.hash = '#carte'")
         page.wait_for_timeout(150)
@@ -1105,8 +1131,8 @@ def run(chrome: str | None) -> None:
         # changing a preference while signed in schedules a debounced profile upsert
         upserts_before = len(profile_upserts)
         page.evaluate("document.getElementById('acctdlg').close()")
-        page.click('#units button[data-u="ft"]')
-        page.click('#langs button[data-lang="en"]')
+        page.locator('#units button[data-u="ft"]').dispatch_event("click")
+        page.locator('#langs button[data-lang="en"]').dispatch_event("click")
         page.click("#rail_mini")
         page.wait_for_timeout(1000)
         calls_after = page.evaluate("window.__sb")
@@ -1198,7 +1224,7 @@ def run(chrome: str | None) -> None:
             ("fr", "Guilde des Aventuriers", "10 PO de frais de dossier collectifs", "Jet d'attaque = d20 + modificateur de la case,"),
             ("en", "Adventurers' Guild", "10 GP company filing fee", "Attack roll = d20 + cell modifier,"),
         ):
-            page.click(f'#langs button[data-lang="{lang}"]')
+            page.locator(f'#langs button[data-lang="{lang}"]').dispatch_event("click")
             toc = page.locator('#toc [data-to="r-guilde"]').filter(has_text=title)
             toc.click()
             check(
@@ -1222,7 +1248,7 @@ def run(chrome: str | None) -> None:
             ),
         )
         page.set_viewport_size(viewport)
-        page.click(f'#langs button[data-lang="{original_lang}"]')
+        page.locator(f'#langs button[data-lang="{original_lang}"]').dispatch_event("click")
         page.locator("#r-aide").scroll_into_view_if_needed()
         page.evaluate("location.hash = '#carte'")
         page.wait_for_timeout(150)
@@ -1511,7 +1537,7 @@ def run(chrome: str | None) -> None:
         page.locator("#mode_play").click()
         check("Play mode is back", D("document.body.classList.contains('mode-play')"))
         check("AI generation is specific to edit mode", not page.locator("#map_ai_open").is_visible())
-        page.keyboard.press("5")
+        page.keyboard.press("4")
         page.locator("#v-multijoueur").wait_for(state="visible")
         check("multiplayer has its own tab", page.locator("#mp_host").is_visible() and not page.locator("#play_workspace").is_visible())
         # WEB-016: the address without a tab opens the world map
@@ -1522,9 +1548,9 @@ def run(chrome: str | None) -> None:
         check("floating rolls can open outside the scene", page.locator("#rl_list").is_visible() and page.locator("#rl_list li.new").count() == 1)
         page.locator("#rl_tog").click()
         page.click('.tabs a[data-v="fiche"]')
-        page.locator('#langs button[data-lang="fr"]').click()
+        page.locator('#langs button[data-lang="fr"]').dispatch_event("click")
         check("French workspace labels", page.locator("#play_customize").inner_text()=="Personnaliser" and page.locator('[data-fv="play"]').inner_text()=="En jeu")
-        page.locator('#langs button[data-lang="en"]').click()
+        page.locator('#langs button[data-lang="en"]').dispatch_event("click")
         check("English workspace labels", page.locator("#play_customize").inner_text()=="Customize")
         # Quick placement belongs to the map toolbar
         page.evaluate("location.hash = '#carte'")
