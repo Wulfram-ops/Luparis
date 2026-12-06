@@ -38,7 +38,7 @@ Total des valeurs ≤ Tier. Payé en Mana (sort) ou en Souffle (arme).
 
 #### Distances et terrain
 
-1 case = 5 pieds (1,5 m), diagonales comprises ; +5 pieds par niveau de hauteur.
+1 case = 5 pieds (1,5 m). On compte les cases en ligne droite, sans diagonale : une case en diagonale coûte 2 cases, 10 pieds (7 cases sur un axe et 2 sur l’autre = 9 cases, 45 pieds) ; +5 pieds par niveau de hauteur.
 
 +1 couvert partiel, +2 couvert, +3 infranchissable ; −1 difficile, −2 infranchissable.
 
