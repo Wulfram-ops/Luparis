@@ -26,11 +26,19 @@ jobs:
           set -euo pipefail
           python3 tools/build_site.py --check
           python3 foundry/build_release.py --out foundry-release
-          cd foundry-release
-          sha256sum --check <<'EOF'
-          b1d0d4e60618a208cca858ae19eebaacca490fa506b3eb76858cd651b48fe93a  system.json
-          8dba9bcc6446c539e713cd10d5c6e42c72d682cc422659055a4fe7653c4a4239  luparis-playtest-0.1.3.zip
-          EOF
+          printf '%s  %s\n' b1d0d4e60618a208cca858ae19eebaacca490fa506b3eb76858cd651b48fe93a foundry-release/system.json | sha256sum --check
+          # Windows and Linux may compress the same bytes differently.
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile("foundry-release/luparis-playtest-0.1.3.zip") as archive:
+              assert archive.testzip() is None
+              names = sorted(archive.namelist())
+              assert len(set(names)) == len(names)
+              members = [(name, hashlib.sha256(archive.read(name)).hexdigest()) for name in names]
+          digest = hashlib.sha256(json.dumps(members, separators=(",", ":")).encode()).hexdigest()
+          assert digest == "75acd476a09be9bad32fee4b63e1e1075bab3fdb90a37b34846ed0a3e3d510cd", digest
+          print("Verified identical decompressed archive contents")
+          PY
       - name: Publish the archive, then replace the stable manifest
         env:
           GH_TOKEN: ${{ github.token }}
