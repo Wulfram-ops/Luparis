@@ -1,5 +1,6 @@
 import {
   intentions,
+  schools,
   domains,
   deriveHero,
   matrix,
@@ -128,6 +129,8 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
             domains.map(d => ({ i, d, label: tr(`${t(i)} ${t(d)}`, `${t(d)} ${t(i)}`), value: matrix(profile, i, d) })),
           )
         : [],
+      spellOptions:
+        hero && active ? schools.map(key => ({ key, label: t('School_' + key), die: active.spellDice[key] })) : [],
       profile,
       editable: this.isEditable,
     };
@@ -154,7 +157,10 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const rules = current(),
       s = this.actor.system;
     const [i, d] = (this.element.querySelector('[data-matrix]')?.value ?? 'power:physical').split(':');
+    const school = this.actor.type === 'hero' ? this.element.querySelector('[data-school]')?.value : undefined;
+    if (school && !schools.includes(school)) throw new Error(t('BadStats'));
     const mod = this.actor.type === 'hero' ? matrix(s, i, d) : s.attackBonus;
+    const die = school ? rules.spellDice[school] : s.weaponDie;
     const Roll = foundry.dice.Roll;
     const style = this.element.querySelector('[data-roll-style]')?.value;
     const toHit = await new Roll(
@@ -165,10 +171,18 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
           : formula(1, 20, mod),
     ).evaluate();
     const face = toHit.dice[0].results.find(x => x.active !== false && !x.discarded)?.result;
-    const damage = await new Roll(formula(damageCount(s.tier, face, rules), s.weaponDie, mod)).evaluate();
+    const damageFormula = formula(damageCount(s.tier, face, rules), die, mod);
+    const damage = await new Roll(damageFormula).evaluate();
     await toHit.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: esc(fmt('AttackResult', { version: rules.version, face, damage: Math.max(0, damage.total) })),
+      flavor: esc(
+        fmt('AttackResult', {
+          version: rules.version,
+          face,
+          formula: damageFormula,
+          damage: Math.max(0, damage.total),
+        }),
+      ),
     });
   }
   async receive() {

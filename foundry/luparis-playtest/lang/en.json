@@ -30,7 +30,7 @@
     "Save": "Save profile",
     "RulesLoading": "Rules have not loaded yet.",
     "BadStats": "Invalid values: check the numbers, dice and thresholds.",
-    "AttackResult": "Luparis {version} · natural d20 {face} · damage on hit: {damage}",
+    "AttackResult": "Luparis {version} · natural d20 {face} · damage on hit: {formula} = {damage}",
     "AttackTotal": "Attack total",
     "NaturalDie": "Natural d20",
     "RawDamage": "Raw damage",
@@ -72,6 +72,15 @@
     "evasion": "Evasion",
     "minor": "Minor threshold",
     "major": "Major threshold",
-    "severe": "Severe threshold"
+    "severe": "Severe threshold",
+    "Source": "Damage source",
+    "Weapon": "Weapon",
+    "School_afflux": "Surge",
+    "School_creuset": "Alchemy",
+    "School_mirage": "Mirage",
+    "School_horizon": "Horizon",
+    "School_eidolon": "Eidolon",
+    "School_egide": "Aegis",
+    "School_harmonie": "Harmony"
   }
 }

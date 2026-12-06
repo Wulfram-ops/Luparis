@@ -1,6 +1,7 @@
 export const intentions = ['power', 'finesse', 'resist'];
 export const domains = ['physical', 'mental', 'social'];
 export const dieSizes = [4, 6, 8, 10, 12];
+export const schools = ['afflux', 'creuset', 'mirage', 'horizon', 'eidolon', 'egide', 'harmonie'];
 const versionRE = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 
 export function validateRules(input) {
@@ -17,7 +18,15 @@ export function validateRules(input) {
   )
     throw new Error('Unsupported Luparis rules');
   const { schema, version, base, critMultiplier, wearStamina, feetPerCell } = input;
-  return { schema, version, base, critMultiplier, wearStamina, feetPerCell };
+  const spellDice = input.spellDice ?? Object.fromEntries(schools.map(school => [school, 8]));
+  if (
+    typeof spellDice !== 'object' ||
+    Object.keys(spellDice).length !== schools.length ||
+    schools.some(school => !Object.hasOwn(spellDice, school) || !dieSizes.includes(spellDice[school]))
+  ) {
+    throw new Error('Unsupported Luparis spell dice');
+  }
+  return { schema, version, base, critMultiplier, wearStamina, feetPerCell, spellDice: { ...spellDice } };
 }
 
 export function newerVersion(a, b) {

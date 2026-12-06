@@ -30,7 +30,7 @@
     "Save": "Enregistrer le profil",
     "RulesLoading": "Les règles n’ont pas encore chargé.",
     "BadStats": "Valeurs invalides : vérifiez les nombres, les dés et les seuils.",
-    "AttackResult": "Luparis {version} · d20 naturel {face} · dégâts sur touche : {damage}",
+    "AttackResult": "Luparis {version} · d20 naturel {face} · dégâts sur touche : {formula} = {damage}",
     "AttackTotal": "Total de l’attaque",
     "NaturalDie": "D20 naturel",
     "RawDamage": "Dégâts bruts",
@@ -72,6 +72,15 @@
     "evasion": "Esquive",
     "minor": "Seuil mineur",
     "major": "Seuil majeur",
-    "severe": "Seuil sévère"
+    "severe": "Seuil sévère",
+    "Source": "Source des dégâts",
+    "Weapon": "Arme",
+    "School_afflux": "Afflux",
+    "School_creuset": "Alchimie",
+    "School_mirage": "Mirage",
+    "School_horizon": "Horizon",
+    "School_eidolon": "Eidolon",
+    "School_egide": "Égide",
+    "School_harmonie": "Harmonie"
   }
 }

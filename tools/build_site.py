@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -37,7 +38,13 @@ def build_app() -> str:
     body = "".join(f"// ---- {f.name}\n{f.read_text(encoding='utf-8')}" for f in body_files)
     talent_v = short_hash((SRC / TALENT_NAME).read_bytes())
     import_line = f"import {{ TAL, TALG, STANCES, SFC, PATR }} from './src/js/{TALENT_NAME}?v={talent_v}';\n"
-    return f"{HEADER}{import_line}{prelude}{{\n{body}}}\n"
+    rules = json.loads((ROOT / "foundry" / "luparis-playtest" / "rules.json").read_text(encoding="utf-8"))
+    spell_dice = rules["spellDice"]
+    schools = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", "harmonie"}
+    if set(spell_dice) != schools or any(type(d) is not int or d not in (4, 6, 8, 10, 12) for d in spell_dice.values()):
+        sys.exit("Invalid shared Luparis spell dice")
+    shared = json.dumps(spell_dice, separators=(",", ":"), sort_keys=True)
+    return f"{HEADER}{import_line}const SDIE = Object.freeze({shared});\n{prelude}{{\n{body}}}\n"
 
 
 def short_hash(data: str | bytes) -> str:
