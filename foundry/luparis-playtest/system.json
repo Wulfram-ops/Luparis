@@ -1,0 +1,15 @@
+{
+  "id": "luparis-playtest",
+  "title": "Luparis • Playtest",
+  "description": "Banc d’essai privé des règles Luparis.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "14", "maximum": "14" },
+  "documentTypes": { "Actor": { "hero": {}, "creature": {} } },
+  "esmodules": ["scripts/foundry.mjs"],
+  "styles": ["styles/playtest.css"],
+  "languages": [
+    { "lang": "fr", "name": "Français", "path": "lang/fr.json" },
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ],
+  "url": "https://luparis.fr/"
+}

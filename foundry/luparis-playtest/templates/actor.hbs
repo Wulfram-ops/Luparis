@@ -1,0 +1,26 @@
+<section class="luparis-sheet">
+  <header><strong>{{actor.name}}</strong> · {{localize "LUPARIS.Rules"}} {{version}}</header>
+  {{#if editable}}
+    {{#if hero}}
+      <label>{{localize "LUPARIS.Matrix"}} <select data-matrix>
+        {{#each cells}}<option value="{{i}}:{{d}}">{{label}} ({{value}})</option>{{/each}}
+      </select></label>
+    {{/if}}
+    <label>{{localize "LUPARIS.RollStyle"}} <select data-roll-style>
+      <option value="normal">{{localize "LUPARIS.Normal"}}</option>
+      <option value="adv">{{localize "LUPARIS.Advantage"}}</option>
+      <option value="dis">{{localize "LUPARIS.Disadvantage"}}</option>
+    </select></label>
+    <div class="lp-actions">
+      <button type="button" data-action="attack">{{localize "LUPARIS.Attack"}}</button>
+      <button type="button" data-action="damage">{{localize "LUPARIS.Damage"}}</button>
+      {{#if hero}}<button type="button" data-action="intercept">{{localize "LUPARIS.Intercept"}}</button>{{/if}}
+    </div>
+    <p>{{localize "LUPARIS.vitality"}} : {{profile.vitality}} · {{localize "LUPARIS.stamina"}} : {{profile.stamina}}</p>
+    <p>{{localize "LUPARIS.evasion"}} : {{limits.evasion}} · {{localize "LUPARIS.Thresholds"}} : {{limits.minor}} / {{limits.major}} / {{limits.severe}}</p>
+    <details><summary>{{localize "LUPARIS.Profile"}}</summary>
+      <div class="lp-profile">{{#each statFields}}<label>{{label}} <input type="number" required step="1" value="{{value}}" data-stat="{{key}}"></label>{{/each}}</div>
+      <button type="button" data-action="saveProfile">{{localize "LUPARIS.Save"}}</button>
+    </details>
+  {{/if}}
+</section>

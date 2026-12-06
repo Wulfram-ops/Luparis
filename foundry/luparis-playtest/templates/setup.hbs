@@ -1,0 +1,9 @@
+<section class="luparis-sheet">
+  <p>{{localize "LUPARIS.Rules"}} : <strong>{{version}}</strong>{{#if pinned}} · {{localize "LUPARIS.Pinned"}} : {{pinned}}{{/if}}</p>
+  {{#if bestiary}}<p>{{localize "LUPARIS.LastBestiary"}} : {{bestiary}}</p>{{/if}}
+  <button type="button" data-action="check">{{localize "LUPARIS.Check"}}</button>
+  {{#if next}}<button type="button" data-action="accept">{{localize "LUPARIS.ApplyNext"}} : {{next}}</button>{{/if}}
+  <hr>
+  {{#if seeded}}<p>{{localize "LUPARIS.AlreadySeeded"}}</p>{{else}}<button type="button" data-action="seed">{{localize "LUPARIS.Seed"}}</button>{{/if}}
+  <p>{{localize "LUPARIS.AssignOwnership"}}</p>
+</section>

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "s-goblin",
+    "n": [
+      "Goblin",
+      "Gobelin"
+    ],
+    "type": "humanoid",
+    "fp": "1/4",
+    "sz": "S",
+    "ca": 15,
+    "pv": 7,
+    "init": 2,
+    "hab": [
+      "foret"
+    ],
+    "no": "Attaques : Cimeterre +2, 1d6+2 · Arc court +2, 1d6+2. Capacités : Fuite agile.",
+    "noen": "Attacks: Scimitar +2, 1d6+2 · Shortbow +2, 1d6+2. Traits: Nimble Escape.",
+    "src": "srd"
+  },
+  {
+    "id": "s-hobgoblin",
+    "n": [
+      "Hobgoblin",
+      "Hobgobelin"
+    ],
+    "type": "humanoid",
+    "fp": "1/2",
+    "sz": "M",
+    "ca": 18,
+    "pv": 11,
+    "init": 1,
+    "hab": [
+      "foret"
+    ],
+    "no": "Attaques : Arc long +1, 1d8+1. Capacités : Avantage martial.",
+    "noen": "Attacks: Longbow +1, 1d8+1. Traits: Martial Advantage.",
+    "src": "srd"
+  }
+]

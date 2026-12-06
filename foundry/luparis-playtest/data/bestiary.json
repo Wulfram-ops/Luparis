@@ -1,0 +1,237 @@
+{
+  "s-goblin": {
+    "al": [
+      "neutral evil",
+      "neutre mauvais"
+    ],
+    "spd": [
+      "6 tiles",
+      "6 cases"
+    ],
+    "sen": [
+      "darkvision 12 tiles, passive Perception 9",
+      "vision dans le noir 12 cases, Perception passive 9"
+    ],
+    "lng": [
+      "Common, Goblin",
+      "commun, gobelin"
+    ],
+    "mx": [
+      0,
+      -1,
+      -2,
+      2,
+      1,
+      0,
+      0,
+      -1,
+      -2
+    ],
+    "sv": [],
+    "sk": [
+      [
+        "Stealth",
+        "Discrétion"
+      ]
+    ],
+    "res": [
+      "",
+      ""
+    ],
+    "imm": [
+      "",
+      ""
+    ],
+    "vul": [
+      "",
+      ""
+    ],
+    "cimm": [
+      "",
+      ""
+    ],
+    "mast": 1,
+    "atk": [
+      {
+        "n": [
+          "Scimitar",
+          "Cimeterre"
+        ],
+        "ab": 2,
+        "nd": 1,
+        "dd": 6,
+        "mod": 2,
+        "ty": [
+          "slashing",
+          "tranchants"
+        ],
+        "how": [
+          "Melee, reach 1 tile, one target",
+          "Corps à corps, allonge 1 case, une cible"
+        ],
+        "plus": null,
+        "rest": [
+          "",
+          ""
+        ]
+      },
+      {
+        "n": [
+          "Shortbow",
+          "Arc court"
+        ],
+        "ab": 2,
+        "nd": 1,
+        "dd": 6,
+        "mod": 2,
+        "ty": [
+          "piercing",
+          "perforants"
+        ],
+        "how": [
+          "Ranged, range 16/64 tiles, one target",
+          "Distance, portée 16/64 cases, une cible"
+        ],
+        "plus": null,
+        "rest": [
+          "",
+          ""
+        ]
+      }
+    ],
+    "tr": [
+      [
+        "Nimble Escape",
+        "Fuite agile",
+        "The goblin can take the Disengage or Hide action as a bonus action on each of its turns.",
+        "Se désengage ou se cache en action bonus à chaque tour."
+      ]
+    ],
+    "act": [],
+    "leg": [],
+    "rea": [],
+    "st": [
+      0,
+      2,
+      0,
+      0,
+      -1,
+      -2
+    ]
+  },
+  "s-hobgoblin": {
+    "al": [
+      "lawful evil",
+      "loyal mauvais"
+    ],
+    "spd": [
+      "6 tiles",
+      "6 cases"
+    ],
+    "sen": [
+      "darkvision 12 tiles, passive Perception 10",
+      "vision dans le noir 12 cases, Perception passive 10"
+    ],
+    "lng": [
+      "Common, Goblin",
+      "commun, gobelin"
+    ],
+    "mx": [
+      1,
+      0,
+      -1,
+      1,
+      0,
+      -1,
+      1,
+      0,
+      -1
+    ],
+    "sv": [],
+    "sk": [],
+    "res": [
+      "",
+      ""
+    ],
+    "imm": [
+      "",
+      ""
+    ],
+    "vul": [
+      "",
+      ""
+    ],
+    "cimm": [
+      "",
+      ""
+    ],
+    "mast": 1,
+    "atk": [
+      {
+        "n": [
+          "Longsword",
+          "Épée longue"
+        ],
+        "ab": 1,
+        "nd": 1,
+        "dd": 8,
+        "mod": 1,
+        "ty": [
+          "slashing",
+          "tranchants"
+        ],
+        "how": [
+          "Melee, reach 1 tile, one target",
+          "Corps à corps, allonge 1 case, une cible"
+        ],
+        "plus": null,
+        "rest": [
+          "or 1d10+1 slashing damage if used with two hands.",
+          "ou 1d10+1 dégâts tranchants à deux mains."
+        ]
+      },
+      {
+        "n": [
+          "Longbow",
+          "Arc long"
+        ],
+        "ab": 1,
+        "nd": 1,
+        "dd": 8,
+        "mod": 1,
+        "ty": [
+          "piercing",
+          "perforants"
+        ],
+        "how": [
+          "Ranged, range 30/120 tiles, one target",
+          "Distance, portée 30/120 cases, une cible"
+        ],
+        "plus": null,
+        "rest": [
+          "",
+          ""
+        ]
+      }
+    ],
+    "tr": [
+      [
+        "Martial Advantage",
+        "Avantage martial",
+        "Once per turn, the hobgoblin can deal an extra 2d6 damage to a creature it hits with a weapon attack if that creature is within 1 tile of an ally of the hobgoblin that isn't incapacitated.",
+        "Avantage martial (1/tour) : +2d6 de dégâts si la cible est à 1 case d'un allié valide."
+      ]
+    ],
+    "act": [],
+    "leg": [],
+    "rea": [],
+    "st": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      -1
+    ]
+  }
+}

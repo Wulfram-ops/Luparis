@@ -1,0 +1,175 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { SITE } from '../luparis-playtest/scripts/feed.mjs';
+
+const pkg = new URL('../luparis-playtest/', import.meta.url);
+const read = file => fs.readFile(new URL(file, pkg), 'utf8');
+
+test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version gardé hors séance', async () => {
+  const hooks = {},
+    stored = new Map(),
+    info = [],
+    warnings = [],
+    actors = [],
+    scenes = [],
+    sent = [];
+  const base = JSON.parse(await read('rules.json'));
+  const fr = JSON.parse(await read('lang/fr.json')).LUPARIS;
+  const en = JSON.parse(await read('lang/en.json')).LUPARIS;
+  const manifest = JSON.parse(await read('system.json'));
+  assert.deepEqual(Object.keys(fr), Object.keys(en));
+  for (const path of [...manifest.esmodules, ...manifest.styles, ...manifest.languages.map(x => x.path)])
+    await read(path);
+  const localize = k => fr[k.split('.').at(-1)] ?? k;
+  const doc = ({ flags = {}, ...other }) => ({ ...other, getFlag: (scope, key) => flags[scope]?.[key] });
+  let menu,
+    Sheet,
+    dialog,
+    reloaded = false,
+    remoteRules = null;
+  class App {
+    async _prepareContext() {
+      return { actor: this.actor };
+    }
+    render() {}
+  }
+  class Dice {
+    constructor(formula) {
+      this.formula = formula;
+    }
+    async evaluate() {
+      this.dice = [{ results: [{ result: 20, active: true }] }];
+      this.total = this.formula.startsWith('1d20') ? 23 : 19;
+      return this;
+    }
+    async toMessage(message) {
+      sent.push({ formula: this.formula, ...message });
+    }
+  }
+  Object.assign(globalThis, {
+    Hooks: { once: (key, handler) => (hooks[key] = handler) },
+    CONFIG: { Actor: {}, Combat: {} },
+    CONST: { GRID_TYPES: { SQUARE: 1 }, GRID_DIAGONALS: { RECTILINEAR: 3 } },
+    location: {
+      reload() {
+        reloaded = true;
+      },
+    },
+    ui: { notifications: { warn: x => warnings.push(x), info: x => info.push(x) } },
+    Actor: {
+      create: async x => {
+        const a = doc({ id: `a${actors.length}`, ...x });
+        actors.push(a);
+        return a;
+      },
+    },
+    Scene: {
+      create: async x => {
+        const a = doc(x);
+        scenes.push(a);
+        return a;
+      },
+    },
+    ChatMessage: { getSpeaker: () => ({ alias: 'test' }) },
+    game: {
+      i18n: {
+        lang: 'fr',
+        localize,
+        format: (key, data) => localize(key).replace(/\{(\w+)\}/g, (_, k) => String(data[k])),
+      },
+      user: { id: 'gm', isGM: true },
+      users: [{ id: 'gm', active: true }],
+      actors,
+      scenes,
+      settings: {
+        register: (_id, k, option) => stored.set(k, option.default),
+        registerMenu: (_id, _k, option) => (menu = new option.type()),
+        get: (_id, k) => stored.get(k),
+        set: async (_id, k, v) => {
+          stored.set(k, v);
+        },
+      },
+    },
+    foundry: {
+      abstract: { TypeDataModel: class {} },
+      data: {
+        fields: {
+          NumberField: class {
+            constructor(o) {
+              this.initial = o.initial;
+            }
+          },
+        },
+      },
+      documents: { Actor: class {} },
+      dice: { Roll: Dice },
+      applications: {
+        api: {
+          ApplicationV2: App,
+          HandlebarsApplicationMixin: x => x,
+          DialogV2: { input: async () => dialog, confirm: async () => true },
+        },
+        sheets: { ActorSheetV2: App },
+        apps: { DocumentSheetConfig: { registerSheet: (_a, _id, c) => (Sheet = c) } },
+      },
+    },
+    fetch: async path => {
+      if (path === SITE.rules)
+        return remoteRules
+          ? new Response(JSON.stringify(remoteRules), { headers: { 'content-type': 'application/json' } })
+          : new Response('', { status: 404 });
+      if (path === SITE.catalogue || path === SITE.bestiary) throw new Error('offline');
+      if (path.endsWith('assets/moulin.webp')) return new Response(null, { headers: { 'content-type': 'image/webp' } });
+      return new Response(await read(path.split('luparis-playtest/').at(-1)));
+    },
+  });
+  await import('../luparis-playtest/scripts/foundry.mjs');
+  hooks.init();
+  await hooks.ready();
+  const options = menu.constructor.DEFAULT_OPTIONS.actions;
+  await options.check.call(menu);
+  await options.seed.call(menu);
+  await options.seed.call(menu);
+  assert.deepEqual(Object.keys(CONFIG.Actor.dataModels), ['hero', 'creature']);
+  assert.equal(actors.length, 7);
+  assert.equal(scenes.length, 1);
+  assert.equal(scenes[0].tokens.length, 7);
+  assert.equal(scenes[0].grid.diagonals, 3);
+  assert.equal(scenes[0].background.src, 'systems/luparis-playtest/assets/moulin.webp');
+  const player = new Sheet();
+  player.isEditable = true;
+  const hero = actors[0];
+  const saved = Object.fromEntries(
+    Object.entries(CONFIG.Actor.dataModels.hero.defineSchema()).map(([k, v]) => [k, v.initial]),
+  );
+  player.actor = {
+    ...hero,
+    system: { ...saved, ...hero.system },
+    update: async fields => {
+      for (const [k, v] of Object.entries(fields)) player.actor.system[k.slice(7)] = v;
+    },
+  };
+  player.element = { querySelector: key => (key === '[data-matrix]' ? { value: 'power:physical' } : null) };
+  assert.equal((await player._prepareContext({})).cells.length, 9);
+  await player.attack();
+  assert.equal(sent[0].formula, '1d20+3');
+  assert.match(sent[0].flavor, /d20 naturel 20.*19/);
+  dialog = { total: 19, natural: 14, raw: 12, adjustment: 0, multi: 1 };
+  await player.receive();
+  assert.equal(player.actor.system.vitality, 3); // threshold 1 hit on a 4-box sentinel.
+  dialog = { used: true };
+  await player.intercept();
+  assert.equal(player.actor.system.stamina, 3);
+  remoteRules = { ...base, version: '0.2.0' };
+  await options.check.call(menu);
+  assert.equal((await menu._prepareContext({})).next, '0.2.0');
+  game.users.push({ id: 'player', active: true });
+  await options.accept.call(menu);
+  assert.equal(reloaded, false);
+  assert.equal(warnings.length, 1);
+  game.users.pop();
+  await options.accept.call(menu);
+  assert.equal(stored.get('pinned').version, '0.2.0');
+  assert.equal(reloaded, true);
+});

@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "base": "bc37d3d",
+  "critMultiplier": 2,
+  "wearStamina": 1,
+  "feetPerCell": 5
+}
