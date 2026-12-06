@@ -161,7 +161,7 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   dialog = { used: true };
   await player.intercept();
   assert.equal(player.actor.system.stamina, 3);
-  remoteRules = { ...base, version: '0.2.0' };
+  remoteRules = { ...base, version: '0.2.0', spellDice: { ...base.spellDice, afflux: 10 } };
   await options.check.call(menu);
   assert.equal((await menu._prepareContext({})).next, '0.2.0');
   game.users.push({ id: 'player', active: true });
@@ -172,4 +172,12 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   await options.accept.call(menu);
   assert.equal(stored.get('pinned').version, '0.2.0');
   assert.equal(reloaded, true);
+  await hooks.ready();
+  player.element = {
+    querySelector: key =>
+      key === '[data-matrix]' ? { value: 'power:mental' } : key === '[data-school]' ? { value: 'afflux' } : null,
+  };
+  await player.attack();
+  assert.match(sent.at(-1).flavor, /4d10\+2/);
+  assert.equal((await player._prepareContext({})).spellOptions.find(s => s.key === 'afflux').die, 10);
 });

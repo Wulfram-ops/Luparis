@@ -27,3 +27,18 @@ Pour les mises à jour **du système** par URL Foundry, publier ultérieurement 
 ## Vérifications développeur
 
 Depuis la racine du dépôt : `node --test foundry/tests/*.test.mjs`. Tests du calcul, de la version et du mode hors ligne, de l’inscription des fiches, et du parcours de création du moulin avec une simulation de l’API Foundry. La dernière validation doit se faire dans un vrai monde Foundry v14 : ouvrir les deux types de fiches, attribuer un héros à un joueur, lancer une attaque puis appliquer ses dégâts, et rouvrir le menu pour vérifier que la scène n’est pas recréée.
+
+## Installation par URL : préparation du canal de test
+
+La CI de la branche fabrique un **artefact de prévisualisation**, pas une release. Localement :
+`python3 foundry/build_release.py --out /tmp/luparis-release`.
+Le ZIP distribué par manifeste a `system.json` à sa racine ; c’est différent du ZIP privé à extraire dans le dossier `systems/`. Le paquet public n’embarque ni la carte du moulin, ni les notes ou données de campagne.
+
+Après accord sur la première publication :
+
+1. Publier le ZIP exact comme asset de la prérelease au tag de version indiqué dans `download`.
+2. Publier ensuite `system.json` comme asset de la prérelease dédiée `foundry-manifest`. Garder cette URL stable ; ne pas utiliser la dernière release générale du dépôt. Vérifier les deux liens depuis une session sans connexion GitHub.
+3. Dans **Systèmes de jeu → Installer un système**, coller l’URL stable de `system.json`. Tester l'installation dans un environnement Foundry v14 isolé. Si la v0 manuelle est déjà installée, ne pas la désinstaller à l’aveugle : préserver ses mondes et vérifier que le manifeste a été rattaché.
+4. Pour une nouvelle version du code, publier d’abord le ZIP immuable, puis mettre le manifeste à jour. Foundry le consulte depuis **Vérifier les mises à jour** ; il ne remplace pas le code en cours de partie. Un futur module aurait son propre `module.json` et son propre ZIP. Le flux de règles reste distinct.
+
+Ne pas publier le lien d’installation comme fonctionnel tant que les deux assets ne sont pas réellement accessibles.

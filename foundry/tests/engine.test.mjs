@@ -69,7 +69,7 @@ test('Le bestiaire public est filtré et une recharge de règles ne remplace jam
   });
   assert.equal(result.rules.version, '0.2.0');
   assert.equal(result.rules.notes, undefined);
-  assert.equal(base.version, '0.1.0');
+  assert.equal(base.version, '0.1.1');
   assert.deepEqual(Object.keys(result.monsters), ['s-goblin', 's-hobgoblin']);
   assert.equal(result.monsters['s-goblin'].attackBonus, 2);
   assert.equal(result.monsters['s-goblin'].vitality, 2);

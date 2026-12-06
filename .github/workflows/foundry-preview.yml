@@ -1,0 +1,30 @@
+name: Foundry preview
+
+on:
+  push:
+    branches: [playtest/foundry-v0]
+    paths:
+      - "foundry/**"
+      - "tools/build_site.py"
+      - "src/js/35-character.js"
+      - ".github/workflows/foundry-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node --test foundry/tests/*.test.mjs
+      - run: python3 tools/build_site.py --check
+      - run: python3 foundry/build_release.py --out foundry-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foundry-preview
+          path: foundry-preview/
+          if-no-files-found: error
