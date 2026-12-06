@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { planCompendium, syncCompendium, PACK_NAME } from '../luparis-playtest/scripts/compendium.mjs';
-import { supportedMonsters } from '../luparis-playtest/scripts/feed.mjs';
+import { bestiarySnapshot, supportedMonsters } from '../luparis-playtest/scripts/feed.mjs';
 
 const read = async name => JSON.parse(await readFile(new URL('../luparis-playtest/data/' + name, import.meta.url)));
 const input = supportedMonsters(await read('monsters.json'), await read('bestiary.json'));
@@ -80,4 +80,37 @@ test('Un document local non synchronisé n’est ni modifié ni supprimé', () =
   assert.equal(result.create.length, 2);
   assert.deepEqual(result.update, []);
   assert.throws(() => planCompendium({}, [local], id, 1));
+});
+
+test('Le catalogue public fournit des profils compatibles au-delà des deux acteurs de démonstration', async () => {
+  const fixtures = new URL('../../', import.meta.url);
+  const rows = JSON.parse(await readFile(new URL('srd-monsters.json', fixtures)));
+  const details = JSON.parse(await readFile(new URL('srd-luparis.json', fixtures)));
+  const all = supportedMonsters(rows, details);
+  assert.ok(Object.keys(all).length > 150);
+  for (const key of ['s-goblin', 's-hobgoblin', 's-wolf', 's-skeleton', 's-zombie', 's-ogre']) assert.ok(all[key], key);
+  assert.ok(Object.values(all).every(x => x.vitality <= 99));
+  const retained = bestiarySnapshot(all, input, { 's-wolf': { ...all['s-wolf'], attackBonus: 4 } });
+  assert.equal(Object.keys(retained).length, Object.keys(all).length);
+  assert.equal(retained['s-wolf'].attackBonus, 4);
+  assert.ok(retained['s-zombie']);
+  assert.throws(() => supportedMonsters([...rows, rows.find(x => x.id === 's-goblin')], details), /Duplicate/);
+});
+test('Un monstre hors limites et une entrée hors SRD ne bloquent pas le catalogue', async () => {
+  const rows = await read('monsters.json');
+  const details = await read('bestiary.json');
+  const [goblin] = rows;
+  const sample = details[goblin.id];
+  const more = [
+    { ...goblin, id: 's-invalid', pv: 0 },
+    { ...goblin, id: 's-not-public', src: 'custom' },
+    { ...goblin, id: 's-second-attack' },
+  ];
+  const all = supportedMonsters([...rows, ...more], {
+    ...details,
+    's-invalid': sample,
+    's-not-public': sample,
+    's-second-attack': { atk: [{ ...sample.atk[0], nd: 99 }, sample.atk[0]] },
+  });
+  assert.deepEqual(Object.keys(all), ['s-goblin', 's-hobgoblin', 's-second-attack']);
 });

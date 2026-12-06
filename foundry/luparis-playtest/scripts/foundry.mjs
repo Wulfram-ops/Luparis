@@ -12,7 +12,7 @@ import {
   validateRules,
 } from './engine.mjs';
 import { syncCompendium } from './compendium.mjs';
-import { checkFeeds, supportedMonsters } from './feed.mjs';
+import { bestiarySnapshot, checkFeeds, supportedMonsters } from './feed.mjs';
 
 const ID = 'luparis-playtest',
   ROOT = `systems/${ID}`,
@@ -313,18 +313,20 @@ async function check({ opening = false } = {}) {
       pending = null;
       ui.notifications.info(fmt('AppliedAutomatically', { version: next.version }));
     }
+    const cache = game.settings.get(ID, 'bestiary')?.data;
+    const monsters = bestiarySnapshot(localMonsters, cache, result.monsters);
     if (result.monsters) {
-      if (JSON.stringify(result.monsters) !== JSON.stringify(game.settings.get(ID, 'bestiary')?.data))
-        await game.settings.set(ID, 'bestiary', { when: new Date().toISOString(), data: result.monsters });
+      if (beforePlay() && JSON.stringify(monsters) !== JSON.stringify(cache))
+        await game.settings.set(ID, 'bestiary', { when: new Date().toISOString(), data: monsters });
       ui.notifications.info(t('BestiaryReady'));
     } else ui.notifications.info(t('Offline'));
-    if (opening && beforePlay() && foundry.documents.collections?.CompendiumCollection) {
+    if (beforePlay() && foundry.documents.collections?.CompendiumCollection) {
       await syncCompendium({
         game,
         Actor,
         Collection: foundry.documents.collections.CompendiumCollection,
         id: ID,
-        input: result.monsters ?? game.settings.get(ID, 'bestiary')?.data ?? localMonsters,
+        input: monsters,
         fr: game.i18n.lang === 'fr',
         mayWrite: beforePlay,
       });
@@ -344,7 +346,7 @@ async function seed() {
   try {
     current();
     const cache = game.settings.get(ID, 'bestiary')?.data;
-    const monsters = cache ?? localMonsters;
+    const monsters = bestiarySnapshot(localMonsters, cache);
     const profiles = [
       {
         key: 'shield',

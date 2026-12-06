@@ -10,10 +10,32 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "luparis-playtest"
 RELEASES = "https://github.com/Wulfram-ops/Luparis/releases/download"
 PAYLOAD = (
-    "rules.json", "data/bestiary.json", "data/monsters.json", "lang/en.json",
+    "rules.json", "licenses/SRD-5.1.txt", "lang/en.json",
     "lang/fr.json", "scripts/compendium.mjs", "scripts/engine.mjs", "scripts/feed.mjs", "scripts/foundry.mjs",
     "styles/playtest.css", "templates/actor.hbs", "templates/setup.hbs",
 )
+
+
+def bundled_bestiary() -> dict[str, bytes]:
+    """Package only the public SRD fields consumed by Foundry; no local world data."""
+    catalogue = json.loads((ROOT.parent / "srd-monsters.json").read_text(encoding="utf-8"))
+    details = json.loads((ROOT.parent / "srd-luparis.json").read_text(encoding="utf-8"))
+    rows = []
+    attacks = {}
+    for entry in catalogue:
+        key = entry["id"]
+        if entry.get("src") != "srd" or not re.fullmatch(r"s-[a-z0-9][a-z0-9-]{0,78}", key) or key not in details:
+            continue
+        rows.append({field: entry[field] for field in ("id", "n", "src", "fp", "ca", "pv")})
+        attacks[key] = {"atk": [
+            {field: attack.get(field) for field in ("n", "nd", "dd", "mod")}
+            for attack in details[key].get("atk", [])[:32]
+        ]}
+    if len(rows) < 150 or len(rows) != len(attacks) or not {"s-goblin", "s-hobgoblin"} <= set(attacks):
+        raise SystemExit("Incomplete or duplicate public SRD bestiary")
+    def encode(value: object) -> bytes:
+        return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+    return {"data/monsters.json": encode(rows), "data/bestiary.json": encode(attacks)}
 
 
 def build(out: Path) -> None:
@@ -34,7 +56,7 @@ def build(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "system.json").write_bytes(manifest)
     archive = out / filename
-    payload = {"system.json": manifest, **{name: (SOURCE / name).read_bytes() for name in PAYLOAD}}
+    payload = {"system.json": manifest, **{name: (SOURCE / name).read_bytes() for name in PAYLOAD}, **bundled_bestiary()}
     with zipfile.ZipFile(archive, "w") as handle:
         for name, data in sorted(payload.items()):
             entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
