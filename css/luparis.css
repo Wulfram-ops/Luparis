@@ -809,6 +809,8 @@ body.mp-player :is(#w_groups,#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [d
 /* WEB-018 campaign atlas: its own ungridded city image, within World. */
 #v-monde.atlas-open > :is(.bar,.mapwrap,.w-world-note){display:none}
 #w_atlas{max-width:1020px;margin:12px auto;padding:0 12px}
+#w_atlas .atlas-scene-link{padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+#w_atlas .atlas-scene-link:hover,#w_atlas .atlas-scene-link:focus-visible{border-color:var(--acc)}
 #w_atlas .card{margin:12px 0}#w_atlas p{white-space:pre-wrap}
 .atlas-map{position:relative;width:fit-content;max-width:100%;margin:auto}
 .atlas-map img,.atlas-point-img{display:block;max-width:100%;height:auto}
