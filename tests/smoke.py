@@ -182,6 +182,54 @@ def check_gm_studio(browser, url: str) -> None:
         page.locator("#cj_close").click()
         r = page.evaluate("""() => DBG("mgAI('une auberge au bord de la route').then(r => r.via, e => 'ERR ' + e.message)")""")
         check("map generation: the connected local AI is used first", r == "IA locale", r)
+        page.evaluate("location.hash = '#carte'")
+        page.locator("#mode_edit").click()
+        page.locator("#map_ai_open").click()
+        page.locator("#mg_palette summary").click()
+        check("map generation: the available watercolor assets are visible in French",
+              "Pan de muret" in page.locator("#mg_palette_list").inner_text())
+        before = D("mgSnapshot()")
+        for title, description in (
+            ("Rives des saules", "Rives des saules, rivière de prairie, roseaux à l’ouest et galets à l’est"),
+            ("Terrasse des pins", "Terrasse des pins, muret est-ouest au nord, pins à l’ouest et tronc à l’est"),
+        ):
+            page.fill("#mg_q", description)
+            page.locator('#mg_f button[type="submit"]').click()
+            page.locator("#mg_plan").filter(has_text=title).wait_for()
+            check(f"map generation: {title} previews without editing the board",
+                  page.locator("#mg_thumb").is_visible() and "IA locale" in page.locator("#mg_source").inner_text()
+                  and D("mgSnapshot()") == before)
+            d = json.loads(D("MG.pending.candidate.state"))
+            assert d["scene"] == "free"
+            mid = (d["N"] - 1) / 2
+            assets = {}
+            for o in d["objs"]:
+                assets.setdefault(o["k"], []).append(o)
+            if title == "Rives des saules":
+                reeds = assets.get("reeds", [])
+                stones = assets.get("riverstones", [])
+                check("map generation: shore assets follow their bank and region",
+                      len(reeds) == 4 and len(stones) == 3 and len(assets.get("boulder", [])) == 2
+                      and all(o["x"] < mid for o in reeds) and all(o["x"] > mid for o in stones)
+                      and all(o["y"] > mid for o in assets["boulder"])
+                      and all(d["H"][o["x"]][o["y"]] >= 0 and any(
+                          0 <= o["x"] + dx < d["N"] and 0 <= o["y"] + dy < d["N"]
+                          and d["H"][o["x"] + dx][o["y"] + dy] < 0
+                          for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)))
+                          for o in reeds + stones))
+            else:
+                wall = sorted(assets.get("wallfragment", []), key=lambda o: o["x"])
+                rubble = assets.get("rubble", [])
+                check("map generation: assets form a wall and place rubble next to it",
+                      len(wall) == 4 and len(rubble) == 3 and len(assets.get("pine", [])) == 3
+                      and all(o["y"] == wall[0]["y"] < mid and o["r"] == 0 and o["x"] == wall[0]["x"] + i
+                              for i, o in enumerate(wall))
+                      and all(o["x"] < mid for o in assets["pine"])
+                      and all(any(abs(o["x"] - p["x"]) + abs(o["y"] - p["y"]) == 1 for p in wall) for o in rubble)
+                      and all(h >= 0 for row in d["H"] for h in row))
+        prompt = sent[-1].post_data_json["messages"][-1]["content"]
+        check("map generation: the model receives the asset catalog and placement options",
+              all(word in prompt for word in ("wallfragment", "riverstones", "watercolor", '"layout"', '"region"')))
         ctx.close()
     finally:
         srv.terminate()
@@ -1739,7 +1787,7 @@ def run(chrome: str | None) -> None:
         D("fitMap()")
         page.locator("#map_templates_open").click()
         check("the map library opens from the toolbar", page.locator("#map_templates_dialog[open] #map_preset_canvas").is_visible())
-        for kind in ("bridge", "woodland_ford", "ruined_camp", "tavern", "vaults", "shrine", "market", "ambush"):
+        for kind in ("bridge", "tavern", "vaults", "shrine", "market", "ambush"):
             page.locator(f'[data-map-preset="{kind}"]').click()
             check(f"{kind} template previews without changing the board", page.locator("#map_preset_canvas").is_visible() and D("mgSnapshot()") == before)
         page.locator('[data-map-preset="bridge"]').click()
@@ -1829,14 +1877,21 @@ def run(chrome: str | None) -> None:
                 recipe.objs.some(o=>o.k==='reeds'&&o.n===5) && d.objs.some(o=>o.k==='riverstones') &&
                 d.objs.every(o=>!canCross(o.x,o.y));
         })()"""))
-        check("a ruined camp from text has editable ruins and a central fire", D("""(() => {
-            const recipe = mgParse('Bivouac dans des ruines en forêt, un feu de camp et quatre colonnes brisées');
+        check("local keywords can compose watercolor objects without a fixed scene", D("""(() => {
+            const recipe = mgParse('Un étang avec cinq roseaux, deux pins et quatre pans de muret');
             const d = JSON.parse(mgBuild({...recipe,size:'medium'},68,true).state);
-            const mid = Math.floor(d.N/2);
-            return d.scene==='ruined_camp' && d.objs.filter(o=>o.k==='pillar').length===4 &&
-                d.objs.some(o=>o.k==='rubble') && d.objs.some(o=>o.k==='campfire'&&o.x===mid&&o.y===mid) &&
-                d.H[mid][Math.round(d.N*0.22)]===0 && d.H[mid][d.N-1-Math.round(d.N*0.22)]===0 &&
-                Object.keys(d.env).length===0;
+            return d.scene==='free' && d.objs.filter(o=>o.k==='wallfragment').length===4 &&
+                d.objs.filter(o=>o.k==='pine').length===2 && d.objs.filter(o=>o.k==='reeds').length===5;
+        })()"""))
+        check("requested scenery beside a missing anchor is reported, not misplaced", D("""(() => {
+            const p = mgBuild({bio:'prairie',size:'small',terrain:{water:'none'},objs:[{k:'reeds',n:3,near:'water'}]},41,true);
+            return p.issues.length===1 && !JSON.parse(p.state).objs.some(o=>o.k==='reeds');
+        })()"""))
+        check("unscoped scenery can occupy a different region from a building", D("""(() => {
+            const p = mgBuild({bio:'prairie',size:'medium',add:[{k:'room',pos:'north'}],
+              objs:[{k:'boulder',n:2,region:'south'}]},41,true);
+            const d = JSON.parse(p.state), rocks = d.objs.filter(o=>o.k==='boulder');
+            return rocks.length===2 && rocks.every(o=>o.y>(d.N-1)/2);
         })()"""))
         # a sentence becomes a map (keywords, no AI key)
         r = D("JSON.stringify(mgParse('Temple en ruines dans la forêt, trois statues'))")

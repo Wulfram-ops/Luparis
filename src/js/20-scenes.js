@@ -1,7 +1,7 @@
 let RNG = Math.random;
 const R = n => Math.floor(RNG() * n),
   ok = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
-function genFree() {
+function genFree(water = true) {
   const p = B[bio].gen;
   if (p.rooms) {
     for (let x = 0; x < N; x++) {
@@ -37,7 +37,7 @@ function genFree() {
     }
   }
   for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (!H[x][y] && RNG() < (p.scatter || 0)) H[x][y] = 1 + R(3);
-  if (p.river) {
+  if (water && p.river) {
     let y = R(N);
     for (let x = 0; x < N; x++) {
       if (ok(x, y)) H[x][y] = -1;
@@ -47,7 +47,7 @@ function genFree() {
       }
     }
   }
-  const pits = Math.round((1 + N / 8) * (p.pits || 0));
+  const pits = water ? Math.round((1 + N / 8) * (p.pits || 0)) : 0;
   for (let i = 0; i < pits; i++) {
     const cx = R(N),
       cy = R(N);
@@ -569,67 +569,6 @@ const SCN = {
             if (grove > 0.59) F[x][y] = 6;
           }
         }
-    },
-  },
-  ruined_camp: {
-    bio: 'foret',
-    run() {
-      const mid = Math.floor(N / 2),
-        border = Math.max(0, Math.floor((N - 6) / 2)),
-        left = Math.min(Math.round(N * 0.2), border),
-        right = N - 1 - left,
-        top = Math.min(Math.round(N * 0.22), border),
-        bottom = N - 1 - top,
-        opening = Math.max(1, Math.round(N * 0.055)),
-        pillars = Math.max(1, Math.round(N * 0.13)),
-        bend = (RNG() - 0.5) * N * 0.13;
-      for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++) {
-          const dx = Math.abs(x - mid),
-            dy = Math.abs(y - mid),
-            horizontal = x >= left && x <= right && (y === top || y === bottom),
-            vertical = y >= top && y <= bottom && (x === left || x === right),
-            inside = x > left && x < right && y > top && y < bottom;
-          if (horizontal || vertical) {
-            const gap = horizontal ? dx : dy;
-            if (gap <= opening) F[x][y] = horizontal ? 1 : 11;
-            else if (gap === opening + 1 || RNG() < 0.085) {
-              F[x][y] = 13;
-              OBJS.push({ x, y, k: 'rubble', o: false, r: R(4) });
-            } else {
-              H[x][y] = 2;
-              F[x][y] = 4;
-            }
-          } else if ((x > right || y > bottom + 1) && Math.abs(0.9 * x + y - 1.65 * N) <= Math.max(1.1, N * 0.038)) {
-            H[x][y] = -1;
-          } else if (
-            Math.abs(x - mid - bend * Math.sin(((y - top) / (bottom - top)) * Math.PI * 2)) <= Math.max(0.65, N * 0.032)
-          ) {
-            F[x][y] = 1;
-          } else if (
-            (dy <= opening && Math.min(Math.abs(x - left), Math.abs(x - right)) <= 1) ||
-            (inside && Math.hypot(dx, dy) < N * 0.095)
-          ) {
-            F[x][y] = 11;
-          } else if (noise(x, y) > (inside ? 0.68 : 0.55)) {
-            F[x][y] = 6;
-            if ((!inside || (dx > pillars + 1 && dy > opening + 1)) && RNG() < (inside ? 0.22 : 0.13)) {
-              OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
-            }
-          }
-        }
-      OBJS.push({ x: mid, y: mid, k: 'campfire', o: false, r: 0 });
-      for (const dx of [-pillars, pillars])
-        for (const dy of [-pillars, pillars]) {
-          const x = mid + dx,
-            y = mid + dy;
-          if (x > left && x < right && y > top && y < bottom) OBJS.push({ x, y, k: 'pillar', o: false, r: 0 });
-        }
-      for (const [x, y] of [
-        [left + 2, top + 2],
-        [right - 2, top + 1],
-      ])
-        if (ok(x, y) && objAt(x, y) < 0 && F[x][y] !== 1) OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
     },
   },
   marsh_walk: {
@@ -1688,7 +1627,6 @@ const SCN_ORDER = [
   'cave',
   'dungeon',
   'ruins',
-  'ruined_camp',
   'graveyard',
   'river_ford',
   'bridge',
@@ -1735,16 +1673,7 @@ const SCN_BIO = {
     'ruins',
     'graveyard',
   ],
-  foret: [
-    'forest_road',
-    'forest_clearing',
-    'bandit_camp',
-    'river_ford',
-    'crossroads',
-    'tavern',
-    'ruins',
-    'ruined_camp',
-  ],
+  foret: ['forest_road', 'forest_clearing', 'bandit_camp', 'river_ford', 'crossroads', 'tavern', 'ruins'],
   montagne: ['mtn_bend', 'mtn_pass', 'cave', 'ruins', 'bridge'],
   volcan: ['lava_field', 'cave', 'mtn_pass', 'ruins'],
   desert: ['oasis', 'ruins', 'mtn_pass', 'crossroads', 'village_square'],

@@ -837,6 +837,10 @@ const OBJT = {
   rubble: { n: ['Masonry rubble', 'Débris de maçonnerie'], lavis: true },
   pillar: { n: ['Broken column', 'Colonne brisée'], lavis: true },
   fallenlog: { n: ['Fallen log', 'Tronc couché'], lavis: true },
+  pine: { n: ['Pine', 'Pin'], lavis: true },
+  bush: { n: ['Shrubs', 'Buissons'], lavis: true },
+  boulder: { n: ['Boulder', 'Rocher'], lavis: true },
+  wallfragment: { n: ['Low wall fragment', 'Pan de muret'], lavis: true },
 };
 let objSel = 'door',
   prefSel = 'tavern',

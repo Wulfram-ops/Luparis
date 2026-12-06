@@ -508,6 +508,7 @@ body.mode-edit:not(.mp-player) .map-edit-action{display:inline-flex}
 .map-dialog-head h2,.multiplayer-card h2{margin:0;font:600 19px Cinzel,serif}
 .map-dialog-head button{border:1px solid var(--line);min-height:34px}
 .map-ai-prompt{display:grid;gap:4px;flex:1 1 100%;padding:0}
+#mg_palette{flex-basis:100%}#mg_palette summary{cursor:pointer}#mg_palette_list{margin:4px 0}
 .map-ai-prompt input,.map-editor-dialog select{min-height:36px}
 .map-editor-dialog #mg_engine{width:auto}
 .map-editor-dialog #mg_preview .row{flex-wrap:wrap;margin-top:6px}

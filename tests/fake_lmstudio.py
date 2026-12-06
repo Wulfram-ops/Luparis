@@ -53,6 +53,27 @@ def answer_for(body):
         ]
         return "Voici les propositions :\n```json\n" + json.dumps({"items": items}, ensure_ascii=False) + "\n```"
     if "JSON recipe" in last:
+        if "Rives des saules" in last:
+            return json.dumps({
+                "title": "Rives des saules", "bio": "prairie", "size": "medium",
+                "terrain": {"water": "river", "relief": "flat"},
+                "objs": [
+                    {"k": "reeds", "n": 4, "near": "water", "region": "west", "layout": "cluster"},
+                    {"k": "riverstones", "n": 3, "near": "water", "region": "east"},
+                    {"k": "boulder", "n": 2, "region": "south"},
+                ],
+            })
+        if "Terrasse des pins" in last:
+            return json.dumps({
+                "title": "Terrasse des pins", "bio": "foret", "size": "medium",
+                "terrain": {"water": "none", "relief": "flat", "veg": 0},
+                "objs": [
+                    {"k": "rubble", "n": 3, "near": "walls", "region": "north"},
+                    {"k": "wallfragment", "n": 4, "region": "north", "layout": "line", "axis": "east-west"},
+                    {"k": "pine", "n": 3, "region": "west", "layout": "cluster"},
+                    {"k": "fallenlog", "n": 1, "region": "east"},
+                ],
+            })
         return json.dumps({"plan": "Une auberge.", "title": "Auberge test", "bio": "prairie", "size": "small"})
     sources = re.findall(r'"ref":"(\[[^"\]]*\])"', last)
     cite = " ".join(sources[:2])

@@ -93,7 +93,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 
 ### Battle map (`10-render.js`, `15-tokens-input.js`, `55-tools.js`, `56-menu.js`)
 - **"Lavis & Aquarelle" style, seen from above** (`11-watercolor.js`, Fred, 27 November): white paper, washes per terrain, hand-drawn grid, stone-block walls, roofs, tree canopies, ink stamps for objects. The whole map is painted once into an offscreen canvas (`wcGet`, rebuilt when terrain, objects, biome, size or rotation change; while a button is held on the map, changed cells get a flat preview). Tokens, zones, templates and tools are drawn on top. No image file: everything is drawn in code. The isometric view was removed at Fred's request: do not bring it back (`ISO()` stays false; its branches are dead code to clear).
-  The map generator and template previews share `wcBuild` with the board. The smoothed water and road contours are decorative. The saved terrain and movement rules still use the grid. Reeds, river stones, rubble, broken columns and fallen logs are editable objects in `OBJT`.
+  The map generator and template previews share `wcBuild` with the board. The smoothed water and road contours are decorative. The saved terrain and movement rules still use the grid. Watercolor scenery can be moved and rotated as objects in `OBJT`.
 - Rotation by quarter turns (`rot`), kept per player.
 - Play / Edit modes; the asset mover (`shift`); doors and levers that players can open; right-drag pans; wheel and keys zoom; no zoom, fit or quality buttons (Fred removed them).
 - Wounded monsters show a red ring and a drop of blood.
@@ -141,6 +141,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 
 ### Map generation (`58-mapgen.js`, `59-map-presets.js`)
 - A sentence becomes a recipe (keywords, or an AI with the GM's keys, tried in order: Gemini, Groq, Cerebras, OpenRouter, Mistral, Claude, OpenAI). The recipe is cleaned (`mgClean`) before drawing; a preview is shown before replacing the map; Undo restores.
+- The AI uses `MG_SCENERY` to compose scenes from the description. `mgPlaceObjects` supports regions, grouped or aligned placement and anchors beside shorelines, paths, masonry and campfires. Without a starting layout, generation uses the biome's free terrain. Reuse the same palette in the generator and editor.
 - Coherence rules: underground places are dug into rock; no scene that contradicts the setting; doors only in real doorways; every place reachable (`mgAccess`); groups instead of lonely rocks, trees or puddles (`mgTidy`); enough cover and a high point (`mgCover`); "night" is not a darkness zone.
 - Never generate a map in Fred's browser without telling him: it replaces his current map.
 - The AI keys are set in the campaign journal's AI tab (GM Studio), not in the map dialog (Fred, 4 December).

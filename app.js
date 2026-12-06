@@ -2027,6 +2027,10 @@ const OBJT = {
   rubble: { n: ['Masonry rubble', 'Débris de maçonnerie'], lavis: true },
   pillar: { n: ['Broken column', 'Colonne brisée'], lavis: true },
   fallenlog: { n: ['Fallen log', 'Tronc couché'], lavis: true },
+  pine: { n: ['Pine', 'Pin'], lavis: true },
+  bush: { n: ['Shrubs', 'Buissons'], lavis: true },
+  boulder: { n: ['Boulder', 'Rocher'], lavis: true },
+  wallfragment: { n: ['Low wall fragment', 'Pan de muret'], lavis: true },
 };
 let objSel = 'door',
   prefSel = 'tavern',
@@ -3445,6 +3449,41 @@ let wcBuild, wcAsset;
         '#624833',
       );
       detail('M-.31 -.1 L-.2 -.12 M-.3 .13 L-.19 .11', '#aca66d');
+    } else if (o.k === 'pine') {
+      ellipse(0.06, 0.13, 0.36, 0.31, '#4d624260');
+      const crown = Array.from({ length: 28 }, (_, i) => {
+        const a = (i * Math.PI) / 14,
+          r = i % 2 ? 0.19 + R() * 0.05 : 0.35 + R() * 0.1;
+        return [Math.cos(a) * r, Math.sin(a) * r];
+      });
+      shape('M' + crown.map(p => p.join(' ')).join('L') + 'Z', '#647747');
+      for (let i = 0; i < crown.length; i += 4) {
+        const [x, y] = crown[i];
+        detail(`M${x * 0.18} ${y * 0.18} L${x * 0.86} ${y * 0.86}`, '#b8bc7d');
+      }
+    } else if (o.k === 'bush') {
+      ellipse(0.08, 0.16, 0.37, 0.24, '#52644147');
+      shape(
+        'M-.34 .16 Q-.46 .04 -.34 -.05 Q-.34 -.2 -.21 -.2 Q-.19 -.37 -.04 -.29 Q.11 -.38 .2 -.24 Q.37 -.26 .37 -.1 Q.49 .02 .35 .11 Q.3 .29 .14 .24 Q0 .41 -.12 .27 Q-.3 .32 -.34 .16Z',
+        '#939d61',
+      );
+      detail('M-.25 .06 Q-.2 -.1 -.11 -.01 M-.08 -.1 Q0 -.23 .1 -.13 M.05 .16 Q.14 .02 .25 .09', '#5a6542');
+    } else if (o.k === 'boulder') {
+      ellipse(0.11, 0.19, 0.4, 0.25, '#58544261');
+      shape('M-.45 .17 L-.34 -.19 L-.14 -.35 L.14 -.39 L.36 -.23 L.43 .07 L.27 .28 L-.09 .35 L-.34 .29Z', '#b4ad99');
+      shape('M-.41 .19 L-.2 .11 L.03 .2 L.36 .09 L.27 .28 L-.09 .35 L-.34 .29Z', '#8e897b');
+      detail('M-.33 -.1 L-.15 -.24 L.12 -.29 M.23 -.22 L.33 -.09 M-.13 -.15 L-.2 .11', '#e6dcc3');
+    } else if (o.k === 'wallfragment') {
+      ellipse(0.02, 0.13, 0.48, 0.19, '#6556405c');
+      shape(
+        'M-.5 -.14 L-.32 -.25 L-.1 -.21 L.07 -.25 L.28 -.19 L.5 -.19 L.5 .16 L.31 .2 L.11 .16 L-.13 .22 L-.34 .2 L-.5 .14Z',
+        '#c4b8a0',
+      );
+      detail(
+        'M-.48 .03 L-.24 -.01 L.02 .03 L.23 -.02 L.49 .01 M-.28 -.22 L-.24 -.01 M.07 -.24 L.02 .03 M.32 -.17 L.3 -.02 M-.36 .02 L-.35 .18 M-.1 .02 L-.13 .2 M.22 -.01 L.19 .17',
+        '#6f6150',
+      );
+      for (let i = -3; i <= 3; i++) detail(`M${i * 0.13} .17 l.07 .14`, '#78695089');
     } else {
       const broken = o.k === 'rubble';
       for (const [x, y, s] of [
@@ -5744,7 +5783,7 @@ document.getElementById('clear').onclick = () => {
 let RNG = Math.random;
 const R = n => Math.floor(RNG() * n),
   ok = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
-function genFree() {
+function genFree(water = true) {
   const p = B[bio].gen;
   if (p.rooms) {
     for (let x = 0; x < N; x++) {
@@ -5780,7 +5819,7 @@ function genFree() {
     }
   }
   for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (!H[x][y] && RNG() < (p.scatter || 0)) H[x][y] = 1 + R(3);
-  if (p.river) {
+  if (water && p.river) {
     let y = R(N);
     for (let x = 0; x < N; x++) {
       if (ok(x, y)) H[x][y] = -1;
@@ -5790,7 +5829,7 @@ function genFree() {
       }
     }
   }
-  const pits = Math.round((1 + N / 8) * (p.pits || 0));
+  const pits = water ? Math.round((1 + N / 8) * (p.pits || 0)) : 0;
   for (let i = 0; i < pits; i++) {
     const cx = R(N),
       cy = R(N);
@@ -6312,67 +6351,6 @@ const SCN = {
             if (grove > 0.59) F[x][y] = 6;
           }
         }
-    },
-  },
-  ruined_camp: {
-    bio: 'foret',
-    run() {
-      const mid = Math.floor(N / 2),
-        border = Math.max(0, Math.floor((N - 6) / 2)),
-        left = Math.min(Math.round(N * 0.2), border),
-        right = N - 1 - left,
-        top = Math.min(Math.round(N * 0.22), border),
-        bottom = N - 1 - top,
-        opening = Math.max(1, Math.round(N * 0.055)),
-        pillars = Math.max(1, Math.round(N * 0.13)),
-        bend = (RNG() - 0.5) * N * 0.13;
-      for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++) {
-          const dx = Math.abs(x - mid),
-            dy = Math.abs(y - mid),
-            horizontal = x >= left && x <= right && (y === top || y === bottom),
-            vertical = y >= top && y <= bottom && (x === left || x === right),
-            inside = x > left && x < right && y > top && y < bottom;
-          if (horizontal || vertical) {
-            const gap = horizontal ? dx : dy;
-            if (gap <= opening) F[x][y] = horizontal ? 1 : 11;
-            else if (gap === opening + 1 || RNG() < 0.085) {
-              F[x][y] = 13;
-              OBJS.push({ x, y, k: 'rubble', o: false, r: R(4) });
-            } else {
-              H[x][y] = 2;
-              F[x][y] = 4;
-            }
-          } else if ((x > right || y > bottom + 1) && Math.abs(0.9 * x + y - 1.65 * N) <= Math.max(1.1, N * 0.038)) {
-            H[x][y] = -1;
-          } else if (
-            Math.abs(x - mid - bend * Math.sin(((y - top) / (bottom - top)) * Math.PI * 2)) <= Math.max(0.65, N * 0.032)
-          ) {
-            F[x][y] = 1;
-          } else if (
-            (dy <= opening && Math.min(Math.abs(x - left), Math.abs(x - right)) <= 1) ||
-            (inside && Math.hypot(dx, dy) < N * 0.095)
-          ) {
-            F[x][y] = 11;
-          } else if (noise(x, y) > (inside ? 0.68 : 0.55)) {
-            F[x][y] = 6;
-            if ((!inside || (dx > pillars + 1 && dy > opening + 1)) && RNG() < (inside ? 0.22 : 0.13)) {
-              OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
-            }
-          }
-        }
-      OBJS.push({ x: mid, y: mid, k: 'campfire', o: false, r: 0 });
-      for (const dx of [-pillars, pillars])
-        for (const dy of [-pillars, pillars]) {
-          const x = mid + dx,
-            y = mid + dy;
-          if (x > left && x < right && y > top && y < bottom) OBJS.push({ x, y, k: 'pillar', o: false, r: 0 });
-        }
-      for (const [x, y] of [
-        [left + 2, top + 2],
-        [right - 2, top + 1],
-      ])
-        if (ok(x, y) && objAt(x, y) < 0 && F[x][y] !== 1) OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
     },
   },
   marsh_walk: {
@@ -7431,7 +7409,6 @@ const SCN_ORDER = [
   'cave',
   'dungeon',
   'ruins',
-  'ruined_camp',
   'graveyard',
   'river_ford',
   'bridge',
@@ -7478,16 +7455,7 @@ const SCN_BIO = {
     'ruins',
     'graveyard',
   ],
-  foret: [
-    'forest_road',
-    'forest_clearing',
-    'bandit_camp',
-    'river_ford',
-    'crossroads',
-    'tavern',
-    'ruins',
-    'ruined_camp',
-  ],
+  foret: ['forest_road', 'forest_clearing', 'bandit_camp', 'river_ford', 'crossroads', 'tavern', 'ruins'],
   montagne: ['mtn_bend', 'mtn_pass', 'cave', 'ruins', 'bridge'],
   volcan: ['lava_field', 'cave', 'mtn_pass', 'ruins'],
   desert: ['oasis', 'ruins', 'mtn_pass', 'crossroads', 'village_square'],
@@ -10749,7 +10717,8 @@ Object.assign(T.en, {
   map_ai: 'Generate with AI',
   map_dialog_close: 'Close',
   mg_description: 'Describe the scene',
-  mg_example: 'A ruined temple in the forest…',
+  mg_example: 'A pond with reeds on the west bank and a low wall to the north…',
+  mg_palette: 'Watercolor scenery available',
   mg_prepare: 'Prepare a preview',
   mg_engine: 'Mode',
   mg_engine_auto: 'AI / auto',
@@ -10800,7 +10769,6 @@ Object.assign(T.en, {
     ruins: 'Ruins',
     graveyard: 'Graveyard',
     river_ford: 'River ford',
-    ruined_camp: 'Camp among ruins',
     marsh_walk: 'Swamp boardwalk',
     oasis: 'Desert oasis',
     lava_field: 'Lava field',
@@ -10824,7 +10792,8 @@ Object.assign(T.fr, {
   map_ai: 'Générer avec IA',
   map_dialog_close: 'Fermer',
   mg_description: 'Décris la scène',
-  mg_example: 'Un temple en ruine dans la forêt…',
+  mg_example: 'Un étang bordé de roseaux à l’ouest et un muret au nord…',
+  mg_palette: 'Décors aquarelle disponibles',
   mg_prepare: 'Préparer un aperçu',
   mg_engine: 'Mode',
   mg_engine_auto: 'IA / auto',
@@ -10882,7 +10851,6 @@ Object.assign(T.fr, {
     ruins: 'Ruines',
     graveyard: 'Cimetière',
     river_ford: 'Gué',
-    ruined_camp: 'Bivouac dans les ruines',
     marsh_walk: 'Passerelles du marais',
     oasis: 'Oasis',
     lava_field: 'Champ de lave',
@@ -17871,8 +17839,8 @@ function partySoon() {
 }
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
-// The sentence becomes a recipe (biome, scene, size, buildings, state, objects, hazards). Without an AI key the recipe
-// comes from keywords; with a Gemini key (kept in this browser only) the AI writes it. The generators below draw it.
+// The sentence becomes a recipe (biome, scene, size, buildings, objects, hazards).
+// Keywords or a configured AI choose the recipe. The generators below draw it.
 const MG = { last: null, pending: null, job: null, access: new Set() };
 const MG_SCENES = Object.keys(SCN).filter(k => k !== 'free');
 const MG_OBJ = Object.keys(OBJT);
@@ -17974,12 +17942,52 @@ const MG_WORDS = [
   [/\b(grande?s?|vaste|large|big)\b/, r => (r.size = 'large')],
   [/\b(immense|enorme|gigantesque|huge|vast)\b/, r => (r.size = 'huge')],
 ];
-const MG_LAVIS_WORDS = {
-  reeds: 'roseaux|roseau|reeds?',
-  riverstones: '(?:galets?(?: de riviere)?|river stones?)',
-  rubble: '(?:debris|gravats|rubble)',
-  pillar: '(?:colonnes?(?: brisees?)?|piliers?|(?:broken )?(?:columns?|pillars?))',
-  fallenlog: '(?:troncs? couches?|troncs? tombes?|fallen logs?)',
+const MG_SCENERY = {
+  tree: { use: 'broadleaf groves and woodland cover', layout: 'cluster', plant: true },
+  pine: {
+    use: 'evergreen groves and rocky slopes',
+    words: 'pins?|sapins?|pines?|firs?',
+    layout: 'cluster',
+    plant: true,
+  },
+  bush: {
+    use: 'low scrub and woodland edges',
+    words: 'buissons?|arbustes?|bushes|bush|shrubs?',
+    layout: 'cluster',
+    plant: true,
+  },
+  reeds: {
+    use: 'tufts on dry cells along a shore',
+    words: 'roseaux|roseau|reeds?',
+    near: 'water',
+    layout: 'cluster',
+    plant: true,
+  },
+  riverstones: {
+    use: 'rounded pebbles and stones along a shore',
+    words: 'galets?(?: de riviere)?|river stones?',
+    near: 'water',
+    layout: 'cluster',
+  },
+  boulder: { use: 'rocky outcrops and solid cover', words: 'rochers?|boulders?', layout: 'cluster' },
+  fallenlog: { use: 'woodland debris and low cover', words: 'troncs? (?:couches?|tombes?)|fallen logs?', count: 1 },
+  rubble: {
+    use: 'loose debris near collapsed masonry',
+    words: 'debris|gravats|rubble',
+    near: 'walls',
+    layout: 'cluster',
+  },
+  pillar: {
+    use: 'isolated broken columns or a row of columns',
+    words: 'colonnes?(?: brisees?)?|piliers?|(?:broken )?(?:columns?|pillars?)',
+  },
+  wallfragment: {
+    use: 'low stone remnants, place in a line for a broken enclosure',
+    words: '(?:pans? de )?(?:murets?|murs? (?:brises?|effondres?))|(?:low )?wall fragments?',
+    layout: 'line',
+    count: 2,
+  },
+  campfire: { use: 'a focal point for a clearing or camp, with room to move around it' },
 };
 const MG_NUM = {
   un: 1,
@@ -18001,20 +18009,10 @@ function mgParse(text) {
   const keywords = s.replace(/\b(?:galets? de riviere|river stones?)\b/g, '');
   for (const [re, f] of MG_WORDS) if (re.test(keywords)) f(r);
   const numRe = `(\\d+|${Object.keys(MG_NUM).join('|')})`;
-  for (const [k, words] of Object.entries(MG_LAVIS_WORDS)) {
+  for (const [k, { words, count = 3 }] of Object.entries(MG_SCENERY)) {
+    if (!words) continue;
     const m = new RegExp(`(?:\\b${numRe}\\s+)?\\b(?:${words})\\b`).exec(s);
-    if (m) r.objs.push({ k, n: Math.min(12, +m[1] || MG_NUM[m[1]] || (k === 'fallenlog' ? 1 : 3)) });
-  }
-  if (
-    r.ruin >= 0.6 &&
-    (!r.bio || r.bio === 'foret') &&
-    (!r.scene || ['forest_clearing', 'bandit_camp'].includes(r.scene)) &&
-    r.add.length === 1 &&
-    r.add[0] === 'camp'
-  ) {
-    r.scene = 'ruined_camp';
-    r.add = [];
-    r.ruin = 0;
+    if (m) r.objs.push({ k, n: Math.min(12, +m[1] || MG_NUM[m[1]] || count) });
   }
   // creatures of the bestiary named in the sentence ("trois gobelins gardent l'autel")
   for (const m of MON) {
@@ -18061,7 +18059,7 @@ function mgParse(text) {
   if (/\b(sans (?:eau|riviere|lac)|no (?:water|river|lake))\b/.test(s)) r.terrain.water = 'none';
   if (/\b(sans (?:arbres|vegetation)|no (?:trees|vegetation))\b/.test(s)) {
     r.terrain.veg = 0;
-    r.objs = r.objs.filter(o => !['tree', 'reeds'].includes(o.k));
+    r.objs = r.objs.filter(o => !MG_SCENERY[o.k]?.plant);
   }
   if (/\b(sans (?:pieges|ennemis|monstres)|no (?:traps|enemies|monsters))\b/.test(s)) {
     if (/sans pieges|no traps/.test(s)) r.objs = r.objs.filter(o => o.k !== 'trap');
@@ -18087,6 +18085,9 @@ const MG_NEAR = [
   'southeast',
 ];
 const MG_SIDES = ['north', 'south', 'east', 'west'];
+const MG_ANCHORS = ['water', 'road', 'walls', 'campfire'];
+const MG_LAYOUTS = ['scatter', 'cluster', 'line'];
+const MG_AXES = ['east-west', 'north-south'];
 const MG_FLOORS = { stone: 2, wood: 3, earth: 1, grass: 6, marble: 7 };
 const mgBound = (v, a, b, d) =>
   typeof v !== 'boolean' && v != null && v !== '' && Number.isFinite(Number(v))
@@ -18128,7 +18129,10 @@ function mgClean(r) {
         .map(x => ({
           k: x.k,
           n: n(x.n, 1, 16, 1),
-          near: near(x.near),
+          near: MG_ANCHORS.includes(x.near) ? x.near : near(x.near),
+          region: MG_POS.includes(x.region) ? x.region : null,
+          layout: MG_LAYOUTS.includes(x.layout) ? x.layout : null,
+          axis: MG_AXES.includes(x.axis) ? x.axis : null,
           place: place(x.place),
           hidden: x.hidden === true,
         })),
@@ -18496,7 +18500,7 @@ function mgTerrain(t) {
         }
   if (typeof t.veg === 'number') {
     const p = Math.max(0, Math.min(1, t.veg));
-    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k) && (p > 0 || o.k !== 'reeds'));
+    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k) && (p > 0 || !MG_SCENERY[o.k]?.plant));
     // trees grow in groves (3 to 7 trees around a seed), not one by one all over the map
     const groves = Math.round((p * N * N) / 45);
     for (let i = 0; i < groves; i++) {
@@ -18549,6 +18553,7 @@ function mgTerrain(t) {
           H[x][y] = 0;
           F[x][y] = 1;
         }
+        MG.access.add(x + ',' + y);
         const oi = objAt(x, y);
         if (oi >= 0) OBJS.splice(oi, 1);
       }
@@ -18758,9 +18763,22 @@ function mgCover(places, T) {
       if ((H[x][y] === 1 || H[x][y] === 2) && F[x][y] !== 4) cover++;
       else if (
         o >= 0 &&
-        ['tree', 'crate', 'barrel', 'cart', 'statue', 'rock', 'stall', 'tent', 'pillar', 'fallenlog'].includes(
-          OBJS[o].k,
-        )
+        [
+          'tree',
+          'pine',
+          'bush',
+          'boulder',
+          'wallfragment',
+          'crate',
+          'barrel',
+          'cart',
+          'statue',
+          'rock',
+          'stall',
+          'tent',
+          'pillar',
+          'fallenlog',
+        ].includes(OBJS[o].k)
       )
         cover++;
       else if (H[x][y] === 0 && o < 0 && !MG.access.has(x + ',' + y)) open.push({ x, y });
@@ -18897,6 +18915,91 @@ function mgNear(near, ctxs, place) {
   if (!ref) return pool;
   return pool.sort((a, b) => Math.hypot(a.x - ref.x, a.y - ref.y) - Math.hypot(b.x - ref.x, b.y - ref.y));
 }
+function mgObjectLine(cells, need, axis) {
+  const byCell = new Map(cells.map(p => [p.x + ',' + p.y, p]));
+  const axes = axis ? [MG_AXES.indexOf(axis)] : [0, 1];
+  let best = { cells: [], r: 0 };
+  for (const p of cells)
+    for (const r of axes) {
+      const line = [p];
+      for (let i = 1; i < need; i++) {
+        const next = byCell.get(p.x + (r === 0 ? i : 0) + ',' + (p.y + (r === 1 ? i : 0)));
+        if (!next) break;
+        line.push(next);
+      }
+      if (line.length === need) return { cells: line, r };
+      if (line.length > best.cells.length) best = { cells: line, r };
+    }
+  return best;
+}
+function mgPlaceObjects(o, places) {
+  const asset = MG_SCENERY[o.k],
+    rect = o.place && places[o.place - 1]?.rect,
+    [left, top, right, bottom] = rect || [0, 0, N - 1, N - 1],
+    mx = (left + right) / 2,
+    my = (top + bottom) / 2;
+  const inRegion = ({ x, y }) => {
+    const region = o.region;
+    if (!region) return true;
+    if (region === 'center') return Math.abs(x - mx) <= (right - left) / 4 && Math.abs(y - my) <= (bottom - top) / 4;
+    return (
+      (!region.includes('west') || x < mx) &&
+      (!region.includes('east') || x > mx) &&
+      (!region.includes('north') || y < my) &&
+      (!region.includes('south') || y > my)
+    );
+  };
+  const near = o.near || asset?.near || (places.length && !asset && !o.region ? 'inside' : 'anywhere');
+  const anchor = MG_ANCHORS.includes(near);
+  const allowed = p => inRegion(p) && !MG.access.has(p.x + ',' + p.y) && ((!asset && !anchor) || F[p.x][p.y] !== 1);
+  let cells = mgNear(anchor ? 'anywhere' : near, places, o.place).filter(allowed);
+  let have = OBJS.filter(
+    p =>
+      p.k === o.k &&
+      !!p.hid === o.hidden &&
+      inRegion(p) &&
+      (!rect || (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom)),
+  );
+  if (anchor) {
+    const fires = near === 'campfire' ? OBJS.filter(p => p.k === 'campfire' && (!p.hid || o.hidden)) : [];
+    const fragments =
+      near === 'walls'
+        ? new Set(OBJS.filter(p => p.k === 'wallfragment' && (!p.hid || o.hidden)).map(p => p.x + ',' + p.y))
+        : new Set();
+    const beside = ({ x, y }) => {
+      if (near === 'campfire') return fires.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) <= 3);
+      return MG_DIRS.some(([dx, dy]) => {
+        const a = x + dx,
+          b = y + dy;
+        if (near === 'water') return H[a]?.[b] < 0;
+        if (near === 'road') return F[a]?.[b] === 1;
+        return F[a]?.[b] === 4 || fragments.has(a + ',' + b);
+      });
+    };
+    const preferred = cells.filter(beside),
+      nearby = have.filter(beside);
+    if (o.near || preferred.length || nearby.length) {
+      cells = preferred;
+      have = nearby;
+    }
+  }
+  const need = o.n - have.length;
+  if (need <= 0) return;
+  const layout = o.layout || asset?.layout;
+  let turn;
+  if (layout === 'line') {
+    const run = mgObjectLine(cells, need, o.axis);
+    cells = run.cells;
+    turn = run.r;
+  } else if (layout === 'cluster' && cells.length) {
+    const { x, y } = cells[0];
+    cells.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  }
+  const chosen = cells.slice(0, need);
+  for (const { x, y } of chosen)
+    OBJS.push({ x, y, k: o.k, o: false, r: turn ?? R(4), ...(o.hidden ? { hid: true } : {}) });
+  if (chosen.length < need) MG.warnings.push(need - chosen.length + ' × ' + tr(OBJT[o.k].n));
+}
 // creatures from the bestiary, by name (French or English, approximate)
 function mgMonster(q) {
   const s = mgNorm(q).replace(/s\b/g, '').trim();
@@ -19032,24 +19135,22 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     ];
     if (r.scene && r.add.some(a => MG_PLACES[a.k]) && !LAND.includes(r.scene)) r.scene = null;
     // a named scene draws the whole map; with buildings only, a free landscape of the setting is the base
-    const sc = r.scene || (r.add.length ? 'free' : null) || (scenesFor(bio)[0] !== 'free' ? scenesFor(bio)[0] : 'free');
+    const sc = r.scene || 'free';
     scene = sc;
     if (sc === 'free') {
       // underground with rooms: everything is rock, the rooms and their corridors are dug into it
       if (bio === 'donjon' && r.add.length)
         for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) ((H[x][y] = 3), (F[x][y] = 4));
-      else genFree();
+      else genFree(r.terrain.water == null);
     } else SCN[sc].run();
     if (r.scene && SCN[r.scene].bio && !r.bio)
       bio = typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio;
     const T = { ...r.terrain };
     if (sc === 'river_ford' && T.water === 'river') T.water = null;
     if (T.road && r.add.some(a => MG_PLACES[a.k])) T.road = 'carve';
-    if (sc === 'river_ford' || sc === 'ruined_camp') {
+    if (sc === 'river_ford') {
       if (T.road === true) T.road = null;
-      for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++)
-          if (F[x][y] === 1 || (sc === 'ruined_camp' && F[x][y] === 11)) MG.access.add(x + ',' + y);
+      for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (F[x][y] === 1) MG.access.add(x + ',' + y);
     }
     mgTerrain(T);
     const places = [];
@@ -19077,43 +19178,18 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     mgAccess(places, T.road === 'carve', r.links);
     mgFixDoors();
     mgTidy(places);
-    mgCover(places, T);
-    for (const o of r.objs) {
+    // Place objects used as landmarks before the groups that refer to them.
+    const anchored = o => MG_ANCHORS.includes(o.near || MG_SCENERY[o.k]?.near);
+    for (const o of [...r.objs].sort((a, b) => Number(anchored(a)) - Number(anchored(b)))) {
       if (o.k === 'door') {
         const have = OBJS.filter(x => x.k === 'door').length;
         mgAddDoors(Math.max(0, o.n - have));
         if (OBJS.filter(x => x.k === 'door').length < o.n) MG.warnings.push(o.n + ' × ' + tr(OBJT.door.n));
         continue;
       }
-      const rect = o.place && places[o.place - 1]?.rect;
-      const have = OBJS.filter(
-        x =>
-          x.k === o.k &&
-          (!o.hidden || x.hid) &&
-          (!rect || (x.x >= rect[0] && x.x <= rect[2] && x.y >= rect[1] && x.y <= rect[3])),
-      ).length;
-      if (
-        places.length &&
-        ['altar', 'statue', 'brazier', 'sarco', 'throne', 'well', 'campfire'].includes(o.k) &&
-        have >= o.n
-      )
-        continue;
-      const c = mgNear(o.near || (places.length ? 'inside' : 'anywhere'), places, o.place).filter(
-        p => !MG.access.has(p.x + ',' + p.y),
-      );
-      const need = Math.max(0, o.n - have);
-      const bank =
-        !o.near && !o.place && ['reeds', 'riverstones'].includes(o.k)
-          ? c.filter(({ x, y }) => MG_DIRS.some(([a, b]) => H[x + a]?.[y + b] < 0))
-          : [];
-      let put = 0;
-      for (; put < need && c.length; put++) {
-        const i = bank.length ? c.indexOf(bank.pop()) : o.near && o.near !== 'anywhere' ? 0 : R(c.length);
-        const [p] = c.splice(i, 1);
-        OBJS.push({ x: p.x, y: p.y, k: o.k, o: false, r: R(4), ...(o.hidden ? { hid: true } : {}) });
-      }
-      if (put < need) MG.warnings.push(need - put + ' × ' + tr(OBJT[o.k].n));
+      mgPlaceObjects(o, places);
     }
+    mgCover(places, T);
     for (const e of r.env) {
       const c = mgNear(e.near || 'anywhere', places, e.place).filter(
         p => !MG.access.has(p.x + ',' + p.y) && !ENV[p.x + ',' + p.y],
@@ -19508,21 +19584,33 @@ async function mgAI(text) {
 }
 function mgPrompt(text) {
   const scn = MG_SCENES.map(k => `${k} (${t('scn')[k] || k})`).join(', '),
-    obj = MG_OBJ.map(k => `${k} (${OBJT[k].n[0]})`).join(', '),
+    scenery = Object.entries(MG_SCENERY)
+      .map(([k, a]) => `  ${k}: ${a.use}`)
+      .join('\n'),
+    obj = MG_OBJ.filter(k => !Object.hasOwn(MG_SCENERY, k))
+      .map(k => `${k} (${OBJT[k].n[0]})`)
+      .join(', '),
     env = MG_ENV.map(k => `${k} (${ENVT[k].n[0]})`).join(', '),
     mons = [...new Set(MON.map(m => [].concat(m.n)[0]))].slice(0, 400).join(', ');
   return `You are the map designer of a tabletop RPG. Turn the game master's description into a JSON recipe that a map generator will draw on a square grid of tiles (1 tile = 5 ft). Answer with JSON only.
+
+The renderer paints every map from overhead in ink and watercolor on paper. Compose an original board from the requested terrain and reusable scenery. Choose a few appropriate assets from this palette. Leave room around entrances, along paths and between groups:
+${scenery}
 
 Fields (all optional; leave out what the description does not imply):
 - "plan": write this first: 2 or 3 sentences on the layout (what is where, how one gets in, what the terrain does), so that the rest is coherent.
 - "title": short name of the place, in the language of the description.
 - "bio": setting, one of ${JSON.stringify(ORDER)} (gen = generic stone, foret = forest, prairie = plains, montagne = mountain, volcan = volcano, desert, neige = snow, marais = swamp, donjon = dungeon / underground).
-- "scene": a ready-made whole map, one of: ${scn}. Use a scene ONLY when the description is mainly that kind of place and asks for no building below. Never combine "ruins" with a building: use "ruin" instead.
+- "scene": an optional starting layout, one of: ${scn}. Omit it for a custom composition from terrain, buildings and objects. Use it only when the GM describes that specific layout. Never combine "ruins" with a building: use "ruin" instead.
 - "add": up to 6 buildings or custom rooms drawn on top, each {"k": one of ${JSON.stringify(MG_STRUCT)}, "pos": one of ${JSON.stringify(MG_POS)}}. temple = nave with altar, statues, pillars, benches; crypt = burial vault with sarcophagi; camp = palisade ring with tents and a campfire; stone_circle = ring of standing stones around an altar; throne_room = hall with a throne on a dais; market = square with stalls and a well; the others are small buildings. The first building is the main place: put it in "center" unless told otherwise. For a specific layout use k=room with w and h (5–26 tiles including walls), entrance north/south/east/west, floor stone/wood/earth/grass/marble, label. Repeat room or building types for distinct places. Each entry in objs/env/foes/marks may include place (1-based index into add) and hidden (true only if explicitly secret). near supports compass directions. Env may include dc (5–30).
 - "links": optional list of {"from": 1-based building index, "to": another building index, "width": 1 or 2}. Use for requested corridors/paths between rooms. Underground rooms are connected automatically; specify direct links for important routes.
 - "ruin": 0 (intact) to 1 (collapsed). "abandoned" ≈ 0.3, "in ruins" ≈ 0.6–0.8.
 - "terrain": {"water": "none"|"river"|"lake"|"pools", "relief": "flat"|"hills"|"cliffs", "veg": 0 to 1 (trees and grass density), "road": true|false}.
-- "objs": extra objects, list of {"k": one of: ${obj}; "n": count; "near": one of ${JSON.stringify(MG_NEAR)}}. Buildings already contain their usual furniture: only add what the description adds. Doors ("door") are only ever put in existing walls: ask for them only when there are walls.
+- "objs": extra objects, each with "k" (one palette ID above or one of ${obj}) and "n" (1 to 16). Optional fields:
+  - "near": ${JSON.stringify([...MG_NEAR, ...MG_ANCHORS])}. For scenery, "water" means dry shore cells, "road" means beside the road, "walls" means next to masonry, and "campfire" means within three cells of a fire. Use these anchors only if that feature exists or is included in the recipe.
+  - "region": one of ${JSON.stringify(MG_POS)}. This limits which part of the map (or building from "place") can be used, independently of "near". For example, {"k":"reeds","n":4,"near":"water","region":"west","layout":"cluster"} groups reeds on the western shore.
+  - "layout": "cluster" for one patch, "scatter" for separate pieces, "line" for consecutive cells. For a line, "axis" can be "east-west" or "north-south". Repeat an asset entry with a different region for distinct groups.
+  Buildings already contain usual furniture. Add doors only when there are walls.
 - "env": hazard zones, list of {"k": one of: ${env}; "n": number of tiles (3 to 20); "near": as above}.
 - "foes": creatures, list of {"q": creature name from this bestiary: ${mons}; "n": count; "near": as above}. Use the closest bestiary name.
 - "marks": labelled landmarks, list of {"l": short label in the language of the description, "near": as above}.
@@ -19744,8 +19832,12 @@ function mgApplyPreview() {
 }
 {
   $('map_ai_open').onclick = () => {
-    if (MP.role !== 'player' && !TABLE_DISPLAY && document.body.classList.contains('mode-edit'))
+    if (MP.role !== 'player' && !TABLE_DISPLAY && document.body.classList.contains('mode-edit')) {
+      $('mg_palette_list').textContent = Object.keys(MG_SCENERY)
+        .map(k => tr(OBJT[k].n))
+        .join(' · ');
       $('map_ai_dialog').showModal();
+    }
   };
   document.getElementById('mg_f').addEventListener('submit', e => {
     e.preventDefault();
@@ -19812,28 +19904,6 @@ const MAP_PRESETS = {
     size: 'medium',
     seed: 23,
     recipe: { scene: 'bridge' },
-  },
-  woodland_ford: {
-    name: ['Woodland ford', 'Gué forestier'],
-    description: [
-      'A winding trail crosses the shallows between wooded banks.',
-      'Un chemin sinueux traverse un haut-fond entre deux berges boisées.',
-    ],
-    min: 16,
-    size: 'medium',
-    seed: 107,
-    recipe: { scene: 'river_ford', bio: 'foret' },
-  },
-  ruined_camp: {
-    name: ['Camp among ruins', 'Bivouac dans les ruines'],
-    description: [
-      'A campfire and four broken columns sit between gaps in the walls.',
-      'Un feu de camp et quatre colonnes brisées, entre des pans de murs ouverts.',
-    ],
-    min: 16,
-    size: 'medium',
-    seed: 68,
-    recipe: { scene: 'ruined_camp', bio: 'foret' },
   },
   tavern: {
     name: ['Roadside tavern', 'Auberge'],
