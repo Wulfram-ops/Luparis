@@ -348,6 +348,8 @@ def check_backup_import(browser, url: str) -> None:
     payload = {"name": "luparis-backup.json", "mimeType": "application/json",
                "buffer": json.dumps({"app": "luparis", "date": "2026-12-04", "data": data}).encode()}
 
+    page.click('nav [data-v="multijoueur"]')
+
     page.click("#bk_open")
     page.locator("#bk_file").set_input_files(payload)
     page.wait_for_selector("#bk_yes")
@@ -1348,6 +1350,16 @@ def run(chrome: str | None) -> None:
             lore == {"b204": {"t": "old Hjartvik"}, "b22": {"t": "Lagooncairn"}},
             str(lore),
         )
+        page.click('nav [data-v="fiche"]')
+        check("character tab: clear play and edit labels",
+              page.locator('[data-fv="play"]').inner_text() == "Character sheet"
+              and page.locator('[data-fv="sheet"]').inner_text() == "Edit")
+        check("sidebar keeps search and Options keeps account and backup",
+              page.locator("header.rail #us_open").count() == 1
+              and page.locator("header.rail #bk_open, header.rail #acct_open").count() == 0
+              and page.locator("#opt_card #acct_open, #opt_card #bk_open").count() == 2)
+        page.click('nav [data-v="multijoueur"]')
+        page.locator("#acct_open").wait_for(state="visible")
         # online accounts (lots B & C): nothing is loaded without an account; sign-in and profile prefs merge through a stand-in client
         check(
             "accounts: a visitor without an account loads no account library",
@@ -1398,6 +1410,7 @@ def run(chrome: str | None) -> None:
                 localStorage.setItem('sb-luparis-auth', '{"token":"secret"}'); cb && cb('SIGNED_IN', sess); } } };
           } };
         }""")
+        page.click('nav [data-v="multijoueur"]')
         page.click("#acct_open")
         page.click("#acct_google")
         page.wait_for_timeout(200)
@@ -1447,6 +1460,7 @@ def run(chrome: str | None) -> None:
             and profile_upserts_after[-1].get("prefs", {}).get("railMini", {}).get("v") is True,
         )
         page.click("#rail_mini")
+        page.click('nav [data-v="multijoueur"]')
         page.click("#acct_open")
         page.click("#acct_out")
         page.wait_for_timeout(200)
@@ -1638,6 +1652,7 @@ def run(chrome: str | None) -> None:
         page.evaluate("document.getElementById('sbdlg').close()")
 
         # backup round trip
+        page.click('nav [data-v="multijoueur"]')
         page.click("#bk_open")
         with page.expect_download() as dl:
             page.click("#bk_exp")
@@ -2029,7 +2044,8 @@ def run(chrome: str | None) -> None:
         page.locator("#rl_tog").click()
         page.click('.tabs a[data-v="fiche"]')
         page.locator('#langs button[data-lang="fr"]').dispatch_event("click")
-        check("French workspace labels", page.locator("#play_customize").inner_text()=="Personnaliser" and page.locator('[data-fv="play"]').inner_text()=="En jeu")
+        check("French workspace labels", page.locator("#play_customize").inner_text()=="Personnaliser" and page.locator('[data-fv="play"]').inner_text()=="Fiche perso"
+              and page.locator('[data-fv="sheet"]').inner_text()=="Édition")
         page.locator('#langs button[data-lang="en"]').dispatch_event("click")
         check("English workspace labels", page.locator("#play_customize").inner_text()=="Customize")
         # Quick placement belongs to the map toolbar
