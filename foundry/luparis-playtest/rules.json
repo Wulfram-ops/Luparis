@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.1.2",
+  "base": "0769d7d",
+  "critMultiplier": 2,
+  "wearStamina": 1,
+  "feetPerCell": 5,
+  "spellDice": {
+    "afflux": 8,
+    "creuset": 8,
+    "mirage": 8,
+    "horizon": 8,
+    "eidolon": 8,
+    "egide": 8,
+    "harmonie": 8
+  }
+}
