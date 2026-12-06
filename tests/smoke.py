@@ -1193,6 +1193,147 @@ def check_player_journal(browser, url: str) -> None:
     ctx.close()
 
 
+def check_square_grid(browser, url: str) -> None:
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#fiche")
+    page.locator('[data-fv="play"]').click()
+    handle = page.locator('[data-gk="hero"] > .gsz')
+    handle.wait_for(state="visible")
+    page.wait_for_timeout(200)
+    d = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    before = d("JSON.stringify(GL.hero)")
+    stored = page.evaluate("localStorage.getItem('luparis-play-grid-v1')")
+    page.reload()
+    handle.wait_for(state="visible")
+    check("square grid keeps a legacy preset when loading", d("JSON.stringify(GL.hero)") == before)
+    title = page.locator('[data-gk="hero"] .play-identity').first
+    title.scroll_into_view_if_needed()
+    box = title.bounding_box()
+    x, y = box["x"] + 3, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    pitch = d("gAct?.p0.pitch || 0")
+    background = page.locator("#play_workspace").evaluate("e => getComputedStyle(e).backgroundSize")
+    check("drag guides are square and large", pitch >= 24 and all(len(set(layer.split())) == 1 for layer in background.split(",")))
+    page.mouse.move(x, y + pitch / 4)
+    check("tiny vertical movements do not jump a square", d("JSON.stringify(GL.hero)") == before)
+    page.mouse.move(x, y + pitch)
+    check("one square moves by a group of legacy rows", d("GL.hero[1]") == json.loads(before)[1] + round(pitch / 8))
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    check("Escape restores the layout and hides the guides", d("JSON.stringify(GL.hero)") == before
+          and page.locator("#play_workspace.gon").count() == 0)
+    handle.scroll_into_view_if_needed()
+    box = handle.bounding_box()
+    x, y = box["x"] + 4, box["y"] + 4
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + pitch)
+    page.mouse.up()
+    check("resizing by a square keeps the old save format", d("GL.hero[3]") == json.loads(before)[3] + round(pitch / 8)
+          and page.evaluate("localStorage.getItem('luparis-play-grid-v1')") != stored)
+    resized = d("JSON.stringify(GL.hero)")
+    page.reload()
+    handle.wait_for(state="visible")
+    check("the resized module is restored on reload", d("JSON.stringify(GL.hero)") == resized)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    page.locator('[data-gk="hero"]').wait_for(state="visible")
+    check("phone shows the compact layout without rewriting the desktop preset", not d("gWide()")
+          and d("JSON.stringify(GL.hero)") == resized)
+    ctx.close()
+
+
+def check_campaign_atlas(browser, url: str, viewport=None) -> None:
+    page = browser.new_page(viewport=viewport or {"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "?debug=1#monde")
+    page.wait_for_function("typeof DBG === 'function' && DBG('wBurgs.some(b=>b.n===\"Sanctoria\")')")
+    page.evaluate("""() => {
+      window.atlasTownPublic = false;
+      window.atlasPointPublic = false;
+      DBG(`{
+        const id='atlas-test', u='atlas-user';
+        CLOUD.user={id:u};
+        CAMP.list=[{id,name:'Atlas test'}];
+        CAMP.members=[{campaign_id:id,user_id:u,role:'player'}];
+        const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=';
+        CLOUD.sb={from:table=>{
+          const filters={};
+          const town={id:'town',lore:'A city atlas',revealed:true,image:img};
+          const point={id:'place',title:'Sample tavern',lore:'A point of interest',revealed:true,x:.5,y:.5,image:img};
+          const data=()=>{
+            const gm=CAMP.members[0].role==='gm';
+            if(table==='atlas_towns') return gm||window.atlasTownPublic ? {...town,revealed:window.atlasTownPublic} : null;
+            return gm||(window.atlasTownPublic&&window.atlasPointPublic) ? {...point,revealed:window.atlasPointPublic} : null;
+          };
+          const q={select(){return q},eq(k,v){filters[k]=v;return q},
+            maybeSingle(){return Promise.resolve({data:data()})},
+            update(values){if(table==='atlas_towns') window.atlasTownPublic=values.revealed;
+              else window.atlasPointPublic=values.revealed;return q},
+            then(ok){ok({data:data()?[data()]:[]})}};
+          return q;
+        }};
+      }`);
+    }""")
+    page.fill("#w_q", "Sanctoria")
+    page.locator("#w_res button").first.click()
+    target = page.evaluate("""DBG(`(() => {
+      const b=wBurgs.find(x=>x.n==='Sanctoria');
+      const r=b.g.querySelector('circle').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
+    })()`)""")
+    page.mouse.click(*target)
+    check("atlas: hidden Sanctoria stays on the world map for a player",
+          page.locator("#w_stage").is_visible() and page.locator("#w_atlas img").count() == 0)
+    page.evaluate("DBG(\"CAMP.members[0].role='gm'\")")
+    page.locator("#w_sel [data-atlas-town]").click()
+    page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
+    check("atlas: a GM previews the unpublished city", page.locator("#w_atlas .atlas-map img").is_visible())
+    page.locator("#w_atlas [data-atlas=town-show]").click()
+    page.wait_for_function("window.atlasTownPublic")
+    page.locator("#w_atlas [data-atlas=town-hide]").wait_for(state="visible")
+    page.locator("#w_atlas [data-atlas=back]").click()
+    page.evaluate("DBG(\"CAMP.members[0].role='player'\")")
+    page.mouse.click(*target)
+    page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
+    check("atlas: revealing Sanctoria opens the city in World without giving away the tavern",
+          page.evaluate("location.hash") == "#monde" and page.locator("#w_stage").is_hidden()
+          and page.locator("#w_atlas [data-atlas-pin]").count() == 0)
+    page.evaluate("window.atlasPointPublic=true")
+    page.locator("#w_atlas [data-atlas=reload]").click()
+    page.locator("#w_atlas .atlas-pin").click()
+    page.locator("#w_atlas .atlas-point-img").wait_for(state="visible")
+    check("atlas: revealed place opens its image and lore", "Sample tavern" in page.locator("#w_atlas").inner_text())
+    page.evaluate("DBG(\"sceneCall('Scene test')\")")
+    check("atlas: an invitation does not move the player out of the selected place",
+          page.evaluate("location.hash") == "#monde" and page.locator("#w_atlas .atlas-point-img").is_visible())
+    page.locator("#scene_go").click()
+    page.wait_for_function("location.hash === '#carte' && !document.getElementById('v-carte').hidden")
+    check("atlas: the voluntary scene shortcut clears the old atlas image",
+          page.locator("#w_atlas img").count() == 0)
+    page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
+    page.locator("#w_atlas .atlas-point-img").wait_for(state="visible")
+    check("atlas: going back to World reopens the selected revealed place",
+          page.evaluate("location.hash") == "#monde" and "Sample tavern" in page.locator("#w_atlas").inner_text())
+    page.locator("#w_atlas a.atlas-scene-link").click()
+    page.wait_for_function("location.hash === '#carte'")
+    page.evaluate("window.atlasPointPublic=false")
+    page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
+    page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
+    check("atlas: going back after a hide reopens the town but not the hidden place",
+          page.locator("#w_atlas .atlas-point-img, #w_atlas [data-atlas-pin]").count() == 0
+          and "Sample tavern" not in page.locator("#w_atlas").inner_text())
+    page.evaluate("window.atlasTownPublic=false")
+    page.locator("#w_atlas [data-atlas=reload]").click()
+    page.locator("#w_atlas .atlas-map img").wait_for(state="detached")
+    check("atlas: refreshing after a hide removes the image and the markers",
+          page.locator("#w_atlas img, #w_atlas [data-atlas-pin]").count() == 0)
+    page.locator("#w_atlas [data-atlas=back]").click()
+    check("atlas: the back button returns to the world", page.locator("#w_stage").is_visible())
+    page.close()
+
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -1204,6 +1345,8 @@ def run(chrome: str | None) -> None:
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
+        check_square_grid(browser, url)
+        check_campaign_atlas(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)
@@ -1217,6 +1360,10 @@ def run(chrome: str | None) -> None:
         page.goto(url + "?debug=1")
         page.wait_for_timeout(1200)
         D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+
+        rules = json.loads((Path(__file__).resolve().parents[1] / "foundry/luparis-playtest/rules.json").read_text(encoding="utf-8"))
+        check("site spell dice match the feed Foundry reads",
+              json.loads(D("JSON.stringify(SDIE)")) == rules["spellDice"])
 
         check("the World side panel cards can be reordered",
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))

@@ -32,10 +32,10 @@ Object.assign(T.en, {
   w_goparty: 'Go to the party',
   w_layers: 'Show',
   w_v_world: 'World map',
-  w_v_scene: 'Scene',
-  sc_show: 'Show the players',
+  w_v_scene: 'Active scene',
+  sc_show: 'Set as active scene',
   sc_back: 'Backstage',
-  sc_go: 'Go to the scene',
+  sc_go: 'Go to active scene',
   sc_pl: 'The GM chooses this scene',
   f_v_play: 'Character sheet',
   opt_backup: 'Backup',
@@ -108,10 +108,10 @@ Object.assign(T.fr, {
   w_goparty: 'Aller au groupe',
   w_layers: 'Afficher',
   w_v_world: 'Carte du monde',
-  w_v_scene: 'Scène',
-  sc_show: 'Montrer aux joueurs',
+  w_v_scene: 'Scène active',
+  sc_show: 'Définir comme scène active',
   sc_back: 'En coulisse',
-  sc_go: 'Aller à la scène',
+  sc_go: 'Rejoindre la scène active',
   sc_pl: 'Scène choisie par le MJ',
   f_v_play: 'Fiche perso',
   opt_backup: 'Sauvegarde',
@@ -943,7 +943,7 @@ function wUp(e) {
   const pg = d.t && d.t.closest && d.t.closest('.wpin');
   if (pg) return wShowPin(pg.dataset.pid);
   const g = d.t && d.t.closest && d.t.closest('.bg,.mk');
-  if (g) wShow(g);
+  if (g) wShow(g, true);
 }
 wst.addEventListener('pointerup', wUp);
 wst.addEventListener('pointercancel', e => {
@@ -951,7 +951,7 @@ wst.addEventListener('pointercancel', e => {
   wDrag = null;
   wPinch = null;
 });
-function wShow(g) {
+function wShow(g, tryAtlas = false) {
   const S = $('w_sel');
   S.hidden = false;
   const b = wBurgs.find(x => x.g === g),
@@ -975,8 +975,10 @@ function wShow(g) {
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
  <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
+ ${atlasOpts().length ? `<button type="button" data-atlas-town="${esc(b.id)}">${L2('Town atlas', 'Atlas de la ville')}</button>` : ''}
  <p class="small w-gm">${t('w_citynote')}</p>`;
   wLoreImg(b.id);
+  if (tryAtlas) atlasOpen(b);
 }
 // the sheet of a place (town or pin): description, a link, and an illustration kept in the image gallery
 function wLoreHTML(id, name) {

@@ -450,7 +450,7 @@ body.table-display.table-ready .stage{visibility:visible}
 #play_layout_dialog .row{justify-content:space-between}
 /* Play tab: a 12-column grid of modules (rows of 8 px), each module as tall as its content */
 .play-workspace{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:8px;column-gap:8px;row-gap:0;margin:6px max(1vw,8px) 0;position:relative;overflow-anchor:none}
-.play-workspace.gon{background-image:linear-gradient(to right,color-mix(in srgb,var(--acc) 20%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--acc) 12%,transparent) 1px,transparent 1px);background-size:var(--gcw,80px) 8px;background-position:-4px 0}
+.play-workspace.gon{background-image:linear-gradient(to right,color-mix(in srgb,var(--acc) 20%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--acc) 12%,transparent) 1px,transparent 1px);background-size:var(--gcw,80px) var(--gcw,80px);background-position:-4px var(--gcy,0px)}
 .play-workspace>#play_aux,.play-workspace>#play_aux>.play-aux-body,.play-workspace>#hand{display:contents}
 .play-workspace [data-gk]{position:relative;min-width:0;min-height:0;margin:0 0 8px;box-sizing:border-box;overflow:auto;scrollbar-width:thin;overflow-anchor:none}
 .play-workspace [data-gk][hidden]{display:none!important}
@@ -805,3 +805,14 @@ body.mp-player :is(#w_groups,#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [d
 .jr .jr-note h3{margin:0 0 4px}.jr .jr-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;line-height:1.55}
 .jr .jr-edit{display:flex;flex-direction:column;gap:10px}.jr .jr-edit label{display:flex;flex-direction:column;gap:4px}.jr .jr-edit textarea{min-height:260px;font:inherit}
 .jr .jr-hist{padding-left:18px}.jr .jr-hist summary{cursor:pointer}.jr .jr-msg{color:var(--acc)}
+
+/* WEB-018 campaign atlas: its own ungridded city image, within World. */
+#v-monde.atlas-open > :is(.bar,.mapwrap,.w-world-note){display:none}
+#w_atlas{max-width:1020px;margin:12px auto;padding:0 12px}
+#w_atlas .atlas-scene-link{padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+#w_atlas .atlas-scene-link:hover,#w_atlas .atlas-scene-link:focus-visible{border-color:var(--acc)}
+#w_atlas .card{margin:12px 0}#w_atlas p{white-space:pre-wrap}
+.atlas-map{position:relative;width:fit-content;max-width:100%;margin:auto}
+.atlas-map img,.atlas-point-img{display:block;max-width:100%;height:auto}
+.atlas-map .atlas-pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;min-width:36px;min-height:36px;color:var(--ink);background:var(--panel)}
+#atlas_form label{display:block;margin:8px 0}#atlas_form label :is(input,textarea){display:block;max-width:100%}
