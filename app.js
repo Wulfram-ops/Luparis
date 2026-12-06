@@ -11328,6 +11328,21 @@ Object.assign(T.en, {
   mg_auto_size: 'Automatic',
   mg_replace: 'Replace the map',
   mg_discard: 'Discard preview',
+  mg_advanced: 'Advanced (optional)',
+  mg_a_bio: 'Biome',
+  mg_a_place: 'Kind of place',
+  mg_a_veg: 'Vegetation',
+  mg_a_water: 'Water',
+  mg_a_side: 'Water side',
+  mg_a_relief: 'Relief',
+  mg_a_road: 'Access',
+  mg_a_cover: 'Cover',
+  mg_a_need: 'Must have',
+  mg_a_need_ph: 'a bridge, two campfires, a well…',
+  mg_a_no: 'Leave out',
+  mg_a_no_ph: 'trees, traps, water…',
+  mg_adv_hint: 'Filled fields win over the description; size is chosen under the preview.',
+  mg_adv_reset: 'Clear',
   img_title: 'Images',
   m_desc: 'Description',
   m_traits: 'Traits (one per line, “Name: what it does”)',
@@ -11402,6 +11417,21 @@ Object.assign(T.fr, {
   mg_auto_size: 'Automatique',
   mg_replace: 'Remplacer la carte',
   mg_discard: 'Écarter l’aperçu',
+  mg_advanced: 'Avancé (facultatif)',
+  mg_a_bio: 'Biome',
+  mg_a_place: 'Type de lieu',
+  mg_a_veg: 'Végétation',
+  mg_a_water: 'Eau',
+  mg_a_side: "Côté de l'eau",
+  mg_a_relief: 'Relief',
+  mg_a_road: 'Accès',
+  mg_a_cover: 'Couverts',
+  mg_a_need: 'Obligatoire',
+  mg_a_need_ph: 'un pont, deux feux de camp, un puits…',
+  mg_a_no: 'À exclure',
+  mg_a_no_ph: 'arbres, pièges, eau…',
+  mg_adv_hint: "Les champs remplis l'emportent sur la description ; la taille se choisit sous l'aperçu.",
+  mg_adv_reset: 'Vider',
   img_title: 'Images',
   m_desc: 'Description',
   m_traits: "Capacités (une par ligne, « Nom : ce qu'elle fait »)",
@@ -14037,7 +14067,9 @@ function memClick(e) {
     if (b.dataset.armed) {
       const pic = (memList().find(x => x.id === ds.md) || {}).st?.img?.id;
       memSave(memList().filter(x => x.id !== ds.md));
-      WST.pins = WST.pins.filter(p => p.mid !== ds.md);
+      // a battle-map marker goes with its map; a place that had its map generated stays, without the link
+      WST.pins = WST.pins.filter(p => p.mid !== ds.md || p.k !== 'bmap');
+      for (const p of WST.pins) if (p.mid === ds.md) delete p.mid;
       try {
         const o = towns();
         delete o['mem:' + ds.md];
@@ -14213,7 +14245,7 @@ function wUp(e) {
   if (memPlace) {
     const mm = memList().find(x => x.id === memPlace);
     if (mm) {
-      WST.pins = WST.pins.filter(p => p.mid !== mm.id);
+      WST.pins = WST.pins.filter(p => p.mid !== mm.id || p.k !== 'bmap');
       WST.pins.push({ id: wPid(), x: m[0], y: m[1], l: mm.n.slice(0, 40), k: 'bmap', mid: mm.id });
       wSave();
       wRender();
@@ -14298,7 +14330,7 @@ function wShowPin(pid) {
     id = 'pin:' + p.id,
     name = p.l || t('w_pk')[k];
   S.hidden = false;
-  S.innerHTML = `<h3>${esc(name)}</h3><p class="small">${esc(t('w_pk')[k])}</p>${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : ''}`;
+  S.innerHTML = `<h3>${esc(name)}</h3><p class="small">${esc(t('w_pk')[k])}</p>${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : MP.role !== 'player' && k !== 'bmap' ? `<div class="row" style="margin-top:8px"><button type="button" data-pgen="${esc(p.id)}" title="${L2('Generate a battle map from this place: its kind and description are used', 'Générer une carte de bataille à partir de ce lieu : son type et sa description sont repris')}">${L2('Generate its battle map', 'Générer sa carte de bataille')}</button></div>` : ''}`;
   wLoreImg(id);
 }
 $('w_sel').addEventListener('change', async e => {
@@ -14324,9 +14356,10 @@ $('w_sel').addEventListener('change', async e => {
   } catch (x) {}
 });
 $('w_sel').addEventListener('click', async e => {
-  const b = e.target.closest('[data-wshow],[data-wimgdel],[data-wzoom],[data-pmo]');
+  const b = e.target.closest('[data-wshow],[data-wimgdel],[data-wzoom],[data-pmo],[data-pgen]');
   if (!b) return;
   if (b.dataset.pmo) return openMem(b.dataset.pmo);
+  if (b.dataset.pgen) return mgFromPin(b.dataset.pgen);
   const id = b.dataset.wshow || b.dataset.wimgdel || b.dataset.wzoom,
     L = WST.lore[id] || {},
     x = L.img ? await imgTx('readonly', st => st.get(L.img)) : null;
@@ -14642,6 +14675,8 @@ function applyLang() {
   if (typeof aiUI === 'function' && typeof AIC !== 'undefined') aiUI();
   if (typeof fillBio === 'function') fillBio();
   if (typeof fogFill === 'function') fogFill();
+  // set once 58-mapgen.js has run (its constants are not ready before)
+  if (window.mgAdvFill) window.mgAdvFill();
   for (const e of document.querySelectorAll('[data-i18n-html]')) e.innerHTML = t(e.dataset.i18nHtml);
   for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
   for (const b of bz.querySelectorAll('button[data-b]')) b.querySelector('.bn').textContent = tr(B[b.dataset.b].n);
@@ -18787,7 +18822,15 @@ function mgClean(r) {
         road: t.road === true ? true : t.road === false ? false : null,
         // WEB-024: the side of the map the water keeps to ("a river runs along the south-east")
         side: MG_POS.includes(t.side) && t.side !== 'center' ? t.side : null,
+        // WEB-024 B: how much cover is added (0 none, 0.5 as usual, 1 twice as much)
+        cover: isFinite(+t.cover) && t.cover !== null && t.cover !== '' ? Math.max(0, Math.min(1, +t.cover)) : null,
       },
+      // WEB-024 B: kinds the GM does not want on the map (objects, effects, buildings, and 'water')
+      no: [
+        ...new Set(
+          arr(r.no).filter(k => k === 'water' || MG_OBJ.includes(k) || MG_ENV.includes(k) || MG_STRUCT.includes(k)),
+        ),
+      ].slice(0, 16),
       title: typeof r.title === 'string' ? r.title.slice(0, 60) : '',
       plan: typeof r.plan === 'string' ? r.plan.slice(0, 600) : '',
     };
@@ -18806,6 +18849,18 @@ function mgClean(r) {
   });
   if (o.terrain.veg === null) delete o.terrain.veg;
   if (!o.terrain.side) delete o.terrain.side;
+  if (o.terrain.cover === null) delete o.terrain.cover;
+  if (o.no.length) {
+    const no = new Set(o.no);
+    o.add = o.add.filter(a => !no.has(a.k));
+    o.objs = o.objs.filter(x => !no.has(x.k));
+    o.env = o.env.filter(x => !no.has(x.k));
+    if (no.has('water')) o.terrain.water = 'none';
+    if (no.has('tree') && !o.terrain.veg) o.terrain.veg = 0;
+    for (const list of [o.objs, o.env, o.foes, o.marks])
+      for (const x of list) if (x.place > o.add.length) x.place = null;
+    o.links = o.links.filter(x => x.from <= o.add.length && x.to <= o.add.length);
+  } else delete o.no;
   if (!o.bio && o.scene && SCN[o.scene].bio) o.bio = typeof SCN[o.scene].bio === 'function' ? null : SCN[o.scene].bio;
   return o;
 }
@@ -18817,6 +18872,7 @@ const MG_PLN = {
   stone_circle: ['stone circle', 'cercle de pierres'],
   throne_room: ['throne room', 'salle du trône'],
   market: ['market', 'marché'],
+  ruin_site: ['ruins', 'ruines'],
 };
 function mgSummary(r) {
   const P = [];
@@ -18826,7 +18882,7 @@ function mgSummary(r) {
     P.push(
       (a.label || tr(MG_PLN[a.k] || PREF[a.k])) +
         (a.k === 'room' ? ' ' + a.w + '×' + a.h : '') +
-        (a.pos ? ' · ' + a.pos : ''),
+        (a.pos ? ' · ' + (a.pos === 'center' ? L2('centre', 'centre') : mgSideName(a.pos)) : ''),
     );
   if (r.links.length) P.push(r.links.length + ' ' + L2('room connections', 'liaisons entre salles'));
   if (r.ruin >= 0.5) P.push(L2('in ruins', 'en ruines'));
@@ -18837,10 +18893,20 @@ function mgSummary(r) {
   if (T.relief)
     P.push({ flat: L2('flat', 'plat'), hills: L2('hills', 'collines'), cliffs: L2('cliffs', 'falaises') }[T.relief]);
   if (T.road) P.push(L2('road', 'chemin'));
+  else if (T.road === false) P.push(L2('no road', 'sans chemin'));
+  if (T.side) P.push(L2('water to the ', 'eau au ') + mgSideName(T.side));
+  if (typeof T.veg === 'number') P.push(L2('vegetation ', 'végétation ') + Math.round(T.veg * 100) + ' %');
+  if (typeof T.cover === 'number')
+    P.push(
+      T.cover
+        ? L2('cover ', 'couverts ') + Math.round(T.cover * 200) + ' %'
+        : L2('no added cover', 'sans couverts ajoutés'),
+    );
   for (const x of r.objs) P.push(`${x.n} × ${tr(OBJT[x.k].n).toLowerCase()}`);
   for (const x of r.env) P.push(tr(ENVT[x.k].n).toLowerCase());
   for (const f of r.foes) P.push(`${f.n} × ${f.q}`);
   for (const m of r.marks) P.push('« ' + m.l + ' »');
+  if (r.no) P.push(L2('without: ', 'sans : ') + r.no.map(mgKindName).join(', '));
   if (r.size)
     P.push(
       {
@@ -18851,6 +18917,223 @@ function mgSummary(r) {
       }[r.size],
     );
   return P.join(' · ');
+}
+// ---- WEB-024 B: the optional "Advanced" panel. It completes the sentence, never replaces it, and has no style
+// choice: watercolour is how every generated map is painted.
+const MG_SIDE_N = {
+  north: ['north', 'nord'],
+  south: ['south', 'sud'],
+  east: ['east', 'est'],
+  west: ['west', 'ouest'],
+  northwest: ['north-west', 'nord-ouest'],
+  northeast: ['north-east', 'nord-est'],
+  southwest: ['south-west', 'sud-ouest'],
+  southeast: ['south-east', 'sud-est'],
+};
+const mgSideName = d => tr(MG_SIDE_N[d] || [d, d]);
+const mgKindName = k =>
+  k === 'water'
+    ? L2('water', 'eau')
+    : tr((OBJT[k] && OBJT[k].n) || (ENVT[k] && ENVT[k].n) || MG_PLN[k] || PREF[k] || [k, k]).toLowerCase();
+// "arbres, pièges et eau" → ['tree', 'trap', 'water']: names of objects, effects and buildings, singular or plural
+function mgNoKinds(text) {
+  const s = mgNorm(text || '');
+  if (!s.trim()) return [];
+  const out = new Set(),
+    q = mgParse(s);
+  for (const x of [...q.objs, ...q.env, ...q.add]) out.add(x.k);
+  if (/\b(eaux?|rivieres?|lacs?|mares?|ruisseaux?|water|rivers?|lakes?|pools?|streams?)\b/.test(s)) out.add('water');
+  const names = [
+    ...MG_OBJ.map(k => [k, OBJT[k].n]),
+    ...MG_ENV.map(k => [k, ENVT[k].n]),
+    ...MG_STRUCT.map(k => [k, MG_PLN[k] || PREF[k]]),
+  ];
+  for (const w of s.split(/[,;/]|\bet\b|\band\b|\bni\b|\bou\b|\bor\b/)) {
+    const v = w
+      .replace(/\b(les?|la|l'|des|du|de|d'|aucune?s?|pas|the|any|no)\b/g, ' ')
+      .trim()
+      .replace(/(x|s)$/, '');
+    if (v.length < 3) continue;
+    for (const [k, n] of names) if ((n || []).some(x => mgNorm(x).replace(/(x|s)$/, '') === v)) out.add(k);
+  }
+  if (out.has('tree') && MG_OBJ.includes('pine')) out.add('pine');
+  return [...out];
+}
+const MG_ADV = ['bio', 'place', 'veg', 'water', 'side', 'relief', 'road', 'cover', 'need', 'no'];
+function mgAdvRead() {
+  const a = {};
+  for (const k of MG_ADV) {
+    const el = document.getElementById('mg_a_' + k),
+      v = el ? el.value.trim() : '';
+    if (v) a[k] = v;
+  }
+  return a;
+}
+// the recipe (from the sentence or the AI) with the advanced fields on top; empty fields change nothing
+function mgAdvApply(r, a) {
+  r = mgClean(JSON.parse(JSON.stringify(r || {})));
+  if (!a || !Object.keys(a).length) return r;
+  const T = r.terrain;
+  if (a.bio && Object.hasOwn(B, a.bio)) {
+    r.bio = a.bio;
+    if (r.scene && typeof SCN[r.scene].bio === 'string' && SCN[r.scene].bio !== a.bio) r.scene = null;
+  }
+  if (a.place && MG_SCENES.includes(a.place)) r.scene = a.place;
+  else if (a.place && MG_STRUCT.includes(a.place) && !r.add.some(x => x.k === a.place)) {
+    // the chosen place becomes the main one (first, in the centre); the others keep their numbers + 1
+    r.add.unshift({ k: a.place, pos: 'center' });
+    for (const x of r.add.slice(1)) if (x.pos === 'center') x.pos = null;
+    for (const list of [r.objs, r.env, r.foes, r.marks]) for (const x of list) if (x.place) x.place++;
+    for (const x of r.links) ((x.from += 1), (x.to += 1));
+  }
+  if (a.veg !== undefined && isFinite(+a.veg)) T.veg = +a.veg;
+  if (a.water) T.water = a.water;
+  if (a.side) T.side = a.side;
+  if (a.relief) T.relief = a.relief;
+  if (a.road) T.road = a.road === 'yes';
+  if (a.cover !== undefined && isFinite(+a.cover)) T.cover = +a.cover;
+  if (a.need) {
+    const q = mgParse(a.need);
+    for (const x of q.add) if (!r.add.some(y => y.k === x.k)) r.add.push(x);
+    for (const x of q.objs) {
+      const o = r.objs.find(y => y.k === x.k);
+      if (o) o.n = Math.max(o.n, x.n);
+      else r.objs.push(x);
+    }
+    for (const x of q.env) if (!r.env.some(y => y.k === x.k)) r.env.push(x);
+    for (const x of q.foes) if (!r.foes.some(y => y.q === x.q)) r.foes.push(x);
+    if (q.ruin > r.ruin) r.ruin = q.ruin;
+    for (const k of ['water', 'relief', 'side']) if (q.terrain[k] && !a[k] && !T[k]) T[k] = q.terrain[k];
+    if (q.terrain.road && !a.road) T.road = true;
+  }
+  if (a.no) r.no = [...new Set([...(r.no || []), ...mgNoKinds(a.no)])];
+  return mgClean(r);
+}
+// the options of the advanced panel, in the language of the page
+function mgAdvFill() {
+  const sel = (id, opts) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const v = el.value;
+    el.innerHTML =
+      `<option value="">${L2('Automatic', 'Automatique')}</option>` +
+      opts
+        .map(o =>
+          o.g
+            ? `<optgroup label="${esc(o.g)}">${o.o.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('')}</optgroup>`
+            : `<option value="${esc(o[0])}">${esc(o[1])}</option>`,
+        )
+        .join('');
+    el.value = v;
+  };
+  sel(
+    'mg_a_bio',
+    ORDER.map(k => [k, tr(B[k].n)]),
+  );
+  sel('mg_a_place', [
+    { g: L2('Setting', 'Décor'), o: MG_SCENES.map(k => [k, t('scn')[k] || k]) },
+    {
+      g: L2('Main place', 'Lieu principal'),
+      o: MG_STRUCT.map(k => {
+        const n = tr(MG_PLN[k] || PREF[k]);
+        return [k, n[0].toUpperCase() + n.slice(1)];
+      }),
+    },
+  ]);
+  sel('mg_a_veg', [
+    ['0', L2('None', 'Aucune')],
+    ['0.25', L2('Sparse', 'Clairsemée')],
+    ['0.5', L2('Normal', 'Normale')],
+    ['0.85', L2('Dense', 'Dense')],
+  ]);
+  sel('mg_a_water', [
+    ['none', L2('None', 'Aucune')],
+    ['river', L2('River', 'Rivière')],
+    ['lake', L2('Lake', 'Lac')],
+    ['pools', L2('Pools', 'Mares')],
+  ]);
+  sel(
+    'mg_a_side',
+    Object.keys(MG_SIDE_N).map(k => [k, mgSideName(k)]),
+  );
+  sel('mg_a_relief', [
+    ['flat', L2('Flat', 'Plat')],
+    ['hills', L2('Hills', 'Collines')],
+    ['cliffs', L2('Cliffs', 'Falaises')],
+  ]);
+  sel('mg_a_road', [
+    ['yes', L2('A road crosses it', 'Un chemin la traverse')],
+    ['no', L2('No road', 'Sans chemin')],
+  ]);
+  sel('mg_a_cover', [
+    ['0', L2('None added', 'Aucun ajouté')],
+    ['0.25', L2('Few', 'Peu')],
+    ['0.5', L2('Normal', 'Normal')],
+    ['1', L2('Many', 'Beaucoup')],
+  ]);
+}
+// ---- WEB-024 B: a battle map for a place pinned on the world map. The place's name and description start the
+// sentence, its kind presets the advanced panel; the map is saved under the place's name and linked to the pin.
+const MG_PIN = {
+  dungeon: { bio: 'donjon' },
+  ruin: { place: 'ruin_site' },
+  camp: { place: 'camp' },
+  temple: { place: 'temple' },
+  inn: { place: 'tavern' },
+  portal: { place: 'stone_circle' },
+};
+function mgFromPin(pid) {
+  if (MP.role === 'player' || TABLE_DISPLAY) return;
+  const p = WST.pins.find(x => x.id === pid);
+  if (!p) return;
+  const kind = t('w_pk')[p.k] || '',
+    name = (p.l || kind).trim(),
+    lore = ((WST.lore['pin:' + p.id] || {}).t || '').trim();
+  MG.pin = { id: p.id, n: name };
+  MG.pending = null;
+  $('mg_preview').hidden = true;
+  $('mg_q').value = [name, lore].filter(Boolean).join('. ').slice(0, 1800);
+  for (const k of MG_ADV) $('mg_a_' + k).value = '';
+  for (const [k, v] of Object.entries(MG_PIN[p.k] || {})) $('mg_a_' + k).value = v;
+  $('mg_adv').open = !!MG_PIN[p.k];
+  $('mg_pin').textContent = L2(
+    `Place “${name}”: its description starts the sentence. The map will be saved as “${name}” and linked to the place; the open map stays as it is.`,
+    `Lieu « ${name} » : sa description sert de point de départ. La carte sera enregistrée sous « ${name} » et rattachée au lieu ; la carte ouverte reste telle quelle.`,
+  );
+  $('mg_pin').hidden = false;
+  location.hash = '#carte';
+  setTimeout(() => {
+    if (!$('map_ai_dialog').open) $('map_ai_dialog').showModal();
+    $('mg_q').focus();
+  }, 60);
+}
+function mgPinCommit(p) {
+  const pin = WST.pins.find(x => x.id === p.pin.id);
+  if (!pin) {
+    mgMsg(L2('This place is no longer on the world map.', 'Ce lieu n’est plus sur la carte du monde.'));
+    return false;
+  }
+  // the open map is saved where it belongs, then the new one gets its own place among the saved maps
+  if (!CTX) save();
+  if (saveT) saveNow();
+  const id = 'm' + Date.now().toString(36),
+    n = (pin.l || p.pin.n || L2('Battle map', 'Carte de bataille')).slice(0, 80);
+  CTX = 'mem:' + id;
+  CTXN = n;
+  if (!mgCommit(p.candidate)) return false;
+  hist.pop(); // Undo would bring the previous map back inside this new one
+  if (typeof drawNow === 'function') drawNow();
+  const l = memList();
+  l.unshift({ id, n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() });
+  memSave(l);
+  pin.mid = id;
+  wSave();
+  if (typeof wRender === 'function') wRender();
+  if (typeof renderMem === 'function') renderMem();
+  ctxBar();
+  layout();
+  MG.pin = null;
+  return true;
 }
 // free ground cells (inside a rectangle if given), shuffled
 function mgFree(rect) {
@@ -19465,7 +19748,8 @@ function mgCover(places, T) {
         cover++;
       else if (H[x][y] === 0 && o < 0 && !MG.access.has(x + ',' + y)) open.push({ x, y });
     }
-  const want = Math.ceil((N * N) / 90);
+  if (T.cover === 0) return;
+  const want = Math.ceil(((N * N) / 90) * (typeof T.cover === 'number' ? T.cover * 2 : 1));
   // keep away from paths and buildings so movement lanes stay open
   const far = p =>
     !mgIn(rects, p.x, p.y, 2) &&
@@ -19818,6 +20102,12 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
         near = c.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y));
       for (let i = 0; i < Math.min(e.n, near.length); i++)
         ENV[near[i].x + ',' + near[i].y] = { k: e.k, dc: e.dc, ...(e.hidden ? { hid: true } : {}) };
+    }
+    // WEB-024 B: what the GM excluded goes, whatever the scene or the buildings put there
+    if (r.no) {
+      const no = new Set(r.no);
+      OBJS = OBJS.filter(o => !no.has(o.k));
+      for (const c of Object.keys(ENV)) if (no.has(ENV[c].k)) delete ENV[c];
     }
     mgFixDoors();
     for (const k of allies) {
@@ -20324,6 +20614,10 @@ function mgCandidate(newSeed = false) {
   p.candidate = null;
   $('mg_apply').disabled = true;
   $('mg_thumb').hidden = true;
+  p.r = mgAdvApply(p.base, mgAdvRead());
+  $('mg_plan').textContent =
+    [p.r.title, p.r.plan, mgSummary(p.r)].filter(Boolean).join(' — ') ||
+    L2('No recognized details; current setting.', 'Aucun détail reconnu ; décor actuel.');
   try {
     const r = { ...p.r, size: $('mg_size').value || p.r.size };
     p.candidate = mgBuild(r, p.seed, true);
@@ -20338,11 +20632,10 @@ function mgCandidate(newSeed = false) {
   }
 }
 function mgPreview(r, via, text) {
-  MG.pending = { r, via, text, ctx: CTX, seed: null };
+  MG.pending = { base: r, r, via, text, ctx: CTX, seed: null, pin: MG.pin || null };
   $('mg_preview').hidden = false;
-  $('mg_plan').textContent =
-    [r.title, r.plan, mgSummary(r)].filter(Boolean).join(' — ') ||
-    L2('No recognized details; current setting.', 'Aucun détail reconnu ; décor actuel.');
+  // for a pinned place nothing is replaced: a new map is made for it
+  $('mg_apply').textContent = MG.pin ? L2('Create the place’s map', 'Créer la carte du lieu') : t('mg_replace');
   $('mg_source').textContent = via + (MG.aiErr ? ' · ' + L2('AI unavailable: ', 'IA indisponible : ') + MG.aiErr : '');
   mgCandidate(true);
 }
@@ -20354,8 +20647,8 @@ async function mgGo(again) {
   }
   const text = $('mg_q').value.trim();
   const ctx = CTX;
-  if (!text && !(again && (MG.pending || MG.last))) return;
-  let r = again ? MG.pending?.r || MG.last : null,
+  if (!text && !(again && (MG.pending || MG.last)) && !Object.keys(mgAdvRead()).length) return;
+  let r = again ? MG.pending?.base || MG.last : null,
     via = r?.via || L2('keywords', 'mots-clés');
   MG.aiErr = '';
   const job = new AbortController();
@@ -20368,7 +20661,7 @@ async function mgGo(again) {
   const localAI = typeof laiCfg === 'function' && !!laiCfg().url[laiCfg().provider],
     timer = setTimeout(() => job.abort(), localAI ? 240000 : 90000);
   try {
-    if (!r && $('mg_engine').value !== 'local' && (mgKey() || localAI)) {
+    if (!r && text && $('mg_engine').value !== 'local' && (mgKey() || localAI)) {
       try {
         r = await mgAI(text);
         via = r.via;
@@ -20419,7 +20712,7 @@ function mgApplyPreview() {
   }
   const r = p.appliedRecipe;
   try {
-    if (!mgCommit(p.candidate)) return;
+    if (p.pin ? !mgPinCommit(p) : !mgCommit(p.candidate)) return;
     const issues = p.candidate.issues;
     MG.last = { ...r, via: p.via };
     MG.pending = null;
@@ -20433,7 +20726,8 @@ function mgApplyPreview() {
       N +
       ' · ' +
       p.via +
-      (issues.length ? ' · ' + L2('Not placed: ', 'Non placés : ') + issues.join(', ') : '');
+      (issues.length ? ' · ' + L2('Not placed: ', 'Non placés : ') + issues.join(', ') : '') +
+      (p.pin ? ' · ' + L2('saved and linked to “', 'enregistrée et rattachée à « ') + CTXN + L2('”', ' »') : '');
     if ($('map_ai_dialog').open) {
       $('map_ai_dialog').close();
       $('save_msg').textContent = message;
@@ -20453,6 +20747,21 @@ function mgApplyPreview() {
   });
   document.getElementById('mg_again').onclick = () => mgGo(true);
   $('mg_size').onchange = () => mgCandidate();
+  // a change in the advanced panel redraws the preview at once (same seed), without asking the AI again
+  $('mg_adv').addEventListener('change', () => {
+    if (MG.pending && !MG.job) mgCandidate();
+  });
+  $('mg_adv_reset').onclick = () => {
+    for (const k of MG_ADV) $('mg_a_' + k).value = '';
+    if (MG.pending && !MG.job) mgCandidate();
+  };
+  $('map_ai_dialog').addEventListener('close', () => {
+    // the context of a pinned place only lasts while the dialog is open
+    MG.pin = null;
+    $('mg_pin').hidden = true;
+  });
+  mgAdvFill();
+  window.mgAdvFill = mgAdvFill;
   $('mg_apply').onclick = mgApplyPreview;
   $('mg_cancel').onclick = () => MG.job?.abort();
   $('mg_discard').onclick = () => {

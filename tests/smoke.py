@@ -873,6 +873,38 @@ def check_map_files(browser, url: str) -> None:
     ctx.close()
 
 
+def check_pin_battlemap(browser, url: str) -> None:
+    """WEB-024 B: a place pinned on the world map gets its battle map: description reused, kind presets the panel,
+    the map is saved under the place's name and linked to it; the map that was open is untouched."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    D("(localStorage.removeItem('luparis-maps'), WST.pins.push({ id: 'ptest', x: 10, y: 10, l: 'Ruines du Gué', k: 'ruin' }), WST.lore['pin:ptest'] = { t: 'Une rivière longe le nord.' }, 1)")
+    before = D("mgSnapshot()")
+    D("(wShowPin('ptest'), $('w_sel').querySelector('[data-pgen]').click(), 1)")
+    page.wait_for_function("document.getElementById('map_ai_dialog').open")
+    check(
+        "a pinned place starts the generator with its description and kind",
+        D("$('mg_q').value.includes('Ruines du Gué') && $('mg_q').value.includes('rivière') && $('mg_a_place').value === 'ruin_site' && !$('mg_pin').hidden"),
+    )
+    page.select_option("#mg_engine", "local")
+    page.click("#mg_f [type=submit]")
+    page.wait_for_function("!document.getElementById('mg_apply').disabled")
+    page.click("#mg_apply")
+    res = json.loads(D("""JSON.stringify((() => { const m = memList()[0], p = WST.pins.find(x => x.id === 'ptest');
+        return [CTX === 'mem:' + (m && m.id), m && m.n, p.mid === (m && m.id), OBJS.some(o => o.k === 'rubble' || o.k === 'pillar' || o.k === 'pillar_broken') || (() => { let w = 0; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (F[x][y] === 4) w++; return w > 6; })()]; })())"""))
+    check("its map is saved under the place's name and linked to the pin", res == [True, "Ruines du Gué", True, True], str(res))
+    D("(leaveTown(), 1)")
+    check("the map that was open is untouched", D("mgSnapshot()") == before)
+    D("(memSave([]), WST.pins = WST.pins.filter(p => p.id !== 'ptest'), 1)")
+    check("no page error with a pinned place's map", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def check_map_links(browser, url: str) -> None:
     """WEB-018: a saved map placed on another one (a shop in a town) opens with a double-click, and the bar goes back up."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -1124,6 +1156,7 @@ def run(chrome: str | None) -> None:
         check_player_modules(browser, url)
         check_map_files(browser, url)
         check_map_links(browser, url)
+        check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)
@@ -1665,6 +1698,30 @@ def run(chrome: str | None) -> None:
             const snap0 = mgSnapshot(); OBJS.push({ x: 4, y: 4, k: 'rocks', r: 0, v: 0 }); WC.k = ''; wcGet(); const k0 = wcSig();
             OBJS.at(-1).v = 1; const k1 = wcSig(); mgRestore(snap0); WC.k = ''; draw();
             return k0 !== k1;
+        })()"""))
+        # WEB-024 B: the optional advanced panel completes the sentence (no style choice); exclusions hold
+        check("advanced panel: fields filled, no style choice", D("""$('mg_a_bio').options.length === ORDER.length + 1 && $('mg_a_place').querySelectorAll('optgroup').length === 2
+            && $('mg_a_cover').options.length === 5 && !document.querySelector('#mg_adv [id*=style], #map_ai_dialog [id*=style]')"""))
+        check("advanced fields win over the sentence", D("""(() => {
+            const r = mgAdvApply(mgParse('une forêt avec une rivière et des pièges'), { water: 'none', no: 'arbres, pièges', cover: '0', place: 'camp', road: 'no', need: 'un puits et deux tonneaux' });
+            return r.terrain.water === 'none' && r.no.includes('tree') && r.no.includes('trap') && !r.objs.some(o => o.k === 'trap')
+              && r.add[0].k === 'camp' && r.terrain.road === false && r.terrain.cover === 0
+              && r.objs.some(o => o.k === 'well') && r.objs.find(o => o.k === 'barrel').n === 2
+              && JSON.stringify(mgAdvApply(mgParse('un temple'), {})) === JSON.stringify(mgParse('un temple'));
+        })()"""))
+        check("what is left out is not on the map", D("""(() => {
+            const snap = mgSnapshot();
+            mgBuild(mgAdvApply(mgClean({ bio: 'foret', scene: 'river_ford', size: 'medium' }), { no: 'arbres, eau' }), 7);
+            let w = 0; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (H[x][y] < 0) w++;
+            const ok = w === 0 && !OBJS.some(o => o.k === 'tree' || o.k === 'pine');
+            $('undo').click();
+            return ok && mgSnapshot() === snap;
+        })()"""))
+        check("no added cover means fewer low walls than many", D("""(() => {
+            const snap = mgSnapshot(), low = c => { mgBuild(mgClean({ bio: 'prairie', size: 'large', terrain: { relief: 'flat', cover: c } }), 9);
+              let n = 0; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (H[x][y] === 1) n++; $('undo').click(); return n; };
+            const a = low(0), b = low(1);
+            return a < b && mgSnapshot() === snap;
         })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {

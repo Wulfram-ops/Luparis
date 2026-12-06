@@ -12,3 +12,8 @@ Même méthode : une PR par chantier, fusion avec l'accord de Fred, aucun servic
 | D | Bibliothèque et connaissances | Assets v2 (arches, murs effondrés, cascade, gué, cercle rituel, runes, portail, tables de taverne, établi, sacs, lit de camp, chaînes, grilles) et règles de composition données à l'IA (circulation, couverts, cohérence des accès), toujours filtrées par biome. |
 
 Critère : les 9 scènes de référence (`tools/battlemap_refs.py`) se rapprochent de l'image de référence à chaque PR, sans perte de jouabilité ni de performance.
+
+## Avancement
+
+- A : PR 32 (rendu plus riche).
+- B : volet « Avancé » (`mgAdvApply`) et carte d'un lieu épinglé (`mgFromPin`, `mgPinCommit`). La taille reste sous l'aperçu. Les champs remplis l'emportent sur la phrase et redessinent l'aperçu aussitôt, avec la même graine, sans redemander à l'IA.
