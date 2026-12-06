@@ -82,6 +82,9 @@
     "School_eidolon": "Eidolon",
     "School_egide": "Égide",
     "School_harmonie": "Harmonie",
-    "AppliedAutomatically": "Règles {version} chargées automatiquement avant la séance."
+    "AppliedAutomatically": "Règles {version} chargées automatiquement avant la séance.",
+    "Pierce": "Fracassement (arme contondante, 0 à 2)",
+    "NeedLargeShield": "L’Interception demande un grand bouclier ou un pavois (bonus bouclier 3).",
+    "init": "Initiative"
   }
 }

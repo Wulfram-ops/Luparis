@@ -16,13 +16,17 @@ Système autonome Foundry VTT **v14**, en français et en anglais, pour un **nou
 - L’**Interception** est une réaction, pas un jet de Parade. Le joueur vérifie l’adjacence et déclare s’il a déjà intercepté ce round. Tester le premier usage gratuit puis le second, qui coûte un Souffle. Appliquer les dégâts à l’intercepteur à la place de l’allié.
 - Faire un essai avec les trois PJ, puis noter : version des règles, cases perdues au premier round, Souffle dépensé, durée et ambiguïtés. Les effets de sorts, les états, l’initiative de la Matrice et les jets de mort ne sont pas automatisés dans la v0 ; gérer ces points à la table.
 
-## Lien avec luparis.fr
+## Bestiaire et mises à jour automatiques
 
-Le MJ vérifie le flux public à l’ouverture du monde ou via **Vérifier luparis.fr**. Les deux fichiers publics du bestiaire alimentent **les nouveaux acteurs de test** et le compendium **Luparis · Bestiaire synchronisé** (gobelin et hobgobelin pour la v0), jamais les acteurs déjà importés ou placés. Le compendium de synchronisation reste verrouillé et ne modifie aucun autre compendium. Hors ligne, la copie livrée suffit. Les données sont filtrées et les calculs des fiches de test restent locaux.
+La version 0.1.3 étend **Luparis · Bestiaire synchronisé** aux profils compatibles du SRD public déjà convertis sur Luparis. Le menu et la démonstration du moulin conservent leurs deux profils et sept acteurs. Les nouveaux profils sont des fiches de playtest : une attaque exploitable par monstre, avec les statistiques du système ; sorts, actions légendaires et autres capacités spéciales restent à gérer à la table.
 
-Le menu reconnaît une version compatible de `https://luparis.fr/foundry/luparis-playtest/rules.json`. Ce flux de règles reste **non publié sur la branche de production** ; le système utilise donc la version livrée. Quand un futur déploiement sera approuvé, publier d’abord le fichier à cette adresse, puis incrémenter explicitement sa version à chaque modification. Foundry applique la dernière version de règles valide automatiquement à la première ouverture du MJ s’il est seul et hors combat. Sinon le changement est reporté : relancer avant la séance pour le prendre automatiquement. La partie ne change pas de règles en arrière-plan. Le fichier ne contient que des paramètres de calcul bornés, pas de JavaScript. Les dés des sept écoles sont partagés : le site les embarque lors du build, Foundry les lit dans la version active. Pour un essai d’Afflux, choisir **Afflux** comme source, une Maîtrise dans le profil et **Puissance mentale** dans la Matrice. Cette tranche ne synchronise ni scènes, ni jetons, ni fiches de PJ. L’éditeur web, la publication contrôlée du flux et la mise à jour des autres mécanismes restent à faire.
+En ouvrant le monde, le MJ actif et seul déclenche une mise à jour automatique hors combat. **Vérifier luparis.fr** permet aussi de vérifier et d’actualiser le compendium avant de jouer. Les changements ne concernent que les entrées gérées du compendium. Les fiches importées dans le monde, les jetons, les cartes et les entrées créées par le MJ ne sont ni écrasés ni supprimés. Une entrée absente du flux n’est pas effacée automatiquement. Hors ligne, le paquet contient une copie du bestiaire public au moment de la compilation.
 
-Pour les mises à jour **du système** par URL Foundry, publier ultérieurement un ZIP par version avec `system.json` à sa racine et un manifeste stable portant ses URL `manifest` et `download`. L’installation et les mises à jour manuelles depuis Foundry ne sont pas activées sur cette branche. Pas de lien d’installation public ni d’inscription au catalogue à ce stade.
+Le bestiaire est lu depuis `/srd-monsters.json` et `/srd-luparis.json`. Le flux des règles `/foundry/luparis-playtest/rules.json` est indépendant et n’est pas encore en production : sa mise en ligne doit passer par la branche de production. Aucun changement de dés ou d’équilibrage ne fait partie de cette mise à jour. Les règles plus récentes ne sont appliquées automatiquement qu’à l’ouverture du monde avant la partie.
+
+Après publication du paquet, effectuer une fois la mise à jour de **Luparis · Playtest** dans les systèmes de jeu de Foundry. Le lien du manifeste reste le même ; aucun module séparé à installer. Les mises à jour de données suivantes ne nécessitent pas de nouvelle installation tant que le format reste compatible.
+
+Le bestiaire s’appuie sur le [System Reference Document 5.1 de Wizards of the Coast LLC](https://dnd.wizards.com/resources/systems-reference-document) sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les profils ont été adaptés à Luparis.
 
 ## Vérifications développeur
 
@@ -34,11 +38,11 @@ La CI de la branche fabrique un **artefact de prévisualisation**, pas une relea
 `python3 foundry/build_release.py --out /tmp/luparis-release`.
 Le ZIP distribué par manifeste a `system.json` à sa racine ; c’est différent du ZIP privé à extraire dans le dossier `systems/`. Le paquet public n’embarque ni la carte du moulin, ni les notes ou données de campagne.
 
-Après accord sur la première publication :
+La v0.1.2 a déjà été publiée. Pour remplacer cette version de distribution après validation :
 
 1. Publier le ZIP exact comme asset de la prérelease au tag de version indiqué dans `download`.
 2. Publier ensuite `system.json` comme asset de la prérelease dédiée `foundry-manifest`. Garder cette URL stable ; ne pas utiliser la dernière release générale du dépôt. Vérifier les deux liens depuis une session sans connexion GitHub.
 3. Dans **Systèmes de jeu → Installer un système**, coller l’URL stable de `system.json`. Tester l'installation dans un environnement Foundry v14 isolé. Si la v0 manuelle est déjà installée, ne pas la désinstaller à l’aveugle : préserver ses mondes et vérifier que le manifeste a été rattaché.
-4. Pour une nouvelle version du code, publier d’abord le ZIP immuable, puis mettre le manifeste à jour. Foundry le consulte depuis **Vérifier les mises à jour** ; il ne remplace pas le code en cours de partie. Un futur module aurait son propre `module.json` et son propre ZIP. Le flux de règles reste distinct.
+4. Pour une nouvelle version du code, publier d’abord le ZIP immuable, puis mettre le manifeste à jour. Foundry le consulte depuis **Vérifier les mises à jour** ; il ne remplace pas le code en cours de partie. Ce système ne nécessite pas de module séparé. Le flux de règles reste distinct.
 
 Ne pas publier le lien d’installation comme fonctionnel tant que les deux assets ne sont pas réellement accessibles.

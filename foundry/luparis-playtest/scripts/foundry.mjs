@@ -12,7 +12,7 @@ import {
   validateRules,
 } from './engine.mjs';
 import { syncCompendium } from './compendium.mjs';
-import { checkFeeds, supportedMonsters } from './feed.mjs';
+import { bestiarySnapshot, checkFeeds, supportedMonsters } from './feed.mjs';
 
 const ID = 'luparis-playtest',
   ROOT = `systems/${ID}`,
@@ -47,6 +47,10 @@ class Hero extends foundry.abstract.TypeDataModel {
       stamina: num(3, 0, 99),
     };
   }
+  prepareDerivedData() {
+    // Site rule: initiative = d20 + Physical Finesse (same cell as the site's character sheet).
+    this.init = matrix(this, 'finesse', 'physical');
+  }
 }
 class Creature extends foundry.abstract.TypeDataModel {
   static defineSchema() {
@@ -60,6 +64,7 @@ class Creature extends foundry.abstract.TypeDataModel {
       severe: num(14, 2, 198),
       vitality: num(2, 0, 99),
       stamina: num(0, 0, 99),
+      init: num(0, -10, 20),
     };
   }
 }
@@ -118,7 +123,7 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
           'vitality',
           'stamina',
         ]
-      : ['attackBonus', 'tier', 'weaponDie', 'evasion', 'minor', 'major', 'severe', 'vitality', 'stamina'];
+      : ['attackBonus', 'tier', 'weaponDie', 'evasion', 'minor', 'major', 'severe', 'vitality', 'stamina', 'init'];
     return {
       ...context,
       hero,
@@ -194,13 +199,18 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
         <label>${t('NaturalDie')} <input type="number" name="natural" min="1" max="20" required value="10"></label>
         <label>${t('RawDamage')} <input type="number" name="raw" min="0" max="500" required value="0"></label>
         <label>${t('EvasionAdjustment')} <input type="number" name="adjustment" min="-10" max="20" required value="0"></label>
+        <label>${t('Pierce')} <input type="number" name="pierce" min="0" max="2" required value="0"></label>
         <label>${t('Multiplier')} <select name="multi"><option value="1">×1</option><option value="0.5">×½</option><option value="2">×2</option></select></label>`,
       rejectClose: false,
     });
     if (!data) return;
-    const v = Object.fromEntries(['total', 'natural', 'raw', 'adjustment', 'multi'].map(k => [k, Number(data[k])]));
+    const v = Object.fromEntries(
+      ['total', 'natural', 'raw', 'adjustment', 'multi', 'pierce'].map(k => [k, Number(data[k])]),
+    );
     if (
-      ![v.total, v.natural, v.raw, v.adjustment].every(Number.isInteger) ||
+      ![v.total, v.natural, v.raw, v.adjustment, v.pierce].every(Number.isInteger) ||
+      v.pierce < 0 ||
+      v.pierce > 2 ||
       v.natural < 1 ||
       v.natural > 20 ||
       v.raw < 0 ||
@@ -222,6 +232,7 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
         vitality: s.vitality,
         stamina: s.stamina,
         multiplier: v.multi,
+        pierce: v.pierce,
       },
       current(),
     );
@@ -230,6 +241,8 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
   }
   async intercept() {
     if (!this.isEditable || this.actor.type !== 'hero') return;
+    // Site rule: only a large shield or a pavise (+3) allows Intercept.
+    if (this.actor.system.shield < 3) return ui.notifications.warn(t('NeedLargeShield'));
     const data = await api.DialogV2.input({
       window: { title: t('Intercept') },
       content: `<p>${t('InterceptHelp')}</p><label><input type="checkbox" name="used"> ${t('InterceptUsed')}</label>`,
@@ -313,18 +326,20 @@ async function check({ opening = false } = {}) {
       pending = null;
       ui.notifications.info(fmt('AppliedAutomatically', { version: next.version }));
     }
+    const cache = game.settings.get(ID, 'bestiary')?.data;
+    const monsters = bestiarySnapshot(localMonsters, cache, result.monsters);
     if (result.monsters) {
-      if (JSON.stringify(result.monsters) !== JSON.stringify(game.settings.get(ID, 'bestiary')?.data))
-        await game.settings.set(ID, 'bestiary', { when: new Date().toISOString(), data: result.monsters });
+      if (beforePlay() && JSON.stringify(monsters) !== JSON.stringify(cache))
+        await game.settings.set(ID, 'bestiary', { when: new Date().toISOString(), data: monsters });
       ui.notifications.info(t('BestiaryReady'));
     } else ui.notifications.info(t('Offline'));
-    if (opening && beforePlay() && foundry.documents.collections?.CompendiumCollection) {
+    if (beforePlay() && foundry.documents.collections?.CompendiumCollection) {
       await syncCompendium({
         game,
         Actor,
         Collection: foundry.documents.collections.CompendiumCollection,
         id: ID,
-        input: result.monsters ?? game.settings.get(ID, 'bestiary')?.data ?? localMonsters,
+        input: monsters,
         fr: game.i18n.lang === 'fr',
         mayWrite: beforePlay,
       });
@@ -344,7 +359,7 @@ async function seed() {
   try {
     current();
     const cache = game.settings.get(ID, 'bestiary')?.data;
-    const monsters = cache ?? localMonsters;
+    const monsters = bestiarySnapshot(localMonsters, cache);
     const profiles = [
       {
         key: 'shield',
@@ -358,10 +373,13 @@ async function seed() {
           physical: 1,
           armor: 3,
           armorCap: 2,
-          shield: 2,
+          // Grand bouclier: +3 Evasion, Finesse capped at +2, allows Intercept.
+          shield: 3,
+          shieldCap: 2,
           tier: 2,
           weaponDie: 8,
-          stamina: 4,
+          // Stamina = 3 (weapon family at Tier 2) + Physical Resilience 2.
+          stamina: 5,
         },
       },
       {
@@ -378,7 +396,7 @@ async function seed() {
       },
       ...['s-hobgoblin', 's-goblin', 's-goblin', 's-goblin'].map((id, i) => {
         const m = monsters[id];
-        const { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality } = m;
+        const { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, init = 0 } = m;
         return {
           key: `goblin-${i}`,
           type: 'creature',
@@ -386,7 +404,7 @@ async function seed() {
             i === 0
               ? tr('Chef du moulin (profil hobgobelin)', 'Mill chief (hobgoblin profile)')
               : `${tr('Gobelin', 'Goblin')} ${i}`,
-          system: { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality },
+          system: { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, init },
         };
       }),
     ];
@@ -452,7 +470,7 @@ async function seed() {
 }
 Hooks.once('init', () => {
   CONFIG.Actor.dataModels = { hero: Hero, creature: Creature };
-  CONFIG.Combat.initiative = { formula: '1d20', decimals: 0 };
+  CONFIG.Combat.initiative = { formula: '1d20 + @init', decimals: 0 };
   apps.DocumentSheetConfig.registerSheet(foundry.documents.Actor, ID, PlaytestSheet, {
     types: ['hero', 'creature'],
     makeDefault: true,
@@ -468,6 +486,12 @@ Hooks.once('init', () => {
     type: Setup,
     restricted: true,
   });
+});
+// Manhattan everywhere (Fred, 6 Dec. 2026): a diagonal costs 2 cells, 10 ft, on every new scene,
+// not only on the mill. A GM who picks another rule in the creation data keeps it.
+Hooks.on('preCreateScene', (scene, data) => {
+  if (data?.grid?.diagonals === undefined)
+    scene.updateSource({ 'grid.diagonals': CONST.GRID_DIAGONALS?.RECTILINEAR ?? 3 });
 });
 Hooks.once('ready', async () => {
   try {

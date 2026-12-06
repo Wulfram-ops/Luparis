@@ -2,7 +2,7 @@ name: Foundry preview
 
 on:
   push:
-    branches: [playtest/foundry-v0]
+    branches: [playtest/foundry-v0, ulf/foundry-bestiary-013]
     paths:
       - "foundry/**"
       - "tools/build_site.py"

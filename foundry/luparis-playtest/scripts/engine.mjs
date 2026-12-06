@@ -136,6 +136,7 @@ export function monsterStat(row, detail) {
     minor: 0,
     major,
     severe: 2 * major,
-    vitality: Math.max(1, Math.round(row.pv / (4 + cr))),
+    vitality: Math.min(99, Math.max(1, Math.round(row.pv / (4 + cr)))),
+    init: Number.isInteger(row.init) ? Math.max(-10, Math.min(20, row.init)) : 0,
   };
 }

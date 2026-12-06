@@ -40,16 +40,38 @@ export async function remoteJson(url, fetcher = fetch) {
 }
 
 export function supportedMonsters(catalogue, detail) {
-  if (!Array.isArray(catalogue) || !detail || typeof detail !== 'object') throw new Error('Invalid bestiary');
-  return Object.fromEntries(
-    MONSTERS.map(id => [
-      id,
-      monsterStat(
-        catalogue.find(m => m.id === id),
-        detail[id],
-      ),
-    ]),
-  );
+  if (
+    !Array.isArray(catalogue) || catalogue.length > 1000 ||
+    !detail || typeof detail !== 'object' || Array.isArray(detail)
+  ) throw new Error('Invalid bestiary');
+  const profiles = Object.create(null);
+  const seen = new Set();
+  for (const row of catalogue) {
+    const id = row?.id;
+    // Only the published SRD entries, never local/user-authored monsters.
+    if (row?.src !== 'srd' || typeof id !== 'string' || !/^s-[a-z0-9][a-z0-9-]{0,78}$/.test(id)) continue;
+    if (seen.has(id)) throw new Error('Duplicate public monster ID');
+    seen.add(id);
+    if (!Object.hasOwn(detail, id)) continue;
+    const source = detail[id];
+    // Choose the first usable attack. Special actions remain manual in this version.
+    if (!Array.isArray(source?.atk)) continue;
+    for (const attack of source.atk.slice(0, 32)) {
+      try {
+        profiles[id] = monsterStat(row, { atk: [attack] });
+        break;
+      } catch {
+        // A profile beyond the limits of the playtest must not break the rest of the catalogue.
+      }
+    }
+  }
+  if (MONSTERS.some(id => !Object.hasOwn(profiles, id))) throw new Error('Incomplete public bestiary');
+  return Object.fromEntries(Object.entries(profiles).sort(([a], [b]) => a.localeCompare(b, 'en')));
+}
+
+export function bestiarySnapshot(bundled, cached, remote) {
+  // A partial remote update or the old two-entry cache must not hide bundled monsters.
+  return { ...bundled, ...cached, ...remote };
 }
 
 export async function checkFeeds(current, fetcher = fetch) {

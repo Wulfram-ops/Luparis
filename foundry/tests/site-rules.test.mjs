@@ -21,7 +21,7 @@ test('Un Afflux expérimental en d10 alimente le vrai build des jets du site san
     assert.equal(base.spellDice.afflux, 8);
     const changed = { ...base, spellDice: { ...base.spellDice, afflux: 10 } };
     await fs.writeFile(path.join(work, file), JSON.stringify(changed));
-    execFileSync('python3', [path.join(work, 'tools/build_site.py')]);
+    execFileSync(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), [path.join(work, 'tools/build_site.py')]);
     const app = await fs.readFile(path.join(work, 'app.js'), 'utf8');
     const dice = JSON.parse(app.match(/const SDIE = Object.freeze\((\{.*\})\);/)[1]);
     assert.deepEqual(dice, validateRules(changed).spellDice);
