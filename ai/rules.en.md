@@ -440,7 +440,7 @@ Example: an ogre (CR 2, 59 HP): Major 9, Severe 18, 10 boxes, Tier 1. A young re
 
 - **Proficient saves**: STR, DEX, CON give the Physical domain; INT, WIS the Mental; CHA the Social. Add the Tier.
 
-- **Attacks and DCs**: like characters, a monster hits with its modifier only (the D&D proficiency bonus is dropped); DC = 8 + modifier + Tier. Weapon damage: Tier dice of the weapon die + Tier.
+- **Attacks and DCs**: like characters, a monster hits with its modifier only (the D&D proficiency bonus is dropped); DC = 8 + modifier + Tier. Weapon damage: Tier dice of the weapon die + the Matrix cell used to hit (the same modifier as the attack).
 
 - **Breaths and recharge abilities**: the GM chooses the recharge, 1 to 3 turns. Damage = Tier dice per turn of recharge: every turn, 1 × Tier dice; with 3 turns of recharge (as in D&D), 3 × Tier dice. A Tier 5 dragon breathes 5d6 every turn, or 15d6 every 3 turns. The recharge drops by one turn at the start of each of its turns.
 
