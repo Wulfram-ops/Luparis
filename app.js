@@ -263,6 +263,9 @@ const T = {
     tab_comp: 'Compendium',
     tab_opts: 'Options',
     opt_title: 'Preferences',
+    camp_title: 'Online campaigns',
+    tab_journal: 'Journal',
+    sk_ocamp: 'Online campaign',
     opt_lang: 'Language',
     opt_units: 'Distances',
     opt_theme: 'Theme',
@@ -367,6 +370,9 @@ const T = {
     tab_comp: 'Compendium',
     tab_opts: 'Options',
     opt_title: 'Préférences',
+    camp_title: 'Campagnes en ligne',
+    tab_journal: 'Journal',
+    sk_ocamp: 'Campagne en ligne',
     opt_lang: 'Langue',
     opt_units: 'Distances',
     opt_theme: 'Thème',
@@ -7753,7 +7759,7 @@ function route() {
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
   // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
-  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' ? 'regles' : v;
+  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' || v === 'journal' ? 'regles' : v;
   for (const a of document.querySelectorAll('.cswitch a')) a.classList.toggle('on', a.dataset.cv === v);
   for (const a of document.querySelectorAll('.tabs a'))
     (a.toggleAttribute('aria-current', a.dataset.v === tab),
@@ -9466,7 +9472,14 @@ function ccFromRow(row, local) {
   if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
   delete c.demo;
   syncCells(c);
-  c.cloud = { id: row.id, rev: row.rev || 0, sum: '', owner: CLOUD.user.id, xp: d.xp == null ? null : d.xp };
+  c.cloud = {
+    id: row.id,
+    rev: row.rev || 0,
+    sum: '',
+    owner: CLOUD.user.id,
+    xp: d.xp == null ? null : d.xp,
+    camp: row.campaign_id || '', // lot E: the online campaign it sits in (a column, not part of the sheet)
+  };
   c.cloud.sum = ccHash(JSON.stringify(ccData(c)));
   return c;
 }
@@ -9492,7 +9505,10 @@ function ccReplace(local, row) {
 async function ccPull() {
   if (!ccOn()) return false;
   CCS.lastPull = Date.now();
-  const { data: rows, error } = await CLOUD.sb.from('characters').select('id, data, rev').eq('owner', CLOUD.user.id);
+  const { data: rows, error } = await CLOUD.sb
+    .from('characters')
+    .select('id, data, rev, campaign_id')
+    .eq('owner', CLOUD.user.id);
   if (error || !Array.isArray(rows)) return false;
   const gone = new Set(lsGet(CC_DEL, []) || []);
   let changed = false;
@@ -9503,6 +9519,7 @@ async function ccPull() {
       CH.list.push(ccFromRow(row, null));
       changed = true;
     } else if ((row.rev || 0) > (local.cloud.rev || 0)) {
+      if (row.campaign_id !== undefined) local.cloud.camp = row.campaign_id || '';
       if (ccHash(JSON.stringify(ccData(local))) !== local.cloud.sum) ccKeepCopy(local);
       ccReplace(local, row);
       changed = true;
@@ -9849,6 +9866,604 @@ T.en.sk_xpundo = 'Undo last purchase';
 T.fr.sk_xpundo = 'Annuler le dernier achat';
 T.en.sk_xpundo2 = 'Confirm: undo the last purchase?';
 T.fr.sk_xpundo2 = 'Confirmer : annuler le dernier achat ?';
+// ---- 38-cloud-campaigns.js
+// ---- WEB-003 lot E: online campaigns (ROADMAP §1.4) ----
+// The owner (Fred) creates, renames and archives campaigns, invites people with a single-use link
+// (https://luparis.fr/?invite=<token>, 14 days), gives or removes the GM role and sees the characters of each
+// campaign. Everyone signed in sees the campaigns they belong to and can leave one; a player puts each of their
+// online characters in one campaign at a time (or none). Every rule is the database's
+// (supabase/migrations/…_invitations.sql and lot A): this file only shows what the database allows.
+// The pending invitation waits in `sb-luparis-invite`, outside the luparis- prefix: never in a backup.
+const CAMP_INV = 'sb-luparis-invite',
+  CAMP_INV_RE = /^[0-9a-f]{64}$/;
+const CAMP = { list: [], members: [], names: {}, chars: [], invites: [], msg: '', busy: false, confirm: '' };
+
+// ---- the link: keep the token, tidy the address (before the sign-in, which may leave the page)
+(() => {
+  const q = new URLSearchParams(location.search),
+    t = q.get('invite');
+  if (t == null) return;
+  if (CAMP_INV_RE.test(t)) lsSet(CAMP_INV, { t, at: Date.now() });
+  q.delete('invite');
+  const s = q.toString();
+  history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + (location.hash || '#options'));
+})();
+function campPending() {
+  const p = lsGet(CAMP_INV, null);
+  if (!p || typeof p !== 'object' || !CAMP_INV_RE.test(p.t || '') || Date.now() - (+p.at || 0) > 864e5) return '';
+  return p.t;
+}
+const campLink = t => `${location.origin}${location.pathname}?invite=${t}`;
+const campRole = r => (r === 'gm' ? L2('GM', 'MJ') : L2('Player', 'Joueur'));
+const campMine = () =>
+  CAMP.list.filter(c => CAMP.members.some(m => m.campaign_id === c.id && m.user_id === (CLOUD.user && CLOUD.user.id)));
+
+// ---- reading what the database lets this account see
+async function campLoad() {
+  if (!CLOUD.user || !CLOUD.sb) {
+    CAMP.list = CAMP.members = CAMP.chars = CAMP.invites = [];
+    return campRender();
+  }
+  const sb = CLOUD.sb;
+  try {
+    const [c, m] = await Promise.all([
+      sb.from('campaigns').select('id, name, archived, created_at'),
+      sb.from('members').select('campaign_id, user_id, role'),
+    ]);
+    CAMP.list = (c.data || []).filter(x => x && x.id).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    CAMP.members = (m.data || []).filter(x => x && x.campaign_id && x.user_id);
+    if (CLOUD.owner) {
+      const [p, ch, inv] = await Promise.all([
+        sb.from('profiles').select('id, name'),
+        sb.from('characters').select('id, owner, campaign_id, data'),
+        sb.from('invites').select('token, campaign_id, role, expires_at, used_by, used_at'),
+      ]);
+      CAMP.names = Object.fromEntries((p.data || []).map(x => [x.id, x.name || '']));
+      CAMP.chars = (ch.data || []).map(x => ({
+        id: x.id,
+        owner: x.owner,
+        campaign_id: x.campaign_id,
+        name: (x.data && x.data.name) || '?',
+      }));
+      CAMP.invites = inv.data || [];
+    } else {
+      const p = await sb.from('profiles').select('id, name');
+      CAMP.names = Object.fromEntries((p.data || []).map(x => [x.id, x.name || '']));
+      CAMP.chars = CAMP.invites = [];
+    }
+  } catch (e) {
+    CAMP.msg = L2('Could not read the campaigns.', 'Impossible de lire les campagnes.');
+  }
+  campRender();
+  campSheet();
+}
+// one write, then everything read again; a refusal of the database is shown, nothing is assumed
+async function campDo(run, ok) {
+  if (CAMP.busy || !CLOUD.sb) return;
+  CAMP.busy = true;
+  CAMP.msg = '';
+  campRender();
+  let error = null;
+  try {
+    const r = await run(CLOUD.sb);
+    error = r && r.error;
+  } catch (e) {
+    error = e;
+  }
+  CAMP.busy = false;
+  CAMP.msg = error ? L2('Refused: ', 'Refusé : ') + String(error.message || error).slice(0, 200) : ok || '';
+  await campLoad();
+}
+// ---- an invitation waiting for this account
+async function campAccept() {
+  const t = campPending();
+  if (!t) return;
+  if (!CLOUD.user || !CLOUD.sb) return;
+  localStorage.removeItem(CAMP_INV);
+  let r;
+  try {
+    r = await CLOUD.sb.rpc('accept_invite', { t });
+  } catch (e) {
+    r = { error: e };
+  }
+  if (r && !r.error) {
+    await campLoad();
+    const c = CAMP.list.find(x => x.id === r.data);
+    CAMP.msg = L2(`You joined “${c ? c.name : '?'}”.`, `Tu as rejoint « ${c ? c.name : '?'} ».`);
+  } else
+    CAMP.msg = L2(
+      'This invitation link is unknown, already used or expired: ask the owner for a new one.',
+      'Ce lien d’invitation est inconnu, déjà utilisé ou expiré : demande-en un nouveau au propriétaire.',
+    );
+  campRender();
+  if (location.hash !== '#options' && location.hash !== '#multijoueur') location.hash = '#options';
+}
+
+// ---- the card of the Options tab
+function campRender() {
+  const card = $('camp_card'),
+    B = $('camp_box');
+  if (!card || !B) return;
+  card.hidden = !CLOUD.user && !campPending();
+  if (card.hidden) return;
+  const msg = CAMP.msg ? `<p class="small camp-msg" aria-live="polite">${esc(CAMP.msg)}</p>` : '';
+  if (!CLOUD.user) {
+    B.innerHTML = `<p class="small">${L2('You are invited to a campaign: sign in to join it.', 'Tu es invité dans une campagne : connecte-toi pour la rejoindre.')}</p><div class="row"><button type="button" class="go" data-camp="signin">${L2('Sign in', 'Se connecter')}</button></div>`;
+    return;
+  }
+  const me = CLOUD.user.id,
+    dis = CAMP.busy ? ' disabled' : '';
+  const roleOf = cid => (CAMP.members.find(m => m.campaign_id === cid && m.user_id === me) || {}).role;
+  const mine = campMine();
+  let h = '';
+  if (!CLOUD.owner || mine.length) {
+    h += `<h3>${L2('My campaigns', 'Mes campagnes')}</h3>`;
+    h += mine.length
+      ? `<ul class="camp-mine">${mine
+          .map(
+            c =>
+              `<li><b>${esc(c.name)}</b> <span class="pill">${campRole(roleOf(c.id))}</span>${c.archived ? ` <span class="small">${L2('archived', 'archivée')}</span>` : ''} <button type="button" data-camp="leave" data-cid="${esc(c.id)}"${dis}>${CAMP.confirm === 'leave:' + c.id ? L2('Really leave?', 'Vraiment quitter ?') : L2('Leave', 'Quitter')}</button></li>`,
+          )
+          .join('')}</ul>`
+      : `<p class="small">${L2('You are in no campaign yet. The owner sends you an invitation link.', 'Tu n’es dans aucune campagne pour l’instant. Le propriétaire t’envoie un lien d’invitation.')}</p>`;
+  }
+  if (CLOUD.owner) {
+    h += `<h3>${L2('Manage the campaigns', 'Gérer les campagnes')}</h3><form class="row" id="camp_new"><label><span class="vh">${L2('New campaign', 'Nouvelle campagne')}</span><input id="camp_new_n" maxlength="80" required placeholder="${L2('New campaign name', 'Nom de la nouvelle campagne')}"></label><button type="submit" class="go"${dis}>${L2('Create', 'Créer')}</button></form>`;
+    const one = c => {
+      const mem = CAMP.members.filter(m => m.campaign_id === c.id),
+        chars = CAMP.chars.filter(x => x.campaign_id === c.id),
+        inv = CAMP.invites.filter(i => i.campaign_id === c.id && !i.used_at && new Date(i.expires_at) > new Date()),
+        who = u => esc(CAMP.names[u] || L2('(no name yet)', '(sans nom)')),
+        open = CAMP.open === c.id ? ' open' : '';
+      return `<details class="camp" data-cid="${esc(c.id)}"${open}><summary><b>${esc(c.name)}</b> <span class="small">${mem.length} ${L2('members', 'membres')} · ${chars.length} ${L2('characters', 'personnages')}</span></summary>
+<div class="row"><label><span class="vh">${L2('Name', 'Nom')}</span><input data-camp-name="${esc(c.id)}" maxlength="80" value="${esc(c.name)}"></label><button type="button" data-camp="arch" data-cid="${esc(c.id)}"${dis}>${c.archived ? L2('Unarchive', 'Désarchiver') : L2('Archive', 'Archiver')}</button></div>
+<h4>${L2('Members', 'Membres')}</h4>${
+        mem.length
+          ? `<ul class="camp-mem">${mem
+              .map(
+                m =>
+                  `<li><span>${who(m.user_id)}${m.user_id === me ? ' ★' : ''}</span><label><span class="vh">${L2('Role', 'Rôle')}</span><select data-camp-role="${esc(m.user_id)}" data-cid="${esc(c.id)}"${dis}><option value="player"${m.role === 'player' ? ' selected' : ''}>${campRole('player')}</option><option value="gm"${m.role === 'gm' ? ' selected' : ''}>${campRole('gm')}</option></select></label><button type="button" data-camp="kick" data-cid="${esc(c.id)}" data-uid="${esc(m.user_id)}" aria-label="${L2('Remove from the campaign', 'Retirer de la campagne')}" title="${L2('Remove from the campaign', 'Retirer de la campagne')}"${dis}>${CAMP.confirm === 'kick:' + c.id + ':' + m.user_id ? L2('Remove?', 'Retirer ?') : '×'}</button></li>`,
+              )
+              .join('')}</ul>`
+          : `<p class="small">${L2('Nobody yet: send an invitation link.', 'Personne pour l’instant : envoie un lien d’invitation.')}</p>`
+      }
+<h4>${L2('Characters', 'Personnages')}</h4>${chars.length ? `<ul class="camp-ch">${chars.map(x => `<li>${esc(x.name)} <span class="small">· ${who(x.owner)}</span></li>`).join('')}</ul>` : `<p class="small">${L2('No character in this campaign. Each player chooses it on their full sheet.', 'Aucun personnage dans cette campagne. Chaque joueur la choisit sur sa fiche complète.')}</p>`}
+<h4>${L2('Invitations', 'Invitations')}</h4>${
+        c.archived
+          ? `<p class="small">${L2('An archived campaign accepts nobody.', 'Une campagne archivée n’accepte personne.')}</p>`
+          : `<div class="row"><button type="button" data-camp="inv" data-role="player" data-cid="${esc(c.id)}"${dis}>${L2('Invite a player', 'Inviter un joueur')}</button><button type="button" data-camp="inv" data-role="gm" data-cid="${esc(c.id)}"${dis}>${L2('Invite a GM', 'Inviter un MJ')}</button></div>`
+      }${
+        inv.length
+          ? `<ul class="camp-inv">${inv
+              .map(
+                i =>
+                  `<li><span class="pill">${campRole(i.role)}</span><label><span class="vh">${L2('Invitation link', 'Lien d’invitation')}</span><input readonly value="${esc(campLink(i.token))}"></label><button type="button" data-camp="copy" data-tok="${esc(i.token)}">${L2('Copy', 'Copier')}</button><button type="button" data-camp="revoke" data-tok="${esc(i.token)}" aria-label="${L2('Revoke this link', 'Révoquer ce lien')}" title="${L2('Revoke this link', 'Révoquer ce lien')}"${dis}>×</button><span class="small">${L2('until', 'jusqu’au')} ${new Date(i.expires_at).toLocaleDateString(lang)}</span></li>`,
+              )
+              .join(
+                '',
+              )}</ul><p class="small">${L2('Each link works once, for 14 days: send it to one person (e-mail, Discord…).', 'Chaque lien sert une fois, pendant 14 jours : envoie-le à une seule personne (e-mail, Discord…).')}</p>`
+          : ''
+      }</details>`;
+    };
+    const act = CAMP.list.filter(c => !c.archived),
+      arch = CAMP.list.filter(c => c.archived);
+    h += act.length
+      ? act.map(one).join('')
+      : `<p class="small">${L2('No campaign yet.', 'Aucune campagne pour l’instant.')}</p>`;
+    if (arch.length)
+      h += `<details class="camp-arch"><summary>${L2('Archived', 'Archivées')} (${arch.length})</summary>${arch.map(one).join('')}</details>`;
+  }
+  B.innerHTML = msg + h;
+}
+$('camp_box').addEventListener(
+  'toggle',
+  e => {
+    const d = e.target.closest && e.target.closest('details.camp');
+    if (d) CAMP.open = d.open ? d.dataset.cid : CAMP.open === d.dataset.cid ? '' : CAMP.open;
+  },
+  true,
+);
+$('camp_box').addEventListener('click', e => {
+  const b = e.target.closest('[data-camp]');
+  if (!b) return;
+  const k = b.dataset.camp,
+    cid = b.dataset.cid;
+  if (k === 'signin') return cloudDialog();
+  if (k === 'copy') {
+    const t = campLink(b.dataset.tok);
+    const f = () => {
+      CAMP.msg = L2('Link copied.', 'Lien copié.');
+      campRender();
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(f, () => {});
+    return;
+  }
+  // two clicks to leave a campaign or remove someone
+  if (k === 'leave' || k === 'kick') {
+    const key = k + ':' + cid + (k === 'kick' ? ':' + b.dataset.uid : '');
+    if (CAMP.confirm !== key) {
+      CAMP.confirm = key;
+      return campRender();
+    }
+    CAMP.confirm = '';
+    const uid = k === 'leave' ? CLOUD.user.id : b.dataset.uid;
+    return campDo(sb => sb.from('members').delete().eq('campaign_id', cid).eq('user_id', uid));
+  }
+  if (k === 'arch') {
+    const c = CAMP.list.find(x => x.id === cid);
+    if (c) campDo(sb => sb.from('campaigns').update({ archived: !c.archived }).eq('id', cid));
+    return;
+  }
+  if (k === 'inv') {
+    CAMP.open = cid;
+    return campDo(
+      sb => sb.from('invites').insert({ campaign_id: cid, role: b.dataset.role === 'gm' ? 'gm' : 'player' }),
+      L2('New link below: copy it and send it.', 'Nouveau lien ci-dessous : copie-le et envoie-le.'),
+    );
+  }
+  if (k === 'revoke') return campDo(sb => sb.from('invites').delete().eq('token', b.dataset.tok));
+});
+$('camp_box').addEventListener('change', e => {
+  const n = e.target.closest('[data-camp-name]');
+  if (n) {
+    const v = n.value.trim().slice(0, 80);
+    if (v) campDo(sb => sb.from('campaigns').update({ name: v }).eq('id', n.dataset.campName));
+    return;
+  }
+  const r = e.target.closest('[data-camp-role]');
+  if (r)
+    campDo(sb =>
+      sb
+        .from('members')
+        .update({ role: r.value === 'gm' ? 'gm' : 'player' })
+        .eq('campaign_id', r.dataset.cid)
+        .eq('user_id', r.dataset.campRole),
+    );
+});
+$('camp_box').addEventListener('submit', e => {
+  if (e.target.id !== 'camp_new') return;
+  e.preventDefault();
+  const v = $('camp_new_n').value.trim().slice(0, 80);
+  if (v) campDo(sb => sb.from('campaigns').insert({ name: v }), L2('Campaign created.', 'Campagne créée.'));
+});
+
+// ---- the full sheet: the online campaign of the open character (one at a time, or none)
+function campSheet() {
+  const L = $('c_ocamp_l'),
+    S = $('c_ocamp');
+  if (!L || !S) return;
+  const c = C,
+    ok = !!(CLOUD.user && c && c.cloud && c.cloud.owner === CLOUD.user.id && MP.role !== 'player');
+  const opts = ok ? campMine().filter(x => !x.archived || x.id === c.cloud.camp) : [];
+  L.hidden = !ok || (!opts.length && !c.cloud.camp);
+  if (L.hidden) return;
+  const cur = c.cloud.camp || '';
+  S.innerHTML =
+    `<option value="">${L2('None', 'Aucune')}</option>` +
+    opts.map(x => `<option value="${esc(x.id)}"${x.id === cur ? ' selected' : ''}>${esc(x.name)}</option>`).join('') +
+    (cur && !opts.some(x => x.id === cur) ? `<option value="${esc(cur)}" selected>?</option>` : '');
+  S.disabled = CAMP.busy;
+}
+$('c_ocamp').addEventListener('change', async e => {
+  const c = C;
+  if (!c || !c.cloud || !CLOUD.sb) return;
+  const v = e.target.value || null;
+  const { data, error } = await CLOUD.sb
+    .from('characters')
+    .update({ campaign_id: v })
+    .eq('id', c.cloud.id)
+    .select('rev');
+  if (error || !data || !data.length) {
+    CAMP.msg = L2('The campaign could not be changed.', 'La campagne n’a pas pu être changée.');
+    campRender();
+  } else {
+    c.cloud.camp = v || '';
+    c.cloud.rev = data[0].rev;
+    ccSaveRaw();
+  }
+  campSheet();
+});
+{
+  const _rs = renderSheet;
+  renderSheet = function () {
+    const r = _rs.apply(this, arguments);
+    campSheet();
+    return r;
+  };
+  // after every sign-in or sign-out: read the campaigns, then take the waiting invitation
+  const _cs = cloudSet;
+  cloudSet = async function () {
+    const r = await _cs.apply(this, arguments);
+    await campLoad();
+    await campAccept();
+    return r;
+  };
+  document.addEventListener('play-labels', campRender);
+  setTimeout(() => {
+    campRender();
+    // invited but not signed in: open the sign-in once
+    if (campPending() && !cloudHasSession() && !CLOUD.user) {
+      CLOUD.err = L2(
+        'Sign in to join the campaign you are invited to.',
+        'Connecte-toi pour rejoindre la campagne où tu es invité.',
+      );
+      cloudDialog();
+    }
+  });
+}
+// ---- 39-journal.js
+// ---- WEB-022: the players' shared journal, Compendium tab › Journal (#journal) ----
+// Fred, 6 December 2026: like a wiki. Every member of an online campaign (players and GMs) adds, edits and
+// deletes every note of that campaign; each change keeps the previous version (journal_history, written by the
+// database), deleted notes go to a bin anyone restores from. Reachable outside the sessions, from any device.
+// Rules and history are the database's (supabase/migrations/…_journal_joueurs.sql). Note bodies are shown as
+// text, never as HTML. This is not the GM's private campaign journal (63-campaign-journal.js).
+const JR_CAMP = 'luparis-journal-camp';
+const JR = { camp: '', list: [], sel: '', edit: null, q: '', bin: false, hist: null, msg: '', busy: false, t: 0 };
+
+const jrShown = () => typeof activeView === 'function' && activeView() === 'journal';
+const jrWho = u => (u && CAMP.names[u]) || L2('someone', 'quelqu’un');
+const jrDate = d => (d ? new Date(d).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) : '');
+const jrCamps = () => (CLOUD.user ? campMine().filter(c => !c.archived) : []);
+function jrCampNow() {
+  const list = jrCamps();
+  if (!list.some(c => c.id === JR.camp)) {
+    const saved = lsGet(JR_CAMP, '');
+    JR.camp = list.some(c => c.id === saved) ? saved : list[0] ? list[0].id : '';
+  }
+  return JR.camp;
+}
+async function jrLoad() {
+  const camp = jrCampNow();
+  if (!camp || !CLOUD.sb) {
+    JR.list = [];
+    return jrRender();
+  }
+  const { data, error } = await CLOUD.sb
+    .from('journal_entries')
+    .select('id, title, body, created_by, created_at, updated_by, updated_at, deleted_at, rev')
+    .eq('campaign_id', camp);
+  if (error) JR.msg = L2('Could not read the journal.', 'Impossible de lire le journal.');
+  else JR.list = (data || []).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  jrRender();
+}
+async function jrRun(f, ok) {
+  if (JR.busy || !CLOUD.sb) return null;
+  JR.busy = true;
+  JR.msg = '';
+  let r;
+  try {
+    r = await f(CLOUD.sb);
+  } catch (e) {
+    r = { error: e };
+  }
+  JR.busy = false;
+  if (r && r.error) JR.msg = L2('Refused: ', 'Refusé : ') + String(r.error.message || r.error).slice(0, 200);
+  else if (ok) JR.msg = ok;
+  return r;
+}
+// save the open editor: a new note, or a change made on the revision we read
+async function jrSave() {
+  const e = JR.edit;
+  if (!e) return;
+  const title = $('jr_title').value.trim().slice(0, 120),
+    body = $('jr_body').value.slice(0, 20000);
+  e.title = title;
+  e.body = body;
+  if (!title && !body.trim()) return;
+  if (!e.id) {
+    const r = await jrRun(sb =>
+      sb.from('journal_entries').insert({ campaign_id: JR.camp, title, body }).select('id, rev').single(),
+    );
+    if (!r || r.error || !r.data) return jrRender();
+    JR.sel = r.data.id;
+    JR.edit = null;
+    JR.msg = L2('Note saved.', 'Note enregistrée.');
+    return jrLoad();
+  }
+  const r = await jrRun(sb =>
+    sb.from('journal_entries').update({ title, body }).eq('id', e.id).eq('rev', e.rev).select('rev'),
+  );
+  if (!r || r.error) return jrRender();
+  if (!r.data || !r.data.length) {
+    // someone changed it meanwhile: keep this text in the editor, take their revision as the new base
+    await jrLoad();
+    const cur = JR.list.find(x => x.id === e.id);
+    if (cur) e.rev = cur.rev;
+    JR.msg = L2(
+      'Someone changed this note while you were writing. Your text is still here; saving again keeps it (their version stays in the history).',
+      'Quelqu’un a modifié cette note pendant que tu écrivais. Ton texte est toujours là ; enregistre à nouveau pour le garder (sa version reste dans l’historique).',
+    );
+    return jrRender();
+  }
+  JR.edit = null;
+  JR.msg = L2('Note saved.', 'Note enregistrée.');
+  jrLoad();
+}
+
+function jrRender() {
+  const B = $('jr_box');
+  if (!B) return;
+  const msg = JR.msg ? `<p class="small jr-msg" aria-live="polite">${esc(JR.msg)}</p>` : '';
+  if (!CLOUD.user) {
+    B.innerHTML = `<h2>${L2('Group journal', 'Journal du groupe')}</h2><p>${L2('The group journal lives online, shared by everyone in your campaign: sign in to read and write it.', 'Le journal du groupe est en ligne, partagé par toute ta campagne : connecte-toi pour le lire et y écrire.')}</p><div class="row"><button type="button" class="go" data-jr="signin">${L2('Sign in', 'Se connecter')}</button></div>`;
+    return;
+  }
+  const camps = jrCamps();
+  if (!camps.length) {
+    B.innerHTML = `<h2>${L2('Group journal', 'Journal du groupe')}</h2><p class="small">${L2('You are in no online campaign yet: the owner sends you an invitation link (Options tab).', 'Tu n’es dans aucune campagne en ligne pour l’instant : le propriétaire t’envoie un lien d’invitation (onglet Options).')}</p>`;
+    return;
+  }
+  const dis = JR.busy ? ' disabled' : '',
+    live = JR.list.filter(x => !x.deleted_at),
+    bin = JR.list.filter(x => x.deleted_at),
+    q = JR.q.trim().toLowerCase(),
+    shown = (JR.bin ? bin : live).filter(x => !q || (x.title + '\n' + x.body).toLowerCase().includes(q));
+  if (JR.sel && !JR.edit && !JR.list.some(x => x.id === JR.sel)) JR.sel = '';
+  const head = `<div class="jr-head"><h2>${L2('Group journal', 'Journal du groupe')}</h2>${
+    camps.length > 1
+      ? `<label><span class="vh">${L2('Campaign', 'Campagne')}</span><select id="jr_camp">${camps.map(c => `<option value="${esc(c.id)}"${c.id === JR.camp ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`
+      : `<span class="small">${esc(camps[0].name)}</span>`
+  }<label class="jr-q"><span class="vh">${L2('Search the journal', 'Chercher dans le journal')}</span><input id="jr_q" type="search" value="${esc(JR.q)}" placeholder="${L2('Search…', 'Chercher…')}"></label><button type="button" class="go" data-jr="new"${dis}>${L2('+ New note', '+ Nouvelle note')}</button><button type="button" data-jr="bin" aria-pressed="${JR.bin}">${L2('Bin', 'Corbeille')} (${bin.length})</button><button type="button" data-jr="reload" aria-label="${L2('Reload', 'Recharger')}" title="${L2('Reload', 'Recharger')}">↻</button></div>`;
+  const list = shown.length
+    ? `<ul class="jr-list">${shown.map(x => `<li><button type="button" data-jsel="${esc(x.id)}"${x.id === JR.sel ? ' aria-pressed="true"' : ''}><b>${esc(x.title || L2('(untitled)', '(sans titre)'))}</b><span class="small">${esc(jrWho(x.updated_by))} · ${esc(jrDate(x.updated_at))}</span></button></li>`).join('')}</ul>`
+    : `<p class="small">${JR.bin ? L2('The bin is empty.', 'La corbeille est vide.') : q ? L2('No note matches.', 'Aucune note ne correspond.') : L2('No note yet. Write the first one: what you saw, who you met, what you want to do next.', 'Aucune note pour l’instant. Écris la première : ce que vous avez vu, qui vous avez rencontré, ce que vous voulez faire ensuite.')}</p>`;
+  let main = '';
+  const e = JR.edit,
+    cur = JR.list.find(x => x.id === JR.sel);
+  if (e)
+    main = `<form id="jr_form" class="jr-edit"><label><span>${L2('Title', 'Titre')}</span><input id="jr_title" maxlength="120" value="${esc(e.title)}"></label><label><span>${L2('Note', 'Note')}</span><textarea id="jr_body" rows="14" maxlength="20000">${esc(e.body)}</textarea></label><div class="row"><button type="submit" class="go"${dis}>${L2('Save', 'Enregistrer')}</button><button type="button" data-jr="cancel">${L2('Cancel', 'Annuler')}</button></div></form>`;
+  else if (cur && JR.hist)
+    main = `<div class="jr-note"><h3>${esc(cur.title || L2('(untitled)', '(sans titre)'))} · ${L2('history', 'historique')}</h3>${
+      JR.hist.length
+        ? `<ol class="jr-hist">${JR.hist.map(h => `<li><details><summary>${esc(jrDate(h.edited_at))} · ${esc(jrWho(h.edited_by))}${h.deleted_at ? ` · ${L2('in the bin', 'dans la corbeille')}` : ''} · <b>${esc(h.title || L2('(untitled)', '(sans titre)'))}</b></summary><div class="jr-body">${esc(h.body)}</div><button type="button" data-jrest="${esc(String(h.id))}"${dis}>${L2('Restore this version', 'Rétablir cette version')}</button></details></li>`).join('')}</ol>`
+        : `<p class="small">${L2('No earlier version.', 'Aucune version précédente.')}</p>`
+    }<div class="row"><button type="button" data-jr="close">${L2('Back to the note', 'Retour à la note')}</button></div></div>`;
+  else if (cur)
+    main = `<article class="jr-note"><h3>${esc(cur.title || L2('(untitled)', '(sans titre)'))}</h3><p class="small">${L2('Written by', 'Écrite par')} ${esc(jrWho(cur.created_by))} · ${esc(jrDate(cur.created_at))}${cur.rev ? ` · ${L2('changed by', 'modifiée par')} ${esc(jrWho(cur.updated_by))} · ${esc(jrDate(cur.updated_at))}` : ''}</p><div class="jr-body">${esc(cur.body)}</div><div class="row">${
+      cur.deleted_at
+        ? `<button type="button" class="go" data-jr="restore"${dis}>${L2('Take back from the bin', 'Sortir de la corbeille')}</button>`
+        : `<button type="button" class="go" data-jr="edit"${dis}>${L2('Edit', 'Modifier')}</button><button type="button" data-jr="del"${dis}>${L2('Put in the bin', 'Mettre à la corbeille')}</button>`
+    }<button type="button" data-jr="hist">${L2('History', 'Historique')}</button></div></article>`;
+  else
+    main = `<p class="small">${L2('Everyone in the campaign reads and changes every note; nothing is lost: each change keeps the previous version.', 'Tout le monde dans la campagne lit et modifie chaque note ; rien ne se perd : chaque changement garde la version précédente.')}</p>`;
+  B.innerHTML =
+    head + msg + `<div class="jr-cols"><nav class="jr-side">${list}</nav><div class="jr-main">${main}</div></div>`;
+}
+
+$('jr_box').addEventListener('click', async ev => {
+  const s = ev.target.closest('[data-jsel]');
+  if (s) {
+    if (JR.edit) return;
+    JR.sel = s.dataset.jsel;
+    JR.hist = null;
+    JR.msg = '';
+    return jrRender();
+  }
+  const rs = ev.target.closest('[data-jrest]');
+  if (rs) {
+    const h = (JR.hist || []).find(x => String(x.id) === rs.dataset.jrest);
+    if (!h) return;
+    const r = await jrRun(
+      sb =>
+        sb
+          .from('journal_entries')
+          .update({ title: h.title, body: h.body, deleted_at: null })
+          .eq('id', JR.sel)
+          .select('rev'),
+      L2('Version restored.', 'Version rétablie.'),
+    );
+    JR.hist = null;
+    if (r) jrLoad();
+    return;
+  }
+  const b = ev.target.closest('[data-jr]');
+  if (!b) return;
+  const k = b.dataset.jr,
+    cur = JR.list.find(x => x.id === JR.sel);
+  if (k === 'signin') return cloudDialog();
+  if (k === 'reload') return jrLoad();
+  if (k === 'bin') {
+    JR.bin = !JR.bin;
+    JR.sel = '';
+    JR.hist = null;
+    return jrRender();
+  }
+  if (k === 'new') {
+    JR.edit = { id: '', rev: 0, title: '', body: '' };
+    JR.bin = false;
+    jrRender();
+    return $('jr_title').focus();
+  }
+  if (k === 'cancel') {
+    JR.edit = null;
+    return jrRender();
+  }
+  if (k === 'close') {
+    JR.hist = null;
+    return jrRender();
+  }
+  if (!cur) return;
+  if (k === 'edit') {
+    JR.edit = { id: cur.id, rev: cur.rev, title: cur.title, body: cur.body };
+    jrRender();
+    return $('jr_body').focus();
+  }
+  if (k === 'del' || k === 'restore') {
+    const r = await jrRun(
+      sb =>
+        sb
+          .from('journal_entries')
+          .update({ deleted_at: k === 'del' ? new Date().toISOString() : null })
+          .eq('id', cur.id)
+          .select('rev'),
+      k === 'del'
+        ? L2(
+            'Note put in the bin: anyone can take it back.',
+            'Note mise à la corbeille : n’importe qui peut l’en sortir.',
+          )
+        : L2('Note taken back from the bin.', 'Note sortie de la corbeille.'),
+    );
+    if (r) {
+      JR.bin = false;
+      if (k === 'del') JR.sel = '';
+      jrLoad();
+    }
+    return;
+  }
+  if (k === 'hist') {
+    const r = await jrRun(sb =>
+      sb.from('journal_history').select('id, title, body, deleted_at, edited_by, edited_at').eq('entry_id', cur.id),
+    );
+    JR.hist = r && !r.error ? (r.data || []).sort((a, b) => b.id - a.id) : null;
+    jrRender();
+  }
+});
+$('jr_box').addEventListener('submit', ev => {
+  if (ev.target.id !== 'jr_form') return;
+  ev.preventDefault();
+  jrSave();
+});
+$('jr_box').addEventListener('input', ev => {
+  if (ev.target.id === 'jr_q') {
+    JR.q = ev.target.value;
+    const pos = ev.target.selectionStart;
+    jrRender();
+    const q = $('jr_q');
+    q.focus();
+    q.setSelectionRange(pos, pos);
+  } else if (JR.edit && ev.target.id === 'jr_title') JR.edit.title = ev.target.value;
+  else if (JR.edit && ev.target.id === 'jr_body') JR.edit.body = ev.target.value;
+});
+$('jr_box').addEventListener('change', ev => {
+  if (ev.target.id !== 'jr_camp') return;
+  JR.camp = ev.target.value;
+  lsSet(JR_CAMP, JR.camp);
+  JR.sel = '';
+  JR.edit = null;
+  JR.hist = null;
+  jrLoad();
+});
+// opened, back on the tab, every minute while it is on screen (never while someone writes)
+function jrWake() {
+  if (!jrShown()) return;
+  if (JR.edit) return jrRender();
+  jrLoad();
+}
+window.addEventListener('hashchange', () => setTimeout(jrWake));
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && jrWake());
+setInterval(() => jrShown() && !JR.edit && document.visibilityState === 'visible' && jrLoad(), 60000);
+document.addEventListener('play-labels', () => jrShown() && jrRender());
+{
+  // the campaigns arrive after the sign-in: then the journal can load
+  const _cl = campLoad;
+  campLoad = async function () {
+    const r = await _cl.apply(this, arguments);
+    if (jrShown()) jrWake();
+    return r;
+  };
+}
+setTimeout(jrWake);
 // ---- 40-table.js
 Object.assign(T.en, {
   t_tpl: 'Zone',

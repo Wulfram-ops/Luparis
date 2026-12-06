@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=467f9ca863">
+<link rel="stylesheet" href="css/luparis.css?v=6928c27c61">
 </head>
 <body>
 <header class="rail">
@@ -181,7 +181,7 @@
 </details>
 </section>
 <section id="v-bestiaire" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
 <div class="band" id="pbest" hidden></div>
 <div class="band">
   <div class="bhead"><h2 data-i18n="tab_best"></h2><span class="small" id="bcount"></span></div>
@@ -256,6 +256,7 @@
     <label class="nm"><span data-i18n="sk_name"></span><input id="c_name" autocomplete="off"></label>
     <label><span data-i18n="sk_people"></span><input id="c_people" autocomplete="off"></label>
     <label><span data-i18n="sk_camp"></span><input id="c_camp" list="c_camps" autocomplete="off"></label>
+    <label id="c_ocamp_l" hidden><span data-i18n="sk_ocamp"></span><select id="c_ocamp"></select></label>
     <label class="xpin"><span data-i18n="sk_xp"></span><input id="c_xp" type="number" min="0" step="10"></label>
     <div class="sum" id="c_sum" aria-live="polite"></div>
   </div>
@@ -280,8 +281,12 @@
   </details>
 </div></div><datalist id="c_camps"></datalist>
 </section>
+<section id="v-journal" class="view" hidden>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<div class="band jr" id="jr_box"></div>
+</section>
 <section id="v-regles" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
 <div class="book"><nav class="toc" id="toc"></nav><article class="page" id="rbody"></article></div>
 </section>
 
@@ -291,6 +296,10 @@
     <div class="opt-row"><span data-i18n="opt_lang"></span><div class="grp" id="langs"><button data-lang="en">EN</button><button data-lang="fr">FR</button></div></div>
     <div class="opt-row"><span data-i18n="opt_units"></span><div class="grp" id="units"><button data-u="ft" data-i18n="u_ft"></button><button data-u="m" data-i18n="u_m"></button></div></div>
     <div class="opt-row"><span data-i18n="opt_theme"></span><div class="grp" id="themes"><button type="button" data-th="auto" data-i18n="opt_th_auto"></button><button type="button" data-th="light" data-i18n="opt_th_light"></button><button type="button" data-th="dark" data-i18n="opt_th_dark"></button></div></div>
+  </section>
+  <section class="card camp-card" id="camp_card" aria-labelledby="camp_heading" hidden>
+    <h2 id="camp_heading" data-i18n="camp_title"></h2>
+    <div id="camp_box"></div>
   </section>
   <section class="card multiplayer-card" id="mp_card" aria-labelledby="mp_heading">
     <h2 id="mp_heading" data-i18n="mp_title"></h2>
@@ -375,6 +384,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=1772240ea0"></script>
+<script type="module" src="app.js?v=997a79ca8d"></script>
 </body>
 </html>
