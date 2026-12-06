@@ -81,6 +81,7 @@
     "School_horizon": "Horizon",
     "School_eidolon": "Eidolon",
     "School_egide": "Égide",
-    "School_harmonie": "Harmonie"
+    "School_harmonie": "Harmonie",
+    "AppliedAutomatically": "Règles {version} chargées automatiquement avant la séance."
   }
 }

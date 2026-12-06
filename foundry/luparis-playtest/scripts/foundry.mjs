@@ -11,6 +11,7 @@ import {
   intercept,
   validateRules,
 } from './engine.mjs';
+import { syncCompendium } from './compendium.mjs';
 import { checkFeeds, supportedMonsters } from './feed.mjs';
 
 const ID = 'luparis-playtest',
@@ -255,13 +256,14 @@ class Setup extends api.HandlebarsApplicationMixin(api.ApplicationV2) {
       accept: action(async function () {
         gm();
         if (!pending) return;
-        if (game.users.some(u => u.active && u.id !== game.user.id)) throw new Error(t('SoloUpdate'));
+        if (!beforePlay()) throw new Error(t('SoloUpdate'));
         const confirmed = await api.DialogV2.confirm({
           window: { title: t('ApplyNext') },
           content: `<p>${t('ReloadAll')}</p>`,
           rejectClose: false,
         });
         if (!confirmed) return;
+        if (!beforePlay()) throw new Error(t('SoloUpdate'));
         await game.settings.set(ID, 'pinned', validateRules(pending));
         pending = null;
         globalThis.location.reload();
@@ -290,17 +292,43 @@ async function json(path) {
   if (!response.ok) throw new Error(t('PackageMissing'));
   return response.json();
 }
-async function check() {
+function beforePlay() {
+  return (
+    game.user.isGM &&
+    (!game.users.activeGM || game.users.activeGM.id === game.user.id) &&
+    !game.users.some(u => u.active && u.id !== game.user.id) &&
+    !game.combat?.started
+  );
+}
+async function check({ opening = false } = {}) {
   gm();
   if (checking) return checking;
   checking = (async () => {
     const result = await checkFeeds(current());
     pending = result.rules;
+    if (opening && pending && beforePlay()) {
+      const next = validateRules(pending);
+      await game.settings.set(ID, 'pinned', next);
+      active = next;
+      pending = null;
+      ui.notifications.info(fmt('AppliedAutomatically', { version: next.version }));
+    }
     if (result.monsters) {
       if (JSON.stringify(result.monsters) !== JSON.stringify(game.settings.get(ID, 'bestiary')?.data))
         await game.settings.set(ID, 'bestiary', { when: new Date().toISOString(), data: result.monsters });
       ui.notifications.info(t('BestiaryReady'));
     } else ui.notifications.info(t('Offline'));
+    if (opening && beforePlay() && foundry.documents.collections?.CompendiumCollection) {
+      await syncCompendium({
+        game,
+        Actor,
+        Collection: foundry.documents.collections.CompendiumCollection,
+        id: ID,
+        input: result.monsters ?? game.settings.get(ID, 'bestiary')?.data ?? localMonsters,
+        fr: game.i18n.lang === 'fr',
+        mayWrite: beforePlay,
+      });
+    }
     if (pending) ui.notifications.info(fmt('VersionReady', { version: pending.version }));
     return result;
   })().finally(() => {
@@ -431,6 +459,7 @@ Hooks.once('init', () => {
   });
   game.settings.register(ID, 'pinned', { scope: 'world', config: false, type: Object, default: {} });
   game.settings.register(ID, 'bestiary', { scope: 'world', config: false, type: Object, default: {} });
+  game.settings.register(ID, 'syncedPack', { scope: 'world', config: false, type: String, default: '' });
   game.settings.registerMenu(ID, 'setup', {
     name: 'LUPARIS.Setup',
     label: 'LUPARIS.Open',
@@ -447,7 +476,7 @@ Hooks.once('ready', async () => {
     active = saved?.version ? validateRules(saved) : base;
     if (game.user.isGM) {
       localMonsters = supportedMonsters(await json('data/monsters.json'), await json('data/bestiary.json'));
-      if (!game.users.activeGM || game.users.activeGM.id === game.user.id) void check().catch(warn);
+      if (!game.users.activeGM || game.users.activeGM.id === game.user.id) await check({ opening: true }).catch(warn);
     }
   } catch (e) {
     warn(e);

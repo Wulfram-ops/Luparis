@@ -180,4 +180,13 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   await player.attack();
   assert.match(sent.at(-1).flavor, /4d10\+2/);
   assert.equal((await player._prepareContext({})).spellOptions.find(s => s.key === 'afflux').die, 10);
+  remoteRules = { ...base, version: '0.3.0', spellDice: { ...base.spellDice, afflux: 12 } };
+  game.combat = { started: true };
+  await hooks.ready();
+  assert.equal(stored.get('pinned').version, '0.2.0');
+  game.combat = { started: false };
+  await hooks.ready();
+  assert.equal(stored.get('pinned').version, '0.3.0');
+  await player.attack();
+  assert.match(sent.at(-1).flavor, /4d12/);
 });

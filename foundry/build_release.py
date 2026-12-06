@@ -11,7 +11,7 @@ SOURCE = ROOT / "luparis-playtest"
 RELEASES = "https://github.com/Wulfram-ops/Luparis/releases/download"
 PAYLOAD = (
     "rules.json", "data/bestiary.json", "data/monsters.json", "lang/en.json",
-    "lang/fr.json", "scripts/engine.mjs", "scripts/feed.mjs", "scripts/foundry.mjs",
+    "lang/fr.json", "scripts/compendium.mjs", "scripts/engine.mjs", "scripts/feed.mjs", "scripts/foundry.mjs",
     "styles/playtest.css", "templates/actor.hbs", "templates/setup.hbs",
 )
 
