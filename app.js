@@ -7893,6 +7893,8 @@ function memCur() {
 }
 function memFocus(id, n) {
   if (saveT) saveNow();
+  // the recipe of a generated map follows it when it is saved under a name (WEB-024 C)
+  if (window.mgKeepRecipe) window.mgKeepRecipe(CTX, 'mem:' + id);
   CTX = 'mem:' + id;
   CTXN = n;
   save();
@@ -11343,6 +11345,14 @@ Object.assign(T.en, {
   mg_a_no_ph: 'trees, traps, water…',
   mg_adv_hint: 'Filled fields win over the description; size is chosen under the preview.',
   mg_adv_reset: 'Clear',
+  mg_fix: 'Correct the current map',
+  mg_fix_q: 'Correction',
+  mg_fix_ph: 'add a bridge, remove the trees in the middle, ruins in the north-east…',
+  mg_fix_go: 'Prepare the correction',
+  mg_zone: 'Zone',
+  mg_zone_go: 'Generate this zone again',
+  mg_fix_hint:
+    'Only what the sentence names changes. Tokens, notes and locked objects (right-click › Lock) stay where they are.',
   img_title: 'Images',
   m_desc: 'Description',
   m_traits: 'Traits (one per line, “Name: what it does”)',
@@ -11432,6 +11442,14 @@ Object.assign(T.fr, {
   mg_a_no_ph: 'arbres, pièges, eau…',
   mg_adv_hint: "Les champs remplis l'emportent sur la description ; la taille se choisit sous l'aperçu.",
   mg_adv_reset: 'Vider',
+  mg_fix: 'Corriger la carte actuelle',
+  mg_fix_q: 'Correction',
+  mg_fix_ph: 'ajoute un pont, retire les arbres au centre, des ruines au nord-est…',
+  mg_fix_go: 'Préparer la correction',
+  mg_zone: 'Zone',
+  mg_zone_go: 'Régénérer cette zone',
+  mg_fix_hint:
+    'Seul ce que la phrase nomme change. Les pions, les notes et les objets verrouillés (clic droit › Verrouiller) restent en place.',
   img_title: 'Images',
   m_desc: 'Description',
   m_traits: "Capacités (une par ligne, « Nom : ce qu'elle fait »)",
@@ -16532,6 +16550,18 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
               done();
             },
           },
+        // WEB-024 C: a locked object stays put when the map is corrected or a zone is generated again
+        {
+          label: o.lk
+            ? L2('Unlock', 'Déverrouiller')
+            : L2('Lock (kept by corrections)', 'Verrouiller (gardé par les corrections)'),
+          fn: () => {
+            snap();
+            if (o.lk) delete o.lk;
+            else o.lk = 1;
+            done();
+          },
+        },
         hideItem(o),
         { sep: true },
         {
@@ -19065,6 +19095,15 @@ function mgAdvFill() {
     ['yes', L2('A road crosses it', 'Un chemin la traverse')],
     ['no', L2('No road', 'Sans chemin')],
   ]);
+  const z = $('mg_zone');
+  if (z) {
+    const v = z.value || 'center';
+    z.innerHTML = MG_ZONES.map(
+      k =>
+        `<option value="${k}">${esc(k === 'center' ? L2('Centre', 'Centre') : mgSideName(k).replace(/^./, c => c.toUpperCase()))}</option>`,
+    ).join('');
+    z.value = v;
+  }
   sel('mg_a_cover', [
     ['0', L2('None added', 'Aucun ajouté')],
     ['0.25', L2('Few', 'Peu')],
@@ -20190,6 +20229,290 @@ function mgCommit(candidate) {
   draw();
   return true;
 }
+// ---- WEB-024 C: correct the map without making it again. A sentence ("add a bridge", "remove the trees in the
+// middle", "ruins in the north-east") changes only what it names; a zone can be generated again from the map's
+// recipe. Tokens, notes and locked objects (o.lk, right-click › Lock) stay where they are.
+const MG_RECIPES = 'luparis-mg-recipes';
+function mgRecipeOf(ctx) {
+  const o = lsGet(MG_RECIPES, null) || {};
+  return o[ctx || 'main'] || null;
+}
+function mgKeepRecipe(from, to, r) {
+  const o = lsGet(MG_RECIPES, null) || {},
+    v = r || o[from || 'main'];
+  if (!v) return;
+  delete o[to || 'main'];
+  o[to || 'main'] = v;
+  const keys = Object.keys(o);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete o[k];
+  lsSet(MG_RECIPES, o);
+}
+window.mgKeepRecipe = mgKeepRecipe;
+const MG_ZONES = ['northwest', 'north', 'northeast', 'west', 'center', 'east', 'southwest', 'south', 'southeast'];
+// the third of the map a direction names ("north" = the top band, "north-east" = the top right corner)
+function mgZoneRect(d) {
+  const a = Math.floor(N / 3),
+    b = N - a,
+    xs = d.includes('west') ? [0, a - 1] : d.includes('east') ? [b, N - 1] : d === 'center' ? [a, b - 1] : [0, N - 1],
+    ys = d.includes('north') ? [0, a - 1] : d.includes('south') ? [b, N - 1] : d === 'center' ? [a, b - 1] : [0, N - 1];
+  return [xs[0], ys[0], xs[1], ys[1]];
+}
+const mgInRect = (r, x, y) => !r || (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]);
+// the buildings already there (walls in one piece), so that a new one is put beside them
+function mgTakenNow() {
+  const seen = new Set(),
+    out = [];
+  for (let x = 0; x < N; x++)
+    for (let y = 0; y < N; y++) {
+      if (F[x][y] !== 4 || seen.has(x + ',' + y)) continue;
+      const st = [[x, y]],
+        b = [x, y, x, y];
+      seen.add(x + ',' + y);
+      while (st.length) {
+        const [cx, cy] = st.pop();
+        b[0] = Math.min(b[0], cx);
+        b[1] = Math.min(b[1], cy);
+        b[2] = Math.max(b[2], cx);
+        b[3] = Math.max(b[3], cy);
+        for (const [dx, dy] of MG_DIRS) {
+          const nx = cx + dx,
+            ny = cy + dy;
+          if (ok(nx, ny) && F[nx][ny] === 4 && !seen.has(nx + ',' + ny)) (seen.add(nx + ',' + ny), st.push([nx, ny]));
+        }
+      }
+      if ((b[2] - b[0] + 1) * (b[3] - b[1] + 1) >= 6) out.push(b);
+    }
+  return out;
+}
+// a bridge over the narrowest stretch of water (inside the zone if one is named)
+function mgBridge(zone) {
+  let best = null;
+  for (const vert of [false, true])
+    for (let i = 1; i < N - 1; i++) {
+      let start = -1;
+      for (let j = 0; j < N; j++) {
+        const x = vert ? i : j,
+          y = vert ? j : i,
+          w = H[x][y] < 0;
+        if (w && start < 0) start = j;
+        if (!w && start >= 0) {
+          const len = j - start,
+            mx = vert ? i : (start + j - 1) >> 1,
+            my = vert ? (start + j - 1) >> 1 : i;
+          // where a path reaches the water on both banks is best: the bridge carries it on
+          const bank = jj => {
+              const bx = vert ? i : jj,
+                by = vert ? jj : i;
+              return [1, 2, 11].includes(F[bx][by]);
+            },
+            score = start > 0 ? len - (bank(start - 1) && bank(j) ? 4 : 0) : 99;
+          if (start > 0 && len <= 8 && mgInRect(zone, mx, my) && (!best || score < best.score))
+            best = { vert, i, start, len, score };
+          start = -1;
+        }
+      }
+    }
+  if (!best) return false;
+  // the bridge goes across the water: along a row the water runs in columns, so the deck lies along that row
+  for (let j = best.start; j < best.start + best.len; j++)
+    for (const k of [0, 1]) {
+      const x = best.vert ? best.i + k : j,
+        y = best.vert ? j : best.i + k;
+      if (!ok(x, y) || H[x][y] >= 0) continue;
+      const oi = objAt(x, y);
+      if (oi >= 0) OBJS.splice(oi, 1);
+      H[x][y] = 0;
+      F[x][y] = 3;
+      mgPut(x, y, 'bridge', best.vert ? 0 : 1);
+    }
+  return true;
+}
+const MG_FIX_DEL =
+  /\b(retire[rsz]?|enleve[rsz]?|supprime[rsz]?|ote[rsz]?|vire[rsz]?|efface[rsz]?|sans|remove|delete|erase|take away|without|get rid of)\b/;
+const MG_FIX_LESS = /\b(moins d|less|fewer)/;
+// one candidate (like a preview of a whole map) from a correction sentence; what it did not understand is listed
+function mgFix(text, seed = (Math.random() * 4294967296) >>> 0) {
+  if (MP.role === 'player') return null;
+  const before = mgSnapshot(),
+    oldRng = RNG,
+    done = [],
+    miss = [],
+    locked = OBJS.filter(o => o.lk).map(o => ({ ...o }));
+  RNG = mulberry(seed >>> 0);
+  MG.taken = mgTakenNow();
+  MG.span = 0.5 * N; // a place added to a map already drawn stays modest
+  const bridges = [];
+  MG.access = new Set();
+  MG.warnings = [];
+  try {
+    const s = mgNorm(text).replace(/\b(feu de camp|feux de camp|campfires?)\b/g, 'campfire');
+    for (const c of s.split(
+      /[.;!?\n]|,(?!\s*(?:et|and)\b)|\bpuis\b|\bthen\b|\bet (?=(?:ajoute|retire|enleve|supprime|mets|place|rajoute))/,
+    )) {
+      if (!c.trim()) continue;
+      const dir = mgDir(c),
+        zone = dir ? mgZoneRect(dir) : null,
+        del = MG_FIX_DEL.test(c),
+        less = MG_FIX_LESS.test(c);
+      if (del || less) {
+        const kinds = new Set(mgNoKinds(c));
+        if (kinds.has('tree')) kinds.add('pine');
+        if (!kinds.size) {
+          miss.push(c.trim());
+          continue;
+        }
+        let n = 0;
+        const gone = OBJS.filter(o => kinds.has(o.k) && !o.lk && mgInRect(zone, o.x, o.y) && (!less || RNG() < 0.5));
+        OBJS = OBJS.filter(o => !gone.includes(o));
+        n += gone.length;
+        for (const key of Object.keys(ENV)) {
+          const [x, y] = key.split(',').map(Number);
+          if (kinds.has(ENV[key].k) && mgInRect(zone, x, y)) (delete ENV[key], n++);
+        }
+        if (kinds.has('water'))
+          for (let x = 0; x < N; x++)
+            for (let y = 0; y < N; y++)
+              if (H[x][y] < 0 && mgInRect(zone, x, y)) {
+                H[x][y] = 0;
+                F[x][y] = 6;
+                n++;
+              }
+        if (kinds.has('tree') || kinds.has('bush'))
+          for (let x = 0; x < N; x++)
+            for (let y = 0; y < N; y++) if (F[x][y] === 6 && mgInRect(zone, x, y) && RNG() < 0.5) F[x][y] = 0;
+        if (n) done.push(c.trim());
+        else miss.push(c.trim());
+        continue;
+      }
+      // adding: what the clause names, at the place it names
+      const q = mgParse(c),
+        n0 = done.length;
+      // bridges last: a building put after them would clear their deck
+      if (/\b(pont|bridge)\b/.test(c)) {
+        bridges.push([c.trim(), zone]);
+        q.objs = q.objs.filter(o => o.k !== 'bridge');
+        done.push(c.trim());
+      }
+      for (const a of q.add) {
+        const pos = dir || 'center';
+        try {
+          if (MG_PLACES[a.k]) MG_PLACES[a.k](pos, a);
+          else {
+            const P = prefGen(a.k, RNG),
+              [x0, y0] = mgRect(pos, P.w, P.h);
+            prefPlace({ x: x0 + Math.floor(P.w / 2), y: y0 + Math.floor(P.h / 2) }, a.k, true, { P, r: 0 });
+          }
+          done.push(c.trim());
+        } catch (e) {
+          miss.push(c.trim() + ' (' + e.message + ')');
+        }
+      }
+      if (q.terrain.water && q.terrain.water !== 'none') {
+        mgTerrain({ water: q.terrain.water, side: dir && dir !== 'center' ? dir : q.terrain.side });
+        done.push(c.trim());
+      } else if (q.terrain.road) {
+        mgTerrain({ road: true });
+        done.push(c.trim());
+      }
+      if (/\b(arbres?|trees?|bosquets?|groves?)\b/.test(c) && !q.objs.some(o => o.k === 'tree'))
+        q.objs.push({ k: 'tree', n: 6 });
+      for (const o of q.objs) {
+        const cands = mgNear(dir || 'anywhere', [], null).filter(p => mgInRect(zone, p.x, p.y) || !zone);
+        let put = 0;
+        for (; put < o.n && cands.length; put++) {
+          const p = dir ? cands.shift() : cands.splice(R(cands.length), 1)[0];
+          OBJS.push({ x: p.x, y: p.y, k: o.k, o: false, r: R(4) });
+        }
+        if (put) done.push(c.trim());
+        if (put < o.n) MG.warnings.push(o.n - put + ' × ' + tr(OBJT[o.k].n));
+      }
+      for (const e of q.env) {
+        const cands = mgNear(dir || 'anywhere', [], null).filter(p => !ENV[p.x + ',' + p.y]);
+        if (!cands.length) continue;
+        const s0 = cands[0];
+        cands.sort((a, b) => Math.hypot(a.x - s0.x, a.y - s0.y) - Math.hypot(b.x - s0.x, b.y - s0.y));
+        for (const p of cands.slice(0, e.n)) ENV[p.x + ',' + p.y] = { k: e.k, dc: e.dc };
+        done.push(c.trim());
+      }
+      for (const f of q.foes) {
+        const m = mgMonster(f.q);
+        if (!m) continue;
+        let put = 0;
+        for (const p of mgNear(dir || 'anywhere', [], null).filter(p => tokAt(p) < 0))
+          if (put < f.n && mgFoe(m, p)) put++;
+        if (put) done.push(c.trim());
+      }
+      if (q.ruin > 0 && !q.add.length) {
+        mgRuin(q.ruin);
+        done.push(c.trim());
+      }
+      if (done.length === n0) miss.push(c.trim());
+    }
+    for (const [c, zone] of bridges)
+      if (!mgBridge(zone) && !mgBridge(null)) {
+        done.splice(done.indexOf(c), 1);
+        miss.push(c);
+      }
+    // the locked objects are back where they were, whatever was built over them
+    for (const o of locked)
+      if (!OBJS.some(x => x.x === o.x && x.y === o.y && x.k === o.k)) {
+        const oi = objAt(o.x, o.y);
+        if (oi >= 0) OBJS.splice(oi, 1);
+        OBJS.push(o);
+      }
+    mgFixDoors();
+    return {
+      state: mgSnapshot(),
+      before,
+      seed: seed >>> 0,
+      issues: [...new Set(miss)].map(x => L2('not understood: ', 'non compris : ') + x).concat(MG.warnings),
+      done: [...new Set(done)],
+    };
+  } finally {
+    mgRestore(before);
+    RNG = oldRng;
+  }
+}
+// the same recipe drawn again with a new seed, kept only inside the zone
+function mgZoneAgain(zone, seed = (Math.random() * 4294967296) >>> 0) {
+  if (MP.role === 'player') return null;
+  const before = mgSnapshot(),
+    r0 = mgRecipeOf(CTX) || { bio, scene: scene && scene !== 'free' ? scene : null },
+    r = { ...mgClean(r0), size: null },
+    n = N,
+    cand = mgBuild(r, seed, true),
+    nw = JSON.parse(cand.state);
+  if (nw.N !== n)
+    throw Error(
+      L2(
+        'The recipe of this map needs another size: generate the whole map instead.',
+        'La recette de cette carte demande une autre taille : régénère plutôt toute la carte.',
+      ),
+    );
+  const rect = mgZoneRect(zone),
+    cur = JSON.parse(before),
+    lockAt = new Set(cur.objs.filter(o => o.lk).map(o => o.x + ',' + o.y)),
+    tokAtCell = new Set(cur.tokens.map(k => k.x + ',' + k.y));
+  for (let x = rect[0]; x <= rect[2]; x++)
+    for (let y = rect[1]; y <= rect[3]; y++) {
+      if (lockAt.has(x + ',' + y)) continue;
+      // a token never ends up inside a wall or deep water
+      if (tokAtCell.has(x + ',' + y) && (nw.H[x][y] < 0 || nw.H[x][y] > 1 || nw.F[x][y] === 4)) continue;
+      cur.H[x][y] = nw.H[x][y];
+      cur.F[x][y] = nw.F[x][y];
+      delete cur.env[x + ',' + y];
+      if (nw.env[x + ',' + y]) cur.env[x + ',' + y] = nw.env[x + ',' + y];
+    }
+  const inZ = o => mgInRect(rect, o.x, o.y);
+  cur.objs = cur.objs
+    .filter(o => o.lk || !inZ(o))
+    .concat(nw.objs.filter(o => inZ(o) && !lockAt.has(o.x + ',' + o.y) && !tokAtCell.has(o.x + ',' + o.y)));
+  mgRestore(JSON.stringify(cur));
+  mgFixDoors();
+  const state = mgSnapshot();
+  mgRestore(before);
+  return { state, before, seed: seed >>> 0, issues: [], zone };
+}
 // ---- the AI, called from this browser with the GM's own keys (never put on the site, sent to players or backed up).
 // Several providers can be filled in: they are tried in order, the free ones first, until one answers.
 const MG_KEYS = 'luparis-ai-keys',
@@ -20602,9 +20925,55 @@ function mgRenderCandidate(candidate) {
     candidate.seed +
     (candidate.issues.length ? ' · ' + L2('Not placed: ', 'Non placés : ') + candidate.issues.join(', ') : '');
 }
+// WEB-024 C: a correction or a zone drawn again, shown in the same preview as a whole map
+function mgFixRun(p, newSeed) {
+  if (newSeed || p.seed == null) p.seed = (Math.random() * 4294967296) >>> 0;
+  p.candidate = null;
+  $('mg_apply').disabled = true;
+  try {
+    p.candidate = p.zone ? mgZoneAgain(p.zone, p.seed) : mgFix(p.text, p.seed);
+    $('mg_plan').textContent = p.zone
+      ? L2('Zone drawn again: ', 'Zone régénérée : ') +
+        (p.zone === 'center' ? L2('centre', 'centre') : mgSideName(p.zone)) +
+        L2('. Tokens, notes and locked objects stay.', '. Les pions, les notes et les objets verrouillés restent.')
+      : p.candidate.done.length
+        ? L2('Changes: ', 'Changements : ') + p.candidate.done.join(' · ')
+        : L2('Nothing understood in this correction.', 'Rien de compris dans cette correction.');
+    mgRenderCandidate(p.candidate);
+    $('mg_thumb').hidden = false;
+    $('mg_apply').disabled = !p.zone && !p.candidate.done.length;
+    mgMsg(L2('Preview ready. The current map is unchanged.', 'Aperçu prêt. La carte actuelle est intacte.'));
+  } catch (e) {
+    $('mg_details').textContent = e.message;
+    mgMsg(e.message);
+  }
+}
+function mgFixGo(zone) {
+  if (MP.role === 'player' || MG.job) return;
+  const text = $('mg_fix_q').value.trim();
+  if (!zone && !text) return;
+  MG.pending = {
+    fix: true,
+    zone: zone || null,
+    text,
+    via: zone ? L2('zone', 'zone') : L2('correction', 'correction'),
+    ctx: CTX,
+    seed: null,
+    appliedRecipe: mgClean(mgRecipeOf(CTX) || { bio }),
+  };
+  $('mg_preview').hidden = false;
+  $('mg_source').textContent = MG.pending.via;
+  $('mg_apply').textContent = L2('Apply', 'Appliquer');
+  $('mg_size').disabled = true; // a correction keeps the size of the map
+  mgFixRun(MG.pending, true);
+}
 function mgCandidate(newSeed = false) {
   const p = MG.pending;
   if (!p || MP.role === 'player') return;
+  if (p.fix) {
+    if (p.ctx === CTX) mgFixRun(p, newSeed);
+    return;
+  }
   if (p.ctx !== CTX) {
     $('mg_apply').disabled = true;
     mgMsg(L2('Map context changed. Prepare again.', 'La carte active a changé. Prépare une nouvelle recette.'));
@@ -20634,6 +21003,7 @@ function mgCandidate(newSeed = false) {
 function mgPreview(r, via, text) {
   MG.pending = { base: r, r, via, text, ctx: CTX, seed: null, pin: MG.pin || null };
   $('mg_preview').hidden = false;
+  $('mg_size').disabled = false;
   // for a pinned place nothing is replaced: a new map is made for it
   $('mg_apply').textContent = MG.pin ? L2('Create the place’s map', 'Créer la carte du lieu') : t('mg_replace');
   $('mg_source').textContent = via + (MG.aiErr ? ' · ' + L2('AI unavailable: ', 'IA indisponible : ') + MG.aiErr : '');
@@ -20714,12 +21084,14 @@ function mgApplyPreview() {
   try {
     if (p.pin ? !mgPinCommit(p) : !mgCommit(p.candidate)) return;
     const issues = p.candidate.issues;
+    // the recipe stays with the map, so that a zone can be drawn again later
+    if (!p.fix) mgKeepRecipe(null, CTX, r);
     MG.last = { ...r, via: p.via };
     MG.pending = null;
     $('mg_preview').hidden = true;
     const message =
       (r.title ? r.title + ' — ' : '') +
-      L2('Map generated', 'Carte générée') +
+      (p.fix ? L2('Map corrected', 'Carte corrigée') : L2('Map generated', 'Carte générée')) +
       ' · ' +
       N +
       '×' +
@@ -20743,8 +21115,12 @@ function mgApplyPreview() {
   };
   document.getElementById('mg_f').addEventListener('submit', e => {
     e.preventDefault();
-    mgGo(false);
+    // Enter in the correction field prepares the correction, not a whole new map
+    if (document.activeElement === $('mg_fix_q')) mgFixGo(null);
+    else mgGo(false);
   });
+  $('mg_fix_go').onclick = () => mgFixGo(null);
+  $('mg_zone_go').onclick = () => mgFixGo($('mg_zone').value);
   document.getElementById('mg_again').onclick = () => mgGo(true);
   $('mg_size').onchange = () => mgCandidate();
   // a change in the advanced panel redraws the preview at once (same seed), without asking the AI again

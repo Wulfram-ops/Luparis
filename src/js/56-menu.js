@@ -255,6 +255,18 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
               done();
             },
           },
+        // WEB-024 C: a locked object stays put when the map is corrected or a zone is generated again
+        {
+          label: o.lk
+            ? L2('Unlock', 'Déverrouiller')
+            : L2('Lock (kept by corrections)', 'Verrouiller (gardé par les corrections)'),
+          fn: () => {
+            snap();
+            if (o.lk) delete o.lk;
+            else o.lk = 1;
+            done();
+          },
+        },
         hideItem(o),
         { sep: true },
         {
