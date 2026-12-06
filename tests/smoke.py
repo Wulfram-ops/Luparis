@@ -770,6 +770,27 @@ def check_two_screens(browser, url: str) -> None:
           first.locator("#w_zin").is_visible() and first.locator('#w_tools [data-w="pin"]').is_visible()
           and first.locator('#w_tools [data-w="meas"]').is_visible() and first.locator("#w_memcard").is_hidden()
           and first.locator('#w_tools [data-w="edit"]').is_hidden())
+    # a split party: the GM places several groups on the world map, every player sees them (brainstorm, 5 December)
+    host.evaluate("location.hash = '#monde'")
+    host.wait_for_timeout(200)
+    host.locator('#w_tools [data-w="party"]').click()
+    HD("(wPlaceGroup(400, 300), 1)")
+    host.locator('#w_groups [data-wg="new"]').click()
+    HD("(wPlaceGroup(900, 500), 1)")
+    host.locator("#w_gname").fill("Les éclaireurs")
+    host.locator("#w_gname").dispatch_event("change")
+    first.wait_for_timeout(600)
+    seen = first.evaluate("DBG(`JSON.stringify(WST.party)`)")
+    check("the GM places several party groups and names them; players see every flag",
+          host.locator("#w_groups [data-wg]").count() == 3 and '"n":"Les éclaireurs"' in seen and seen.count('"id"') == 2, seen)
+    check("players never get the group bar", first.locator('#w_tools [data-w="party"]').is_hidden() and first.locator("#w_groups").is_hidden())
+    check("an old save with one party flag becomes one group",
+          first.evaluate("DBG(`JSON.stringify(wGroups({x: 5, y: 6}))`)") == '[{"id":"g1","n":"","x":5,"y":6}]')
+    host.locator("#w_gdel").click()
+    first.wait_for_timeout(600)
+    check("removing a group removes its flag for the players", first.evaluate("DBG(`WST.party.length`)") == 1)
+    HD("(WST.party = [], wSave(), mpPush(), 1)")
+    host.evaluate("location.hash = '#carte'")
     first.evaluate("DBG(`openTown('t-x', 'Xville', {}), openMem('nope'), leaveTown(), 1`)")
     first.wait_for_timeout(200)
     check("a player cannot open another map: the scene stays the GM's",
@@ -1879,9 +1900,9 @@ def run(chrome: str | None) -> None:
         player.click('.tabs a[data-v="fiche"]')
         player.locator('[data-fv="sheet"]').click()
         player.locator('[data-open="xp-test"]').click()
-        host.evaluate("x => DBG(x)", "(WST.party = { x: 512, y: 300 }, mpPush(), 1)")
+        host.evaluate("x => DBG(x)", "(WST.party = wGroups({ x: 512, y: 300 }), mpPush(), 1)")
         host.wait_for_timeout(700)
-        check("the party flag on the world map reaches the players", player.evaluate("x => DBG(x)", "JSON.stringify(WST.party)") == '{"x":512,"y":300}')
+        check("the party flag on the world map reaches the players", player.evaluate("x => DBG(x)", "JSON.stringify(WST.party)") == '[{"id":"g1","n":"","x":512,"y":300}]')
         # WEB-018: an imported battle map picture reaches the players once, and the party is placed in one click
         host.evaluate("""async () => {
             const c = document.createElement('canvas'); c.width = 400; c.height = 300;

@@ -126,6 +126,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - A second tab of the same browser joins the game the other tab plays (`luparis-mp-last`, refreshed every 20 s, fresh for 60 s) with the same character: the host shares the character between two connections of the same browser (`luparis-mp-device`) and name (`mpTwin`) instead of taking it from the first tab; the GM's list marks it « second screen »; whispers reach both tabs. A reload keeps its tab id and takes its character back as before. Both keys stay out of backups (`bkSensitive`).
 
 ### World map (`45-world.js`)
+- **Several party groups** (brainstorm, 5 December: a split party places several representatives): `WST.party` is a list of up to 8 `{ id, n, x, y }` (an old single `{ x, y }` becomes one group, `wGroups`). With « Place the party » the GM's bar `#w_groups` picks the group a click moves (`wPlaceGroup`), adds, renames or removes one; each group has its own flag colour; « Go to the party » goes from one group to the next. The groups are the GM's and reach every player; players never get the bar.
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
 
 ### Map generation (`58-mapgen.js`, `59-map-presets.js`)
