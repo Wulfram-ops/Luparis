@@ -5,6 +5,7 @@
 // markers, illustrations, GM notes) live in the World tab's « Scene » view (#v-carte), beside the map.
 const PLAY_AUX = {
   in: ['Initiative', 'Initiative'],
+  pa: ['The party', 'Le groupe'],
   mo: ['Monsters on the map', 'Monstres sur la carte'],
   tk: ['Token', 'Pion'],
   mk: ['Markers / zones', 'Repères / zones'],
@@ -25,6 +26,7 @@ const PLAY_LAYOUT_LABELS = {
   play_help: ['Help and shortcuts', 'Aide et raccourcis'],
   play_tk_title: ['Token', 'Pion'],
   play_tk_empty: ['Select a token on the map to see it here.', 'Sélectionne un pion sur la carte pour le voir ici.'],
+  pa_title: ['The party', 'Le groupe'],
   mo_title: ['Monsters on the map', 'Monstres sur la carte'],
   mo_empty: ['No monster on the map.', 'Aucun monstre sur la carte.'],
   play_grid_hint: [
@@ -140,13 +142,14 @@ const gOrd = k => {
 function gAllowed(k) {
   return playRole !== 'spectator' || k === 'hero';
 }
-// the table panels beside the map in the Scene view, by role: the monster list and the GM notes are the GM's;
+// the table panels beside the map in the Scene view, by role: the party, the monster list and the GM notes are the GM's;
 // a player sees the token panel once a token is selected; a spectator only sees the turn order and the pictures
 function sceneApply() {
   const spec = playRole === 'spectator',
     player = MP.role === 'player';
   const show = {
     in: true,
+    pa: !player,
     mo: !player,
     tk: !spec && (!player || !$('tk_panel').hidden),
     mk: !spec,
