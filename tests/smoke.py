@@ -1638,6 +1638,24 @@ def run(chrome: str | None) -> None:
             $('undo').click();
             return br && pal && mgSnapshot() === snap;
         })()"""))
+        # WEB-024 simple editing: Redo brings back what Undo took, only while nothing new was done; the object
+        # palette is grouped by family; an asset with variants changes look and the picture follows
+        check("redo after undo, and no redo once something new is done", D("""(() => {
+            const a = mgSnapshot(); snap(); OBJS.push({ x: 1, y: 1, k: 'pillar', r: 0 }); const b = mgSnapshot();
+            snap(); OBJS.push({ x: 2, y: 2, k: 'rubble', r: 0 }); const c = mgSnapshot();
+            $('undo').click(); const u1 = mgSnapshot() === b; $('undo').click(); const u2 = mgSnapshot() === a;
+            $('redo').click(); const r1 = mgSnapshot() === b; $('redo').click(); const r2 = mgSnapshot() === c;
+            $('undo').click(); snap(); OBJS.push({ x: 3, y: 3, k: 'stump', r: 0 }); const d = mgSnapshot();
+            $('redo').click(); const r3 = mgSnapshot() === d;
+            mgRestore(a); save(); draw();
+            return u1 && u2 && r1 && r2 && r3;
+        })()"""))
+        check("object palette grouped by family", D("$('objk').querySelectorAll('optgroup').length >= 10 && $('objk').querySelectorAll('option').length === Object.keys(OBJT).length"))
+        check("another look changes the painted picture", D("""(() => {
+            const snap0 = mgSnapshot(); OBJS.push({ x: 4, y: 4, k: 'rocks', r: 0, v: 0 }); WC.k = ''; wcGet(); const k0 = wcSig();
+            OBJS.at(-1).v = 1; const k1 = wcSig(); mgRestore(snap0); WC.k = ''; draw();
+            return k0 !== k1;
+        })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {
             const [topLeft, topRight] = tileCorners(0, 0, 0),

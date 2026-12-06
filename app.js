@@ -283,6 +283,7 @@ const T = {
     t_measure: 'Measure',
     rot: 'Rotate',
     undo: 'Undo',
+    redo: 'Redo',
     gen: 'Generate',
     clear: 'Clear all',
     size: 'Size',
@@ -290,7 +291,7 @@ const T = {
     h_click:
       '<b>Left click</b> applies the tool; drag to paint. You can aim at the top or the sides of a tile. <b>Right click and drag</b> moves the view in both Play and Edit; the mouse wheel zooms. On mobile, pick a tool, then tap.',
     h_keys:
-      '<b>Keyboard, row by row</b> (keys follow the physical rows, whatever your layout; each button shows its key): number row <b>1–6</b> the tabs; top row (Q W E R T Y on QWERTY, A Z E R T Y on AZERTY) the tools; middle row the session (search a token, initiative: roll, next, end); bottom row zoom out, zoom in, fit, undo, generate, save the map, in the order of the buttons. Rotate is the second key of the top row. Heights on the hovered tile: <b>Shift + 1 2 3</b> height, <b>Shift + 4</b> ditch, <b>Shift + 5</b> chasm, <b>Shift + 0</b> ground (hold and drag to paint). <b>Esc</b> back to Interact, <b>Ctrl+Z</b> undo.',
+      '<b>Keyboard, row by row</b> (keys follow the physical rows, whatever your layout; each button shows its key): number row <b>1–6</b> the tabs; top row (Q W E R T Y on QWERTY, A Z E R T Y on AZERTY) the tools; middle row the session (search a token, initiative: roll, next, end); bottom row zoom out, zoom in, fit, undo, generate, save the map, in the order of the buttons. Rotate is the second key of the top row. Heights on the hovered tile: <b>Shift + 1 2 3</b> height, <b>Shift + 4</b> ditch, <b>Shift + 5</b> chasm, <b>Shift + 0</b> ground (hold and drag to paint). <b>Esc</b> back to Interact, <b>Ctrl+Z</b> undo, <b>Ctrl+Y</b> redo.',
     h_meas:
       '<b>Measure:</b> click and drag from one tile to another. Every tile counts 5 ft (1.5 m), counted in straight lines: a diagonal step is 2 tiles (10 ft). <b>Monsters:</b> hover a token and press <b>−</b> or <b>+</b> to remove or restore a Vitality box.',
     h_heights:
@@ -390,6 +391,7 @@ const T = {
     t_measure: 'Mesurer',
     rot: 'Pivoter',
     undo: 'Annuler',
+    redo: 'Rétablir',
     gen: 'Générer',
     clear: 'Tout effacer',
     size: 'Taille',
@@ -397,7 +399,7 @@ const T = {
     h_click:
       "<b>Clic gauche</b> applique l'outil, en glissant pour peindre ; on peut viser le sommet ou les flancs d'une case. <b>Clic droit maintenu</b> déplace la vue en partie et en édition ; la molette zoome. Sur mobile, choisis l'outil puis touche.",
     h_keys:
-      "<b>Clavier, ligne par ligne</b> (les touches suivent les rangées physiques, quel que soit ton clavier ; chaque bouton affiche sa touche) : rangée des chiffres <b>1–6</b> les onglets ; rangée du haut (A Z E R T Y en AZERTY) les outils ; rangée du milieu la séance (rechercher un pion, initiative : lancer, suivant, fin) ; rangée du bas dézoomer, zoomer, ajuster, annuler, générer, enregistrer la carte, dans l'ordre des boutons. Pivoter est la deuxième touche de la rangée du haut. Hauteurs sur la case survolée : <b>Maj + 1 2 3</b> hauteur, <b>Maj + 4</b> fossé, <b>Maj + 5</b> gouffre, <b>Maj + 0</b> sol (garder et glisser pour peindre). <b>Échap</b> revenir à Interagir, <b>Ctrl+Z</b> annuler.",
+      "<b>Clavier, ligne par ligne</b> (les touches suivent les rangées physiques, quel que soit ton clavier ; chaque bouton affiche sa touche) : rangée des chiffres <b>1–6</b> les onglets ; rangée du haut (A Z E R T Y en AZERTY) les outils ; rangée du milieu la séance (rechercher un pion, initiative : lancer, suivant, fin) ; rangée du bas dézoomer, zoomer, ajuster, annuler, générer, enregistrer la carte, dans l'ordre des boutons. Pivoter est la deuxième touche de la rangée du haut. Hauteurs sur la case survolée : <b>Maj + 1 2 3</b> hauteur, <b>Maj + 4</b> fossé, <b>Maj + 5</b> gouffre, <b>Maj + 0</b> sol (garder et glisser pour peindre). <b>Échap</b> revenir à Interagir, <b>Ctrl+Z</b> annuler, <b>Ctrl+Y</b> rétablir.",
     h_meas:
       "<b>Mesurer :</b> clique et glisse d'une case à l'autre. Chaque case compte 5 pieds (1,5 m), comptées en ligne droite : un pas en diagonale vaut 2 cases (10 pieds). <b>Monstres :</b> survole un pion et appuie sur <b>−</b> ou <b>+</b> pour retirer ou rendre une case de Vitalité.",
     h_heights:
@@ -2743,9 +2745,21 @@ function prefPlace(c, k, quiet, pend) {
 function fillObj() {
   const a = document.getElementById('objk'),
     b = document.getElementById('prefk');
+  // WEB-024: the objects grouped by family (catalogue of 12-assets.js), by name within a family
   if (a)
-    a.innerHTML = Object.keys(OBJT)
-      .map(k => `<option value="${k}"${k === objSel ? ' selected' : ''}>${esc(tr(OBJT[k].n))}</option>`)
+    a.innerHTML = Object.keys(ASSET_FAM)
+      .map(f => {
+        const ks = Object.keys(OBJT)
+          .filter(k => (ASSETS[k] ? ASSETS[k].f : 'furn') === f)
+          .sort((x, y) => tr(OBJT[x].n).localeCompare(tr(OBJT[y].n)));
+        return ks.length
+          ? `<optgroup label="${esc(tr(ASSET_FAM[f]))}">` +
+              ks
+                .map(k => `<option value="${k}"${k === objSel ? ' selected' : ''}>${esc(tr(OBJT[k].n))}</option>`)
+                .join('') +
+              '</optgroup>'
+          : '';
+      })
       .join('');
   if (b)
     b.innerHTML = Object.keys(PREF)
@@ -4957,7 +4971,7 @@ function wcSig() {
       h = Math.imul(h ^ F[x][y], 16777619);
     }
   let o = '';
-  for (const b of OBJS) o += b.x + ',' + b.y + b.k + (b.o ? 1 : 0) + (b.r || 0) + ';';
+  for (const b of OBJS) o += b.x + ',' + b.y + b.k + (b.o ? 1 : 0) + (b.r || 0) + (b.v ?? '') + ';';
   return bio + ':' + N + ':' + rot + ':' + (h >>> 0) + ':' + o;
 }
 function wcGet() {
@@ -6121,10 +6135,27 @@ function fitMap() {
   camSet();
   draw();
 }
+// Redo (WEB-024): Undo keeps the state it leaves; Redo brings it back while nothing new was done since.
+// Each entry remembers the length of the undo history it belongs to: any new action changes that length.
+const REDO = [];
+function redoOk() {
+  return REDO.length && REDO.at(-1).h === hist.length;
+}
+document.getElementById('redo').onclick = () => {
+  if (!redoOk()) return (REDO.length = 0);
+  const { s } = REDO.pop();
+  hist.push(mgSnapshot());
+  undoApply(JSON.parse(s));
+};
 document.getElementById('undo').onclick = () => {
   const s = hist.pop();
   if (!s) return;
-  const d = JSON.parse(s);
+  if (REDO.length && REDO.at(-1).h !== hist.length + 1) REDO.length = 0;
+  REDO.push({ s: mgSnapshot(), h: hist.length });
+  if (REDO.length > 60) REDO.shift();
+  undoApply(JSON.parse(s));
+};
+function undoApply(d) {
   H = d.H;
   F = d.F || blank(N);
   tokens = d.tokens;
@@ -6150,7 +6181,7 @@ document.getElementById('undo').onclick = () => {
   }
   save();
   draw();
-};
+}
 const KH = { 0: 0, 1: 1, 2: 2, 3: 3, 4: -1, 5: -2 },
   held = new Set();
 function setH(c, v) {
@@ -6167,6 +6198,11 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
   if (document.getElementById('v-carte').hidden) return;
   const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) {
+    e.preventDefault();
+    document.getElementById('redo').click();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && k === 'z') {
     e.preventDefault();
     document.getElementById('undo').click();
@@ -16344,6 +16380,16 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
             done();
           },
         },
+        // WEB-024: assets drawn with variants can change look (kept with the object as o.v)
+        ASSETS[o.k] &&
+          ASSETS[o.k].v > 1 && {
+            label: L2('Another look', 'Autre aspect'),
+            fn: () => {
+              snap();
+              o.v = Number.isInteger(o.v) ? (o.v + 1) % Math.min(4, ASSETS[o.k].v) : 0;
+              done();
+            },
+          },
         hideItem(o),
         { sep: true },
         {

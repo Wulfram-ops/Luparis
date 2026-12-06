@@ -1591,7 +1591,7 @@ function wcSig() {
       h = Math.imul(h ^ F[x][y], 16777619);
     }
   let o = '';
-  for (const b of OBJS) o += b.x + ',' + b.y + b.k + (b.o ? 1 : 0) + (b.r || 0) + ';';
+  for (const b of OBJS) o += b.x + ',' + b.y + b.k + (b.o ? 1 : 0) + (b.r || 0) + (b.v ?? '') + ';';
   return bio + ':' + N + ':' + rot + ':' + (h >>> 0) + ':' + o;
 }
 function wcGet() {

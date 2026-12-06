@@ -1553,9 +1553,21 @@ function prefPlace(c, k, quiet, pend) {
 function fillObj() {
   const a = document.getElementById('objk'),
     b = document.getElementById('prefk');
+  // WEB-024: the objects grouped by family (catalogue of 12-assets.js), by name within a family
   if (a)
-    a.innerHTML = Object.keys(OBJT)
-      .map(k => `<option value="${k}"${k === objSel ? ' selected' : ''}>${esc(tr(OBJT[k].n))}</option>`)
+    a.innerHTML = Object.keys(ASSET_FAM)
+      .map(f => {
+        const ks = Object.keys(OBJT)
+          .filter(k => (ASSETS[k] ? ASSETS[k].f : 'furn') === f)
+          .sort((x, y) => tr(OBJT[x].n).localeCompare(tr(OBJT[y].n)));
+        return ks.length
+          ? `<optgroup label="${esc(tr(ASSET_FAM[f]))}">` +
+              ks
+                .map(k => `<option value="${k}"${k === objSel ? ' selected' : ''}>${esc(tr(OBJT[k].n))}</option>`)
+                .join('') +
+              '</optgroup>'
+          : '';
+      })
       .join('');
   if (b)
     b.innerHTML = Object.keys(PREF)
