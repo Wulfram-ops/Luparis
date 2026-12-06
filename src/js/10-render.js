@@ -2084,12 +2084,15 @@ document.getElementById('mk_list').addEventListener('click', e => {
   save();
   draw();
 });
+// distance on the battle map, in tiles: Manhattan, like Dofus (Fred, 6 December 2026): no diagonal shortcut,
+// a diagonal step is one tile across plus one tile along (10 ft)
+const gridDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 function drawMeas() {
   const { a, b } = meas,
     [x1, y1] = ctr(a),
     [x2, y2] = ctr(b),
     dh = H[b.x][b.y] - H[a.x][a.y],
-    d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) + Math.abs(dh);
+    d = gridDist(a, b) + Math.abs(dh);
   ctx.save();
   ctx.strokeStyle = '#c0703a';
   ctx.lineWidth = 3;
