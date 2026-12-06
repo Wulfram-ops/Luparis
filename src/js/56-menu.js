@@ -245,6 +245,16 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
             done();
           },
         },
+        // WEB-024: assets drawn with variants can change look (kept with the object as o.v)
+        ASSETS[o.k] &&
+          ASSETS[o.k].v > 1 && {
+            label: L2('Another look', 'Autre aspect'),
+            fn: () => {
+              snap();
+              o.v = Number.isInteger(o.v) ? (o.v + 1) % Math.min(4, ASSETS[o.k].v) : 0;
+              done();
+            },
+          },
         hideItem(o),
         { sep: true },
         {

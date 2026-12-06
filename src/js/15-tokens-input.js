@@ -1001,10 +1001,27 @@ function fitMap() {
   camSet();
   draw();
 }
+// Redo (WEB-024): Undo keeps the state it leaves; Redo brings it back while nothing new was done since.
+// Each entry remembers the length of the undo history it belongs to: any new action changes that length.
+const REDO = [];
+function redoOk() {
+  return REDO.length && REDO.at(-1).h === hist.length;
+}
+document.getElementById('redo').onclick = () => {
+  if (!redoOk()) return (REDO.length = 0);
+  const { s } = REDO.pop();
+  hist.push(mgSnapshot());
+  undoApply(JSON.parse(s));
+};
 document.getElementById('undo').onclick = () => {
   const s = hist.pop();
   if (!s) return;
-  const d = JSON.parse(s);
+  if (REDO.length && REDO.at(-1).h !== hist.length + 1) REDO.length = 0;
+  REDO.push({ s: mgSnapshot(), h: hist.length });
+  if (REDO.length > 60) REDO.shift();
+  undoApply(JSON.parse(s));
+};
+function undoApply(d) {
   H = d.H;
   F = d.F || blank(N);
   tokens = d.tokens;
@@ -1030,7 +1047,7 @@ document.getElementById('undo').onclick = () => {
   }
   save();
   draw();
-};
+}
 const KH = { 0: 0, 1: 1, 2: 2, 3: 3, 4: -1, 5: -2 },
   held = new Set();
 function setH(c, v) {
@@ -1047,6 +1064,11 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
   if (document.getElementById('v-carte').hidden) return;
   const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) {
+    e.preventDefault();
+    document.getElementById('redo').click();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && k === 'z') {
     e.preventDefault();
     document.getElementById('undo').click();
