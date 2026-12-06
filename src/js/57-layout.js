@@ -658,7 +658,7 @@ function gCustomize() {
   const cell = (x, y) => {
     const r = playWorkspace.getBoundingClientRect(),
       cw = (r.width - GGAP * (GCOLS - 1)) / GCOLS;
-    return { c: Math.floor((x - r.left + GGAP / 2) / (cw + GGAP)) + 1, r: Math.floor((y - r.top) / GROW) + 1, cw };
+    return { c: Math.floor((x - r.left + GGAP / 2) / (cw + GGAP)) + 1, y: y - r.top, pitch: cw + GGAP };
   };
   const handle = t => {
     const g = t.closest('.ggrip, .gsz');
@@ -682,7 +682,10 @@ function gCustomize() {
       gAct = { k, m, size: g.classList.contains('gsz'), p0: p, r0: [...GL[k]], snap: JSON.parse(JSON.stringify(GL)) };
       playWorkspace.style.minHeight = playWorkspace.offsetHeight + 'px';
       m.classList.add('gdrag');
-      playWorkspace.style.setProperty('--gcw', p.cw + GGAP + 'px');
+      playWorkspace.style.setProperty('--gcw', p.pitch + 'px');
+      const [, row, , height] = gAct.r0;
+      const anchor = (row - 1 + (gAct.size ? height : 0)) * GROW;
+      playWorkspace.style.setProperty('--gcy', (anchor % p.pitch) + 'px');
       playWorkspace.classList.add('gon');
     },
     true,
@@ -691,7 +694,10 @@ function gCustomize() {
     if (!gAct) return;
     const p = cell(e.clientX, e.clientY),
       dc = p.c - gAct.p0.c,
-      dr = p.r - gAct.p0.r,
+      // Use square steps while editing, but keep the historical 8 px rows on disk.
+      dy = p.y - gAct.p0.y,
+      squares = Math.sign(dy) * Math.round(Math.abs(dy) / gAct.p0.pitch),
+      dr = Math.round((squares * gAct.p0.pitch) / GROW),
       [c0, r0, w0, h0] = gAct.r0,
       n = gAct.size
         ? [c0, r0, Math.max(2, Math.min(GCOLS - c0 + 1, w0 + dc)), Math.max(4, h0 + dr)]
@@ -707,6 +713,8 @@ function gCustomize() {
     gAct = null;
     m.classList.remove('gdrag');
     playWorkspace.classList.remove('gon');
+    playWorkspace.style.removeProperty('--gcw');
+    playWorkspace.style.removeProperty('--gcy');
     gApply();
     // a module never ends up shorter than its content
     if (keep && gFit(k) > GL[k][3]) GL = gPush(GL, k, [...GL[k].slice(0, 3), gFit(k)]);

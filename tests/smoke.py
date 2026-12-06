@@ -1193,6 +1193,58 @@ def check_player_journal(browser, url: str) -> None:
     ctx.close()
 
 
+def check_square_grid(browser, url: str) -> None:
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#fiche")
+    page.locator('[data-fv="play"]').click()
+    handle = page.locator('[data-gk="hero"] > .gsz')
+    handle.wait_for(state="visible")
+    page.wait_for_timeout(200)
+    d = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    before = d("JSON.stringify(GL.hero)")
+    stored = page.evaluate("localStorage.getItem('luparis-play-grid-v1')")
+    page.reload()
+    handle.wait_for(state="visible")
+    check("square grid keeps a legacy preset when loading", d("JSON.stringify(GL.hero)") == before)
+    title = page.locator('[data-gk="hero"] .play-identity').first
+    title.scroll_into_view_if_needed()
+    box = title.bounding_box()
+    x, y = box["x"] + 3, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    pitch = d("gAct?.p0.pitch || 0")
+    background = page.locator("#play_workspace").evaluate("e => getComputedStyle(e).backgroundSize")
+    check("drag guides are square and large", pitch >= 24 and all(len(set(layer.split())) == 1 for layer in background.split(",")))
+    page.mouse.move(x, y + pitch / 4)
+    check("tiny vertical movements do not jump a square", d("JSON.stringify(GL.hero)") == before)
+    page.mouse.move(x, y + pitch)
+    check("one square moves by a group of legacy rows", d("GL.hero[1]") == json.loads(before)[1] + round(pitch / 8))
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    check("Escape restores the layout and hides the guides", d("JSON.stringify(GL.hero)") == before
+          and page.locator("#play_workspace.gon").count() == 0)
+    handle.scroll_into_view_if_needed()
+    box = handle.bounding_box()
+    x, y = box["x"] + 4, box["y"] + 4
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + pitch)
+    page.mouse.up()
+    check("resizing by a square keeps the old save format", d("GL.hero[3]") == json.loads(before)[3] + round(pitch / 8)
+          and page.evaluate("localStorage.getItem('luparis-play-grid-v1')") != stored)
+    resized = d("JSON.stringify(GL.hero)")
+    page.reload()
+    handle.wait_for(state="visible")
+    check("the resized module is restored on reload", d("JSON.stringify(GL.hero)") == resized)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    page.locator('[data-gk="hero"]').wait_for(state="visible")
+    check("phone shows the compact layout without rewriting the desktop preset", not d("gWide()")
+          and d("JSON.stringify(GL.hero)") == resized)
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -1204,6 +1256,7 @@ def run(chrome: str | None) -> None:
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
+        check_square_grid(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)
