@@ -3485,7 +3485,7 @@ let wcBuild;
 
   // one wash: the region's cells, softened, with uneven pigment (granulation, blooms) and a darker dried edge.
   // spread > 0 lets the colour bleed past the cells like a loose brush.
-  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18) {
+  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18, crisp = false) {
     if (!cells.length) return;
     // work only on the cells' bounding box (plus a margin for the bleed): much faster on big maps
     let x0 = 1e9,
@@ -3508,18 +3508,22 @@ let wcBuild;
       R = rng(seed),
       M = new OffscreenCanvas(w, h),
       m = M.getContext('2d');
-    // mask: each cell a slightly wobbly square, a bit larger than the cell, then softened a little
-    // (a crisp edge reads as a dried wash; a wide blur read as an out-of-focus ground)
+    // mask: the region's organic outline (no more squares), grown by the bleed (or shrunk when spread < 0),
+    // then softened a little (a crisp edge reads as a dried wash; a wide blur read as an out-of-focus ground)
     m.translate(-ox, -oy);
     m.fillStyle = '#000';
-    for (const [x, y] of cells) {
-      const e = S * spread;
-      m.beginPath();
-      m.moveTo(x * S - e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), (y + 1) * S + e * R());
-      m.lineTo(x * S - e * R(), (y + 1) * S + e * R());
-      m.fill();
+    m.strokeStyle = '#000';
+    m.lineJoin = 'round';
+    // built things (roofs) keep their straight edges
+    const path = crisp
+      ? cells.reduce((p, [x, y]) => (p.rect(x * S, y * S, S, S), p), new Path2D())
+      : loopPath(organic(cells, Math.round(W0 / S), seed));
+    m.fill(path);
+    if (spread) {
+      m.lineWidth = Math.abs(spread) * 2 * S;
+      if (spread < 0) m.globalCompositeOperation = 'destination-out';
+      m.stroke(path);
+      m.globalCompositeOperation = 'source-over';
     }
     const P = new OffscreenCanvas(w, h),
       p = P.getContext('2d');
@@ -3561,12 +3565,23 @@ let wcBuild;
   }
 
   // outline loops of a set of cells, smoothed (Chaikin) so banks and shores read as curves
-  function contours(cells, N) {
+  function contours(cells, N, smooth = 4) {
     const inSet = new Set(cells.map(([x, y]) => x + ',' + y)),
       has = (x, y) => inSet.has(x + ',' + y),
       edges = new Map(),
       key = (x, y) => x + ',' + y;
-    const add = (a, b) => edges.set(key(...a), b);
+    // a vertex can start two edges (cells touching by a corner): keep both, or a loop breaks and the fill inverts
+    const add = (a, b) => {
+      const k = key(...a);
+      edges.has(k) ? edges.get(k).push(b) : edges.set(k, [b]);
+    };
+    const take = k => {
+      const l = edges.get(k);
+      if (!l) return null;
+      const v = l.pop();
+      if (!l.length) edges.delete(k);
+      return v;
+    };
     for (const [x, y] of cells) {
       if (!has(x, y - 1)) add([x, y], [x + 1, y]);
       if (!has(x + 1, y)) add([x + 1, y], [x + 1, y + 1]);
@@ -3575,14 +3590,13 @@ let wcBuild;
     }
     const loops = [];
     while (edges.size) {
-      const [k0, v0] = edges.entries().next().value;
-      edges.delete(k0);
+      const k0 = edges.keys().next().value,
+        v0 = take(k0);
       const loop = [k0.split(',').map(Number), v0];
       let cur = v0;
-      for (let i = 0; i < 10000; i++) {
-        const nx = edges.get(key(...cur));
+      for (let i = 0; i < 100000; i++) {
+        const nx = take(key(...cur));
         if (!nx) break;
-        edges.delete(key(...cur));
         loop.push(nx);
         cur = nx;
       }
@@ -3598,6 +3612,7 @@ let wcBuild;
       }
       return o;
     };
+    if (!smooth) return loops;
     return loops.map(l =>
       chaikin(chaikin(chaikin(chaikin(l)))).map(([x, y]) => [
         x,
@@ -3605,6 +3620,72 @@ let wcBuild;
         x <= 0.01 || y <= 0.01 || x >= N - 0.01 || y >= N - 0.01,
       ]),
     );
+  }
+
+  // organic outline of a set of cells (WEB-024): the cell edges, relaxed so that staircases become slopes and
+  // corners curves, then pushed along their normal by a smooth, seeded noise. A region reads as a brushed
+  // patch, not as squares; the same seed gives the same outline (the wash and its ink bank agree).
+  // Points on the map border stay there. Returns loops of [x, y, onBorder] in cell units.
+  function organic(cells, N, seed, amp = 0.2) {
+    const R = rng(seed * 7919 + cells.length),
+      edge = (x, y) => x <= 0.01 || y <= 0.01 || x >= N - 0.01 || y >= N - 0.01,
+      out = [];
+    for (const raw of contours(cells, N, 0)) {
+      // the raw loop repeats its first point at the end; add the edge midpoints for a finer curve
+      const L = raw[0][0] === raw[raw.length - 1][0] && raw[0][1] === raw[raw.length - 1][1] ? raw.slice(0, -1) : raw;
+      if (L.length < 3) continue;
+      let P = [];
+      for (let i = 0; i < L.length; i++) {
+        const a = L[i],
+          b = L[(i + 1) % L.length];
+        P.push([a[0], a[1]], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      }
+      const n = P.length,
+        pin = P.map(([x, y]) => edge(x, y));
+      for (let it = 0; it < 4; it++)
+        P = P.map((p, i) =>
+          pin[i]
+            ? p
+            : [
+                p[0] * 0.5 + (P[(i + n - 1) % n][0] + P[(i + 1) % n][0]) * 0.25,
+                p[1] * 0.5 + (P[(i + n - 1) % n][1] + P[(i + 1) % n][1]) * 0.25,
+              ],
+        );
+      // smooth noise along the outline: two slow waves and a little tremble
+      const f1 = 0.6 + R() * 0.5,
+        f2 = 1.7 + R() * 0.9,
+        p1 = R() * 6.3,
+        p2 = R() * 6.3;
+      let len = 0;
+      const Q = [];
+      for (let i = 0; i < n; i++) {
+        const a = P[(i + n - 1) % n],
+          b = P[(i + 1) % n],
+          p = P[i];
+        if (i) len += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]);
+        let nx = b[1] - a[1],
+          ny = a[0] - b[0];
+        const nl = Math.hypot(nx, ny) || 1,
+          d = pin[i] ? 0 : amp * (Math.sin(len * f1 + p1) * 0.6 + Math.sin(len * f2 + p2) * 0.3 + (R() - 0.5) * 0.25);
+        nx /= nl;
+        ny /= nl;
+        Q.push([p[0] + nx * d, p[1] + ny * d, pin[i]]);
+      }
+      out.push(Q);
+    }
+    return out;
+  }
+  // a closed path through the loops, in pixels, with curves through the midpoints
+  function loopPath(loops) {
+    const p = new Path2D();
+    for (const L of loops) {
+      const n = L.length,
+        m = i => [((L[i][0] + L[(i + 1) % n][0]) / 2) * S, ((L[i][1] + L[(i + 1) % n][1]) / 2) * S];
+      p.moveTo(...m(n - 1));
+      for (let i = 0; i < n; i++) p.quadraticCurveTo(L[i][0] * S, L[i][1] * S, ...m(i));
+      p.closePath();
+    }
+    return p;
   }
 
   // a slightly trembling ink line
@@ -4035,6 +4116,60 @@ let wcBuild;
     g.restore();
   }
 
+  // ink hatching in the shade of an outdoor wall (south and east faces), as on a hand-drawn map
+  function hatch(g, open, R) {
+    g.save();
+    g.strokeStyle = 'rgba(40,35,28,.55)';
+    for (const [a, b, x1, y1, x2, y2] of open) {
+      if (a < 0 || b < 0) continue;
+      const n = 3 + Math.floor(R() * 2);
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.3 + R() * 0.4) / n,
+          px = (x1 + (x2 - x1) * t) * S,
+          py = (y1 + (y2 - y1) * t) * S,
+          l = S * (0.14 + R() * 0.12);
+        inkLine(g, px, py, px + a * l + b * l * 0.5, py + b * l + a * l * 0.5, R, 0.6);
+      }
+    }
+    g.restore();
+  }
+
+  // split floor cells into those of walled rooms (most of the region's border is wall) and the rest
+  function roomSplit(cells, at) {
+    const set = new Set(cells.map(([x, y]) => x + ',' + y)),
+      seen = new Set(),
+      room = [],
+      open = [];
+    for (const [sx, sy] of cells) {
+      if (seen.has(sx + ',' + sy)) continue;
+      const comp = [],
+        st = [[sx, sy]];
+      seen.add(sx + ',' + sy);
+      let wall = 0,
+        edge = 0;
+      while (st.length) {
+        const [x, y] = st.pop();
+        comp.push([x, y]);
+        for (const [a, b] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const k = x + a + ',' + (y + b);
+          if (set.has(k)) {
+            if (!seen.has(k)) (seen.add(k), st.push([x + a, y + b]));
+          } else {
+            edge++;
+            if (at(x + a, y + b) === 'wall') wall++;
+          }
+        }
+      }
+      (wall >= edge * 0.5 ? room : open).push(...comp);
+    }
+    return [room, open];
+  }
+
   // ---- the static layer, built once per map
   function buildStatic(m) {
     const N = m.N,
@@ -4059,14 +4194,27 @@ let wcBuild;
     if (!dung)
       wash(
         g,
-        cellsOf('ground', 'grass', 'tree', 'outcrop', 'wall', 'path', 'mud', 'sand', 'snow'),
+        cellsOf('ground', 'grass', 'tree', 'veg', 'mound', 'outcrop', 'wall', 'path', 'mud', 'sand', 'snow'),
         BIO[m.bio] || BIO.prairie,
         0.55,
         3,
         false,
         0.3,
       );
-    let seed = 11;
+    // the undergrowth under the biome's plants: a deeper green, so no bare paper is left around a tree
+    const PLANT = ['tree', 'bush', 'pine', 'pinesnow', 'reed', 'dead'];
+    if (!dung)
+      wash(
+        g,
+        cellsOf('veg').filter(([x, y]) => PLANT.includes(m.D[x][y])),
+        m.bio === 'neige' ? '#c9d3cf' : PAL.forest,
+        0.3,
+        9,
+        true,
+        0.12,
+      );
+    let seed = 11,
+      wseed = 0;
     for (const [c, a] of [
       ['grass', 0.45],
       ['tree', 0.35],
@@ -4079,7 +4227,16 @@ let wcBuild;
       ['stone', 0.4],
       ['wood', 0.5],
       ['water', 0.8],
-    ])
+    ]) {
+      if (c === 'water') wseed = seed;
+      if (c === 'stone' || c === 'wood') {
+        // floors inside walls keep square corners (rounded ones showed the grass in the room's corners);
+        // a paved square in the open stays organic
+        const [inRoom, open] = roomSplit(cellsOf(c), at);
+        if (inRoom.length) wash(g, inRoom, WASH[c], a, seed, true, 0.05, true);
+        wash(g, open, WASH[c], a, seed++, true, 0.22);
+        continue;
+      }
       wash(
         g,
         cellsOf(c),
@@ -4089,6 +4246,7 @@ let wcBuild;
         true,
         c === 'water' ? 0.05 : 0.22,
       );
+    }
     // water: bluer middle, ink banks, a few ripples
     const water = cellsOf('water');
     if (water.length) {
@@ -4109,11 +4267,14 @@ let wcBuild;
         -0.1,
       );
       g.strokeStyle = 'rgba(35,45,55,.85)';
-      for (const loop of contours(water, N)) {
+      // the bank follows the same organic outline as the wash (same seed); no bank along the map edge
+      for (const loop of organic(water, N, wseed)) {
+        const k = loop.findIndex(p => p[2]),
+          L = k > 0 ? [...loop.slice(k), ...loop.slice(0, k)] : loop;
         g.lineWidth = 1.4;
         g.beginPath();
         let pen = false;
-        for (const [x, y, edge] of loop) {
+        for (const [x, y, edge] of [...L, L[0]]) {
           if (edge) {
             pen = false;
             continue;
@@ -4167,14 +4328,6 @@ let wcBuild;
         g.stroke();
       }
     }
-    // the grid: hand-drawn ink, a little uneven
-    g.save();
-    g.strokeStyle = 'rgba(45,40,35,.42)';
-    for (let i = 0; i <= N; i++) {
-      inkLine(g, i * S, 0, i * S, W, R, 0.75);
-      inkLine(g, 0, i * S, W, i * S, R, 0.75);
-    }
-    g.restore();
     // rock mass underground: hatching near the rooms, a pale grey further in
     const near = (x, y, d) => {
       for (let a = -d; a <= d; a++)
@@ -4263,7 +4416,12 @@ let wcBuild;
       const house =
         !dung && (inner.length >= 1 || (x1 - x0 >= 2 && y1 - y0 >= 2 && comp.length >= (x1 - x0) * (y1 - y0) * 0.8));
       if (house) houses.push({ comp, x0, x1, y0, y1 });
-      else for (const [x, y] of comp) if (!dung || near(x, y, 1)) stones(g, x, y, R, sides(x, y));
+      else
+        for (const [x, y] of comp)
+          if (!dung || near(x, y, 1)) {
+            stones(g, x, y, R, sides(x, y));
+            if (!dung) hatch(g, sides(x, y), R);
+          }
     }
     // all the roofs in one wash: fast, and the colour varies across the village
     if (houses.length) {
@@ -4277,6 +4435,7 @@ let wcBuild;
         5,
         true,
         0,
+        true,
       );
     }
     for (const { comp, x0, x1, y0, y1 } of houses) {
@@ -4318,15 +4477,20 @@ let wcBuild;
     }
     for (const [x, y] of cellsOf('tree')) canopy(g, (x + 0.5) * S, (y + 0.5) * S, S * 0.6, R);
     for (const [x, y] of cellsOf('veg')) veg(g, m.D[x][y], (x + 0.5) * S, (y + 0.5) * S, R);
-    // low mounds: a soft shadow on the lower right side
-    g.save();
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = 'rgba(90,85,60,.18)';
-    g.filter = `blur(${Math.max(2, (4 * S) / 40)}px)`;
-    for (const [x, y] of cellsOf('mound')) g.fillRect(x * S + S * 0.3, y * S + S * 0.35, S * 0.8, S * 0.8);
-    g.restore();
+    // low mounds: one organic shaded wash over the whole rise (single cells made a chequerboard)
+    wash(g, cellsOf('mound'), '#8f8670', 0.2, 13, true, 0.1);
     // objects, each with a small shadow
     for (const o of m.OBJS) stamp(g, o, R);
+    // the grid comes last, over everything, thin and light: a layer of its own that the painting never hides
+    const GR = rng(N * 17 + 5);
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.strokeStyle = 'rgba(45,40,35,.3)';
+    for (let i = 0; i <= N; i++) {
+      inkLine(g, i * S, 0, i * S, W, GR, 0.7);
+      inkLine(g, 0, i * S, W, i * S, GR, 0.7);
+    }
+    g.restore();
     return C;
   }
 
