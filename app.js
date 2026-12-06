@@ -3979,7 +3979,8 @@ let wcBuild, wcStampAt;
     let h = 2166136261;
     for (const c of k + ':' + o.x + ':' + o.y) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     const V = rng(h >>> 0),
-      vr = Math.floor(V() * 4),
+      // a variant can be chosen (o.v: a palisade is all stakes), otherwise it comes from the seed
+      vr = Number.isInteger(o.v) ? o.v & 3 : Math.floor(V() * 4),
       blob = (r, n, jag, fill, a = 0.6) => {
         // an irregular stone or patch: n points around a circle, pushed in and out
         const q = new Path2D();
@@ -18412,6 +18413,35 @@ const MG_WORDS = [
   [/\b(grande?s?|vaste|large|big)\b/, r => (r.size = 'large')],
   [/\b(immense|enorme|gigantesque|huge|vast)\b/, r => (r.size = 'huge')],
 ];
+// a direction in a clause, French or English ("au centre", "longe le sud-est", "to the north")
+const MG_DIR_RE = [
+  [/\b(?:sud|south)[- ]?(?:est|east)\b/, 'southeast'],
+  [/\b(?:sud|south)[- ]?(?:ouest|west)\b/, 'southwest'],
+  [/\b(?:nord|north)[- ]?(?:est|east)\b/, 'northeast'],
+  [/\b(?:nord|north)[- ]?(?:ouest|west)\b/, 'northwest'],
+  [/\b(?:centre|center|milieu|middle)\b/, 'center'],
+  [/\b(?:nord|north)\b/, 'north'],
+  [/\b(?:sud|south)\b/, 'south'],
+  [/\b(?:ouest|west)\b/, 'west'],
+  // "est" is also French for "is": only after a word that points to a side
+  [/(?:\b(?:a|vers|cote|coin|flanc|bord) l'|\b(?:a|au|vers|cote|coin) )est\b|\beast\b/, 'east'],
+];
+const mgDir = c => (MG_DIR_RE.find(([re]) => re.test(c)) || [])[1] || null;
+// the scenes that are a landscape only: our own places can stand in them
+const MG_LANDSCAPES = [
+  'forest_road',
+  'forest_clearing',
+  'mtn_pass',
+  'mtn_bend',
+  'river_ford',
+  'marsh_walk',
+  'lava_field',
+  'snow_forest',
+  'oasis',
+  'crossroads',
+  'outskirts',
+  'cave',
+];
 const MG_NUM = {
   un: 1,
   une: 1,
@@ -18471,6 +18501,27 @@ function mgParse(text) {
     }[o.k];
     const m = w && new RegExp(`\\b(\\d+|${Object.keys(MG_NUM).join('|')})\\s+(${w})\\b`).exec(s);
     if (m) o.n = Math.min(12, +m[1] || MG_NUM[m[1]] || o.n);
+  }
+  // WEB-024: where things are. Each clause ("a campfire occupies the centre", "a river runs along the south-east")
+  // gives its direction to the objects and the water it names.
+  for (const c of s.split(/[.;,:!?]|\bet (?=(?:une?|des|le|la|les|l') )|\band (?=(?:an?|the|some) )/)) {
+    const dir = mgDir(c);
+    if (!dir) continue;
+    for (const [re, f] of MG_WORDS) {
+      if (!re.test(c)) continue;
+      const t = { add: [], objs: [], env: [], terrain: {}, ruin: 0 };
+      f(t);
+      for (const x of t.objs) {
+        const o = r.objs.find(o => o.k === x.k && !o.near);
+        if (o) o.near = dir;
+      }
+      if (t.terrain.water && t.terrain.water !== 'none' && dir !== 'center') r.terrain.side = dir;
+    }
+  }
+  // outdoor ruins with no building named: a broken stone enclosure, already ruined (no further collapse)
+  if (r.ruin >= 0.6 && !r.add.length && r.bio !== 'donjon' && (!r.scene || MG_LANDSCAPES.includes(r.scene))) {
+    r.add.push('ruin_site');
+    r.ruin = 0;
   }
   // Basic explicit exclusions in local mode; not a full natural-language parser.
   if (/\b(sans (?:eau|riviere|lac)|no (?:water|river|lake))\b/.test(s)) r.terrain.water = 'none';
@@ -18577,6 +18628,8 @@ function mgClean(r) {
         relief: ['flat', 'hills', 'cliffs'].includes(t.relief) ? t.relief : null,
         veg: isFinite(+t.veg) && t.veg !== null && t.veg !== '' ? Math.max(0, Math.min(1, +t.veg)) : null,
         road: t.road === true ? true : t.road === false ? false : null,
+        // WEB-024: the side of the map the water keeps to ("a river runs along the south-east")
+        side: MG_POS.includes(t.side) && t.side !== 'center' ? t.side : null,
       },
       title: typeof r.title === 'string' ? r.title.slice(0, 60) : '',
       plan: typeof r.plan === 'string' ? r.plan.slice(0, 600) : '',
@@ -18595,6 +18648,7 @@ function mgClean(r) {
     return true;
   });
   if (o.terrain.veg === null) delete o.terrain.veg;
+  if (!o.terrain.side) delete o.terrain.side;
   if (!o.bio && o.scene && SCN[o.scene].bio) o.bio = typeof SCN[o.scene].bio === 'function' ? null : SCN[o.scene].bio;
   return o;
 }
@@ -18792,14 +18846,13 @@ const MG_PLACES = {
       cx = (R0[0] + R0[2]) >> 1,
       cy = (R0[1] + R0[3]) >> 1;
     mgClear(R0, 11);
-    // palisade ring with a gate to the south
+    // palisade of sharpened stakes (WEB-024: wood, not a stone wall) with a gate to the south
     for (let a = 0; a < 360; a += 3) {
-      const x = Math.round(cx + Math.cos((a * Math.PI) / 180) * r),
-        y = Math.round(cy + Math.sin((a * Math.PI) / 180) * r);
-      if (ok(x, y) && !(y > cy && Math.abs(x - cx) <= 1)) {
-        H[x][y] = 2;
-        F[x][y] = 4;
-      }
+      const t = (a * Math.PI) / 180,
+        x = Math.round(cx + Math.cos(t) * r),
+        y = Math.round(cy + Math.sin(t) * r);
+      if (ok(x, y) && !(y > cy && Math.abs(x - cx) <= 1) && objAt(x, y) < 0)
+        OBJS.push({ x, y, k: 'barricade', o: false, r: Math.abs(Math.cos(t)) > 0.7 ? 1 : 0, v: 0 });
     }
     mgPut(cx, cy, 'campfire');
     const n = Math.max(3, Math.min(8, r));
@@ -18814,6 +18867,40 @@ const MG_PLACES = {
     mgPut(cx - 2, cy + 2, 'barrel');
     mgPut(cx + 1, cy + 2, 'cart', 1);
     return { rect: R0, spots: { altar: { x: cx, y: cy }, entrance: { x: cx, y: cy + r }, center: { x: cx, y: cy } } };
+  },
+  // WEB-024: outdoor ruins: a broken stone enclosure: corner walls in L whose arms stop short of the middle
+  // (gaps to get in on every side), trodden earth inside, rubble where the walls broke off
+  ruin_site(pos) {
+    const w = Math.max(9, Math.min(Math.round(MG.span * 0.5), 16)),
+      h = Math.max(11, Math.min(Math.round(MG.span * 0.62), 20)),
+      R0 = mgRect(pos, w, h),
+      [x0, y0, x1, y1] = R0,
+      cx = (x0 + x1) >> 1,
+      cy = (y0 + y1) >> 1,
+      gx = 1 + R(2),
+      gy = 1 + R(2);
+    mgClear(R0, null);
+    // trodden earth inside (patches of paving left holes of bare paper in the wash)
+    for (let x = x0 + 1; x < x1; x++) for (let y = y0 + 1; y < y1; y++) F[x][y] = 11;
+    const wall = (x, y) => {
+      // a stone sometimes missing: a breach with rubble
+      if (RNG() < 0.1) return mgPut(x, y, 'rubble');
+      H[x][y] = 2;
+      F[x][y] = 4;
+    };
+    for (let x = x0; x <= x1; x++) if (Math.abs(x - cx) > gx) (wall(x, y0), wall(x, y1));
+    for (let y = y0 + 1; y < y1; y++) if (Math.abs(y - cy) > gy) (wall(x0, y), wall(x1, y));
+    for (const [x, y] of [
+      [cx - gx - 1, y0 + 1],
+      [cx + gx + 1, y1 - 1],
+      [x0 + 1, cy + gy + 1],
+      [x1 - 1, cy - gy - 1],
+    ])
+      if (RNG() < 0.7) mgPut(x, y, 'rubble');
+    return {
+      rect: R0,
+      spots: { altar: { x: cx, y: cy }, entrance: { x: cx, y: y1 }, center: { x: cx, y: cy } },
+    };
   },
   stone_circle(pos) {
     const r = Math.max(3, Math.min(Math.round(MG.span * 0.22), 7)),
@@ -18927,7 +19014,42 @@ function mgTerrain(t) {
     for (let x = 0; x < N; x++)
       for (let y = 0; y < N; y++) if (H[x][y] === 0 && !F[x][y] && RNG() < p * 0.4) F[x][y] = 6;
   }
-  if (t.water === 'river') {
+  if (t.water === 'river' && t.side) {
+    // a river placed by the description is the only water: the landscape's own stream goes
+    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (H[x][y] < 0) ((H[x][y] = 0), (F[x][y] = 0));
+    // along one side: across the corner for a diagonal side, near the edge otherwise; it bends as it goes
+    const d = t.side,
+      wd = N >= 32 ? 3 : 2,
+      k = 0.62 + RNG() * 0.12,
+      ph = RNG() * 2,
+      P = [];
+    for (let i = 0; i <= 4 * N; i++) {
+      const u = i / (4 * N),
+        bend = Math.sin(u * Math.PI * 1.5 + ph) * N * 0.06;
+      let x, y;
+      if (d.length > 5) {
+        // corner: from one edge to the next, bowed towards the middle
+        const a = d.includes('south') ? N : 0,
+          b = d.includes('east') ? N : 0,
+          sx = b ? N * k : N * (1 - k),
+          sy = a ? N * k : N * (1 - k);
+        x = sx + (b - sx) * u + bend;
+        y = a + (sy - a) * u + bend;
+      } else if (d === 'south' || d === 'north') ((x = u * N), (y = (d === 'south' ? N * 0.82 : N * 0.18) + bend));
+      else ((y = u * N), (x = (d === 'east' ? N * 0.82 : N * 0.18) + bend));
+      P.push([x, y]);
+    }
+    for (const [px, py] of P)
+      for (let x = Math.floor(px - wd); x <= px + wd; x++)
+        for (let y = Math.floor(py - wd); y <= py + wd; y++) {
+          const dd = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+          if (!ok(x, y) || dd > wd / 2 + 0.3 || F[x][y] === 4) continue;
+          H[x][y] = Math.min(H[x][y] < 0 ? H[x][y] : 0, dd < wd / 2 - 0.6 ? -2 : -1);
+          F[x][y] = 0;
+          const oi = objAt(x, y);
+          if (oi >= 0) OBJS.splice(oi, 1);
+        }
+  } else if (t.water === 'river') {
     let y = Math.round(N * (0.25 + RNG() * 0.5));
     const wd = N >= 32 ? 3 : 2;
     for (let x = 0; x < N; x++) {
@@ -18957,9 +19079,13 @@ function mgTerrain(t) {
         const x = vert ? c + k : i,
           y = vert ? i : c + k;
         if (!ok(x, y)) continue;
+        const oi0 = objAt(x, y);
+        if (oi0 >= 0) OBJS.splice(oi0, 1);
         if (H[x][y] < 0) {
           H[x][y] = 0;
-          F[x][y] = 3; // a ford of planks over the water
+          F[x][y] = 3; // planks over the water, with the rails of a bridge (WEB-024)
+          mgPut(x, y, 'bridge', vert ? 0 : 1);
+          continue;
         } else {
           H[x][y] = 0;
           F[x][y] = 1;
@@ -19425,21 +19551,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     // a scene made for another setting (a desert oasis in the snow…) is dropped
     if (r.bio && r.scene && typeof SCN[r.scene].bio === 'string' && SCN[r.scene].bio !== r.bio) r.scene = null;
     // a crowded scene (camp, village, ruins…) under one of our own places makes a mess: keep only a landscape scene
-    const LAND = [
-      'forest_road',
-      'forest_clearing',
-      'mtn_pass',
-      'mtn_bend',
-      'river_ford',
-      'marsh_walk',
-      'lava_field',
-      'snow_forest',
-      'oasis',
-      'crossroads',
-      'outskirts',
-      'cave',
-    ];
-    if (r.scene && r.add.some(a => MG_PLACES[a.k]) && !LAND.includes(r.scene)) r.scene = null;
+    if (r.scene && r.add.some(a => MG_PLACES[a.k]) && !MG_LANDSCAPES.includes(r.scene)) r.scene = null;
     // a named scene draws the whole map; with buildings only, a free landscape of the setting is the base
     const sc = r.scene || (r.add.length ? 'free' : null) || (scenesFor(bio)[0] !== 'free' ? scenesFor(bio)[0] : 'free');
     scene = sc;
@@ -19500,10 +19612,31 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
         have >= o.n
       )
         continue;
+      let need = Math.max(0, o.n - have);
+      // WEB-024: pillars stand in pairs, symmetric about the middle of the place (or of the map), row after row
+      if ((o.k === 'pillar' || o.k === 'pillar_broken') && (!o.near || o.near === 'center' || o.near === 'inside')) {
+        const pl = places[(o.place || 1) - 1],
+          b = pl ? pl.rect : [2, 2, N - 3, N - 3],
+          cx = (b[0] + b[2]) >> 1,
+          cy = (b[1] + b[3]) >> 1,
+          dx = Math.max(2, Math.round((b[2] - b[0]) / 5)),
+          dy = Math.max(2, Math.round((b[3] - b[1]) / 5));
+        let put = 0;
+        for (let j = 1; put < need && j <= 4; j++)
+          for (const sy of [-1, 1])
+            for (const sx of [-1, 1]) {
+              const x = cx + sx * dx,
+                y = cy + sy * j * dy;
+              if (put >= need || !ok(x, y) || H[x][y] !== 0 || objAt(x, y) >= 0 || MG.access.has(x + ',' + y)) continue;
+              OBJS.push({ x, y, k: o.k, o: false, r: 0, ...(o.hidden ? { hid: true } : {}) });
+              put++;
+            }
+        need -= put;
+        if (!need) continue;
+      }
       const c = mgNear(o.near || (places.length ? 'inside' : 'anywhere'), places, o.place).filter(
         p => !MG.access.has(p.x + ',' + p.y),
       );
-      const need = Math.max(0, o.n - have);
       let put = 0;
       for (; put < need && c.length; put++) {
         const p = o.near && o.near !== 'anywhere' ? c.shift() : c.splice(R(c.length), 1)[0];
@@ -19918,10 +20051,10 @@ Fields (all optional; leave out what the description does not imply):
 - "title": short name of the place, in the language of the description.
 - "bio": setting, one of ${JSON.stringify(ORDER)} (gen = generic stone, foret = forest, prairie = plains, montagne = mountain, volcan = volcano, desert, neige = snow, marais = swamp, donjon = dungeon / underground).
 - "scene": a ready-made whole map, one of: ${scn}. Use a scene ONLY when the description is mainly that kind of place and asks for no building below. Never combine "ruins" with a building: use "ruin" instead.
-- "add": up to 6 buildings or custom rooms drawn on top, each {"k": one of ${JSON.stringify(MG_STRUCT)}, "pos": one of ${JSON.stringify(MG_POS)}}. temple = nave with altar, statues, pillars, benches; crypt = burial vault with sarcophagi; camp = palisade ring with tents and a campfire; stone_circle = ring of standing stones around an altar; throne_room = hall with a throne on a dais; market = square with stalls and a well; the others are small buildings. The first building is the main place: put it in "center" unless told otherwise. For a specific layout use k=room with w and h (5–26 tiles including walls), entrance north/south/east/west, floor stone/wood/earth/grass/marble, label. Repeat room or building types for distinct places. Each entry in objs/env/foes/marks may include place (1-based index into add) and hidden (true only if explicitly secret). near supports compass directions. Env may include dc (5–30).
+- "add": up to 6 buildings or custom rooms drawn on top, each {"k": one of ${JSON.stringify(MG_STRUCT)}, "pos": one of ${JSON.stringify(MG_POS)}}. temple = nave with altar, statues, pillars, benches; crypt = burial vault with sarcophagi; camp = palisade ring with tents and a campfire; stone_circle = ring of standing stones around an altar; throne_room = hall with a throne on a dais; market = square with stalls and a well; ruin_site = outdoor ruins: a broken stone enclosure (corner walls, gaps on every side, rubble) with room inside for pillars and a fire; the others are small buildings. The first building is the main place: put it in "center" unless told otherwise. For a specific layout use k=room with w and h (5–26 tiles including walls), entrance north/south/east/west, floor stone/wood/earth/grass/marble, label. Repeat room or building types for distinct places. Each entry in objs/env/foes/marks may include place (1-based index into add) and hidden (true only if explicitly secret). near supports compass directions. Env may include dc (5–30).
 - "links": optional list of {"from": 1-based building index, "to": another building index, "width": 1 or 2}. Use for requested corridors/paths between rooms. Underground rooms are connected automatically; specify direct links for important routes.
 - "ruin": 0 (intact) to 1 (collapsed). "abandoned" ≈ 0.3, "in ruins" ≈ 0.6–0.8.
-- "terrain": {"water": "none"|"river"|"lake"|"pools", "relief": "flat"|"hills"|"cliffs", "veg": 0 to 1 (trees and grass density), "road": true|false}.
+- "terrain": {"water": "none"|"river"|"lake"|"pools", "relief": "flat"|"hills"|"cliffs", "veg": 0 to 1 (trees and grass density), "road": true|false, "side": where the water runs, one of ${JSON.stringify(MG_POS.filter(p => p !== 'center'))}, only when the description says so}. Pillars ("pillar", "pillar_broken") are set in symmetric pairs around the middle of the place by the engine: just give the count.
 - "objs": extra objects, list of {"k": an asset key from this catalogue (key (name; role)), by family:
 ${obj}
   "n": count; "near": one of ${JSON.stringify(MG_NEAR)}}. Buildings already contain their usual furniture: only add what the description adds. Doors ("door") are only ever put in existing walls: ask for them only when there are walls.

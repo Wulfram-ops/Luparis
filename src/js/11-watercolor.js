@@ -613,7 +613,8 @@ let wcBuild, wcStampAt;
     let h = 2166136261;
     for (const c of k + ':' + o.x + ':' + o.y) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
     const V = rng(h >>> 0),
-      vr = Math.floor(V() * 4),
+      // a variant can be chosen (o.v: a palisade is all stakes), otherwise it comes from the seed
+      vr = Number.isInteger(o.v) ? o.v & 3 : Math.floor(V() * 4),
       blob = (r, n, jag, fill, a = 0.6) => {
         // an irregular stone or patch: n points around a circle, pushed in and out
         const q = new Path2D();
