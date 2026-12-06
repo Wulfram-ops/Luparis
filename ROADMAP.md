@@ -70,6 +70,8 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-011 — Journal et IA du MJ.** Décision de Fred (30 novembre) : **le mode Studio se fait dans le site**, ce qui annule la sortie de périmètre du 28 novembre (§1.3 bis). Les modules existants (`61-local-ai.js`, `63-campaign-journal.js`, `64-gm-studio.js`) en sont la base ; ils rejoindront l'espace Studio de WEB-016. Reste : audio local avec consentement, traitements reprenables, wiki PNJ/factions/quêtes/chronologie, mesures sur le vrai LM Studio. Recette : propositions sourcées, aucune citation inventée, rien de modifié sans validation du MJ, IA locale seulement (adresse de bouclage), aucun repli vers le cloud.
 
+**Règles partagées (première tranche).** Dés de magie communs au site et à Foundry, sans modification de valeurs ni éditeur. Voir [le flux et la recette](docs/regles-site-foundry.md).
+
 **WEB-012 — Règles modifiables.** Conception en §1.4 bis, à valider avec Fred avant de coder. Recette : écriture refusée par la base à tout autre que le propriétaire, lecture publique, aperçu, historique et retour arrière, fichiers `ai/` régénérés depuis la version publiée.
 
 **WEB-013 — Exports et lore publiable.** Faits : `llms.txt`, `ai/` (règles, talents, monde, bestiaire) vérifiés par la CI. À concevoir avec Fred : exports vers Drive, partie publique du lore. Recette : rien du Drive privé ni de secret MJ dans le dépôt, sur le site ou dans `ai/`.

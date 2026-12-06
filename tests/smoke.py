@@ -1342,6 +1342,10 @@ def run(chrome: str | None) -> None:
         page.wait_for_timeout(1200)
         D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
 
+        rules = json.loads((Path(__file__).resolve().parents[1] / "foundry/luparis-playtest/rules.json").read_text(encoding="utf-8"))
+        check("site spell dice match the feed Foundry reads",
+              json.loads(D("JSON.stringify(SDIE)")) == rules["spellDice"])
+
         check("the World side panel cards can be reordered",
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
 
