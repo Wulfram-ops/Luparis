@@ -785,3 +785,13 @@ body.mp-player :is(#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [data-town],
 .camp-card :is(li,summary,p){font:15px/1.4 "Alegreya Sans",system-ui,sans-serif;text-transform:none;letter-spacing:normal}
 .camp-card :is(li,summary,p) :is(span,b,label){font:inherit}.camp-card :is(li,summary) b{font-weight:700}.camp-card .small{font-size:13px;color:var(--muted)}
 .camp-card summary .small{margin-left:8px}.camp-card .pill{font-size:12px;padding:1px 8px}
+.jr .jr-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}.jr .jr-head h2{margin:0 8px 0 0}
+.jr .jr-q input{width:min(240px,60vw)}
+.jr .jr-cols{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:16px;align-items:start}
+@media (max-width:760px){.jr .jr-cols{grid-template-columns:1fr}}
+.jr .jr-list{list-style:none;margin:0;padding:0}.jr .jr-list li{margin-bottom:6px}
+.jr .jr-list button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;text-align:left;min-height:0}
+.jr .jr-list button[aria-pressed=true],.jr .jr-list button:hover{border-color:var(--acc);background:color-mix(in oklab,var(--acc) 14%,transparent);color:var(--ink)}
+.jr .jr-note h3{margin:0 0 4px}.jr .jr-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;line-height:1.55}
+.jr .jr-edit{display:flex;flex-direction:column;gap:10px}.jr .jr-edit label{display:flex;flex-direction:column;gap:4px}.jr .jr-edit textarea{min-height:260px;font:inherit}
+.jr .jr-hist{padding-left:18px}.jr .jr-hist summary{cursor:pointer}.jr .jr-msg{color:var(--acc)}

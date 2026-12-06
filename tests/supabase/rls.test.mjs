@@ -310,6 +310,35 @@ ok('an archived campaign accepts nobody', refused(await as('lea', 'select public
 await as('fred', 'update campaigns set archived = false where id = $1', [TOD]);
 await as('fred', 'delete from members where campaign_id = $1 and user_id = $2', [TOD, U.stranger]);
 
+// --- the players' journal (WEB-022): a wiki of the campaign's members, with history and a bin
+r = await as('thomas', "insert into journal_entries (campaign_id, title, body, created_by) values ($1, 'Le pont', 'Un troll garde le pont.', $2) returning id, created_by, rev", [TOD, U.fred]);
+const JE = r.rows[0]?.id;
+ok('a member writes a note in the journal', !!JE, r.error);
+ok('the author of a note is the one who wrote it', r.rows[0]?.created_by === U.thomas);
+r = await as('lea', "insert into journal_entries (campaign_id, title) values ($1, 'x') returning id", [TOD]);
+ok('a non-member cannot write in the journal', refused(r) || r.rows.length === 0);
+r = await as('stranger', 'select id from journal_entries');
+ok('a non-member reads no note', r.rows.length === 0);
+ok('a visitor reads no note', refused(await as(null, 'select id from journal_entries')));
+r = await as('fred', "update journal_entries set body = 'Un troll ET un ogre gardent le pont.' where id = $1 returning rev, updated_by", [JE]);
+ok('another member edits the note (wiki)', r.rows[0]?.rev === 1 && r.rows[0]?.updated_by === U.fred, r.error);
+r = await as('thomas', 'select body, edited_by from journal_history where entry_id = $1', [JE]);
+ok('the previous version is kept in the history', r.rows.length === 1 && r.rows[0].body === 'Un troll garde le pont.' && r.rows[0].edited_by === U.thomas);
+r = await as('stranger', 'select id from journal_history');
+ok('a non-member reads no history', r.rows.length === 0);
+r = await as('thomas', "insert into journal_history (entry_id, campaign_id, title, body, edited_at) values ($1, $2, 'x', 'y', now()) returning 1", [JE, TOD]);
+ok('nobody writes the history by hand', refused(r) || r.rows.length === 0);
+r = await as('thomas', 'update journal_entries set campaign_id = $2 where id = $1 returning 1', [JE, SAND]);
+ok('a note never changes campaign', refused(r) || r.rows.length === 0);
+r = await as('thomas', 'update journal_entries set deleted_at = now() where id = $1 returning rev', [JE]);
+ok('a member puts a note in the bin', r.rows[0]?.rev === 2, r.error);
+r = await as('fred', 'update journal_entries set deleted_at = null where id = $1 returning rev', [JE]);
+ok('another member takes it back from the bin', r.rows[0]?.rev === 3, r.error);
+r = await as('thomas', 'delete from journal_entries where id = $1 returning 1', [JE]);
+ok('a member cannot remove a note for good', r.rows.length === 0);
+r = await as('lea', "update journal_entries set body = 'vandal' where id = $1 returning 1", [JE]);
+ok('a former member cannot edit the journal', r.rows.length === 0);
+
 // --- deleting a campaign is the owner's
 r = await as('thomas', 'delete from campaigns where id = $1 returning 1', [SAND]);
 ok('a GM cannot delete the campaign he runs', r.rows.length === 0);

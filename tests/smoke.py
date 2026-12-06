@@ -899,7 +899,15 @@ FAKE_SB = r"""(rows) => {
   const T = t => {
     const st = { op: 'select', f: [], v: null };
     const run = () => {
-      const tab = db[t], rs = tab.filter(r => st.f.every(([k, v]) => r[k] === v));
+      const tab = (db[t] = db[t] || []), rs = tab.filter(r => st.f.every(([k, v]) => r[k] === v));
+      const me = DBG('CLOUD.user && CLOUD.user.id'), now = new Date(Date.now() + tab.length).toISOString();
+      if (t === 'journal_entries' && st.op === 'insert')
+        st.v = Object.assign({}, st.v, { id: 'j' + (tab.length + 1), rev: 0, created_by: me, updated_by: me, created_at: now, updated_at: now, deleted_at: null });
+      if (t === 'journal_entries' && st.op === 'update') {
+        db.journal_history = db.journal_history || [];
+        rs.forEach(r => db.journal_history.push({ id: db.journal_history.length + 1, entry_id: r.id, title: r.title, body: r.body, deleted_at: r.deleted_at, edited_by: r.updated_by, edited_at: r.updated_at }));
+        st.v = Object.assign({}, st.v, { updated_by: me, updated_at: now });
+      }
       if (st.op === 'insert') {
         const r = Object.assign({}, cp(st.v));
         if (t === 'campaigns') Object.assign(r, { id: 'k' + (tab.length + 1), archived: false });
@@ -1007,6 +1015,77 @@ def check_online_campaigns(browser, url: str) -> None:
     ctx.close()
 
 
+def check_player_journal(browser, url: str) -> None:
+    """WEB-022: the players' journal, a wiki of the campaign with history and a bin (Fred, 6 December)."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#journal")
+    page.wait_for_function("typeof DBG === 'function'")
+    page.wait_for_timeout(200)
+    check("journal: in the Compendium tab, asks to sign in without an account",
+          page.locator("#v-journal").is_visible() and page.locator('[data-jr="signin"]').is_visible()
+          and page.locator('.tabs a[data-v="regles"][aria-current]').count() == 1)
+    page.evaluate(f"""() => {{ window.__mk = {FAKE_SB};
+      const sb = window.__mk({{ campaigns: [{{ id: 'k1', name: 'Tyranny', archived: false }}],
+        members: [{{ campaign_id: 'k1', user_id: 'lea', role: 'player' }}, {{ campaign_id: 'k1', user_id: 'tom', role: 'player' }}],
+        profiles: [{{ id: 'lea', name: 'Léa' }}, {{ id: 'tom', name: 'Thomas' }}], characters: [], invites: [] }});
+      window.__sbj = sb;
+      return DBG('x => (CLOUD.sb = x, CLOUD.user = {{ id: "lea" }}, CLOUD.owner = false, campLoad())')(sb); }}""")
+    page.wait_for_timeout(400)
+    page.locator('[data-jr="new"]').click()
+    page.fill("#jr_title", "Le pont")
+    page.fill("#jr_body", "Un troll garde le pont. <b>gras</b>")
+    page.locator("#jr_form button[type=submit]").click()
+    page.wait_for_timeout(400)
+    row = page.evaluate("window.__cdb.journal_entries[0]")
+    check("journal: a member writes a note, saved online under her name",
+          row["title"] == "Le pont" and row["created_by"] == "lea" and row["campaign_id"] == "k1"
+          and "Le pont" in page.locator(".jr-list").inner_text(), str(row))
+    check("journal: a note is shown as text, never as HTML",
+          page.locator(".jr-body b").count() == 0 and "<b>gras</b>" in page.locator(".jr-body").inner_text())
+    page.evaluate("DBG('x => (CLOUD.user = { id: \"tom\" }, jrLoad())')()")
+    page.wait_for_timeout(300)
+    page.locator('[data-jsel="j1"]').click()
+    page.locator('[data-jr="edit"]').click()
+    page.fill("#jr_body", "Un troll ET un ogre gardent le pont.")
+    page.evaluate("window.__cdb.journal_entries[0].rev = 7")  # someone else saved meanwhile
+    page.locator("#jr_form button[type=submit]").click()
+    page.wait_for_timeout(400)
+    check("journal: a change made meanwhile is never overwritten silently, the text stays in the editor",
+          page.locator("#jr_body").is_visible() and "ogre" in page.locator("#jr_body").input_value()
+          and ("pendant que" in page.locator(".jr-msg").inner_text() or "while you" in page.locator(".jr-msg").inner_text()))
+    page.locator("#jr_form button[type=submit]").click()
+    page.wait_for_timeout(400)
+    st = page.evaluate("[window.__cdb.journal_entries[0].body, window.__cdb.journal_entries[0].updated_by, window.__cdb.journal_history.length]")
+    check("journal: another member edits the note (wiki), the old version goes to the history",
+          st[0] == "Un troll ET un ogre gardent le pont." and st[1] == "tom" and st[2] == 1, str(st))
+    page.locator('[data-jsel="j1"]').click()
+    page.locator('[data-jr="hist"]').click()
+    page.wait_for_timeout(300)
+    page.locator(".jr-hist summary").first.click()
+    page.locator("[data-jrest]").first.click()
+    page.wait_for_timeout(400)
+    check("journal: an earlier version is restored from the history",
+          page.evaluate("window.__cdb.journal_entries[0].body") == "Un troll garde le pont. <b>gras</b>")
+    page.locator('[data-jsel="j1"]').click()
+    page.locator('[data-jr="del"]').click()
+    page.wait_for_timeout(400)
+    check("journal: deleting puts the note in the bin",
+          page.evaluate("!!window.__cdb.journal_entries[0].deleted_at") and page.locator(".jr-list").count() == 0
+          and "(1)" in page.locator('[data-jr="bin"]').inner_text())
+    page.locator('[data-jr="bin"]').click()
+    page.locator('[data-jsel="j1"]').click()
+    page.locator('[data-jr="restore"]').click()
+    page.wait_for_timeout(400)
+    check("journal: anyone takes a note back from the bin",
+          page.evaluate("window.__cdb.journal_entries[0].deleted_at") is None and "Le pont" in page.locator(".jr-list").inner_text())
+    page.evaluate("DBG('x => (CLOUD.user = { id: \"zed\" }, campLoad())')()")
+    page.wait_for_timeout(300)
+    check("journal: someone in no campaign is told to ask for an invitation",
+          page.locator("#jr_box .jr-list").count() == 0 and ("invitation" in page.locator("#jr_box").inner_text()))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -1021,6 +1100,7 @@ def run(chrome: str | None) -> None:
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         check_online_campaigns(browser, url)
+        check_player_journal(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")
         page = ctx.new_page()
         errors: list[str] = []

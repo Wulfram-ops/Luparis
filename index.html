@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=d74fa9321c">
+<link rel="stylesheet" href="css/luparis.css?v=82898f6db7">
 </head>
 <body>
 <header class="rail">
@@ -179,7 +179,7 @@
 </details>
 </section>
 <section id="v-bestiaire" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
 <div class="band" id="pbest" hidden></div>
 <div class="band">
   <div class="bhead"><h2 data-i18n="tab_best"></h2><span class="small" id="bcount"></span></div>
@@ -279,8 +279,12 @@
   </details>
 </div></div><datalist id="c_camps"></datalist>
 </section>
+<section id="v-journal" class="view" hidden>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<div class="band jr" id="jr_box"></div>
+</section>
 <section id="v-regles" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
 <div class="book"><nav class="toc" id="toc"></nav><article class="page" id="rbody"></article></div>
 </section>
 
@@ -378,6 +382,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=a23fbe27e6"></script>
+<script type="module" src="app.js?v=93a45d9f9b"></script>
 </body>
 </html>
