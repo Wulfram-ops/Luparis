@@ -13379,10 +13379,10 @@ Object.assign(T.en, {
   w_goparty: 'Go to the party',
   w_layers: 'Show',
   w_v_world: 'World map',
-  w_v_scene: 'Scene',
-  sc_show: 'Show the players',
+  w_v_scene: 'Active scene',
+  sc_show: 'Set as active scene',
   sc_back: 'Backstage',
-  sc_go: 'Go to the scene',
+  sc_go: 'Go to active scene',
   sc_pl: 'The GM chooses this scene',
   f_v_play: 'Character sheet',
   opt_backup: 'Backup',
@@ -13455,10 +13455,10 @@ Object.assign(T.fr, {
   w_goparty: 'Aller au groupe',
   w_layers: 'Afficher',
   w_v_world: 'Carte du monde',
-  w_v_scene: 'Scène',
-  sc_show: 'Montrer aux joueurs',
+  w_v_scene: 'Scène active',
+  sc_show: 'Définir comme scène active',
   sc_back: 'En coulisse',
-  sc_go: 'Aller à la scène',
+  sc_go: 'Rejoindre la scène active',
   sc_pl: 'Scène choisie par le MJ',
   f_v_play: 'Fiche perso',
   opt_backup: 'Sauvegarde',
@@ -14684,6 +14684,8 @@ new ResizeObserver(() => {
 // WEB-018: read a campaign's town map and its revealed points without leaving World.
 // The database, not this UI, decides who can read each row and its image.
 const ATLAS = { burg: null, camp: '', city: null, pins: [], pin: null, edit: '', msg: '', seq: 0 };
+// Keep only identifiers during a visit to the tactical scene. Never retain old image or lore.
+let atlasSceneReturn = null;
 const atlasPanel = $('w_atlas');
 const atlasOpts = () => (CLOUD.user && CLOUD.sb ? campMine().filter(c => !c.archived) : []);
 const atlasGM = () =>
@@ -14692,13 +14694,14 @@ const atlasImage = s =>
   typeof s === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s) ? s : '';
 
 function atlasClose() {
+  atlasSceneReturn = null;
   ATLAS.seq++;
   Object.assign(ATLAS, { burg: null, city: null, pins: [], pin: null, edit: '', msg: '' });
   atlasPanel.hidden = true;
   atlasPanel.replaceChildren();
   $('v-monde').classList.remove('atlas-open');
 }
-async function atlasOpen(burg, setup = false) {
+async function atlasOpen(burg, setup = false, restorePoint = null) {
   const camps = atlasOpts();
   if (!camps.length || !burg) return;
   const old = ATLAS.burg?.id;
@@ -14712,7 +14715,8 @@ async function atlasOpen(burg, setup = false) {
     ATLAS.edit = '';
   }
   let city,
-    pins = [];
+    pins = [],
+    point = null;
   try {
     const town = await sb
       .from('atlas_towns')
@@ -14732,10 +14736,17 @@ async function atlasOpen(burg, setup = false) {
       if (seq !== ATLAS.seq || CLOUD.user?.id !== user.id) return;
       if (places.error) throw places.error;
       pins = places.data || [];
+      if (restorePoint && pins.some(p => p.id === restorePoint)) {
+        const detail = await atlasLoadPoint(sb, camp, city.id, restorePoint);
+        if (seq !== ATLAS.seq || CLOUD.user?.id !== user.id) return;
+        point = detail?.data || null;
+      }
     }
   } catch {
     // Don't retain earlier results after a denied or failed fresh read.
     city = null;
+    pins = [];
+    point = null;
     if (seq !== ATLAS.seq || CLOUD.user?.id !== user.id) return;
     if (!setup && !ATLAS.burg) return;
     ATLAS.msg = L2('The atlas is currently unavailable.', 'L’atlas est momentanément indisponible.');
@@ -14747,10 +14758,19 @@ async function atlasOpen(burg, setup = false) {
   ATLAS.burg = burg;
   ATLAS.city = city;
   ATLAS.pins = pins;
-  if (!pins.some(p => p.id === ATLAS.pin?.id)) ATLAS.pin = null;
+  ATLAS.pin = point;
   atlasRender();
 }
 
+function atlasLoadPoint(sb, camp, city, point) {
+  return sb
+    .from('atlas_points')
+    .select('id,title,lore,revealed,x,y,image')
+    .eq('campaign_id', camp)
+    .eq('town_id', city)
+    .eq('id', point)
+    .maybeSingle();
+}
 const atlasB = (action, en, fr) => '<button type="button" data-atlas="' + action + '">' + L2(en, fr) + '</button>';
 function atlasRender() {
   if (!ATLAS.burg || !atlasOpts().some(c => c.id === ATLAS.camp)) return atlasClose();
@@ -14845,6 +14865,9 @@ function atlasRender() {
     atlasB('back', 'Back to World', 'Retour au monde') +
     menu +
     atlasB('reload', 'Refresh discoveries', 'Actualiser les découvertes') +
+    '<a class="go atlas-scene-link" href="#carte">' +
+    L2('Active scene', 'Scène active') +
+    '</a>' +
     '</header><h2>' +
     esc(burg.n) +
     '</h2>' +
@@ -14936,13 +14959,7 @@ atlasPanel.addEventListener('click', async e => {
       uid = CLOUD.user?.id;
     let r;
     try {
-      r = await CLOUD.sb
-        .from('atlas_points')
-        .select('id,title,lore,revealed,x,y,image')
-        .eq('campaign_id', ATLAS.camp)
-        .eq('town_id', ATLAS.city.id)
-        .eq('id', id)
-        .maybeSingle();
+      r = await atlasLoadPoint(CLOUD.sb, ATLAS.camp, ATLAS.city.id, id);
     } catch {
       r = null;
     }
@@ -15038,10 +15055,30 @@ $('w_sel').addEventListener('click', e => {
     );
 });
 window.addEventListener('hashchange', () => {
-  if (location.hash !== '#monde') atlasClose();
+  if (location.hash === '#carte') {
+    const back =
+      ATLAS.burg && CLOUD.user
+        ? { burg: String(ATLAS.burg.id), camp: ATLAS.camp, point: ATLAS.pin?.id, user: CLOUD.user.id }
+        : null;
+    atlasClose();
+    atlasSceneReturn = back;
+  } else if (location.hash === '#monde') {
+    const back = atlasSceneReturn;
+    atlasSceneReturn = null;
+    if (back && back.user === CLOUD.user?.id && atlasOpts().some(c => c.id === back.camp)) {
+      ATLAS.camp = back.camp;
+      atlasOpen(
+        wBurgs.find(b => String(b.id) === back.burg),
+        false,
+        back.point,
+      );
+    }
+  } else {
+    atlasClose();
+  }
 });
 window.addEventListener('focus', () => {
-  if (ATLAS.burg && !ATLAS.edit) atlasOpen(ATLAS.burg, true);
+  if (ATLAS.burg && !ATLAS.edit) atlasOpen(ATLAS.burg, true, ATLAS.pin?.id);
 });
 // ---- 50-ui.js
 function nm0(m) {

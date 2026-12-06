@@ -1245,8 +1245,8 @@ def check_square_grid(browser, url: str) -> None:
     ctx.close()
 
 
-def check_campaign_atlas(browser, url: str) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+def check_campaign_atlas(browser, url: str, viewport=None) -> None:
+    page = browser.new_page(viewport=viewport or {"width": 1440, "height": 900}, reduced_motion="reduce")
     page.goto(url + "?debug=1#monde")
     page.wait_for_function("typeof DBG === 'function' && DBG('wBurgs.some(b=>b.n===\"Sanctoria\")')")
     page.evaluate("""() => {
@@ -1304,6 +1304,25 @@ def check_campaign_atlas(browser, url: str) -> None:
     page.locator("#w_atlas .atlas-pin").click()
     page.locator("#w_atlas .atlas-point-img").wait_for(state="visible")
     check("atlas: revealed place opens its image and lore", "Sample tavern" in page.locator("#w_atlas").inner_text())
+    page.evaluate("DBG(\"sceneCall('Scene test')\")")
+    check("atlas: an invitation does not move the player out of the selected place",
+          page.evaluate("location.hash") == "#monde" and page.locator("#w_atlas .atlas-point-img").is_visible())
+    page.locator("#scene_go").click()
+    page.wait_for_function("location.hash === '#carte' && !document.getElementById('v-carte').hidden")
+    check("atlas: the voluntary scene shortcut clears the old atlas image",
+          page.locator("#w_atlas img").count() == 0)
+    page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
+    page.locator("#w_atlas .atlas-point-img").wait_for(state="visible")
+    check("atlas: going back to World reopens the selected revealed place",
+          page.evaluate("location.hash") == "#monde" and "Sample tavern" in page.locator("#w_atlas").inner_text())
+    page.locator("#w_atlas a.atlas-scene-link").click()
+    page.wait_for_function("location.hash === '#carte'")
+    page.evaluate("window.atlasPointPublic=false")
+    page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
+    page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
+    check("atlas: going back after a hide reopens the town but not the hidden place",
+          page.locator("#w_atlas .atlas-point-img, #w_atlas [data-atlas-pin]").count() == 0
+          and "Sample tavern" not in page.locator("#w_atlas").inner_text())
     page.evaluate("window.atlasTownPublic=false")
     page.locator("#w_atlas [data-atlas=reload]").click()
     page.locator("#w_atlas .atlas-map img").wait_for(state="detached")
