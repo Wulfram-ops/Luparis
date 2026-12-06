@@ -1609,6 +1609,35 @@ def run(chrome: str | None) -> None:
         check("the AI gets the assets of the biome only", D("!assetBrief('donjon').includes('tree (') && assetBrief('foret').includes('stump (') && mgPrompt('un donjon').includes('pillar (')"))
         check("descriptions bring the new assets", D("""(() => { const k = t => mgParse(t).objs.map(o => o.k).join(',');
             return k('piliers brisés et gravats') === 'pillar_broken,rubble' && k('un temple aux colonnes') === 'pillar' && k('des souches et des buissons') === 'stump,bush'; })()"""))
+        # WEB-024 composition: the spec's example sentence (keywords only) gives outdoor ruins with the fire in the
+        # middle, pillars in symmetric pairs and the river in the south-east; "est" (is) is not a direction
+        check("clauses place the fire, the pillars and the river", D("""(() => {
+            const r = mgParse("Une ancienne ruine de pierre au milieu d'une forêt tempérée, traversée par un chemin. Un feu de camp occupe le centre, plusieurs piliers offrent du couvert et une rivière longe le sud-est.");
+            return r.add[0].k === 'ruin_site' && r.objs.find(o => o.k === 'campfire').near === 'center' && !r.objs.find(o => o.k === 'pillar').near
+              && r.terrain.side === 'southeast' && mgDir('la carte est grande') === null && mgDir(mgNorm("à l'est du camp")) === 'east';
+        })()"""))
+        check("outdoor ruins: broken walls, fire in the middle, pillars in pairs, river in its corner", D("""(() => {
+            const snap = mgSnapshot();
+            mgBuild(mgParse("Une ancienne ruine de pierre au milieu d'une forêt tempérée, traversée par un chemin. Un feu de camp occupe le centre, plusieurs piliers offrent du couvert et une rivière longe le sud-est."), 42);
+            const P = OBJS.filter(o => o.k === 'pillar'), f = OBJS.find(o => o.k === 'campfire');
+            let walls = 0, w = 0, se = 0;
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { if (F[x][y] === 4) walls++; if (H[x][y] < 0) { w++; if (x >= N / 2 && y >= N / 2) se++; } }
+            const sx = P.reduce((a, o) => a + o.x, 0) / P.length, sy = P.reduce((a, o) => a + o.y, 0) / P.length;
+            const ok = walls > 12 && P.length === 4 && f && Math.abs(sx - f.x) <= 1 && Math.abs(sy - f.y) <= 1 && w > 8 && se === w;
+            $('undo').click();
+            return ok && mgSnapshot() === snap;
+        })()"""))
+        check("a road over a river gets a bridge; a camp has a palisade of stakes, not stone", D("""(() => {
+            const snap = mgSnapshot();
+            mgBuild(mgClean({ bio: 'prairie', size: 'medium', terrain: { water: 'river', road: true } }), 5);
+            const br = OBJS.some(o => o.k === 'bridge' && F[o.x][o.y] === 3);
+            $('undo').click();
+            mgBuild(mgClean({ bio: 'foret', size: 'medium', add: [{ k: 'camp' }] }), 5);
+            let walls = 0; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (F[x][y] === 4) walls++;
+            const pal = walls === 0 && OBJS.filter(o => o.k === 'barricade' && o.v === 0).length > 20;
+            $('undo').click();
+            return br && pal && mgSnapshot() === snap;
+        })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {
             const [topLeft, topRight] = tileCorners(0, 0, 0),
