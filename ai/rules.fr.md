@@ -440,7 +440,7 @@ Exemple : un ogre (FP 2, 59 PV) : Majeur 9, Sévère 18, 10 cases, Tier 1. Un je
 
 - **Sauvegardes maîtrisées** : FOR, DEX, CON donnent le domaine physique ; INT, SAG le mental ; CHA le social. On y ajoute le Tier.
 
-- **Attaques et DD** : comme les personnages, le monstre touche avec son modificateur seul (le bonus de maîtrise de D&D disparaît) ; DD = 8 + modificateur + Tier. Dégâts des armes : Tier dés du dé de l'arme + Tier.
+- **Attaques et DD** : comme les personnages, le monstre touche avec son modificateur seul (le bonus de maîtrise de D&D disparaît) ; DD = 8 + modificateur + Tier. Dégâts des armes : Tier dés du dé de l'arme + la case de la Matrice utilisée pour toucher (le même modificateur que l'attaque).
 
 - **Souffles et capacités à recharge** : le MJ choisit la recharge, de 1 à 3 tours. Dégâts = Tier dés par tour de recharge : à chaque tour, 1 × Tier dés ; avec 3 tours de recharge (comme dans D&D), 3 × Tier dés. Un dragon de Tier 5 souffle 5d6 à chaque tour, ou 15d6 tous les 3 tours. La recharge baisse d'un tour au début de chacun de ses tours.
 
