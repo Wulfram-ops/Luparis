@@ -775,6 +775,13 @@ body.mp-player :is(#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [data-town],
 .wswitch a.call{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
 
 /* Options tab (Fred, 5 December): preferences above the game */
-.opt-card{width:min(720px,calc(100% - 24px));margin:12px auto}.opt-card h2{margin:0 0 8px;font:600 19px Cinzel,serif}
+.opt-card,.camp-card{width:min(720px,calc(100% - 24px));margin:12px auto}.opt-card h2,.camp-card h2{margin:0 0 8px;font:600 19px Cinzel,serif}
+.camp-card h3{margin:14px 0 6px;font-size:16px}.camp-card h4{margin:10px 0 4px;font-size:14px;color:var(--muted)}
+.camp-card ul{list-style:none;margin:0;padding:0}.camp-card li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.camp-card details.camp{border:1px solid var(--line);border-radius:9px;padding:6px 10px;margin:8px 0}.camp-card details.camp>summary{cursor:pointer}
+.camp-card .camp-inv input{width:min(320px,60vw);font-size:13px}.camp-card .camp-msg{color:var(--acc)}
 .opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:6px 0}.opt-row>span{min-width:110px;color:var(--muted)}
 #v-regles>.bar{padding-bottom:0}
+.camp-card :is(li,summary,p){font:15px/1.4 "Alegreya Sans",system-ui,sans-serif;text-transform:none;letter-spacing:normal}
+.camp-card :is(li,summary,p) :is(span,b,label){font:inherit}.camp-card :is(li,summary) b{font-weight:700}.camp-card .small{font-size:13px;color:var(--muted)}
+.camp-card summary .small{margin-left:8px}.camp-card .pill{font-size:12px;padding:1px 8px}

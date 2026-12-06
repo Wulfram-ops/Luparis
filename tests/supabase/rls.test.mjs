@@ -268,6 +268,48 @@ r = await as(null, 'select public.ping() as p');
 ok('ping answers a visitor', r.rows[0]?.p === 1, r.error);
 ok('a visitor cannot read campaigns', refused(await as(null, 'select * from campaigns')));
 
+// --- invitations (lot E): the owner makes a single-use link, whoever opens it signed in joins the campaign
+r = await as('fred', "insert into invites (campaign_id, role) values ($1, 'player') returning token", [TOD]);
+const INV = r.rows[0]?.token;
+ok('the owner creates an invitation link', !!INV && INV.length === 64, r.error);
+r = await as('thomas', "insert into invites (campaign_id, role) values ($1, 'gm') returning token", [TOD]);
+ok('a member cannot create an invitation', refused(r) || r.rows.length === 0);
+r = await as('thomas', 'select token from invites');
+ok('a player does not see the invitations', r.rows.length === 0);
+ok('a visitor cannot accept an invitation', refused(await as(null, 'select public.accept_invite($1)', [INV])));
+r = await as('stranger', "select public.accept_invite('nope')");
+ok('an unknown link is refused', refused(r));
+r = await as('stranger', 'select public.accept_invite($1) as c', [INV]);
+ok('opening the link makes the stranger a player of the campaign', r.rows[0]?.c === TOD, r.error);
+r = await as('stranger', 'select role from members where campaign_id = $1 and user_id = $2', [TOD, U.stranger]);
+ok('the new member sees his role', r.rows[0]?.role === 'player', JSON.stringify(r));
+r = await as('lea', 'select public.accept_invite($1)', [INV]);
+ok('a link works only once', refused(r));
+r = await as('fred', 'select used_by from invites where token = $1', [INV]);
+ok('the owner sees who used the link', r.rows[0]?.used_by === U.stranger);
+r = await as('stranger', 'update invites set used_at = null where token = $1 returning 1', [INV]);
+ok('nobody reopens a used link', refused(r) || r.rows.length === 0);
+r = await as('fred', "insert into invites (campaign_id, role, expires_at) values ($1, 'gm', now() - interval '1 day') returning token", [TOD]);
+ok('an expired link is refused', refused(await as('stranger', 'select public.accept_invite($1)', [r.rows[0]?.token])));
+r = await as('fred', "insert into invites (campaign_id, role) values ($1, 'player') returning token", [TOD]);
+const INV2 = r.rows[0]?.token;
+r = await as('fred', "insert into invites (campaign_id, role) values ($1, 'gm') returning token", [TOD]);
+await as('stranger', 'select public.accept_invite($1)', [r.rows[0]?.token]);
+await as('stranger', 'select public.accept_invite($1)', [INV2]);
+r = await as('stranger', 'select role from members where campaign_id = $1 and user_id = $2', [TOD, U.stranger]);
+ok('a player link never lowers a GM', r.rows[0]?.role === 'gm', JSON.stringify(r));
+r = await as('fred', "insert into invites (campaign_id, role, used_by) values ($1, 'player', $2) returning 1", [TOD, U.stranger]);
+ok('an invitation cannot be created already used', refused(r) || r.rows.length === 0);
+r = await as('fred', "insert into invites (campaign_id) values ($1) returning token", [TOD]);
+const INV3 = r.rows[0]?.token;
+r = await as('fred', 'delete from invites where token = $1 returning 1', [INV3]);
+ok('the owner revokes a link', r.rows.length === 1);
+await as('fred', 'update campaigns set archived = true where id = $1', [TOD]);
+r = await as('fred', "insert into invites (campaign_id) values ($1) returning token", [TOD]);
+ok('an archived campaign accepts nobody', refused(await as('lea', 'select public.accept_invite($1)', [r.rows[0]?.token])));
+await as('fred', 'update campaigns set archived = false where id = $1', [TOD]);
+await as('fred', 'delete from members where campaign_id = $1 and user_id = $2', [TOD, U.stranger]);
+
 // --- deleting a campaign is the owner's
 r = await as('thomas', 'delete from campaigns where id = $1 returning 1', [SAND]);
 ok('a GM cannot delete the campaign he runs', r.rows.length === 0);

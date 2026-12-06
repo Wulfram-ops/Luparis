@@ -48,7 +48,14 @@ function ccFromRow(row, local) {
   if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
   delete c.demo;
   syncCells(c);
-  c.cloud = { id: row.id, rev: row.rev || 0, sum: '', owner: CLOUD.user.id, xp: d.xp == null ? null : d.xp };
+  c.cloud = {
+    id: row.id,
+    rev: row.rev || 0,
+    sum: '',
+    owner: CLOUD.user.id,
+    xp: d.xp == null ? null : d.xp,
+    camp: row.campaign_id || '', // lot E: the online campaign it sits in (a column, not part of the sheet)
+  };
   c.cloud.sum = ccHash(JSON.stringify(ccData(c)));
   return c;
 }
@@ -74,7 +81,10 @@ function ccReplace(local, row) {
 async function ccPull() {
   if (!ccOn()) return false;
   CCS.lastPull = Date.now();
-  const { data: rows, error } = await CLOUD.sb.from('characters').select('id, data, rev').eq('owner', CLOUD.user.id);
+  const { data: rows, error } = await CLOUD.sb
+    .from('characters')
+    .select('id, data, rev, campaign_id')
+    .eq('owner', CLOUD.user.id);
   if (error || !Array.isArray(rows)) return false;
   const gone = new Set(lsGet(CC_DEL, []) || []);
   let changed = false;
@@ -85,6 +95,7 @@ async function ccPull() {
       CH.list.push(ccFromRow(row, null));
       changed = true;
     } else if ((row.rev || 0) > (local.cloud.rev || 0)) {
+      if (row.campaign_id !== undefined) local.cloud.camp = row.campaign_id || '';
       if (ccHash(JSON.stringify(ccData(local))) !== local.cloud.sum) ccKeepCopy(local);
       ccReplace(local, row);
       changed = true;

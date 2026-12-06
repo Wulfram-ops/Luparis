@@ -893,6 +893,120 @@ def check_map_links(browser, url: str) -> None:
     ctx.close()
 
 
+FAKE_SB = r"""(rows) => {
+  const db = (window.__cdb = rows || { campaigns: [], members: [], profiles: [], characters: [], invites: [] });
+  const cp = x => JSON.parse(JSON.stringify(x));
+  const T = t => {
+    const st = { op: 'select', f: [], v: null };
+    const run = () => {
+      const tab = db[t], rs = tab.filter(r => st.f.every(([k, v]) => r[k] === v));
+      if (st.op === 'insert') {
+        const r = Object.assign({}, cp(st.v));
+        if (t === 'campaigns') Object.assign(r, { id: 'k' + (tab.length + 1), archived: false });
+        if (t === 'invites') Object.assign(r, { token: ('ab' + tab.length).padEnd(64, '0'), expires_at: new Date(Date.now() + 864e5 * 14).toISOString(), used_at: null });
+        tab.push(r); return { data: [cp(r)], error: null };
+      }
+      if (st.op === 'update') { rs.forEach(r => { Object.assign(r, cp(st.v)); if ('rev' in r) r.rev++; }); return { data: rs.map(cp), error: null }; }
+      if (st.op === 'delete') { db[t] = tab.filter(r => !rs.includes(r)); return { data: null, error: null }; }
+      return { data: rs.map(cp), error: null };
+    };
+    const q = { select: () => q, eq: (k, v) => (st.f.push([k, v]), q),
+      insert: v => ((st.op = 'insert'), (st.v = v), q), update: v => ((st.op = 'update'), (st.v = v), q), delete: () => ((st.op = 'delete'), q),
+      single: async () => { const r = run(); return { data: r.data[0] || null, error: null }; },
+      maybeSingle: async () => ({ data: run().data[0] || null, error: null }),
+      then: (res, rej) => { try { res(run()); } catch (e) { rej(e); } } };
+    return q;
+  };
+  const rpc = async (n, a) => {
+    const i = db.invites.find(x => x.token === a.t && !x.used_at);
+    if (n !== 'accept_invite' || !i) return { data: null, error: { message: 'this invitation is unknown, used or expired' } };
+    i.used_at = new Date().toISOString(); i.used_by = DBG('CLOUD.user.id');
+    if (!db.members.some(m => m.campaign_id === i.campaign_id && m.user_id === i.used_by))
+      db.members.push({ campaign_id: i.campaign_id, user_id: i.used_by, role: i.role });
+    return { data: i.campaign_id, error: null };
+  };
+  return { from: T, rpc, auth: { signOut: async () => {}, getSession: async () => ({ data: { session: null } }) } };
+}"""
+
+
+def check_online_campaigns(browser, url: str) -> None:
+    """WEB-003 lot E: the owner's campaigns, invitation links, roles, and the online campaign of a character."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    owner = ctx.new_page()
+    owner.goto(url + "?debug=1#options")
+    owner.wait_for_function("typeof DBG === 'function'")
+    check("online campaigns: hidden without an account", owner.locator("#camp_card").is_hidden())
+    owner.evaluate(f"""() => {{ window.__mk = {FAKE_SB};
+      const sb = window.__mk({{ campaigns: [], members: [], characters: [], invites: [],
+        profiles: [{{ id: 'fred', name: 'Fred' }}, {{ id: 'lea', name: 'Léa' }}] }});
+      DBG('x => (CLOUD.sb = x, CLOUD.user = {{ id: "fred" }}, CLOUD.owner = true, campLoad())')(sb); }}""")
+    owner.wait_for_timeout(200)
+    owner.fill("#camp_new_n", "Tyranny")
+    owner.locator("#camp_new button[type=submit]").click()
+    owner.wait_for_timeout(300)
+    check("online campaigns: the owner creates a campaign",
+          owner.evaluate("window.__cdb.campaigns.length") == 1 and "Tyranny" in owner.locator("#camp_box").inner_text())
+    owner.locator("details.camp summary").first.click()
+    owner.locator('[data-camp="inv"][data-role="player"]').click()
+    owner.wait_for_timeout(300)
+    link = owner.locator(".camp-inv input").first.input_value()
+    token = owner.evaluate("window.__cdb.invites[0].token")
+    check("online campaigns: « Invite a player » makes a link with its token",
+          link.endswith("?invite=" + token) and owner.evaluate("window.__cdb.invites[0].role") == "player", link)
+    db = owner.evaluate("window.__cdb")
+    player = ctx.new_page()
+    player.goto(url + f"?debug=1&invite={token}#options")
+    player.wait_for_function("typeof DBG === 'function'")
+    player.wait_for_timeout(300)
+    check("online campaigns: the invitation link is kept and the address tidied",
+          "invite" not in player.evaluate("location.search")
+          and player.evaluate("JSON.parse(localStorage.getItem('sb-luparis-invite')).t") == token)
+    check("online campaigns: an invited visitor is asked to sign in",
+          player.locator("#acctdlg").is_visible() and player.locator("#camp_card").is_visible())
+    check("online campaigns: the pending invitation never goes into a backup",
+          player.evaluate("DBG(`!JSON.stringify(bkCollect()).includes('invite')`)") is True)
+    player.evaluate("document.getElementById('acctdlg').close()")
+    player.evaluate(f"""db => {{ window.__mk = {FAKE_SB}; const sb = window.__mk(db);
+      return DBG('x => (CLOUD.sb = x, CLOUD.user = {{ id: "lea" }}, CLOUD.owner = false, campLoad().then(campAccept))')(sb); }}""", db)
+    player.wait_for_timeout(400)
+    check("online campaigns: signed in, the link makes the player a member",
+          player.evaluate("window.__cdb.members.some(m => m.user_id === 'lea' && m.role === 'player')")
+          and ("rejoint" in player.locator("#camp_box").inner_text() or "joined" in player.locator("#camp_box").inner_text())
+          and not player.evaluate("localStorage.getItem('sb-luparis-invite')"), player.locator("#camp_box").inner_text())
+    check("online campaigns: a player sees their campaign and role, not the owner's tools",
+          "Tyranny" in player.locator(".camp-mine").inner_text() and player.locator("#camp_new").count() == 0)
+    player.evaluate("""DBG(`(() => { const c = blankC(); c.name = 'Kael'; c.cloud = { id: 'r1', rev: 1, sum: '', owner: 'lea', camp: '' };
+      CH.list.push(c); C = c; CH.active = c.id; return 1; })()`)""")
+    player.evaluate("window.__cdb.characters.push({ id: 'r1', owner: 'lea', campaign_id: null, data: { name: 'Kael' }, rev: 1 })")
+    player.evaluate("location.hash = '#fiche'")
+    player.wait_for_timeout(200)
+    player.evaluate("DBG('renderSheet()')")
+    check("online campaigns: a signed-in player chooses the online campaign of their character",
+          player.locator("#c_ocamp_l").is_visible() and player.locator("#c_ocamp option").count() == 2)
+    player.locator("#c_ocamp").select_option(label="Tyranny")
+    player.wait_for_timeout(300)
+    check("online campaigns: the choice is written to the character's row",
+          player.evaluate("window.__cdb.characters[0].campaign_id") == "k1"
+          and player.evaluate("DBG('C.cloud.camp')") == "k1" and player.evaluate("DBG('C.cloud.rev')") == 2)
+    # back to the owner: the new member is listed and becomes GM
+    owner.evaluate("db => (window.__cdb.members = db.members, window.__cdb.invites = db.invites, window.__cdb.characters = db.characters, DBG('campLoad()'))",
+                   player.evaluate("window.__cdb"))
+    owner.wait_for_timeout(300)
+    txt = owner.locator("#camp_box").inner_text()
+    check("online campaigns: the owner sees the new member and her character, the used link is gone",
+          "Léa" in txt and "Kael" in txt and owner.locator(".camp-inv input").count() == 0, txt)
+    owner.locator('[data-camp-role="lea"]').select_option("gm")
+    owner.wait_for_timeout(300)
+    check("online campaigns: the owner makes a member GM",
+          owner.evaluate("window.__cdb.members.find(m => m.user_id === 'lea').role") == "gm")
+    owner.locator('[data-camp="kick"][data-uid="lea"]').click()
+    check("online campaigns: removing someone asks a second click", owner.evaluate("window.__cdb.members.length") == 1)
+    owner.locator('[data-camp="kick"][data-uid="lea"]').click()
+    owner.wait_for_timeout(300)
+    check("online campaigns: the second click removes the member", owner.evaluate("window.__cdb.members.length") == 0)
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -906,6 +1020,7 @@ def run(chrome: str | None) -> None:
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
+        check_online_campaigns(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")
         page = ctx.new_page()
         errors: list[str] = []
