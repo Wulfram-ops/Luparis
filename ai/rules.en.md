@@ -38,7 +38,7 @@ Total value ≤ Tier. Paid in Mana (spell) or Stamina (weapon).
 
 #### Distance and terrain
 
-1 tile = 5 ft (1.5 m), diagonals included; +5 ft per height level.
+1 tile = 5 ft (1.5 m). Count tiles in straight lines, never diagonally: a diagonal step costs 2 tiles, 10 ft (7 tiles along one axis and 2 along the other = 9 tiles, 45 ft); +5 ft per height level.
 
 +1 half cover, +2 cover, +3 impassable; −1 difficult, −2 impassable.
 
