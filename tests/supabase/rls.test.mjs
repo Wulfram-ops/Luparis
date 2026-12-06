@@ -339,6 +339,33 @@ ok('a member cannot remove a note for good', r.rows.length === 0);
 r = await as('lea', "update journal_entries set body = 'vandal' where id = $1 returning 1", [JE]);
 ok('a former member cannot edit the journal', r.rows.length === 0);
 
+// WEB-018: atlas metadata and image bytes disappear together under the same database policy.
+const IMG = 'data:image/png;base64,ZW5jb2RlZC10ZXN0LW1hcA==';
+r = await as('fred', "insert into atlas_towns (campaign_id, burg_id, image) values ($1,'b128',$2) returning id", [TOD, IMG]);
+const AT = r.rows[0]?.id;
+ok('atlas: campaign GM creates a hidden town', !!AT, r.error);
+ok('atlas: authenticated player cannot create a town', refused(await as('thomas', "insert into atlas_towns (campaign_id,burg_id,image) values ($1,'b129',$2)", [TOD,IMG])));
+r = await as('fred', "insert into atlas_points (campaign_id,town_id,title,x,y,image,revealed) values ($1,$2,'A',.25,.4,$3,true) returning id", [TOD,AT,IMG]);
+const AP = r.rows[0]?.id;
+ok('atlas: GM adds a point under their town', !!AP, r.error);
+ok('atlas: direct image data excluded until town is revealed', (await as('thomas', 'select image from atlas_towns where id=$1', [AT])).rows.length === 0);
+ok('atlas: a revealed point under a hidden town is unreadable', (await as('thomas', 'select image from atlas_points where id=$1', [AP])).rows.length === 0);
+ok('atlas: a GM in another campaign cannot attach a point to this town',
+   refused(await as('thomas', "insert into atlas_points (campaign_id,town_id,title,x,y) values ($1,$2,'A',.25,.4)", [SAND,AT])));
+ok('atlas: visitor access is denied', refused(await as(null, 'select image from atlas_points where id=$1', [AP])));
+r = await as('fred', 'update atlas_towns set revealed=true where id=$1 returning id', [AT]);
+ok('atlas: only a GM can reveal the town', r.rows.length === 1, r.error);
+ok('atlas: a member can now read the town image', (await as('thomas', 'select image from atlas_towns where id=$1', [AT])).rows[0]?.image === IMG);
+ok('atlas: a member can now read the separately revealed point image', (await as('thomas','select image from atlas_points where id=$1',[AP])).rows[0]?.image === IMG);
+ok('atlas: a non-member cannot read a revealed image', (await as('stranger','select image from atlas_points where id=$1',[AP])).rows.length === 0);
+ok('atlas: a player cannot modify reveal status', (await as('thomas','update atlas_points set revealed=false where id=$1 returning id',[AP])).rows.length === 0);
+await as('fred','update atlas_points set revealed=false where id=$1',[AP]);
+ok('atlas: hiding a point revokes its data without hiding the town', (await as('thomas','select image from atlas_points where id=$1',[AP])).rows.length === 0
+   && (await as('thomas','select image from atlas_towns where id=$1',[AT])).rows.length === 1);
+await as('fred','update atlas_points set revealed=true where id=$1',[AP]);
+await as('fred','update atlas_towns set revealed=false where id=$1',[AT]);
+ok('atlas: hiding a town also revokes all points', (await as('thomas','select image from atlas_points where id=$1',[AP])).rows.length === 0);
+
 // --- deleting a campaign is the owner's
 r = await as('thomas', 'delete from campaigns where id = $1 returning 1', [SAND]);
 ok('a GM cannot delete the campaign he runs', r.rows.length === 0);

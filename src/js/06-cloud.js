@@ -278,6 +278,7 @@ function cloudLoad() {
 async function cloudSet(user) {
   const was = CLOUD.user && CLOUD.user.id;
   CLOUD.user = user || null;
+  if (was !== CLOUD.user?.id) queueMicrotask(() => atlasClose());
   CLOUD.err = '';
   if (!CLOUD.user) {
     CLOUD.owner = false;

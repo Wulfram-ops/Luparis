@@ -1245,6 +1245,76 @@ def check_square_grid(browser, url: str) -> None:
     ctx.close()
 
 
+def check_campaign_atlas(browser, url: str) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "?debug=1#monde")
+    page.wait_for_function("typeof DBG === 'function' && DBG('wBurgs.some(b=>b.n===\"Sanctoria\")')")
+    page.evaluate("""() => {
+      window.atlasTownPublic = false;
+      window.atlasPointPublic = false;
+      DBG(`{
+        const id='atlas-test', u='atlas-user';
+        CLOUD.user={id:u};
+        CAMP.list=[{id,name:'Atlas test'}];
+        CAMP.members=[{campaign_id:id,user_id:u,role:'player'}];
+        const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=';
+        CLOUD.sb={from:table=>{
+          const filters={};
+          const town={id:'town',lore:'A city atlas',revealed:true,image:img};
+          const point={id:'place',title:'Sample tavern',lore:'A point of interest',revealed:true,x:.5,y:.5,image:img};
+          const data=()=>{
+            const gm=CAMP.members[0].role==='gm';
+            if(table==='atlas_towns') return gm||window.atlasTownPublic ? {...town,revealed:window.atlasTownPublic} : null;
+            return gm||(window.atlasTownPublic&&window.atlasPointPublic) ? {...point,revealed:window.atlasPointPublic} : null;
+          };
+          const q={select(){return q},eq(k,v){filters[k]=v;return q},
+            maybeSingle(){return Promise.resolve({data:data()})},
+            update(values){if(table==='atlas_towns') window.atlasTownPublic=values.revealed;
+              else window.atlasPointPublic=values.revealed;return q},
+            then(ok){ok({data:data()?[data()]:[]})}};
+          return q;
+        }};
+      }`);
+    }""")
+    page.fill("#w_q", "Sanctoria")
+    page.locator("#w_res button").first.click()
+    target = page.evaluate("""DBG(`(() => {
+      const b=wBurgs.find(x=>x.n==='Sanctoria');
+      const r=b.g.querySelector('circle').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
+    })()`)""")
+    page.mouse.click(*target)
+    check("atlas: hidden Sanctoria stays on the world map for a player",
+          page.locator("#w_stage").is_visible() and page.locator("#w_atlas img").count() == 0)
+    page.evaluate("DBG(\"CAMP.members[0].role='gm'\")")
+    page.locator("#w_sel [data-atlas-town]").click()
+    page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
+    check("atlas: a GM previews the unpublished city", page.locator("#w_atlas .atlas-map img").is_visible())
+    page.locator("#w_atlas [data-atlas=town-show]").click()
+    page.wait_for_function("window.atlasTownPublic")
+    page.locator("#w_atlas [data-atlas=town-hide]").wait_for(state="visible")
+    page.locator("#w_atlas [data-atlas=back]").click()
+    page.evaluate("DBG(\"CAMP.members[0].role='player'\")")
+    page.mouse.click(*target)
+    page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
+    check("atlas: revealing Sanctoria opens the city in World without giving away the tavern",
+          page.evaluate("location.hash") == "#monde" and page.locator("#w_stage").is_hidden()
+          and page.locator("#w_atlas [data-atlas-pin]").count() == 0)
+    page.evaluate("window.atlasPointPublic=true")
+    page.locator("#w_atlas [data-atlas=reload]").click()
+    page.locator("#w_atlas .atlas-pin").click()
+    page.locator("#w_atlas .atlas-point-img").wait_for(state="visible")
+    check("atlas: revealed place opens its image and lore", "Sample tavern" in page.locator("#w_atlas").inner_text())
+    page.evaluate("window.atlasTownPublic=false")
+    page.locator("#w_atlas [data-atlas=reload]").click()
+    page.locator("#w_atlas .atlas-map img").wait_for(state="detached")
+    check("atlas: refreshing after a hide removes the image and the markers",
+          page.locator("#w_atlas img, #w_atlas [data-atlas-pin]").count() == 0)
+    page.locator("#w_atlas [data-atlas=back]").click()
+    check("atlas: the back button returns to the world", page.locator("#w_stage").is_visible())
+    page.close()
+
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -1257,6 +1327,7 @@ def run(chrome: str | None) -> None:
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
         check_square_grid(browser, url)
+        check_campaign_atlas(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)
