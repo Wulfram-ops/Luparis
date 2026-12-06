@@ -1768,6 +1768,30 @@ def run(chrome: str | None) -> None:
         player_mon = player.locator("#mo_list").inner_text()
         check("players never see the monster list (monster names omitted)",
               "H" not in player_mon and "Gob" not in player_mon, player_mon)
+        # « The party » (GM only): the connected player's hero with boxes, Evasion, thresholds and conditions
+        host.evaluate("DBG(`{const c=CH.list.find(x=>x.id==='xp-test');c.cond=['prone'];c.exh=2;c.used.hp=1;saveC()}`)")
+        host.wait_for_timeout(100)
+        party = host.locator("#pa_list").inner_text()
+        hero = host.evaluate("DBG(`JSON.stringify((({d,hp})=>({hp,max:d.hp,eva:d.eva,maj:d.major}))(partyStats(CH.list.find(x=>x.id==='xp-test'))))`)")
+        hero = json.loads(hero)
+        check("the party panel lists the connected player's hero",
+              host.locator("#pa_list [data-pa='xp-test']").count() == 1 and "XP Test" in party, party)
+        check("the party panel shows boxes left, Evasion and thresholds",
+              f"{hero['hp']}/{hero['max']}" in party and str(hero["eva"]) in party and str(hero["maj"]) in party
+              and ("Esquive" in party or "Evasion" in party), party + str(hero))
+        check("the party panel shows the hero's conditions",
+              ("Prone" in party or "À terre" in party) and ("Exhaustion 2" in party or "Épuisement 2" in party), party)
+        check("players and spectators never see the party panel",
+              player.locator("#pa_card").is_hidden() and player.locator("#pa_list li").count() == 0)
+        host.evaluate("DBG(`tokens.push({id:'pt0',x:6,y:6,t:'pj',cid:'xp-test',nm:'XP Test'}); renderIni(); renderTok();`)")
+        host.wait_for_timeout(100)
+        host.locator("#pa_list [data-pa='xp-test']").click()
+        host.wait_for_timeout(200)
+        check("clicking a hero in the party panel selects their token",
+              host.evaluate("DBG('selTok')") == "pt0" and "XP Test" in host.locator("#tk_panel h3").inner_text())
+        host.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'pt0'); selTok = null; {const c=CH.list.find(x=>x.id==='xp-test');c.cond=[];c.exh=0;c.used.hp=0;saveC()} draw(); renderTok();`)")
+        host.wait_for_timeout(500)
+        player.evaluate("DBG(`selTok = null; renderTok();`)")
         # Check 4: a player's token panel shows their own token
         player.evaluate("DBG(`tokens.push({id:'pt1',x:5,y:5,t:'pj',cid:'xp-test',nm:'XP Test',num:'1'}); draw(); renderTok();`)")
         player.wait_for_timeout(200)
