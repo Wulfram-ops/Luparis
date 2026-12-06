@@ -3,7 +3,7 @@
   "title": "Luparis • Playtest",
   "description": "Banc d’essai privé des règles Luparis.",
   "version": "0.1.0",
-  "compatibility": { "minimum": "14", "maximum": "14" },
+  "compatibility": { "minimum": "14", "maximum": "14", "verified": "14.371" },
   "documentTypes": { "Actor": { "hero": {}, "creature": {} } },
   "esmodules": ["scripts/foundry.mjs"],
   "styles": ["styles/playtest.css"],
