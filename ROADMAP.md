@@ -82,6 +82,8 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-017 — Nomenclature magique.** Fait : l'école s'affiche Alchimie / Alchemy ; l'identifiant `creuset` reste dans les données. « Creuset » ne désigne plus que le plan physique. À valider par Fred : les termes anglais (the Web, the Crucible, the Dreams).
 
+**WEB-018 — Atlas au clic (tranche de playtest).** Carte de ville, repères, lore et révélations par campagne ; recette dans [docs/atlas-au-clic.md](docs/atlas-au-clic.md). Zoom continu hors de cette tranche.
+
 **WEB-018 — Cartes et espace MJ « jour J ».** Fait : import de battlemap (gardée dans « Cartes enregistrées », images dans les sauvegardes complètes) et « Placer le groupe » (§2, `57b-battlemap-import.js`). **À arbitrer avant de coder le reste** : les 7 entrées du joueur (carte du monde, carte de jeu, fiche, choix du personnage, bestiaire, règles, paramètres et multijoueur) ; un seul onglet de cartes monde → lieu → battlemap par clic sur un repère, avec fil d'Ariane et lore sous la carte ; l'organisation du Studio ; les battlemaps préparées avec pions pré-placés (et si la scène a déjà été jouée ?) ; le décalage de grille à l'import. Recette : les repères et outils du MJ ne sont jamais envoyés aux joueurs.
 
 ---

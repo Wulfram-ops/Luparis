@@ -943,7 +943,7 @@ function wUp(e) {
   const pg = d.t && d.t.closest && d.t.closest('.wpin');
   if (pg) return wShowPin(pg.dataset.pid);
   const g = d.t && d.t.closest && d.t.closest('.bg,.mk');
-  if (g) wShow(g);
+  if (g) wShow(g, true);
 }
 wst.addEventListener('pointerup', wUp);
 wst.addEventListener('pointercancel', e => {
@@ -951,7 +951,7 @@ wst.addEventListener('pointercancel', e => {
   wDrag = null;
   wPinch = null;
 });
-function wShow(g) {
+function wShow(g, tryAtlas = false) {
   const S = $('w_sel');
   S.hidden = false;
   const b = wBurgs.find(x => x.g === g),
@@ -975,8 +975,10 @@ function wShow(g) {
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
  <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
+ ${atlasOpts().length ? `<button type="button" data-atlas-town="${esc(b.id)}">${L2('Town atlas', 'Atlas de la ville')}</button>` : ''}
  <p class="small w-gm">${t('w_citynote')}</p>`;
   wLoreImg(b.id);
+  if (tryAtlas) atlasOpen(b);
 }
 // the sheet of a place (town or pin): description, a link, and an illustration kept in the image gallery
 function wLoreHTML(id, name) {
