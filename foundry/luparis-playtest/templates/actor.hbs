@@ -1,6 +1,22 @@
 <section class="luparis-sheet">
   <header><strong>{{actor.name}}</strong> · {{localize "LUPARIS.Rules"}} {{version}}</header>
   {{#if editable}}
+    {{#if buildEditable}}<button type="button" data-action="editBuild">{{localize "LUPARIS.XPBuild"}}</button>{{/if}}
+    {{#if build}}
+      <p>{{localize "LUPARIS.level"}} {{limits.L}} · {{localize "LUPARIS.XPSpent"}} {{limits.spent}} / {{build.xp}} · {{localize "LUPARIS.XPRemaining"}} {{limits.remaining}}</p>
+      <p>{{localize "LUPARIS.mana"}} : {{profile.mana}} / {{limits.mana}}</p>
+      {{#if chosenWeapon}}<p>{{localize "LUPARIS.Weapon"}} : {{chosenWeapon}} · d{{profile.weaponDie}} · {{localize "LUPARIS.tier"}} {{profile.tier}}</p>{{/if}}
+      {{#if acquiredTalents}}
+        <details><summary>{{localize "LUPARIS.XPTalents"}}</summary>
+          {{#each acquiredTalents}}<p><b>{{label}} · {{rank}}</b></p><ol>{{#each texts}}<li>{{this}}</li>{{/each}}</ol>{{/each}}
+        </details>
+      {{/if}}
+      {{#if acquiredExpertise}}
+        <details><summary>{{localize "LUPARIS.XPExpertise"}}</summary>
+          <ul>{{#each acquiredExpertise}}<li>{{name}} (+{{bonus}})</li>{{/each}}</ul>
+        </details>
+      {{/if}}
+    {{/if}}
     {{#if hero}}
       <label>{{localize "LUPARIS.Source"}} <select data-school>
         <option value="">{{localize "LUPARIS.Weapon"}}</option>

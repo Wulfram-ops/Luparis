@@ -14,6 +14,10 @@ import {
 import { syncCompendium } from './compendium.mjs';
 import { bestiarySnapshot, checkFeeds, supportedMonsters } from './feed.mjs';
 
+import {
+  ARM,FAM,PATR,SCH,SHD,SZ,TAL,blank,statMap,updateFor,validate,view,
+} from './progression.mjs';
+
 const ID = 'luparis-playtest',
   ROOT = `systems/${ID}`,
   MARK = 'moulin-v0';
@@ -34,8 +38,8 @@ let seedInProgress = false;
 class Hero extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
-      ...Object.fromEntries([...intentions, ...domains].map(k => [k, num(0, -1, 20)])),
-      level: num(3, 1, 20),
+      ...Object.fromEntries([...intentions, ...domains].map(k => [k, num(0, -1, 99)])),
+      level: num(3, 1, 99),
       hitDie: num(8, 6, 12),
       armor: num(0, 0, 20),
       armorCap: num(5, 0, 20),
@@ -43,8 +47,9 @@ class Hero extends foundry.abstract.TypeDataModel {
       shieldCap: num(20, 0, 20),
       tier: num(2, 1, 5),
       weaponDie: num(8, 4, 12),
-      vitality: num(3, 0, 99),
-      stamina: num(3, 0, 99),
+      vitality: num(3, 0, 999),
+      stamina: num(3, 0, 999),
+      mana: num(0, 0, 999),
     };
   }
   prepareDerivedData() {
@@ -97,6 +102,9 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
       intercept: action(async function () {
         await this.intercept();
       }),
+      editBuild: action(async function () {
+        await this.editBuild();
+      }),
       saveProfile: action(async function () {
         await this.saveProfile();
       }),
@@ -107,8 +115,9 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const context = await super._prepareContext(options);
     const hero = this.actor.type === 'hero',
       profile = this.actor.system;
-    const limits = hero ? deriveHero(profile) : profile;
-    const keys = hero
+    const build = hero ? this.actor.getFlag(ID,'xpBuild') : null;
+    const limits = build ? view(build) : hero ? deriveHero(profile) : profile;
+    const keys = build ? ['vitality','stamina','mana'] : hero
       ? [
           ...intentions,
           ...domains,
@@ -127,6 +136,13 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     return {
       ...context,
       hero,
+      build,
+      buildEditable: hero && (game.user.isGM || !!build),
+      acquiredTalents: build ? Object.entries(TAL).filter(([k])=>build.tal[k]).map(([k,v])=>({
+        label:tr(v.n[1],v.n[0]), rank:build.tal[k], texts:v.r.slice(0,build.tal[k]).map(a=>tr(a[1],a[0])),
+      })) : [],
+      acquiredExpertise: build?.sf.map(x=>({name:x.n,bonus:2*x.r})) ?? [],
+      chosenWeapon: build?.weapon ? tr(FAM[build.weapon].n[1],FAM[build.weapon].n[0]) : null,
       version: active?.version ?? '…',
       limits,
       statFields: keys.map(key => ({ key, label: t(key), value: profile[key] })),
@@ -136,17 +152,77 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
           )
         : [],
       spellOptions:
-        hero && active ? schools.map(key => ({ key, label: t('School_' + key), die: active.spellDice[key] })) : [],
+        hero && active ? schools.filter(k => !build || build.sch[k]>0).map(key => ({ key, label: t('School_' + key), die: active.spellDice[key] })) : [],
       profile,
       editable: this.isEditable,
     };
   }
+  async editBuild() {
+    if (!this.isEditable || this.actor.type !== 'hero') return;
+    if (game.combat?.started || game.combats?.some(c=>c.started)) throw new Error(t('XPCombat'));
+    const previous=this.actor.getFlag(ID,'xpBuild');
+    if (!previous && !game.user.isGM) return;
+    const draft=previous ?? blank();
+    const label=a=>tr(a[1],a[0]);
+    const input=(name,title,value,min,max)=>`<label>${esc(title)} <input type="number" required name="${name}" value="${value}" min="${min}" max="${max}" step="1"></label>`;
+    const select=(name,title,value,entries)=>`<label>${esc(title)} <select name="${name}">${entries.map(([key,text])=>`<option value="${esc(key)}"${String(key)===String(value)?' selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
+    const group=(title,body)=>`<fieldset><legend>${esc(title)}</legend>${body}</fieldset>`;
+    const options=(obj,namer)=>Object.entries(obj).map(([k,v])=>[k,namer(v)]);
+    const none=tr('Aucun','None');
+    const slots=[...draft.sf,{n:'',r:0}].slice(0,40);
+    const content=
+      `<p>${esc(t(previous?'XPExisting':'XPNew'))}</p>`+
+      (game.user.isGM ? input('xp',t('XPBudgetLabel'),draft.xp,0,9999) : `<p>${esc(t('XPBudgetLabel'))} : ${draft.xp}</p>`)+
+      group(t('Matrix'),Object.entries(statMap).map(([k,v])=>input('stat_'+k,t(v),draft.st[k],-1,99)).join(''))+
+      group(t('XPMagic'),Object.entries(SCH).map(([k,v])=>input('sch_'+k,label(v),draft.sch[k],0,5)).join(''))+
+      group(t('XPMartial'),Object.entries(FAM).map(([k,v])=>input('fam_'+k,label(v.n),draft.fam[k],0,5)).join('')+
+        input('apex','Apex',draft.apex,0,5))+
+      group(t('XPEquip'),
+        select('dv',t('hitDie'),draft.dv,[6,8,10,12].map(x=>[x,'d'+x]))+
+        select('profarm',t('XPArmTraining'),draft.prof.arm,[[0,none],[1,tr('Légère','Light')],[2,tr('Intermédiaire','Medium')],[3,tr('Lourde','Heavy')]])+
+        select('profshd',t('XPShieldTraining'),draft.prof.shd,[[0,tr('Non','No')],[1,tr('Oui','Yes')]])+
+        select('armor',t('armor'),draft.armor,options(ARM,a=>label(a[0])))+
+        select('shield',t('shield'),draft.shield,options(SHD,a=>label(a[0])))+
+        select('weapon',t('Weapon'),draft.weapon,[['',none],...options(FAM,a=>label(a.n))])+
+        select('size',t('weaponDie'),draft.size,options(SZ,d=>'d'+d)))+
+      group(t('XPTalents'),Object.entries(TAL).map(([k,v])=>input('tal_'+k,label(v.n),draft.tal[k],0,v.c.length)).join('')+
+        select('patron',t('XPPatron'),draft.patron,[['',none],...options(PATR,v=>label(v.n))]))+
+      group(t('XPExpertise'),slots.map(({n,r},i)=>`<div><input name="name_${i}" value="${esc(n)}" maxlength="60" aria-label="${esc(t('XPExpertise'))}">${input('rank_'+i,t('XPRank'),r,0,3)}</div>`).join(''));
+    const data=await api.DialogV2.input({window:{title:t('XPBuild')},content,rejectClose:false});
+    if(!data || !this.isEditable) return;
+    if (game.combat?.started || game.combats?.some(c=>c.started)) throw new Error(t('XPCombat'));
+    const now=this.actor.getFlag(ID,'xpBuild');
+    if (JSON.stringify(now ?? null)!==JSON.stringify(previous ?? null)) throw new Error(t('XPStale'));
+    const nums=(keys,prefix)=>Object.fromEntries(Object.keys(keys).map(k=>[k,Number(data[prefix+k])]));
+    let candidate;
+    try {
+      candidate=validate({
+        xp:game.user.isGM ? Number(data.xp) : previous.xp,
+        st:nums(statMap,'stat_'), sch:nums(SCH,'sch_'), fam:nums(FAM,'fam_'), tal:nums(TAL,'tal_'),
+        apex:Number(data.apex),dv:Number(data.dv),prof:{arm:Number(data.profarm),shd:Number(data.profshd)},
+        patron:data.patron,armor:data.armor,shield:data.shield,weapon:data.weapon,size:data.size,
+        sf:slots.map((_,i)=>({n:data['name_'+i],r:Number(data['rank_'+i])})).filter(f=>f.r!==0),
+      });
+    } catch (e) { throw new Error(t(e.message)); }
+    const estimate=view(candidate);
+    const ok=await api.DialogV2.confirm({
+      window:{title:t('XPBuild')},
+      content:'<p>'+esc(t('XPSpent'))+' : '+estimate.spent+' / '+candidate.xp+' · '+esc(t('XPRemaining'))+' : '+estimate.remaining+'</p>',
+      rejectClose:false,
+    });
+    if(!ok || !this.isEditable) return;
+    if (game.combat?.started || game.combats?.some(c=>c.started)) throw new Error(t('XPCombat'));
+    if(JSON.stringify(this.actor.getFlag(ID,'xpBuild') ?? null)!==JSON.stringify(previous ?? null)) throw new Error(t('XPStale'));
+    await this.actor.update({...updateFor(candidate,previous,this.actor.system),[`flags.${ID}.xpBuild`]:candidate});
+    this.render();
+  }
   async saveProfile() {
     if (!this.isEditable) return;
+    const build = this.actor.type === 'hero' ? this.actor.getFlag(ID,'xpBuild') : null;
     const changes = {};
     for (const input of this.element.querySelectorAll('input[data-stat]')) {
       if (!input.checkValidity() || !Number.isInteger(input.valueAsNumber)) throw new Error(t('BadStats'));
-      changes[input.dataset.stat] = input.valueAsNumber;
+      if (!build || ['vitality','stamina','mana'].includes(input.dataset.stat)) changes[input.dataset.stat] = input.valueAsNumber;
     }
     const candidate = { ...this.actor.system.toObject(), ...changes };
     if (
@@ -155,16 +231,26 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
       (this.actor.type === 'creature' && !(candidate.minor <= candidate.major && candidate.major < candidate.severe))
     )
       throw new Error(t('BadStats'));
-    if (this.actor.type === 'hero') changes.vitality = Math.min(changes.vitality, deriveHero(candidate).maxVitality);
+    if (build) {
+      const maxima = view(build);
+      for (const [k,v] of Object.entries({vitality:maxima.hp,stamina:maxima.st,mana:maxima.mana})) {
+        if (changes[k] !== undefined) changes[k]=Math.max(0,Math.min(v,changes[k]));
+      }
+    } else if (this.actor.type === 'hero') changes.vitality = Math.min(changes.vitality, deriveHero(candidate).maxVitality);
     await this.actor.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [`system.${k}`, v])));
   }
   async attack() {
     if (!this.isEditable) return;
     const rules = current(),
       s = this.actor.system;
-    const [i, d] = (this.element.querySelector('[data-matrix]')?.value ?? 'power:physical').split(':');
+    let [i, d] = (this.element.querySelector('[data-matrix]')?.value ?? 'power:physical').split(':');
     const school = this.actor.type === 'hero' ? this.element.querySelector('[data-school]')?.value : undefined;
     if (school && !schools.includes(school)) throw new Error(t('BadStats'));
+    const build = this.actor.type === 'hero' ? this.actor.getFlag(ID,'xpBuild') : null;
+    if(build && school && !build.sch[school]) throw new Error(t('BadStats'));
+    if(build && school) [i,d]=['power','mental'];
+    if(build && !school && build.weapon) [i,d]=[FAM[build.weapon].c.startsWith('F_')?'finesse':'power','physical'];
+    const tier=build && school ? build.sch[school] : s.tier;
     const mod = this.actor.type === 'hero' ? matrix(s, i, d) : s.attackBonus;
     const die = school ? rules.spellDice[school] : s.weaponDie;
     const Roll = foundry.dice.Roll;
@@ -177,7 +263,7 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
           : formula(1, 20, mod),
     ).evaluate();
     const face = toHit.dice[0].results.find(x => x.active !== false && !x.discarded)?.result;
-    const damageFormula = formula(damageCount(s.tier, face, rules), die, mod);
+    const damageFormula = formula(damageCount(tier, face, rules), die, mod);
     const damage = await new Roll(damageFormula).evaluate();
     await toHit.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -220,7 +306,8 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     )
       throw new Error(t('BadStats'));
     const s = this.actor.system,
-      def = this.actor.type === 'hero' ? deriveHero(s) : s;
+      build = this.actor.type === 'hero' ? this.actor.getFlag(ID,'xpBuild') : null,
+      def = build ? view(build) : this.actor.type === 'hero' ? deriveHero(s) : s;
     if (!resolveHit({ face: v.natural, total: v.total, evasion: def.evasion + v.adjustment }))
       return ui.notifications.info(t('Miss'));
     const hit = resolveDamage(
@@ -252,7 +339,7 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const result = intercept(this.actor.system.stamina, data.used === true || data.used === 'on');
     if (!result.allowed) return ui.notifications.warn(t('NoStamina'));
     if (result.stamina !== this.actor.system.stamina) await this.actor.update({ 'system.stamina': result.stamina });
-    ui.notifications.info(fmt('InterceptResult', { evasion: deriveHero(this.actor.system).evasion }));
+    ui.notifications.info(fmt('InterceptResult', { evasion: (this.actor.getFlag(ID,'xpBuild') ? view(this.actor.getFlag(ID,'xpBuild')) : deriveHero(this.actor.system)).evasion }));
   }
 }
 

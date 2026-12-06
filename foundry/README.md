@@ -46,3 +46,12 @@ La v0.1.2 a déjà été publiée. Pour remplacer cette version de distribution 
 4. Pour une nouvelle version du code, publier d’abord le ZIP immuable, puis mettre le manifeste à jour. Foundry le consulte depuis **Vérifier les mises à jour** ; il ne remplace pas le code en cours de partie. Ce système ne nécessite pas de module séparé. Le flux de règles reste distinct.
 
 Ne pas publier le lien d’installation comme fonctionnel tant que les deux assets ne sont pas réellement accessibles.
+
+
+## Aperçu 0.1.4 : dépenses d’XP (ne pas installer par-dessus un monde habituel)
+
+Dans un monde de test Foundry 14, créer un acteur « Héros ». Le MJ ouvre « Construire le héros (XP) » pour lui allouer un budget et activer le mode XP, puis attribue les droits du héros à son joueur. Préférer un nouveau héros ou un duplicata : l’activation explicite remplace les valeurs de test de cet acteur ; aucune conversion globale n’est lancée. Les héros non activés gardent leur fonctionnement 0.1.3.
+
+Choisir les caractéristiques, écoles, familles martiales et Apex, dé de vie, entraînements, talents et savoir-faire. Le formulaire présente le total avant validation ; un dépassement ou un prérequis manquant ne change rien. Le joueur peut redistribuer son budget, sans augmenter l’XP totale. Les changements sont refusés en combat. Sur un acteur déjà activé, ils ne rendent pas de ressources ; régler les ressources dans « Profil et ressources » pour préparer un nouveau combat. La fiche ne lance des attaques magiques que pour les écoles achetées, en utilisant le rang acheté. Les textes de talents et bonus de savoir-faire sont consultables ; les effets spéciaux, capacités de pacte, passifs d’armes, coûts des actions et choix narratifs restent manuels.
+
+Les calculs et le catalogue d’XP sont générés depuis les sources du site, sans republier le site et sans recopier manuellement les tarifs. Après une règle XP validée, régénérer avec python foundry/build_progression.py puis reconstruire le paquet. Les achats ne sont pas envoyés au site ; les fiches et les mondes restent indépendants. Le flux des dés de magie reste distinct et conserve les d8.
