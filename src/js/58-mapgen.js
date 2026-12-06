@@ -164,6 +164,32 @@ const MG_NUM = {
   four: 4,
   five: 5,
 };
+const MG_SYN = {
+  hearth: ['cheminees?', 'foyers?', 'fireplaces?'],
+  bones: ['os', 'squelettes?', 'skeletons?'],
+  shelf: ['etageres?', 'rayonnages?', 'bookcases?', 'shelves'],
+  rocks: ['rocs?', 'boulders?'],
+  log: ['troncs?', 'logs?'],
+  counter: ['bar'],
+};
+let MG_OBJN = null;
+function mgObjNames() {
+  if (MG_OBJN) return MG_OBJN;
+  const num = `(?:(\\d+|${Object.keys(MG_NUM).join('|')})\\s+)?`,
+    esc2 = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  MG_OBJN = MG_OBJ.map(k => {
+    const words = OBJT[k].n
+      .map(x =>
+        mgNorm(x)
+          .split(/\s+/)
+          .map(w => esc2(w) + '(?:s|x)?')
+          .join('\\s+'),
+      )
+      .concat(MG_SYN[k] || []);
+    return [k, new RegExp(`\\b${num}(?:${words.join('|')})\\b`), Math.max(...OBJT[k].n.map(x => x.length))];
+  }).sort((a, b) => b[2] - a[2]);
+  return MG_OBJN;
+}
 function mgParse(text) {
   const s = mgNorm(text).replace(/\b(feu de camp|feux de camp|campfires?)\b/g, 'campfire'),
     r = { bio: null, scene: null, size: null, add: [], ruin: 0, objs: [], env: [], foes: [], marks: [], terrain: {} };
@@ -186,6 +212,19 @@ function mgParse(text) {
       }
     }
     if (r.foes.length >= 4) break;
+  }
+  // WEB-024: any object of the palette named in the sentence, by its own name (singular or plural, a number in
+  // front), even without a keyword rule: "un comptoir", "deux bancs", "une cheminée"
+  let ws = s;
+  for (const [k, re] of mgObjNames()) {
+    const m = re.exec(ws);
+    if (!m) continue;
+    // the longest names go first and are blanked out: "piliers brisés" is not also "piliers"
+    ws = ws.slice(0, m.index) + ' '.repeat(m[0].length) + ws.slice(m.index + m[0].length);
+    const n = Math.min(12, +m[1] || MG_NUM[m[1]] || 1),
+      o = r.objs.find(o => o.k === k);
+    if (o) o.n = Math.max(o.n, n);
+    else if (r.objs.length < 12) r.objs.push({ k, n });
   }
   // "trois statues", "4 braseros": the number in front of an object word
   for (const o of r.objs) {
@@ -1715,6 +1754,109 @@ function mgCommit(candidate) {
   draw();
   return true;
 }
+// ---- WEB-024: the best of several seeds. Each candidate is scored on how well it follows the recipe (all placed,
+// water where asked, one walkable piece); the preview shows the best one. Building is cheap, painting is not.
+const MG_TRIES = 8;
+function mgScore(c, r) {
+  const d = JSON.parse(c.state),
+    T = r.terrain || {},
+    n = d.N;
+  let s = -8 * c.issues.length,
+    water = 0,
+    side = 0,
+    walk = 0;
+  const seen = new Uint8Array(n * n),
+    can = (x, y) => d.H[x][y] >= 0 && d.H[x][y] <= 1 && d.F[x][y] !== 4;
+  for (let x = 0; x < n; x++)
+    for (let y = 0; y < n; y++) {
+      if (d.H[x][y] < 0) {
+        water++;
+        const t = T.side || '';
+        if (
+          (!t.includes('north') || y < n / 2) &&
+          (!t.includes('south') || y >= n / 2) &&
+          (!t.includes('west') || x < n / 2) &&
+          (!t.includes('east') || x >= n / 2)
+        )
+          side++;
+      }
+      if (can(x, y)) walk++;
+    }
+  if (T.water && T.water !== 'none' && !water) s -= 20;
+  if (T.water === 'none' && water) s -= 20;
+  if (T.side && water) s += 10 * (side / water);
+  // the largest walkable piece: a map cut in two by water or walls plays badly
+  let big = 0;
+  for (let x = 0; x < n; x++)
+    for (let y = 0; y < n; y++) {
+      if (seen[x * n + y] || !can(x, y)) continue;
+      let size = 0;
+      const st = [[x, y]];
+      seen[x * n + y] = 1;
+      while (st.length) {
+        const [cx, cy] = st.pop();
+        size++;
+        for (const [dx, dy] of MG_DIRS) {
+          const nx = cx + dx,
+            ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= n || ny >= n || seen[nx * n + ny] || !can(nx, ny)) continue;
+          // a bridge carries the walk over the water
+          seen[nx * n + ny] = 1;
+          st.push([nx, ny]);
+        }
+      }
+      big = Math.max(big, size);
+    }
+  s += walk ? 20 * (big / walk) : 0;
+  // things asked "in the centre" (or another side) should be there
+  for (const o of r.objs || [])
+    if (o.near && MG_POS.includes(o.near)) {
+      const rect = mgZoneRect(o.near),
+        all = d.objs.filter(x => x.k === o.k);
+      if (all.length)
+        s +=
+          (4 * all.filter(x => x.x >= rect[0] && x.x <= rect[2] && x.y >= rect[1] && x.y <= rect[3]).length) /
+          all.length;
+    }
+  return s;
+}
+// words of the sentence that the keywords did not use (without an AI key, the rest of the sentence is lost)
+const MG_STOP = new Set(
+  (
+    'a au aux avec ce ces cet cette dans de des du d elle en est et il ils l la le les leur lui mais ou par pas pour qui que ' +
+    'se sa son ses sur un une y tres plus moins peu tout toute tous toutes ici la-bas entre sous vers chez comme sans ' +
+    'pierre pierres stone couvert cover carte scene map battlemap lieu endroit petit petite grand grande vieux vieille ancien ancienne plusieurs quelques autour pres loin ' +
+    'occupe occupent offre offrent longe longent traverse traversee traversent mene menent se trouve trouvent il y a ' +
+    'the an of and in on at to with for from by is are some few many there this that its their near around through along'
+  ).split(' '),
+);
+function mgUnknown(text) {
+  const s = mgNorm(text || ''),
+    used = new Uint8Array(s.length),
+    mark = re => {
+      const g = new RegExp(re.source, 'g');
+      let m;
+      while ((m = g.exec(s))) {
+        used.fill(1, m.index, m.index + m[0].length);
+        if (!m[0].length) g.lastIndex++;
+      }
+    };
+  for (const [re] of MG_WORDS) mark(re);
+  for (const [re] of MG_DIR_RE) mark(re);
+  for (const [, re] of mgObjNames()) mark(re);
+  for (const m of MON)
+    for (const nm of [].concat(m.n || [])) {
+      const k = mgNorm(nm);
+      if (k.length >= 4) mark(new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?\\b'));
+    }
+  const out = [];
+  for (const m of s.matchAll(/[a-z][a-z'-]+/g)) {
+    const w = m[0].replace(/^[a-z]'/, '');
+    if (w.length < 4 || MG_STOP.has(w) || Object.hasOwn(MG_NUM, w) || used[m.index]) continue;
+    if (!out.includes(w)) out.push(w);
+  }
+  return out.slice(0, 12);
+}
 // ---- WEB-024 C: correct the map without making it again. A sentence ("add a bridge", "remove the trees in the
 // middle", "ruins in the north-east") changes only what it names; a zone can be generated again from the map's
 // recipe. Tokens, notes and locked objects (o.lk, right-click › Lock) stay where they are.
@@ -2471,11 +2613,24 @@ function mgCandidate(newSeed = false) {
   $('mg_thumb').hidden = true;
   p.r = mgAdvApply(p.base, mgAdvRead());
   $('mg_plan').textContent =
-    [p.r.title, p.r.plan, mgSummary(p.r)].filter(Boolean).join(' — ') ||
-    L2('No recognized details; current setting.', 'Aucun détail reconnu ; décor actuel.');
+    ([p.r.title, p.r.plan, mgSummary(p.r)].filter(Boolean).join(' — ') ||
+      L2('No recognized details; current setting.', 'Aucun détail reconnu ; décor actuel.')) +
+    (p.unknown && p.unknown.length
+      ? '\n' +
+        L2('Not understood without an AI key: ', 'Non compris sans clé IA : ') +
+        p.unknown.join(', ') +
+        L2(' (use the advanced panel, or an AI key).', ' (passe par le volet Avancé, ou une clé IA).')
+      : '');
   try {
     const r = { ...p.r, size: $('mg_size').value || p.r.size };
-    p.candidate = mgBuild(r, p.seed, true);
+    // the best of several seeds from this one; "New variant" draws a new series
+    let best = null;
+    for (let i = 0; i < MG_TRIES; i++) {
+      const c = mgBuild(r, (p.seed + i * 2654435761) >>> 0, true);
+      c.score = mgScore(c, mgClean(r));
+      if (!best || c.score > best.score) best = c;
+    }
+    p.candidate = best;
     p.appliedRecipe = r;
     mgRenderCandidate(p.candidate);
     $('mg_thumb').hidden = false;
@@ -2488,6 +2643,8 @@ function mgCandidate(newSeed = false) {
 }
 function mgPreview(r, via, text) {
   MG.pending = { base: r, r, via, text, ctx: CTX, seed: null, pin: MG.pin || null };
+  // without an AI, say which words of the sentence were not used
+  MG.pending.unknown = via === L2('keywords', 'mots-clés') ? mgUnknown(text) : [];
   $('mg_preview').hidden = false;
   $('mg_size').disabled = false;
   // for a pinned place nothing is replaced: a new map is made for it
@@ -2659,4 +2816,6 @@ function mgApplyPreview() {
     d.showModal();
   }
   window.mgKeysDialog = mgKeysDialog;
+  // the keys open right from the generator (they also stay in the campaign journal, AI tab)
+  $('mg_keys').onclick = mgKeysDialog;
 }

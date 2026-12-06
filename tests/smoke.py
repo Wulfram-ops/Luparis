@@ -1779,6 +1779,24 @@ def run(chrome: str | None) -> None:
             const o = lsGet('luparis-mg-recipes', {}); delete o['test:a']; delete o['test:b']; lsSet('luparis-mg-recipes', o);
             return ok;
         })()"""))
+        # WEB-024: objects named by their own name; words the keywords did not use are shown; the preview is the
+        # best of several seeds
+        check("objects by their name, and the words not understood", D("""(() => {
+            const t = 'Une taverne enfumée avec un comptoir, trois gobelins ivres, une cheminée et deux bancs';
+            const k = mgParse(t).objs.map(o => o.k + ':' + o.n).join(','), u = mgUnknown(t);
+            return k.includes('counter:1') && k.includes('hearth:1') && k.includes('bench:2') && u.includes('enfumee') && !u.includes('comptoir') && !u.includes('gobelins');
+        })()"""))
+        check("the AI keys open from the generator", D("""(() => { $('mg_keys').click(); const d = document.getElementById('mgdlg'), ok = !!d && d.open; if (ok) d.close('cancel'); return ok; })()"""))
+        check("the preview is the best of several seeds", D("""(() => {
+            const t = 'des ruines dans la forêt, une rivière longe le sud-est, ambiance brumeuse';
+            mgPreview(mgParse(t), L2('keywords', 'mots-clés'), t);
+            const p = MG.pending, r = mgClean({ ...p.r, size: $('mg_size').value || p.r.size });
+            let best = -1e9;
+            for (let i = 0; i < MG_TRIES; i++) best = Math.max(best, mgScore(mgBuild(r, (p.seed + i * 2654435761) >>> 0, true), r));
+            const ok = Math.abs(p.candidate.score - best) < 1e-9 && $('mg_plan').textContent.includes('brumeuse');
+            $('mg_discard').click();
+            return ok;
+        })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {
             const [topLeft, topRight] = tileCorners(0, 0, 0),
