@@ -92,6 +92,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Titles do not fold modules of the grid.
 
 ### Battle map (`10-render.js`, `15-tokens-input.js`, `55-tools.js`, `56-menu.js`)
+- **Ink wash and watercolour is the native look of every generated map** (Fred's spec of 6 December, WEB-024, `docs/battlemaps-vision.md`): not a preset, not a menu option, never a style selector. Imported battle maps keep their own picture.
 - **"Lavis & Aquarelle" style, seen from above** (`11-watercolor.js`, Fred, 27 November): white paper, washes per terrain, hand-drawn grid, stone-block walls, roofs, tree canopies, ink stamps for objects. The whole map is painted once into an offscreen canvas (`wcGet`, rebuilt when terrain, objects, biome, size or rotation change; while a button is held on the map, changed cells get a flat preview). Tokens, zones, templates and tools are drawn on top. No image file: everything is drawn in code. The isometric view was removed at Fred's request: do not bring it back (`ISO()` stays false; its branches are dead code to clear).
 - Rotation by quarter turns (`rot`), kept per player.
 - Play / Edit modes; the asset mover (`shift`); doors and levers that players can open; right-drag pans; wheel and keys zoom; no zoom, fit or quality buttons (Fred removed them).
