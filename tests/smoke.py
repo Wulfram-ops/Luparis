@@ -1575,6 +1575,40 @@ def run(chrome: str | None) -> None:
 
         # Restored square geometry and migration of hex-era saves.
         check("watercolour map painted under the board", D("!!(wcGet() && WC.c.width >= N * 14)"))
+        # WEB-024: organic washes; two water cells touching by a corner are both painted blue (a lost edge
+        # used to break the outline), and the same map paints the same picture twice (seeded outlines)
+        check("organic washes paint cells touching by a corner, the same way twice", D("""(() => {
+            const snap = mgSnapshot();
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { H[x][y] = 0; F[x][y] = 0; }
+            H[3][3] = -1; H[4][4] = -1; H[6][6] = -1; H[7][7] = -1; H[7][6] = -1;
+            const px = (x, y) => { const [vx, vy] = view(x, y), s = WC.s;
+              return WC.c.getContext('2d').getImageData(Math.floor((vx + 0.5) * s), Math.floor((vy + 0.5) * s), 1, 1).data; };
+            WC.k = ''; wcGet();
+            const blue = [[3, 3], [4, 4], [6, 6], [7, 7]].every(([x, y]) => { const d = px(x, y); return d[2] > d[0] + 20; });
+            const a = WC.c.getContext('2d').getImageData(0, 0, WC.c.width, WC.c.height).data;
+            WC.k = ''; wcGet();
+            const b = WC.c.getContext('2d').getImageData(0, 0, WC.c.width, WC.c.height).data;
+            let same = a.length === b.length; for (let i = 0; same && i < a.length; i += 97) same = a[i] === b[i];
+            mgRestore(snap); WC.k = ''; draw();
+            return blue && same;
+        })()"""))
+        # WEB-024 asset pack v1: every object has its catalogue line, the new assets are painted, the AI gets
+        # only the assets of the biome, and the words of a description bring them
+        check("every map object has a catalogue line and back", D("Object.keys(OBJT).every(k => ASSETS[k] && ASSET_FAM[ASSETS[k].f]) && Object.keys(ASSETS).every(k => OBJT[k])"))
+        check("new assets are painted in watercolour", D("""(() => {
+            const snap = mgSnapshot(), K = ['pillar', 'pillar_broken', 'rubble', 'rocks', 'stump', 'log', 'bush', 'bridge', 'torch', 'lantern', 'barricade', 'stairs'];
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { H[x][y] = 0; F[x][y] = 0; }
+            OBJS.length = 0; K.forEach((k, i) => OBJS.push({ k, x: i % 8, y: 2 + 2 * Math.floor(i / 8), r: 0 }));
+            WC.k = ''; wcGet();
+            const ink = OBJS.every(o => { const [vx, vy] = view(o.x, o.y), s = WC.s,
+              d = WC.c.getContext('2d').getImageData(Math.floor(vx * s), Math.floor(vy * s), s, s).data;
+              let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 300) dark++; return dark > 4; });
+            mgRestore(snap); WC.k = ''; draw();
+            return ink;
+        })()"""))
+        check("the AI gets the assets of the biome only", D("!assetBrief('donjon').includes('tree (') && assetBrief('foret').includes('stump (') && mgPrompt('un donjon').includes('pillar (')"))
+        check("descriptions bring the new assets", D("""(() => { const k = t => mgParse(t).objs.map(o => o.k).join(',');
+            return k('piliers brisés et gravats') === 'pillar_broken,rubble' && k('un temple aux colonnes') === 'pillar' && k('des souches et des buissons') === 'stump,bush'; })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {
             const [topLeft, topRight] = tileCorners(0, 0, 0),

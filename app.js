@@ -2022,6 +2022,19 @@ const OBJT = {
   rack: { n: ['Weapon rack', "Râtelier d'armes"] },
   stall: { n: ['Market stall', 'Étal'] },
   tree: { n: ['Tree', 'Arbre'] },
+  // WEB-024 asset pack v1 (catalogue and tactical data in 12-assets.js, drawings in 11-watercolor.js)
+  pillar: { n: ['Pillar', 'Pilier'] },
+  pillar_broken: { n: ['Broken pillar', 'Pilier brisé'] },
+  rubble: { n: ['Rubble', 'Gravats'] },
+  rocks: { n: ['Rocks', 'Rochers'] },
+  stump: { n: ['Stump', 'Souche'] },
+  log: { n: ['Fallen log', 'Tronc couché'] },
+  bush: { n: ['Bush', 'Buisson'] },
+  bridge: { n: ['Bridge', 'Pont'] },
+  torch: { n: ['Torch', 'Torche'] },
+  lantern: { n: ['Lantern', 'Lanterne'] },
+  barricade: { n: ['Barricade', 'Barricade'] },
+  stairs: { n: ['Stairs', 'Escalier'] },
 };
 let objSel = 'door',
   prefSel = 'tavern',
@@ -2092,10 +2105,26 @@ function drawObj(a, ...r) {
   ctx.restore();
   return v;
 }
+// the WEB-024 assets have no drawing of their own in this older flat style: use their watercolour stamp
+const OBJ_WC = new Set([
+  'pillar',
+  'pillar_broken',
+  'rubble',
+  'rocks',
+  'stump',
+  'log',
+  'bush',
+  'bridge',
+  'torch',
+  'lantern',
+  'barricade',
+  'stairs',
+]);
 function drawObj0(o, vx, vy, h) {
   const [cx, cy] = scr(vx, vy, h),
     Z = LH,
     k = o.k;
+  if (OBJ_WC.has(k)) return wcStampAt(ctx, { ...o, x: vx, y: vy, r: ((o.r || 0) + rot) % 4 }, cx, cy, TW);
   if (k === 'door') {
     const ax = doorAxis(o.x, o.y),
       hz = Z * 1.9,
@@ -3338,7 +3367,7 @@ function tick() {
 // ---- "Lavis & Aquarelle" battle map: the whole static map (paper, washes, ink, hatching, stamps) is painted once
 // into an offscreen canvas, in view coordinates; drawNow only lays it under the tokens, zones and tools.
 // Rebuilt when the terrain, the objects, the biome, the size or the rotation change.
-let wcBuild;
+let wcBuild, wcStampAt;
 {
   // Luparis — "Lavis & Aquarelle" battle map mock-up.
   // Static layer (paper, washes, ink, hatching, stamps) is drawn once into an offscreen canvas;
@@ -3485,7 +3514,7 @@ let wcBuild;
 
   // one wash: the region's cells, softened, with uneven pigment (granulation, blooms) and a darker dried edge.
   // spread > 0 lets the colour bleed past the cells like a loose brush.
-  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18) {
+  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18, crisp = false) {
     if (!cells.length) return;
     // work only on the cells' bounding box (plus a margin for the bleed): much faster on big maps
     let x0 = 1e9,
@@ -3508,18 +3537,22 @@ let wcBuild;
       R = rng(seed),
       M = new OffscreenCanvas(w, h),
       m = M.getContext('2d');
-    // mask: each cell a slightly wobbly square, a bit larger than the cell, then softened a little
-    // (a crisp edge reads as a dried wash; a wide blur read as an out-of-focus ground)
+    // mask: the region's organic outline (no more squares), grown by the bleed (or shrunk when spread < 0),
+    // then softened a little (a crisp edge reads as a dried wash; a wide blur read as an out-of-focus ground)
     m.translate(-ox, -oy);
     m.fillStyle = '#000';
-    for (const [x, y] of cells) {
-      const e = S * spread;
-      m.beginPath();
-      m.moveTo(x * S - e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), (y + 1) * S + e * R());
-      m.lineTo(x * S - e * R(), (y + 1) * S + e * R());
-      m.fill();
+    m.strokeStyle = '#000';
+    m.lineJoin = 'round';
+    // built things (roofs) keep their straight edges
+    const path = crisp
+      ? cells.reduce((p, [x, y]) => (p.rect(x * S, y * S, S, S), p), new Path2D())
+      : loopPath(organic(cells, Math.round(W0 / S), seed));
+    m.fill(path);
+    if (spread) {
+      m.lineWidth = Math.abs(spread) * 2 * S;
+      if (spread < 0) m.globalCompositeOperation = 'destination-out';
+      m.stroke(path);
+      m.globalCompositeOperation = 'source-over';
     }
     const P = new OffscreenCanvas(w, h),
       p = P.getContext('2d');
@@ -3561,12 +3594,23 @@ let wcBuild;
   }
 
   // outline loops of a set of cells, smoothed (Chaikin) so banks and shores read as curves
-  function contours(cells, N) {
+  function contours(cells, N, smooth = 4) {
     const inSet = new Set(cells.map(([x, y]) => x + ',' + y)),
       has = (x, y) => inSet.has(x + ',' + y),
       edges = new Map(),
       key = (x, y) => x + ',' + y;
-    const add = (a, b) => edges.set(key(...a), b);
+    // a vertex can start two edges (cells touching by a corner): keep both, or a loop breaks and the fill inverts
+    const add = (a, b) => {
+      const k = key(...a);
+      edges.has(k) ? edges.get(k).push(b) : edges.set(k, [b]);
+    };
+    const take = k => {
+      const l = edges.get(k);
+      if (!l) return null;
+      const v = l.pop();
+      if (!l.length) edges.delete(k);
+      return v;
+    };
     for (const [x, y] of cells) {
       if (!has(x, y - 1)) add([x, y], [x + 1, y]);
       if (!has(x + 1, y)) add([x + 1, y], [x + 1, y + 1]);
@@ -3575,14 +3619,13 @@ let wcBuild;
     }
     const loops = [];
     while (edges.size) {
-      const [k0, v0] = edges.entries().next().value;
-      edges.delete(k0);
+      const k0 = edges.keys().next().value,
+        v0 = take(k0);
       const loop = [k0.split(',').map(Number), v0];
       let cur = v0;
-      for (let i = 0; i < 10000; i++) {
-        const nx = edges.get(key(...cur));
+      for (let i = 0; i < 100000; i++) {
+        const nx = take(key(...cur));
         if (!nx) break;
-        edges.delete(key(...cur));
         loop.push(nx);
         cur = nx;
       }
@@ -3598,6 +3641,7 @@ let wcBuild;
       }
       return o;
     };
+    if (!smooth) return loops;
     return loops.map(l =>
       chaikin(chaikin(chaikin(chaikin(l)))).map(([x, y]) => [
         x,
@@ -3605,6 +3649,72 @@ let wcBuild;
         x <= 0.01 || y <= 0.01 || x >= N - 0.01 || y >= N - 0.01,
       ]),
     );
+  }
+
+  // organic outline of a set of cells (WEB-024): the cell edges, relaxed so that staircases become slopes and
+  // corners curves, then pushed along their normal by a smooth, seeded noise. A region reads as a brushed
+  // patch, not as squares; the same seed gives the same outline (the wash and its ink bank agree).
+  // Points on the map border stay there. Returns loops of [x, y, onBorder] in cell units.
+  function organic(cells, N, seed, amp = 0.2) {
+    const R = rng(seed * 7919 + cells.length),
+      edge = (x, y) => x <= 0.01 || y <= 0.01 || x >= N - 0.01 || y >= N - 0.01,
+      out = [];
+    for (const raw of contours(cells, N, 0)) {
+      // the raw loop repeats its first point at the end; add the edge midpoints for a finer curve
+      const L = raw[0][0] === raw[raw.length - 1][0] && raw[0][1] === raw[raw.length - 1][1] ? raw.slice(0, -1) : raw;
+      if (L.length < 3) continue;
+      let P = [];
+      for (let i = 0; i < L.length; i++) {
+        const a = L[i],
+          b = L[(i + 1) % L.length];
+        P.push([a[0], a[1]], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      }
+      const n = P.length,
+        pin = P.map(([x, y]) => edge(x, y));
+      for (let it = 0; it < 4; it++)
+        P = P.map((p, i) =>
+          pin[i]
+            ? p
+            : [
+                p[0] * 0.5 + (P[(i + n - 1) % n][0] + P[(i + 1) % n][0]) * 0.25,
+                p[1] * 0.5 + (P[(i + n - 1) % n][1] + P[(i + 1) % n][1]) * 0.25,
+              ],
+        );
+      // smooth noise along the outline: two slow waves and a little tremble
+      const f1 = 0.6 + R() * 0.5,
+        f2 = 1.7 + R() * 0.9,
+        p1 = R() * 6.3,
+        p2 = R() * 6.3;
+      let len = 0;
+      const Q = [];
+      for (let i = 0; i < n; i++) {
+        const a = P[(i + n - 1) % n],
+          b = P[(i + 1) % n],
+          p = P[i];
+        if (i) len += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]);
+        let nx = b[1] - a[1],
+          ny = a[0] - b[0];
+        const nl = Math.hypot(nx, ny) || 1,
+          d = pin[i] ? 0 : amp * (Math.sin(len * f1 + p1) * 0.6 + Math.sin(len * f2 + p2) * 0.3 + (R() - 0.5) * 0.25);
+        nx /= nl;
+        ny /= nl;
+        Q.push([p[0] + nx * d, p[1] + ny * d, pin[i]]);
+      }
+      out.push(Q);
+    }
+    return out;
+  }
+  // a closed path through the loops, in pixels, with curves through the midpoints
+  function loopPath(loops) {
+    const p = new Path2D();
+    for (const L of loops) {
+      const n = L.length,
+        m = i => [((L[i][0] + L[(i + 1) % n][0]) / 2) * S, ((L[i][1] + L[(i + 1) % n][1]) / 2) * S];
+      p.moveTo(...m(n - 1));
+      for (let i = 0; i < n; i++) p.quadraticCurveTo(L[i][0] * S, L[i][1] * S, ...m(i));
+      p.closePath();
+    }
+    return p;
   }
 
   // a slightly trembling ink line
@@ -3647,6 +3757,10 @@ let wcBuild;
     const P = () => new Path2D(),
       s = S;
     let p = P();
+    if (asset(g, o, s, ink)) {
+      g.restore();
+      return;
+    }
     switch (k) {
       case 'door':
         p.rect(-s * 0.5, -s * 0.12, s, s * 0.24);
@@ -3659,8 +3773,7 @@ let wcBuild;
           g.stroke(q);
         }
         break;
-      case 'chest':
-      case 'crate': {
+      case 'chest': {
         const a = k === 'chest' ? 0.3 : 0.32;
         p.rect(-s * a, -s * (k === 'chest' ? 0.2 : a), s * a * 2, s * (k === 'chest' ? 0.4 : a * 2));
         ink(p, PAL.wood);
@@ -3678,14 +3791,6 @@ let wcBuild;
         g.stroke(q);
         break;
       }
-      case 'barrel':
-        p.arc(0, 0, s * 0.3, 0, 7);
-        ink(p, PAL.wood);
-        p = P();
-        p.arc(0, 0, s * 0.18, 0, 7);
-        g.lineWidth = 0.8;
-        g.stroke(p);
-        break;
       case 'table':
       case 'counter':
       case 'bench':
@@ -3749,7 +3854,6 @@ let wcBuild;
         g.stroke(p);
         break;
       case 'brazier':
-      case 'campfire':
       case 'hearth': {
         const r = k === 'campfire' ? 0.3 : 0.24;
         for (let i = 0; i < 8; i++) {
@@ -3802,18 +3906,6 @@ let wcBuild;
         p.rect(-s * 0.36, -s * 0.36, s * 0.72, s * 0.72);
         ink(p, o.o ? '#2f261d' : null);
         g.setLineDash([]);
-        break;
-      case 'tent':
-        p.moveTo(-s * 0.45, s * 0.4);
-        p.lineTo(0, -s * 0.45);
-        p.lineTo(s * 0.45, s * 0.4);
-        p.closePath();
-        ink(p, '#c9b37f');
-        p = P();
-        p.moveTo(0, -s * 0.45);
-        p.lineTo(0, s * 0.4);
-        g.lineWidth = 0.9;
-        g.stroke(p);
         break;
       case 'well':
         p.arc(0, 0, s * 0.36, 0, 7);
@@ -3877,6 +3969,420 @@ let wcBuild;
         ink(p, '#cfc6b6');
     }
     g.restore();
+  }
+
+  // ---- WEB-024 asset pack v1: hand-drawn assets with variants. Each object gets its own seeded randomness
+  // (from its square and kind), so adding an object never redraws the others differently.
+  // Variants: shape, small turn, size, tint and wash strength. Returns false for kinds drawn by stamp().
+  function asset(g, o, s, ink) {
+    const k = o.k;
+    let h = 2166136261;
+    for (const c of k + ':' + o.x + ':' + o.y) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const V = rng(h >>> 0),
+      vr = Math.floor(V() * 4),
+      blob = (r, n, jag, fill, a = 0.6) => {
+        // an irregular stone or patch: n points around a circle, pushed in and out
+        const q = new Path2D();
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * Math.PI * 2,
+            rr = r * (1 - jag + V() * jag * 2);
+          q[i ? 'lineTo' : 'moveTo'](Math.cos(t) * rr, Math.sin(t) * rr * (0.8 + V() * 0.3));
+        }
+        q.closePath();
+        g.globalAlpha = a;
+        g.fillStyle = fill;
+        g.fill(q);
+        g.globalAlpha = 1;
+        g.lineWidth = 1.1;
+        g.stroke(q);
+        return q;
+      },
+      lavis = (x, y, r, col) => {
+        // a soft round wash (shade under a thing, glow of a flame)
+        const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, col);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(x, y, r, 0, 7);
+        g.fill();
+      },
+      tint = (base, d) => {
+        // the same colour a little lighter or darker, for variety
+        const n = parseInt(base.slice(1), 16),
+          f = v => Math.max(0, Math.min(255, Math.round(v * (1 + d))));
+        return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+      },
+      STONE = '#b7ab97';
+    // natural things turn a little and change size; built things stay square to the grid
+    if (['rubble', 'rocks', 'stump', 'bush', 'tree', 'campfire', 'barrel', 'crystal'].includes(k)) {
+      g.rotate((V() - 0.5) * 1.2);
+      const sc = 0.9 + V() * 0.2;
+      g.scale(sc, sc);
+    }
+    switch (k) {
+      case 'pillar': {
+        // a round column seen from above: square plinth, shaft, a ring of flutes on some variants
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(s * 0.1, s * 0.12, s * 0.5, 'rgba(70,60,50,.35)');
+        g.restore();
+        const b = new Path2D();
+        b.rect(-s * 0.4, -s * 0.4, s * 0.8, s * 0.8);
+        ink(b, tint(STONE, (V() - 0.5) * 0.15));
+        const c = new Path2D();
+        c.arc(0, 0, s * 0.3, 0, 7);
+        ink(c, '#d9d3c6');
+        g.lineWidth = 0.7;
+        if (vr % 2) {
+          for (let i = 0; i < 12; i++) {
+            const t = (i / 12) * Math.PI * 2;
+            inkLine(
+              g,
+              Math.cos(t) * s * 0.2,
+              Math.sin(t) * s * 0.2,
+              Math.cos(t) * s * 0.28,
+              Math.sin(t) * s * 0.28,
+              V,
+              0.6,
+            );
+          }
+        } else {
+          g.beginPath();
+          g.arc(0, 0, s * 0.2, 0, 7);
+          g.stroke();
+        }
+        // light from the top left: a pale crescent
+        g.strokeStyle = 'rgba(255,255,255,.7)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(0, 0, s * 0.24, Math.PI * 1.05, Math.PI * 1.5);
+        g.stroke();
+        return true;
+      }
+      case 'pillar_broken': {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(s * 0.08, s * 0.1, s * 0.45, 'rgba(70,60,50,.3)');
+        g.restore();
+        // the stump of the shaft with a jagged top, and a fallen drum beside it
+        const c = new Path2D(),
+          n = 14;
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * Math.PI * 2,
+            r = s * (i % 3 ? 0.28 : 0.2 + V() * 0.06);
+          c[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r);
+        }
+        c.closePath();
+        ink(c, '#d4cdbf');
+        g.lineWidth = 0.7;
+        inkLine(g, -s * 0.12, -s * 0.05, s * 0.1, s * 0.08, V, 0.7);
+        const a = V() * Math.PI * 2;
+        g.save();
+        g.translate(Math.cos(a) * s * 0.36, Math.sin(a) * s * 0.36);
+        g.rotate(a);
+        const d = new Path2D();
+        d.roundRect(-s * 0.1, -s * 0.13, s * 0.2, s * 0.26, s * 0.04);
+        ink(d, '#cfc6b6');
+        g.restore();
+        return true;
+      }
+      case 'rubble': {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(0, 0, s * 0.55, 'rgba(120,110,95,.3)');
+        g.restore();
+        const n = 4 + vr;
+        for (let i = 0; i < n; i++) {
+          g.save();
+          g.translate((V() - 0.5) * s * 0.7, (V() - 0.5) * s * 0.7);
+          blob(s * (0.07 + V() * 0.09), 5 + Math.floor(V() * 3), 0.35, tint(STONE, (V() - 0.5) * 0.25));
+          g.restore();
+        }
+        // grit: a few dots
+        g.fillStyle = 'rgba(60,50,40,.6)';
+        for (let i = 0; i < 8; i++) g.fillRect((V() - 0.5) * s * 0.8, (V() - 0.5) * s * 0.8, 1.4, 1.4);
+        return true;
+      }
+      case 'rocks': {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(s * 0.1, s * 0.12, s * 0.6, 'rgba(60,55,45,.35)');
+        g.restore();
+        const n = 1 + (vr % 3);
+        for (let i = 0; i < n; i++) {
+          g.save();
+          g.translate(n > 1 ? (V() - 0.5) * s * 0.4 : 0, n > 1 ? (V() - 0.5) * s * 0.4 : 0);
+          blob(s * (n > 1 ? 0.22 : 0.36) * (0.8 + V() * 0.3), 7, 0.22, tint('#a39d90', (V() - 0.5) * 0.2), 0.75);
+          // a facet and hatching on the shaded side
+          g.lineWidth = 0.7;
+          inkLine(g, -s * 0.08, -s * 0.02, s * 0.04, -s * 0.12, V, 0.7);
+          for (let j = 0; j < 3; j++)
+            inkLine(g, s * (0.02 + j * 0.06), s * 0.12, s * (0.08 + j * 0.06), s * 0.04, V, 0.5);
+          g.restore();
+        }
+        return true;
+      }
+      case 'stump': {
+        const r = s * 0.24;
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(s * 0.06, s * 0.08, s * 0.4, 'rgba(60,50,35,.3)');
+        g.restore();
+        // roots, then the cut with its rings
+        g.lineWidth = 1.3;
+        for (let i = 0; i < 4 + vr; i++) {
+          const t = V() * Math.PI * 2;
+          inkLine(
+            g,
+            Math.cos(t) * r * 0.8,
+            Math.sin(t) * r * 0.8,
+            Math.cos(t) * r * 1.6,
+            Math.sin(t) * r * 1.6,
+            V,
+            1.2,
+          );
+        }
+        const c = blob(r, 9, 0.12, '#a8794a', 0.7);
+        g.fillStyle = 'rgba(230,205,160,.8)';
+        g.fill(c);
+        g.lineWidth = 0.6;
+        for (let i = 1; i <= 2; i++) {
+          g.beginPath();
+          g.arc(V() - 0.5, V() - 0.5, (r * i) / 3, 0, 7);
+          g.stroke();
+        }
+        g.lineWidth = 1.1;
+        g.stroke(c);
+        return true;
+      }
+      case 'log': {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(s * 0.08, s * 0.1, s * 0.6, 'rgba(60,50,35,.3)');
+        g.restore();
+        const L = s * (0.85 + V() * 0.1),
+          w = s * (0.17 + V() * 0.05),
+          b = new Path2D();
+        b.roundRect(-L / 2, -w, L, w * 2, w);
+        ink(b, tint(PAL.wood, (V() - 0.5) * 0.2));
+        g.lineWidth = 0.6;
+        for (let i = 0; i < 4; i++)
+          inkLine(g, -L * 0.4 + V() * L * 0.2, (V() - 0.5) * w, L * 0.1 + V() * L * 0.3, (V() - 0.5) * w, V, 0.6);
+        const e = new Path2D();
+        e.ellipse(L / 2 - w * 0.4, 0, w * 0.45, w * 0.9, 0, 0, 7);
+        ink(e, '#e6cda0');
+        return true;
+      }
+      case 'bush':
+        canopy(g, 0, 0, s * (0.3 + V() * 0.08), V);
+        if (vr === 3) {
+          // berries or flowers on one variant in four
+          g.fillStyle = 'rgba(180,60,70,.8)';
+          for (let i = 0; i < 6; i++) g.fillRect((V() - 0.5) * s * 0.4, (V() - 0.5) * s * 0.4, 2, 2);
+        }
+        return true;
+      case 'tree':
+        canopy(g, 0, 0, s * (0.45 + V() * 0.12), V);
+        return true;
+      case 'bridge': {
+        // planks across the square, two rails; turned with the object
+        const w = s * 0.42,
+          b = new Path2D();
+        b.rect(-w, -s * 0.52, w * 2, s * 1.04);
+        ink(b, tint(PAL.wood, (V() - 0.5) * 0.15));
+        g.lineWidth = 0.7;
+        for (let i = 1; i < 5; i++)
+          inkLine(g, -w, -s * 0.52 + (i * s * 1.04) / 5, w, -s * 0.52 + (i * s * 1.04) / 5, V, 0.7);
+        g.lineWidth = 2.2;
+        inkLine(g, -w, -s * 0.52, -w, s * 0.52, V, 2.2);
+        inkLine(g, w, -s * 0.52, w, s * 0.52, V, 2.2);
+        return true;
+      }
+      case 'torch':
+      case 'lantern': {
+        lavis(0, 0, s * 0.7, k === 'torch' ? 'rgba(240,150,50,.45)' : 'rgba(245,200,90,.45)');
+        const b = new Path2D();
+        if (k === 'torch') b.arc(0, 0, s * 0.09, 0, 7);
+        else b.rect(-s * 0.12, -s * 0.12, s * 0.24, s * 0.24);
+        ink(b, k === 'torch' ? '#7a4f2c' : '#d9b45a');
+        g.fillStyle = 'rgba(250,210,90,.9)';
+        g.beginPath();
+        g.arc(0, 0, s * 0.05, 0, 7);
+        g.fill();
+        return true;
+      }
+      case 'barricade': {
+        // a row of sharpened stakes, or crossed planks, along the square
+        const n = 4 + (vr % 2);
+        if (vr < 2)
+          for (let i = 0; i < n; i++) {
+            const x = -s * 0.42 + (i * s * 0.84) / (n - 1),
+              q = new Path2D();
+            q.moveTo(x - s * 0.06, s * 0.1);
+            q.lineTo(x, -s * 0.22);
+            q.lineTo(x + s * 0.06, s * 0.1);
+            q.closePath();
+            ink(q, tint(PAL.wood, (V() - 0.5) * 0.2));
+          }
+        else {
+          for (const a of [-0.35, 0.35]) {
+            g.save();
+            g.rotate(a);
+            const q = new Path2D();
+            q.rect(-s * 0.46, -s * 0.06, s * 0.92, s * 0.12);
+            ink(q, tint(PAL.wood, (V() - 0.5) * 0.2));
+            g.restore();
+          }
+        }
+        g.lineWidth = 1.6;
+        inkLine(g, -s * 0.46, s * 0.12, s * 0.46, s * 0.12, V, 1.6);
+        return true;
+      }
+      case 'stairs': {
+        // steps going down towards the bottom of the square: lines closer and darker
+        const b = new Path2D();
+        b.rect(-s * 0.42, -s * 0.46, s * 0.84, s * 0.92);
+        ink(b, '#cfc6b6');
+        for (let i = 1; i < 6; i++) {
+          g.lineWidth = 0.6 + i * 0.15;
+          inkLine(
+            g,
+            -s * 0.42,
+            -s * 0.46 + (i * s * 0.92) / 6,
+            s * 0.42,
+            -s * 0.46 + (i * s * 0.92) / 6,
+            V,
+            0.6 + i * 0.15,
+          );
+        }
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        g.fillStyle = 'rgba(60,50,40,.25)';
+        g.fillRect(-s * 0.42, s * 0.1, s * 0.84, s * 0.36);
+        g.restore();
+        return true;
+      }
+      case 'tent': {
+        // seen from above: two canvas slopes meeting at the ridge, guy ropes and pegs; a lit and a shaded side
+        const w = s * 0.42,
+          l = s * 0.46,
+          base = ['#c9b37f', '#b9a98a', '#a8946a', '#c2a37a'][vr],
+          d = (V() - 0.5) * 0.1,
+          cloth = tint(base, d);
+        g.lineWidth = 0.6;
+        for (const [x, y] of [
+          [-w, -l],
+          [w, -l],
+          [-w, l],
+          [w, l],
+        ])
+          inkLine(g, x * 0.8, y * 0.8, x * 1.2, y * 1.12, V, 0.6);
+        const a = new Path2D();
+        a.moveTo(-w, -l);
+        a.lineTo(0, -l);
+        a.lineTo(0, l);
+        a.lineTo(-w, l);
+        a.closePath();
+        ink(a, cloth);
+        const b = new Path2D();
+        b.moveTo(0, -l);
+        b.lineTo(w, -l);
+        b.lineTo(w, l);
+        b.lineTo(0, l);
+        b.closePath();
+        ink(b, tint(base, d - 0.25));
+        g.lineWidth = 1.8;
+        inkLine(g, 0, -l - s * 0.04, 0, l + s * 0.04, V, 1.8);
+        return true;
+      }
+      case 'campfire': {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        lavis(0, 0, s * 0.55, 'rgba(90,70,50,.25)');
+        g.restore();
+        // glow, a ring of stones, crossed logs, the flame
+        lavis(0, 0, s * 0.9, 'rgba(240,150,60,.35)');
+        const n = 7 + (vr % 3);
+        for (let i = 0; i < n; i++) {
+          const t = (i / n) * Math.PI * 2 + V() * 0.3;
+          g.save();
+          g.translate(Math.cos(t) * s * 0.32, Math.sin(t) * s * 0.32);
+          blob(s * 0.075, 6, 0.3, tint('#9b958a', (V() - 0.5) * 0.25), 0.8);
+          g.restore();
+        }
+        for (let i = 0; i < 3; i++) {
+          g.save();
+          g.rotate((i * Math.PI) / 3 + V() * 0.4);
+          const q = new Path2D();
+          q.roundRect(-s * 0.2, -s * 0.035, s * 0.4, s * 0.07, s * 0.03);
+          ink(q, '#6b4428');
+          g.restore();
+        }
+        const f = new Path2D();
+        for (let i = 0; i < 10; i++) {
+          const t = (i / 10) * Math.PI * 2,
+            r = s * (i % 2 ? 0.07 : 0.15 + V() * 0.04);
+          f[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r);
+        }
+        f.closePath();
+        g.fillStyle = 'rgba(236,120,40,.9)';
+        g.fill(f);
+        g.fillStyle = 'rgba(250,215,100,.95)';
+        g.beginPath();
+        g.arc(0, 0, s * 0.06, 0, 7);
+        g.fill();
+        g.lineWidth = 0.8;
+        g.stroke(f);
+        return true;
+      }
+      case 'crate': {
+        const a = s * (0.28 + V() * 0.05),
+          b = new Path2D();
+        b.rect(-a, -a, a * 2, a * 2);
+        ink(b, tint(PAL.wood, (V() - 0.5) * 0.2));
+        g.lineWidth = 0.7;
+        if (vr % 2) {
+          inkLine(g, -a, -a, a, a, V, 0.8);
+          inkLine(g, a, -a, -a, a, V, 0.8);
+        } else for (let i = 1; i < 3; i++) inkLine(g, -a, -a + (i * 2 * a) / 3, a, -a + (i * 2 * a) / 3, V, 0.7);
+        const r = new Path2D();
+        r.rect(-a + 2, -a + 2, a * 2 - 4, a * 2 - 4);
+        g.lineWidth = 0.5;
+        g.stroke(r);
+        return true;
+      }
+      case 'barrel': {
+        const r = s * (0.27 + V() * 0.04),
+          b = new Path2D();
+        b.arc(0, 0, r, 0, 7);
+        ink(b, tint(PAL.wood, (V() - 0.5) * 0.2));
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.arc(0, 0, r * 0.82, 0, 7);
+        g.stroke();
+        g.lineWidth = 0.6;
+        for (let i = 0; i < 6; i++) {
+          const t = (i / 6) * Math.PI + V() * 0.1;
+          inkLine(
+            g,
+            Math.cos(t) * r * 0.7,
+            Math.sin(t) * r * 0.7,
+            -Math.cos(t) * r * 0.7,
+            -Math.sin(t) * r * 0.7,
+            V,
+            0.5,
+          );
+        }
+        g.strokeStyle = 'rgba(255,255,255,.6)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(0, 0, r * 0.55, Math.PI * 1.1, Math.PI * 1.45);
+        g.stroke();
+        return true;
+      }
+    }
+    return false;
   }
 
   // a tree seen from above: cast shadow, shaded canopy (light from the top left), scalloped ink edge
@@ -4035,6 +4541,60 @@ let wcBuild;
     g.restore();
   }
 
+  // ink hatching in the shade of an outdoor wall (south and east faces), as on a hand-drawn map
+  function hatch(g, open, R) {
+    g.save();
+    g.strokeStyle = 'rgba(40,35,28,.55)';
+    for (const [a, b, x1, y1, x2, y2] of open) {
+      if (a < 0 || b < 0) continue;
+      const n = 3 + Math.floor(R() * 2);
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.3 + R() * 0.4) / n,
+          px = (x1 + (x2 - x1) * t) * S,
+          py = (y1 + (y2 - y1) * t) * S,
+          l = S * (0.14 + R() * 0.12);
+        inkLine(g, px, py, px + a * l + b * l * 0.5, py + b * l + a * l * 0.5, R, 0.6);
+      }
+    }
+    g.restore();
+  }
+
+  // split floor cells into those of walled rooms (most of the region's border is wall) and the rest
+  function roomSplit(cells, at) {
+    const set = new Set(cells.map(([x, y]) => x + ',' + y)),
+      seen = new Set(),
+      room = [],
+      open = [];
+    for (const [sx, sy] of cells) {
+      if (seen.has(sx + ',' + sy)) continue;
+      const comp = [],
+        st = [[sx, sy]];
+      seen.add(sx + ',' + sy);
+      let wall = 0,
+        edge = 0;
+      while (st.length) {
+        const [x, y] = st.pop();
+        comp.push([x, y]);
+        for (const [a, b] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const k = x + a + ',' + (y + b);
+          if (set.has(k)) {
+            if (!seen.has(k)) (seen.add(k), st.push([x + a, y + b]));
+          } else {
+            edge++;
+            if (at(x + a, y + b) === 'wall') wall++;
+          }
+        }
+      }
+      (wall >= edge * 0.5 ? room : open).push(...comp);
+    }
+    return [room, open];
+  }
+
   // ---- the static layer, built once per map
   function buildStatic(m) {
     const N = m.N,
@@ -4059,14 +4619,27 @@ let wcBuild;
     if (!dung)
       wash(
         g,
-        cellsOf('ground', 'grass', 'tree', 'outcrop', 'wall', 'path', 'mud', 'sand', 'snow'),
+        cellsOf('ground', 'grass', 'tree', 'veg', 'mound', 'outcrop', 'wall', 'path', 'mud', 'sand', 'snow'),
         BIO[m.bio] || BIO.prairie,
         0.55,
         3,
         false,
         0.3,
       );
-    let seed = 11;
+    // the undergrowth under the biome's plants: a deeper green, so no bare paper is left around a tree
+    const PLANT = ['tree', 'bush', 'pine', 'pinesnow', 'reed', 'dead'];
+    if (!dung)
+      wash(
+        g,
+        cellsOf('veg').filter(([x, y]) => PLANT.includes(m.D[x][y])),
+        m.bio === 'neige' ? '#c9d3cf' : PAL.forest,
+        0.3,
+        9,
+        true,
+        0.12,
+      );
+    let seed = 11,
+      wseed = 0;
     for (const [c, a] of [
       ['grass', 0.45],
       ['tree', 0.35],
@@ -4079,7 +4652,16 @@ let wcBuild;
       ['stone', 0.4],
       ['wood', 0.5],
       ['water', 0.8],
-    ])
+    ]) {
+      if (c === 'water') wseed = seed;
+      if (c === 'stone' || c === 'wood') {
+        // floors inside walls keep square corners (rounded ones showed the grass in the room's corners);
+        // a paved square in the open stays organic
+        const [inRoom, open] = roomSplit(cellsOf(c), at);
+        if (inRoom.length) wash(g, inRoom, WASH[c], a, seed, true, 0.05, true);
+        wash(g, open, WASH[c], a, seed++, true, 0.22);
+        continue;
+      }
       wash(
         g,
         cellsOf(c),
@@ -4089,6 +4671,7 @@ let wcBuild;
         true,
         c === 'water' ? 0.05 : 0.22,
       );
+    }
     // water: bluer middle, ink banks, a few ripples
     const water = cellsOf('water');
     if (water.length) {
@@ -4109,11 +4692,14 @@ let wcBuild;
         -0.1,
       );
       g.strokeStyle = 'rgba(35,45,55,.85)';
-      for (const loop of contours(water, N)) {
+      // the bank follows the same organic outline as the wash (same seed); no bank along the map edge
+      for (const loop of organic(water, N, wseed)) {
+        const k = loop.findIndex(p => p[2]),
+          L = k > 0 ? [...loop.slice(k), ...loop.slice(0, k)] : loop;
         g.lineWidth = 1.4;
         g.beginPath();
         let pen = false;
-        for (const [x, y, edge] of loop) {
+        for (const [x, y, edge] of [...L, L[0]]) {
           if (edge) {
             pen = false;
             continue;
@@ -4167,14 +4753,6 @@ let wcBuild;
         g.stroke();
       }
     }
-    // the grid: hand-drawn ink, a little uneven
-    g.save();
-    g.strokeStyle = 'rgba(45,40,35,.42)';
-    for (let i = 0; i <= N; i++) {
-      inkLine(g, i * S, 0, i * S, W, R, 0.75);
-      inkLine(g, 0, i * S, W, i * S, R, 0.75);
-    }
-    g.restore();
     // rock mass underground: hatching near the rooms, a pale grey further in
     const near = (x, y, d) => {
       for (let a = -d; a <= d; a++)
@@ -4263,7 +4841,12 @@ let wcBuild;
       const house =
         !dung && (inner.length >= 1 || (x1 - x0 >= 2 && y1 - y0 >= 2 && comp.length >= (x1 - x0) * (y1 - y0) * 0.8));
       if (house) houses.push({ comp, x0, x1, y0, y1 });
-      else for (const [x, y] of comp) if (!dung || near(x, y, 1)) stones(g, x, y, R, sides(x, y));
+      else
+        for (const [x, y] of comp)
+          if (!dung || near(x, y, 1)) {
+            stones(g, x, y, R, sides(x, y));
+            if (!dung) hatch(g, sides(x, y), R);
+          }
     }
     // all the roofs in one wash: fast, and the colour varies across the village
     if (houses.length) {
@@ -4277,6 +4860,7 @@ let wcBuild;
         5,
         true,
         0,
+        true,
       );
     }
     for (const { comp, x0, x1, y0, y1 } of houses) {
@@ -4318,18 +4902,34 @@ let wcBuild;
     }
     for (const [x, y] of cellsOf('tree')) canopy(g, (x + 0.5) * S, (y + 0.5) * S, S * 0.6, R);
     for (const [x, y] of cellsOf('veg')) veg(g, m.D[x][y], (x + 0.5) * S, (y + 0.5) * S, R);
-    // low mounds: a soft shadow on the lower right side
-    g.save();
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = 'rgba(90,85,60,.18)';
-    g.filter = `blur(${Math.max(2, (4 * S) / 40)}px)`;
-    for (const [x, y] of cellsOf('mound')) g.fillRect(x * S + S * 0.3, y * S + S * 0.35, S * 0.8, S * 0.8);
-    g.restore();
+    // low mounds: one organic shaded wash over the whole rise (single cells made a chequerboard)
+    wash(g, cellsOf('mound'), '#8f8670', 0.2, 13, true, 0.1);
     // objects, each with a small shadow
     for (const o of m.OBJS) stamp(g, o, R);
+    // the grid comes last, over everything, thin and light: a layer of its own that the painting never hides
+    const GR = rng(N * 17 + 5);
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.strokeStyle = 'rgba(45,40,35,.3)';
+    for (let i = 0; i <= N; i++) {
+      inkLine(g, i * S, 0, i * S, W, GR, 0.7);
+      inkLine(g, 0, i * S, W, i * S, GR, 0.7);
+    }
+    g.restore();
     return C;
   }
 
+  // one asset drawn alone at a given place (imported battle maps keep their picture; the new assets still
+  // need a drawing there): (px, py) is the top left corner of the square, cell its size in pixels
+  wcStampAt = (g, o, px, py, cell) => {
+    const S0 = S;
+    S = cell;
+    g.save();
+    g.translate(px - o.x * cell, py - o.y * cell);
+    stamp(g, o, rng(1));
+    g.restore();
+    S = S0;
+  };
   wcBuild = (m, cell) => {
     S = cell;
     return buildStatic(m);
@@ -4414,6 +5014,107 @@ function wcGet() {
   WC.k = k;
   WC.t = performance.now();
   return WC.c;
+}
+// ---- 12-assets.js
+// ---- WEB-024: the catalogue of the battle map assets (docs/battlemaps-vision.md §4).
+// Every object of the map (OBJT, 10-render.js) has a line here: family, tags, biomes, footprint and what it does
+// on the table. The drawings are in 11-watercolor.js (ink + wash, drawn in code, with variants); this file is data.
+// The engine and the AI read it to pick assets by family, biome or tactical role without the whole list.
+//   f: family (ASSET_FAM) · t: tags · b: biomes ('*' = any) · fp: footprint [w, h] in squares · rot: may turn
+//   move / vis: blocks movement / sight (1, 0, or 'shut' = only when closed) · cover: 'half' | 'full' | 0
+//   inter: the players can use it · light: radius of light in squares (0 = none) · v: number of drawn variants
+// These are hints for the generator and later layers (vision, light); they never stop a move (Fred's rule).
+const ASSET_FAM = {
+  veg: ['Vegetation', 'Végétation'],
+  geo: ['Geology', 'Géologie'],
+  arch: ['Architecture', 'Architecture'],
+  ruin: ['Ruins', 'Ruines'],
+  way: ['Ways', 'Circulation'],
+  camp: ['Camps', 'Campements'],
+  furn: ['Furniture', 'Mobilier'],
+  inter: ['Interactions', 'Interactions'],
+  dungeon: ['Dungeons', 'Donjons'],
+  magic: ['Magic', 'Magie'],
+  combat: ['Combat', 'Combat'],
+  light: ['Lights', 'Ambiance'],
+};
+const AS_OUT = ['gen', 'foret', 'prairie', 'montagne', 'volcan', 'desert', 'neige', 'marais'],
+  AS_WILD = ['foret', 'prairie', 'montagne', 'marais', 'neige', 'gen'];
+const ASSETS = {
+  // interactions
+  door: { f: 'inter', t: ['door', 'wood', 'opening'], b: '*', move: 'shut', vis: 'shut', inter: 1, v: 1 },
+  chest: { f: 'inter', t: ['chest', 'loot', 'wood'], b: '*', inter: 1, v: 1 },
+  lever: { f: 'inter', t: ['lever', 'mechanism'], b: '*', inter: 1, v: 1 },
+  trap: { f: 'inter', t: ['trapdoor', 'trap', 'secret'], b: '*', inter: 1, v: 1 },
+  altar: { f: 'inter', t: ['altar', 'temple', 'ritual'], b: '*', fp: [2, 1], cover: 'half', v: 1 },
+  // furniture
+  table: { f: 'furn', t: ['table', 'tavern', 'wood'], b: '*', cover: 'half', v: 1 },
+  chair: { f: 'furn', t: ['chair', 'tavern', 'wood'], b: '*', v: 1 },
+  bench: { f: 'furn', t: ['bench', 'temple', 'wood'], b: '*', v: 1 },
+  bed: { f: 'furn', t: ['bed', 'inn', 'house'], b: '*', v: 1 },
+  counter: { f: 'furn', t: ['counter', 'tavern', 'shop'], b: '*', cover: 'half', v: 1 },
+  shelf: { f: 'furn', t: ['bookshelf', 'library', 'wood'], b: '*', move: 1, cover: 'full', v: 1 },
+  barrel: { f: 'furn', t: ['barrel', 'storage', 'tavern'], b: '*', cover: 'half', v: 3 },
+  crate: { f: 'furn', t: ['crate', 'storage', 'camp'], b: '*', cover: 'half', v: 3 },
+  rack: { f: 'combat', t: ['weapon rack', 'armory', 'guard'], b: '*', v: 1 },
+  stall: { f: 'furn', t: ['market stall', 'market', 'village'], b: AS_OUT, fp: [2, 1], cover: 'half', v: 1 },
+  throne: { f: 'furn', t: ['throne', 'boss', 'palace'], b: '*', cover: 'half', v: 1 },
+  statue: { f: 'arch', t: ['statue', 'temple', 'cover'], b: '*', move: 1, cover: 'full', v: 1 },
+  // architecture and ruins
+  pillar: { f: 'arch', t: ['pillar', 'column', 'temple', 'cover'], b: '*', move: 1, vis: 1, cover: 'full', v: 4 },
+  pillar_broken: { f: 'ruin', t: ['broken pillar', 'ruins', 'cover'], b: '*', move: 1, cover: 'half', v: 4 },
+  rubble: { f: 'ruin', t: ['rubble', 'ruins', 'difficult'], b: '*', cover: 'half', v: 4 },
+  stairs: { f: 'arch', t: ['stairs', 'level', 'exit'], b: '*', v: 1 },
+  well: { f: 'way', t: ['well', 'village', 'water'], b: AS_OUT, move: 1, cover: 'half', v: 1 },
+  bridge: { f: 'way', t: ['bridge', 'river', 'crossing', 'wood'], b: AS_OUT, fp: [1, 3], v: 2 },
+  cart: { f: 'way', t: ['cart', 'road', 'cover'], b: AS_OUT, fp: [2, 1], move: 1, cover: 'half', v: 1 },
+  // vegetation and geology
+  tree: { f: 'veg', t: ['tree', 'forest', 'cover'], b: AS_WILD, move: 1, vis: 1, cover: 'full', v: 4 },
+  bush: { f: 'veg', t: ['bush', 'undergrowth', 'hide'], b: AS_WILD, vis: 1, cover: 'half', v: 4 },
+  stump: { f: 'veg', t: ['stump', 'forest', 'clearing'], b: AS_WILD, cover: 'half', v: 4 },
+  log: { f: 'veg', t: ['fallen log', 'forest', 'cover'], b: AS_WILD, fp: [2, 1], cover: 'half', v: 3 },
+  rocks: { f: 'geo', t: ['rocks', 'boulders', 'cover'], b: '*', move: 1, cover: 'full', v: 4 },
+  // camps
+  tent: { f: 'camp', t: ['tent', 'camp', 'bandits'], b: AS_OUT, move: 1, vis: 1, v: 3 },
+  campfire: { f: 'camp', t: ['campfire', 'camp', 'fire'], b: '*', light: 4, v: 3 },
+  // dungeons and magic
+  sarco: { f: 'dungeon', t: ['sarcophagus', 'crypt', 'tomb'], b: '*', cover: 'half', inter: 1, v: 1 },
+  bones: { f: 'dungeon', t: ['bones', 'crypt', 'lair'], b: '*', v: 1 },
+  cage: { f: 'dungeon', t: ['cage', 'prison', 'cell'], b: '*', move: 1, inter: 1, v: 1 },
+  crystal: { f: 'magic', t: ['crystals', 'cave', 'magic'], b: '*', cover: 'half', light: 1, v: 3 },
+  // combat
+  barricade: { f: 'combat', t: ['barricade', 'fortification', 'cover'], b: '*', move: 1, cover: 'half', v: 3 },
+  // lights
+  brazier: { f: 'light', t: ['brazier', 'temple', 'fire'], b: '*', light: 3, v: 1 },
+  hearth: { f: 'light', t: ['hearth', 'fireplace', 'tavern', 'fire'], b: '*', light: 3, v: 1 },
+  torch: { f: 'light', t: ['torch', 'wall', 'dungeon'], b: '*', light: 4, v: 2 },
+  lantern: { f: 'light', t: ['lantern', 'camp', 'street'], b: '*', light: 3, v: 2 },
+};
+// assets matching a query: family, a tag (any word of it), a biome, a tactical role ('cover', 'light', 'inter')
+function assetFind(q = {}) {
+  return Object.keys(ASSETS).filter(k => {
+    const a = ASSETS[k];
+    if (!OBJT[k]) return false;
+    if (q.f && a.f !== q.f) return false;
+    if (q.bio && a.b !== '*' && !a.b.includes(q.bio)) return false;
+    if (q.tag && !a.t.some(t => t.includes(q.tag))) return false;
+    if (q.role === 'cover' && !a.cover) return false;
+    if (q.role === 'light' && !a.light) return false;
+    if (q.role === 'inter' && !a.inter) return false;
+    return true;
+  });
+}
+// a short catalogue for the AI's prompt: only what suits the biome, one line per family
+function assetBrief(bio) {
+  const by = {};
+  for (const k of assetFind({ bio: bio || null })) {
+    const a = ASSETS[k],
+      role = [a.cover && a.cover + ' cover', a.light && 'light', a.inter && 'usable'].filter(Boolean).join(', ');
+    (by[a.f] = by[a.f] || []).push(`${k} (${OBJT[k].n[0]}${role ? '; ' + role : ''})`);
+  }
+  return Object.keys(by)
+    .map(f => `${ASSET_FAM[f][0]}: ${by[f].join(', ')}`)
+    .join('\n');
 }
 // ---- 15-tokens-input.js
 const IMGC = new Map();
@@ -17650,6 +18351,21 @@ const MG_WORDS = [
   [/\b(rateliers?|armurerie|weapon racks?|armou?ry)\b/, r => r.objs.push({ k: 'rack', n: 2 })],
   [/\b(etals?|stalls?)\b/, r => r.objs.push({ k: 'stall', n: 3 })],
   [/\b(arbres?|trees?)\b/, r => r.objs.push({ k: 'tree', n: 5 })],
+  // WEB-024 asset pack v1
+  [/(?<!broken )\b(piliers?|colonnes?|pillars?|columns?)\b(?! bris)/, r => r.objs.push({ k: 'pillar', n: 4 })],
+  [
+    /\b(piliers? brises?|colonnes? brisees?|broken pillars?|broken columns?)\b/,
+    r => r.objs.push({ k: 'pillar_broken', n: 3 }),
+  ],
+  [/\b(gravats|decombres|eboulis|rubble|debris)\b/, r => r.objs.push({ k: 'rubble', n: 4 })],
+  [/\b(rochers?|rocs?|blocs? de pierre|boulders?|rocks)\b/, r => r.objs.push({ k: 'rocks', n: 3 })],
+  [/\b(souches?|stumps?)\b/, r => r.objs.push({ k: 'stump', n: 3 })],
+  [/\b(troncs?|rondins?|logs?)\b/, r => r.objs.push({ k: 'log', n: 2 })],
+  [/\b(buissons?|fourres?|broussailles|bushes|shrubs?)\b/, r => r.objs.push({ k: 'bush', n: 5 })],
+  [/\b(torches?)\b/, r => r.objs.push({ k: 'torch', n: 4 })],
+  [/\b(lanternes?|lanterns?)\b/, r => r.objs.push({ k: 'lantern', n: 3 })],
+  [/\b(barricades?|palissades?|retranchements?)\b/, r => r.objs.push({ k: 'barricade', n: 3 })],
+  [/\b(escaliers?|stairs?|staircase)\b/, r => r.objs.push({ k: 'stairs', n: 1 })],
   [/\b(portes?|doors?)\b/, r => r.objs.push({ k: 'door', n: 1 })],
   [/\b(carrefour|croisement|crossroads?)\b/, r => (r.scene = 'crossroads')],
   [/\b(fermes?|farm|farmland)\b/, r => (r.scene = 'farmland')],
@@ -19191,7 +19907,8 @@ async function mgAI(text) {
 }
 function mgPrompt(text) {
   const scn = MG_SCENES.map(k => `${k} (${t('scn')[k] || k})`).join(', '),
-    obj = MG_OBJ.map(k => `${k} (${OBJT[k].n[0]})`).join(', '),
+    // WEB-024: only the assets that suit the place's biome (guessed from the words), grouped by family
+    obj = assetBrief(mgParse(text).bio),
     env = MG_ENV.map(k => `${k} (${ENVT[k].n[0]})`).join(', '),
     mons = [...new Set(MON.map(m => [].concat(m.n)[0]))].slice(0, 400).join(', ');
   return `You are the map designer of a tabletop RPG. Turn the game master's description into a JSON recipe that a map generator will draw on a square grid of tiles (1 tile = 5 ft). Answer with JSON only.
@@ -19205,7 +19922,9 @@ Fields (all optional; leave out what the description does not imply):
 - "links": optional list of {"from": 1-based building index, "to": another building index, "width": 1 or 2}. Use for requested corridors/paths between rooms. Underground rooms are connected automatically; specify direct links for important routes.
 - "ruin": 0 (intact) to 1 (collapsed). "abandoned" ≈ 0.3, "in ruins" ≈ 0.6–0.8.
 - "terrain": {"water": "none"|"river"|"lake"|"pools", "relief": "flat"|"hills"|"cliffs", "veg": 0 to 1 (trees and grass density), "road": true|false}.
-- "objs": extra objects, list of {"k": one of: ${obj}; "n": count; "near": one of ${JSON.stringify(MG_NEAR)}}. Buildings already contain their usual furniture: only add what the description adds. Doors ("door") are only ever put in existing walls: ask for them only when there are walls.
+- "objs": extra objects, list of {"k": an asset key from this catalogue (key (name; role)), by family:
+${obj}
+  "n": count; "near": one of ${JSON.stringify(MG_NEAR)}}. Buildings already contain their usual furniture: only add what the description adds. Doors ("door") are only ever put in existing walls: ask for them only when there are walls.
 - "env": hazard zones, list of {"k": one of: ${env}; "n": number of tiles (3 to 20); "near": as above}.
 - "foes": creatures, list of {"q": creature name from this bestiary: ${mons}; "n": count; "near": as above}. Use the closest bestiary name.
 - "marks": labelled landmarks, list of {"l": short label in the language of the description, "near": as above}.
