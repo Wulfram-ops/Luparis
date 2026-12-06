@@ -769,7 +769,9 @@ body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!impo
 #scene_gm{display:none}body.mp-host #scene_gm{display:flex;align-items:center}
 /* the scene is the GM's: a player sees it, the world map stays theirs to look around (pins, measure, zoom) */
 #scene_pl{display:none}body.mp-player #scene_pl{display:flex;align-items:center}
-body.mp-player :is(#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [data-town],#w_sel .w-gm,[data-pmo],[data-wshow]){display:none!important}
+#w_groups .wg-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
+#w_groups input{min-height:36px}
+body.mp-player :is(#w_groups,#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [data-town],#w_sel .w-gm,[data-pmo],[data-wshow]){display:none!important}
 .scene-call{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-radius:999px;background:var(--panel);border:2px solid var(--acc);box-shadow:0 8px 24px #0003}
 .scene-call[hidden]{display:none}.scene-call a.go{padding:6px 14px;border-radius:999px;text-decoration:none;background:var(--acc);color:#fff;font-weight:600}
 .wswitch a.call{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
