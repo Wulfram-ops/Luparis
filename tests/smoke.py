@@ -901,6 +901,17 @@ def check_pin_battlemap(browser, url: str) -> None:
     D("(leaveTown(), 1)")
     check("the map that was open is untouched", D("mgSnapshot()") == before)
     D("(memSave([]), WST.pins = WST.pins.filter(p => p.id !== 'ptest'), 1)")
+    # WEB-024 C: Enter in the correction field prepares a correction (not a whole new map); Apply, then Undo
+    snap0 = D("mgSnapshot()")
+    D("(document.body.classList.add('mode-edit'), $('map_ai_dialog').open || $('map_ai_dialog').showModal(), $('mg_fixbox').open = true, 1)")
+    page.fill("#mg_fix_q", "ajoute deux tonneaux au sud")
+    page.press("#mg_fix_q", "Enter")
+    page.wait_for_function("!document.getElementById('mg_apply').disabled")
+    same_n = D("JSON.parse(MG.pending.candidate.state).N === N && MG.pending.fix === true && $('mg_size').disabled")
+    page.click("#mg_apply")
+    barrels = D("OBJS.filter(o => o.k === 'barrel').length - JSON.parse(%s).objs.filter(o => o.k === 'barrel').length" % json.dumps(snap0))
+    D("$('undo').click()")
+    check("a correction goes through the preview and Undo takes it back", same_n and barrels == 2 and D("mgSnapshot()") == snap0, str(barrels))
     check("no page error with a pinned place's map", not errors, "; ".join(errors))
     ctx.close()
 
@@ -1722,6 +1733,51 @@ def run(chrome: str | None) -> None:
               let n = 0; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (H[x][y] === 1) n++; $('undo').click(); return n; };
             const a = low(0), b = low(1);
             return a < b && mgSnapshot() === snap;
+        })()"""))
+        # WEB-024 C: a correction changes only what it names; a zone is drawn again from the map's recipe;
+        # locked objects, tokens and notes stay
+        check("a correction sentence changes only what it names", D("""(() => {
+            const snap = mgSnapshot();
+            mgBuild(mgClean({ bio: 'foret', size: 'large', terrain: { water: 'river', veg: 0.6 } }), 11);
+            const T = OBJS.find(o => o.k === 'tree' && !mgInRect(mgZoneRect('center'), o.x, o.y)); T.lk = 1;
+            const base = mgSnapshot(), c = mgFix('retire les arbres, ajoute un pont, des ruines au nord-est', 3), d = JSON.parse(c.state);
+            const ne = [N >> 1, 0, N - 1, (N >> 1) - 1]; let walls = 0, wallsOut = 0;
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (d.F[x][y] === 4) (mgInRect(ne, x, y) ? walls++ : wallsOut++);
+            const trees = d.objs.filter(o => o.k === 'tree');
+            const ok = mgSnapshot() === base && c.done.length === 3 && !c.issues.length && d.objs.some(o => o.k === 'bridge')
+              && walls > 6 && wallsOut === 0 && trees.length === 1 && trees[0].x === T.x && trees[0].y === T.y && d.tokens.length === JSON.parse(base).tokens.length;
+            const none = mgFix('fais quelque chose de joli', 1);
+            $('undo').click();
+            return ok && !none.done.length && none.issues.length === 1 && mgSnapshot() === snap;
+        })()"""))
+        check("removing in one zone leaves the rest", D("""(() => {
+            const snap = mgSnapshot();
+            mgBuild(mgClean({ bio: 'foret', size: 'large', terrain: { veg: 0.7 } }), 4);
+            const z = mgZoneRect('center'), out = OBJS.filter(o => o.k === 'tree' && !mgInRect(z, o.x, o.y)).length;
+            const d = JSON.parse(mgFix('enlève les arbres au centre', 2).state);
+            const ok = out > 5 && !d.objs.some(o => o.k === 'tree' && mgInRect(z, o.x, o.y)) && d.objs.filter(o => o.k === 'tree').length === out;
+            $('undo').click();
+            return ok && mgSnapshot() === snap;
+        })()"""))
+        check("a zone drawn again changes only that zone, locked objects and tokens stay", D("""(() => {
+            const snap = mgSnapshot(), r = mgClean({ bio: 'foret', size: 'large', terrain: { veg: 0.5 } });
+            mgBuild(r, 8); mgKeepRecipe(null, CTX, r);
+            const z = mgZoneRect('northwest'), L = OBJS.find(o => mgInRect(z, o.x, o.y));
+            if (L) L.lk = 1;
+            const base = JSON.parse(mgSnapshot()), c = mgZoneAgain('northwest', 99), d = JSON.parse(c.state);
+            let inside = 0, outside = 0;
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (d.H[x][y] !== base.H[x][y] || d.F[x][y] !== base.F[x][y]) (mgInRect(z, x, y) ? inside++ : outside++);
+            const objsOut = JSON.stringify(d.objs.filter(o => !mgInRect(z, o.x, o.y))) === JSON.stringify(base.objs.filter(o => !mgInRect(z, o.x, o.y)));
+            const ok = inside > 0 && outside === 0 && objsOut && (!L || d.objs.some(o => o.x === L.x && o.y === L.y && o.k === L.k && o.lk))
+              && JSON.stringify(d.tokens) === JSON.stringify(base.tokens) && JSON.stringify(d.marks) === JSON.stringify(base.marks);
+            $('undo').click();
+            return ok && mgSnapshot() === snap;
+        })()"""))
+        check("the recipe follows the map when it is saved under a name", D("""(() => {
+            mgKeepRecipe(null, 'test:a', { bio: 'neige' }); mgKeepRecipe('test:a', 'test:b');
+            const ok = mgRecipeOf('test:b').bio === 'neige';
+            const o = lsGet('luparis-mg-recipes', {}); delete o['test:a']; delete o['test:b']; lsSet('luparis-mg-recipes', o);
+            return ok;
         })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {

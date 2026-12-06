@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=7e13afef0e">
+<link rel="stylesheet" href="css/luparis.css?v=911827450a">
 </head>
 <body>
 <header class="rail">
@@ -151,6 +151,16 @@
         <label class="mgwide"><span data-i18n="mg_a_need"></span><input id="mg_a_need" type="text" maxlength="300" autocomplete="off" data-i18n-ph="mg_a_need_ph"></label>
         <label class="mgwide"><span data-i18n="mg_a_no"></span><input id="mg_a_no" type="text" maxlength="300" autocomplete="off" data-i18n-ph="mg_a_no_ph"></label>
         <p class="small mgwide"><span data-i18n="mg_adv_hint"></span> <button type="button" id="mg_adv_reset" data-i18n="mg_adv_reset"></button></p>
+      </div>
+    </details>
+    <details id="mg_fixbox" class="mgadv">
+      <summary data-i18n="mg_fix"></summary>
+      <div class="mgadvgrid">
+        <label class="mgwide"><span data-i18n="mg_fix_q"></span><input id="mg_fix_q" type="text" maxlength="400" autocomplete="off" data-i18n-ph="mg_fix_ph"></label>
+        <p class="mgwide"><button type="button" id="mg_fix_go" data-i18n="mg_fix_go"></button></p>
+        <label><span data-i18n="mg_zone"></span><select id="mg_zone"></select></label>
+        <p><button type="button" id="mg_zone_go" data-i18n="mg_zone_go"></button></p>
+        <p class="small mgwide" data-i18n="mg_fix_hint"></p>
       </div>
     </details>
     <button type="button" id="mg_cancel" data-i18n="undo" hidden></button>
@@ -402,6 +412,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=f538695e3b"></script>
+<script type="module" src="app.js?v=0627aa1475"></script>
 </body>
 </html>

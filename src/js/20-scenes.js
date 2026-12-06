@@ -1529,6 +1529,8 @@ function memCur() {
 }
 function memFocus(id, n) {
   if (saveT) saveNow();
+  // the recipe of a generated map follows it when it is saved under a name (WEB-024 C)
+  if (window.mgKeepRecipe) window.mgKeepRecipe(CTX, 'mem:' + id);
   CTX = 'mem:' + id;
   CTXN = n;
   save();

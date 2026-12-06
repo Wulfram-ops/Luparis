@@ -17,3 +17,5 @@ Critère : les 9 scènes de référence (`tools/battlemap_refs.py`) se rapproche
 
 - A : PR 32 (rendu plus riche).
 - B : volet « Avancé » (`mgAdvApply`) et carte d'un lieu épinglé (`mgFromPin`, `mgPinCommit`). La taille reste sous l'aperçu. Les champs remplis l'emportent sur la phrase et redessinent l'aperçu aussitôt, avec la même graine, sans redemander à l'IA.
+- C : « Corriger la carte actuelle » (`mgFix`) et « Régénérer cette zone » (`mgZoneAgain`), recette gardée par carte (`luparis-mg-recipes`), verrou d'objet `o.lk`.
+- Proposé à Fred après C (générations encore approximatives) : meilleure de plusieurs graines avec score de fidélité et liste de ce qui n'est pas compris, puis blueprint v2 (l'IA place sur un quadrillage grossier et trace eau et chemins).
