@@ -406,6 +406,14 @@ def check_rail_and_menu(browser, url: str) -> None:
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }""")
     check("the map's right-click menu is readable in the dark theme", contrast >= 4.5, f"contrast {contrast:.2f}")
+    # Manhattan distance (Fred, 6 December): a diagonal step is 2 tiles; 7 across and 2 down = 9 tiles = 45 ft
+    md = page.evaluate("DBG(`[gridDist({x:0,y:0},{x:7,y:2}), gridDist({x:3,y:3},{x:4,y:4}), gridDist({x:5,y:1},{x:2,y:1})]`)")
+    check("map distances are Manhattan: no diagonal shortcut", md == [9, 2, 3], str(md))
+    rules_fr = page.evaluate("fetch('rules/fr.html').then(r => r.text())")
+    rules_en = page.evaluate("fetch('rules/en.html').then(r => r.text())")
+    check("the rules (FR and EN) say a diagonal step costs 2 tiles",
+          "sans diagonale" in rules_fr and "45 pieds" in rules_fr and "never diagonally" in rules_en
+          and "diagonales comprises" not in rules_fr and "diagonals included" not in rules_en)
     check("the left menu has no scrollbar at 1440×700",
           page.evaluate("(r => r.scrollHeight <= r.clientHeight + 1)(document.querySelector('header.rail'))"))
     width = "() => document.querySelector('header.rail').getBoundingClientRect().width"
