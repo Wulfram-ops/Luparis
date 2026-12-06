@@ -21,6 +21,28 @@ const MAP_PRESETS = {
     seed: 23,
     recipe: { scene: 'bridge' },
   },
+  woodland_ford: {
+    name: ['Woodland ford', 'Gué forestier'],
+    description: [
+      'A winding trail crosses the shallows between wooded banks.',
+      'Un chemin sinueux traverse un haut-fond entre deux berges boisées.',
+    ],
+    min: 16,
+    size: 'medium',
+    seed: 107,
+    recipe: { scene: 'river_ford', bio: 'foret' },
+  },
+  ruined_camp: {
+    name: ['Camp among ruins', 'Bivouac dans les ruines'],
+    description: [
+      'A campfire and four broken columns sit between gaps in the walls.',
+      'Un feu de camp et quatre colonnes brisées, entre des pans de murs ouverts.',
+    ],
+    min: 16,
+    size: 'medium',
+    seed: 68,
+    recipe: { scene: 'ruined_camp', bio: 'foret' },
+  },
   tavern: {
     name: ['Roadside tavern', 'Auberge'],
     description: [

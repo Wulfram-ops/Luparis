@@ -13,7 +13,7 @@ const mgNorm = s =>
     .replace(/[̀-ͯ]/g, '');
 // keywords, French and English; each line: words → what they add to the recipe
 const MG_WORDS = [
-  [/\b(foret|bois|sylve|forest|woods?)\b/, r => (r.bio = 'foret')],
+  [/\b(forets?|forestier(?:e|s|es)?|bois|sylve|forest|woods?|woodland)\b/, r => (r.bio = 'foret')],
   [/\b(prairie|plaines?|champs?|campagne|plains?|fields?|meadow)\b/, r => (r.bio = 'prairie')],
   [/\b(montagnes?|mont|falaises?|mountains?|cliffs?)\b/, r => (r.bio = 'montagne')],
   [/\b(volcan|volcanique|lave|volcano|lava)\b/, r => (r.bio = 'volcan')],
@@ -37,7 +37,7 @@ const MG_WORDS = [
   ],
   [/\b(salle du trone|trones?|palais|chateau|throne room|throne|palace|castle)\b/, r => r.add.push('throne_room')],
   [/\b(marches?|foire|bazar|market|bazaar|fair)\b/, r => r.add.push('market')],
-  [/\b(rivieres?|fleuve|ruisseau|torrent|stream)\b/, r => (r.terrain.water = 'river')],
+  [/\b(rivieres?|fleuves?|ruisseaux?|torrents?|rivers?|streams?)\b/, r => (r.terrain.water = 'river')],
   [/\b(lacs?|etangs?|lake|pond)\b/, r => (r.terrain.water = 'lake')],
   [/\b(mares|flaques|pools|puddles)\b/, r => (r.terrain.water = 'pools')],
   [/\b(collines?|vallonne|hills?|hilly)\b/, r => (r.terrain.relief = 'hills')],
@@ -102,6 +102,13 @@ const MG_WORDS = [
   [/\b(grande?s?|vaste|large|big)\b/, r => (r.size = 'large')],
   [/\b(immense|enorme|gigantesque|huge|vast)\b/, r => (r.size = 'huge')],
 ];
+const MG_LAVIS_WORDS = {
+  reeds: 'roseaux|roseau|reeds?',
+  riverstones: '(?:galets?(?: de riviere)?|river stones?)',
+  rubble: '(?:debris|gravats|rubble)',
+  pillar: '(?:colonnes?(?: brisees?)?|piliers?|(?:broken )?(?:columns?|pillars?))',
+  fallenlog: '(?:troncs? couches?|troncs? tombes?|fallen logs?)',
+};
 const MG_NUM = {
   un: 1,
   une: 1,
@@ -119,9 +126,25 @@ const MG_NUM = {
 function mgParse(text) {
   const s = mgNorm(text).replace(/\b(feu de camp|feux de camp|campfires?)\b/g, 'campfire'),
     r = { bio: null, scene: null, size: null, add: [], ruin: 0, objs: [], env: [], foes: [], marks: [], terrain: {} };
-  for (const [re, f] of MG_WORDS) if (re.test(s)) f(r);
-  // creatures of the bestiary named in the sentence ("trois gobelins gardent l'autel")
+  const keywords = s.replace(/\b(?:galets? de riviere|river stones?)\b/g, '');
+  for (const [re, f] of MG_WORDS) if (re.test(keywords)) f(r);
   const numRe = `(\\d+|${Object.keys(MG_NUM).join('|')})`;
+  for (const [k, words] of Object.entries(MG_LAVIS_WORDS)) {
+    const m = new RegExp(`(?:\\b${numRe}\\s+)?\\b(?:${words})\\b`).exec(s);
+    if (m) r.objs.push({ k, n: Math.min(12, +m[1] || MG_NUM[m[1]] || (k === 'fallenlog' ? 1 : 3)) });
+  }
+  if (
+    r.ruin >= 0.6 &&
+    (!r.bio || r.bio === 'foret') &&
+    (!r.scene || ['forest_clearing', 'bandit_camp'].includes(r.scene)) &&
+    r.add.length === 1 &&
+    r.add[0] === 'camp'
+  ) {
+    r.scene = 'ruined_camp';
+    r.add = [];
+    r.ruin = 0;
+  }
+  // creatures of the bestiary named in the sentence ("trois gobelins gardent l'autel")
   for (const m of MON) {
     for (const nm of [].concat(m.n || [])) {
       const k = mgNorm(nm);
@@ -159,14 +182,14 @@ function mgParse(text) {
       tree: 'arbres?|trees?',
       door: 'portes?|doors?',
     }[o.k];
-    const m = w && new RegExp(`\\b(\\d+|${Object.keys(MG_NUM).join('|')})\\s+(${w})\\b`).exec(s);
+    const m = w && new RegExp(`\\b${numRe}\\s+(${w})\\b`).exec(s);
     if (m) o.n = Math.min(12, +m[1] || MG_NUM[m[1]] || o.n);
   }
   // Basic explicit exclusions in local mode; not a full natural-language parser.
   if (/\b(sans (?:eau|riviere|lac)|no (?:water|river|lake))\b/.test(s)) r.terrain.water = 'none';
   if (/\b(sans (?:arbres|vegetation)|no (?:trees|vegetation))\b/.test(s)) {
     r.terrain.veg = 0;
-    r.objs = r.objs.filter(o => o.k !== 'tree');
+    r.objs = r.objs.filter(o => !['tree', 'reeds'].includes(o.k));
   }
   if (/\b(sans (?:pieges|ennemis|monstres)|no (?:traps|enemies|monsters))\b/.test(s)) {
     if (/sans pieges|no traps/.test(s)) r.objs = r.objs.filter(o => o.k !== 'trap');
@@ -584,7 +607,7 @@ function mgTerrain(t) {
         rad = 2 + R(Math.max(2, N / 6));
       for (let x = cx - rad; x <= cx + rad; x++)
         for (let y = cy - rad; y <= cy + rad; y++) {
-          if (!ok(x, y) || H[x][y] < 0) continue;
+          if (!ok(x, y) || H[x][y] < 0 || MG.access.has(x + ',' + y)) continue;
           const d = Math.hypot(x - cx, y - cy) / rad;
           if (d > 1) continue;
           const v = t.relief === 'cliffs' ? (d < 0.75 ? 3 : 2) : d < 0.4 ? 2 : 1;
@@ -601,7 +624,7 @@ function mgTerrain(t) {
         }
   if (typeof t.veg === 'number') {
     const p = Math.max(0, Math.min(1, t.veg));
-    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k));
+    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k) && (p > 0 || o.k !== 'reeds'));
     // trees grow in groves (3 to 7 trees around a seed), not one by one all over the map
     const groves = Math.round((p * N * N) / 45);
     for (let i = 0; i < groves; i++) {
@@ -611,7 +634,7 @@ function mgTerrain(t) {
       for (let j = 0; j < n * 2 && n > 0; j++) {
         const x = cx + R(5) - 2,
           y = cy + R(5) - 2;
-        if (ok(x, y) && H[x][y] === 0 && RNG() < 0.6) mgPut(x, y, 'tree');
+        if (ok(x, y) && H[x][y] === 0 && !MG.access.has(x + ',' + y) && RNG() < 0.6) mgPut(x, y, 'tree');
       }
     }
     for (let x = 0; x < N; x++)
@@ -861,7 +884,12 @@ function mgCover(places, T) {
       if (mgIn(rects, x, y)) continue;
       const o = objAt(x, y);
       if ((H[x][y] === 1 || H[x][y] === 2) && F[x][y] !== 4) cover++;
-      else if (o >= 0 && ['tree', 'crate', 'barrel', 'cart', 'statue', 'rock', 'stall', 'tent'].includes(OBJS[o].k))
+      else if (
+        o >= 0 &&
+        ['tree', 'crate', 'barrel', 'cart', 'statue', 'rock', 'stall', 'tent', 'pillar', 'fallenlog'].includes(
+          OBJS[o].k,
+        )
+      )
         cover++;
       else if (H[x][y] === 0 && o < 0 && !MG.access.has(x + ',' + y)) open.push({ x, y });
     }
@@ -912,6 +940,7 @@ function mgRuin(p) {
       if (F[x][y] === 4 && H[x][y] >= 2 && RNG() < p * 0.55) {
         H[x][y] = RNG() < 0.5 ? 1 : 0;
         F[x][y] = 13;
+        if (H[x][y] === 0) mgPut(x, y, 'rubble', (x + y) % 4);
       } else if (H[x][y] === 0 && RNG() < p * 0.06 && objAt(x, y) < 0) {
         H[x][y] = 1;
         F[x][y] = 13;
@@ -1142,7 +1171,14 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     if (r.scene && SCN[r.scene].bio && !r.bio)
       bio = typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio;
     const T = { ...r.terrain };
+    if (sc === 'river_ford' && T.water === 'river') T.water = null;
     if (T.road && r.add.some(a => MG_PLACES[a.k])) T.road = 'carve';
+    if (sc === 'river_ford' || sc === 'ruined_camp') {
+      if (T.road === true) T.road = null;
+      for (let x = 0; x < N; x++)
+        for (let y = 0; y < N; y++)
+          if (F[x][y] === 1 || (sc === 'ruined_camp' && F[x][y] === 11)) MG.access.add(x + ',' + y);
+    }
     mgTerrain(T);
     const places = [];
     for (const a of r.add) {
@@ -1194,9 +1230,14 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
         p => !MG.access.has(p.x + ',' + p.y),
       );
       const need = Math.max(0, o.n - have);
+      const bank =
+        !o.near && !o.place && ['reeds', 'riverstones'].includes(o.k)
+          ? c.filter(({ x, y }) => MG_DIRS.some(([a, b]) => H[x + a]?.[y + b] < 0))
+          : [];
       let put = 0;
       for (; put < need && c.length; put++) {
-        const p = o.near && o.near !== 'anywhere' ? c.shift() : c.splice(R(c.length), 1)[0];
+        const i = bank.length ? c.indexOf(bank.pop()) : o.near && o.near !== 'anywhere' ? 0 : R(c.length);
+        const [p] = c.splice(i, 1);
         OBJS.push({ x: p.x, y: p.y, k: o.k, o: false, r: R(4), ...(o.hidden ? { hid: true } : {}) });
       }
       if (put < need) MG.warnings.push(need - put + ' × ' + tr(OBJT[o.k].n));
@@ -1388,21 +1429,19 @@ function mgRecipe(text) {
   const raw = mgJSON(text);
   if (!raw || Array.isArray(raw) || typeof raw !== 'object') throw Error('json');
   const r = mgClean(raw);
-  if (
-    !(
-      r.bio ||
-      r.scene ||
-      r.add.length ||
-      r.objs.length ||
-      r.env.length ||
-      r.foes.length ||
-      r.marks.length ||
-      r.terrain.water ||
-      r.terrain.relief ||
-      r.terrain.road === true ||
-      typeof r.terrain.veg === 'number'
-    )
-  )
+  if (!(
+    r.bio ||
+    r.scene ||
+    r.add.length ||
+    r.objs.length ||
+    r.env.length ||
+    r.foes.length ||
+    r.marks.length ||
+    r.terrain.water ||
+    r.terrain.relief ||
+    r.terrain.road === true ||
+    typeof r.terrain.veg === 'number'
+  ))
     throw Error('empty recipe');
   return r;
 }
@@ -1629,40 +1668,36 @@ function mgMsg(m) {
 function paintMapPreview(d, canvas) {
   const ctx = canvas.getContext('2d'),
     n = d.N,
-    t = canvas.width / n,
-    b = B[d.bio] || B.gen;
-  const water = {
-    water: ['#6da3bd', '#32668b'],
-    ice: ['#9ccbe6', '#79a9ca'],
-    lava: ['#e67a32', '#cb4b23'],
-    swamp: ['#586b3a', '#3f5434'],
-    sand: ['#c79a5a', '#aa7f47'],
-    chasm: ['#403833', '#2b2622'],
-  }[b.pit];
+    t = canvas.width / n;
+  let picture;
+  try {
+    picture = wcBuild({ N: n, H: d.H, F: d.F, OBJS: d.objs, bio: d.bio }, Math.max(12, Math.ceil(t * 2)), d.rot);
+    ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  } catch {
+    picture = null;
+  }
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((d.rot * Math.PI) / 2);
   ctx.translate(-canvas.width / 2, -canvas.height / 2);
-  for (let x = 0; x < n; x++)
-    for (let y = 0; y < n; y++) {
-      const h = d.H[x][y],
-        f = d.F[x][y],
-        shade = (x + y) % 2;
-      ctx.fillStyle = h < 0 ? water[-h - 1] : FC[f]?.[shade] || (h > 0 ? b.top[h - 1] : b.g[shade]);
-      ctx.fillRect(x * t, y * t, t + 0.5, t + 0.5);
-    }
-  if (n <= 32) {
-    ctx.beginPath();
-    for (let i = 1; i < n; i++) {
-      const p = i * t;
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, canvas.height);
-      ctx.moveTo(0, p);
-      ctx.lineTo(canvas.width, p);
-    }
-    ctx.strokeStyle = 'rgba(20,18,14,.16)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  if (!picture) {
+    const b = B[d.bio] || B.gen,
+      water = {
+        water: ['#6da3bd', '#32668b'],
+        ice: ['#9ccbe6', '#79a9ca'],
+        lava: ['#e67a32', '#cb4b23'],
+        swamp: ['#586b3a', '#3f5434'],
+        sand: ['#c79a5a', '#aa7f47'],
+        chasm: ['#403833', '#2b2622'],
+      }[b.pit];
+    for (let x = 0; x < n; x++)
+      for (let y = 0; y < n; y++) {
+        const h = d.H[x][y],
+          f = d.F[x][y],
+          shade = (x + y) % 2;
+        ctx.fillStyle = h < 0 ? water[-h - 1] : FC[f]?.[shade] || (h > 0 ? b.top[h - 1] : b.g[shade]);
+        ctx.fillRect(x * t, y * t, t + 0.5, t + 0.5);
+      }
   }
   for (const key in d.env) {
     const [x, y] = key.split(',').map(Number);
@@ -1670,8 +1705,11 @@ function paintMapPreview(d, canvas) {
     ctx.fillRect(x * t, y * t, t, t);
   }
   for (const o of d.objs) {
-    ctx.fillStyle = o.k === 'door' ? '#f2d19a' : o.hid ? '#b47ed6' : '#5b4734';
-    ctx.fillRect((o.x + 0.2) * t, (o.y + 0.2) * t, t * 0.6, t * 0.6);
+    if (picture && !o.hid) continue;
+    ctx.fillStyle = o.hid ? '#b47ed6' : '#5b4734';
+    const inset = picture ? 0.16 : 0.2,
+      size = picture ? 0.3 : 0.6;
+    ctx.fillRect((o.x + inset) * t, (o.y + inset) * t, t * size, t * size);
   }
   for (const k of d.tokens) {
     ctx.fillStyle = k.cid ? '#4e9ee9' : k.hid ? '#b47ed6' : '#e06055';

@@ -546,48 +546,90 @@ const SCN = {
   river_ford: {
     bio: () => (RNG() < 0.5 ? 'foret' : 'prairie'),
     run() {
-      const w = Math.max(3, Math.round(N / 7)) + R(2),
-        riv = orient(wander(N, 2, N - w - 2, w));
-      for (const [x, y] of riv) if (ok(x, y)) H[x][y] = -2;
+      const phase = RNG() * 2,
+        offset = (RNG() - 0.5) * 0.12,
+        halfTrail = Math.max(1.05, N * 0.047),
+        trail = x => N * (0.53 + offset + 0.12 * Math.sin((x * 4.1) / N + phase) - (0.16 * x) / N),
+        channel = y => N * (0.5 + 0.095 * Math.sin((y * 6.4) / N + phase)),
+        bank = y => N * (0.142 + 0.028 * Math.cos((y * 7) / N + phase));
       for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++)
-          if (H[x][y] === -2) {
-            let c = 0;
-            for (const [a, b] of [
-              [1, 0],
-              [-1, 0],
-              [0, 1],
-              [0, -1],
-            ])
-              if (ok(x + a, y + b) && H[x + a][y + b] !== -2) c++;
-            if (c) H[x][y] = -1;
+        for (let y = 0; y < N; y++) {
+          const shore = Math.abs(x - channel(y)) - bank(y),
+            path = Math.abs(y - trail(x)),
+            grove = noise(x, y);
+          if (path <= halfTrail) F[x][y] = 1;
+          if (shore < 0) {
+            H[x][y] = path <= halfTrail + 0.45 || shore > -Math.max(1.2, N * 0.034) ? -1 : -2;
+          } else if (path > halfTrail + 1) {
+            let k;
+            if (shore < 1.65 && RNG() < 0.56) k = RNG() < 0.62 ? 'reeds' : 'riverstones';
+            else if (shore > 1.8 && grove > 0.63 && RNG() < 0.4) k = 'tree';
+            else if (shore > 2.4 && grove > 0.52 && RNG() < 0.022) k = 'fallenlog';
+            if (k) OBJS.push({ x, y, k, o: false, r: k === 'reeds' ? 0 : R(4) });
+            if (grove > 0.59) F[x][y] = 6;
           }
-      const D = distMap(riv),
-        horiz = Math.abs(riv[0][0] - riv[riv.length - 1][0]) > Math.abs(riv[0][1] - riv[riv.length - 1][1]),
-        k = 3 + R(N - 6);
-      for (let t2 = 0; t2 < N; t2++)
-        for (let o = 0; o < 2; o++) {
-          const [x, y] = horiz ? [k + o, t2] : [t2, k + o];
-          if (!ok(x, y)) continue;
-          if (H[x][y] < 0) H[x][y] = -1;
-          else F[x][y] = 1;
         }
-      for (let i = 0; i < N / 3; i++) {
-        const [x, y] = riv[R(riv.length)];
-        if (ok(x, y) && H[x][y] === -1 && RNG() < 0.5) H[x][y] = 1;
-      }
+    },
+  },
+  ruined_camp: {
+    bio: 'foret',
+    run() {
+      const mid = Math.floor(N / 2),
+        border = Math.max(0, Math.floor((N - 6) / 2)),
+        left = Math.min(Math.round(N * 0.2), border),
+        right = N - 1 - left,
+        top = Math.min(Math.round(N * 0.22), border),
+        bottom = N - 1 - top,
+        opening = Math.max(1, Math.round(N * 0.055)),
+        pillars = Math.max(1, Math.round(N * 0.13)),
+        bend = (RNG() - 0.5) * N * 0.13;
       for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++)
-          if (!F[x][y] && H[x][y] === 0) {
-            const d = D[x][y];
-            if (d === 1 && RNG() < 0.3) H[x][y] = 1;
-            else if (d > 2 && RNG() < 0.18 + noise(x, y) * 0.2)
-              H[x][y] = pickw([
-                [1, 1],
-                [2, 2],
-                [3, 2],
-              ]);
+        for (let y = 0; y < N; y++) {
+          const dx = Math.abs(x - mid),
+            dy = Math.abs(y - mid),
+            horizontal = x >= left && x <= right && (y === top || y === bottom),
+            vertical = y >= top && y <= bottom && (x === left || x === right),
+            inside = x > left && x < right && y > top && y < bottom;
+          if (horizontal || vertical) {
+            const gap = horizontal ? dx : dy;
+            if (gap <= opening) F[x][y] = horizontal ? 1 : 11;
+            else if (gap === opening + 1 || RNG() < 0.085) {
+              F[x][y] = 13;
+              OBJS.push({ x, y, k: 'rubble', o: false, r: R(4) });
+            } else {
+              H[x][y] = 2;
+              F[x][y] = 4;
+            }
+          } else if ((x > right || y > bottom + 1) && Math.abs(0.9 * x + y - 1.65 * N) <= Math.max(1.1, N * 0.038)) {
+            H[x][y] = -1;
+          } else if (
+            Math.abs(x - mid - bend * Math.sin(((y - top) / (bottom - top)) * Math.PI * 2)) <= Math.max(0.65, N * 0.032)
+          ) {
+            F[x][y] = 1;
+          } else if (
+            (dy <= opening && Math.min(Math.abs(x - left), Math.abs(x - right)) <= 1) ||
+            (inside && Math.hypot(dx, dy) < N * 0.095)
+          ) {
+            F[x][y] = 11;
+          } else if (noise(x, y) > (inside ? 0.68 : 0.55)) {
+            F[x][y] = 6;
+            if ((!inside || (dx > pillars + 1 && dy > opening + 1)) && RNG() < (inside ? 0.22 : 0.13)) {
+              OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
+            }
           }
+        }
+      OBJS.push({ x: mid, y: mid, k: 'campfire', o: false, r: 0 });
+      for (const dx of [-pillars, pillars])
+        for (const dy of [-pillars, pillars]) {
+          const x = mid + dx,
+            y = mid + dy;
+          if (x > left && x < right && y > top && y < bottom) OBJS.push({ x, y, k: 'pillar', o: false, r: 0 });
+        }
+      for (const [x, y] of [
+        [left + 2, top + 2],
+        [right - 2, top + 1],
+      ])
+        if (ok(x, y) && objAt(x, y) < 0 && F[x][y] !== 1) OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
     },
   },
   marsh_walk: {
@@ -1646,6 +1688,7 @@ const SCN_ORDER = [
   'cave',
   'dungeon',
   'ruins',
+  'ruined_camp',
   'graveyard',
   'river_ford',
   'bridge',
@@ -1692,7 +1735,16 @@ const SCN_BIO = {
     'ruins',
     'graveyard',
   ],
-  foret: ['forest_road', 'forest_clearing', 'bandit_camp', 'river_ford', 'crossroads', 'tavern', 'ruins'],
+  foret: [
+    'forest_road',
+    'forest_clearing',
+    'bandit_camp',
+    'river_ford',
+    'crossroads',
+    'tavern',
+    'ruins',
+    'ruined_camp',
+  ],
   montagne: ['mtn_bend', 'mtn_pass', 'cave', 'ruins', 'bridge'],
   volcan: ['lava_field', 'cave', 'mtn_pass', 'ruins'],
   desert: ['oasis', 'ruins', 'mtn_pass', 'crossroads', 'village_square'],

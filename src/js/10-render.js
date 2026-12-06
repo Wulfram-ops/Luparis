@@ -59,14 +59,14 @@ function zoomAt(k, mx, my) {
   camSet();
   drawMove();
 }
-function view(x, y) {
-  switch (rot) {
+function view(x, y, turn = rot, size = N) {
+  switch (turn) {
     case 1:
-      return [N - 1 - y, x];
+      return [size - 1 - y, x];
     case 2:
-      return [N - 1 - x, N - 1 - y];
+      return [size - 1 - x, size - 1 - y];
     case 3:
-      return [y, N - 1 - x];
+      return [y, size - 1 - x];
     default:
       return [x, y];
   }
@@ -832,6 +832,11 @@ const OBJT = {
   rack: { n: ['Weapon rack', "Râtelier d'armes"] },
   stall: { n: ['Market stall', 'Étal'] },
   tree: { n: ['Tree', 'Arbre'] },
+  reeds: { n: ['Reeds', 'Roseaux'], lavis: true },
+  riverstones: { n: ['River stones', 'Galets de rivière'], lavis: true },
+  rubble: { n: ['Masonry rubble', 'Débris de maçonnerie'], lavis: true },
+  pillar: { n: ['Broken column', 'Colonne brisée'], lavis: true },
+  fallenlog: { n: ['Fallen log', 'Tronc couché'], lavis: true },
 };
 let objSel = 'door',
   prefSel = 'tavern',
@@ -906,6 +911,10 @@ function drawObj0(o, vx, vy, h) {
   const [cx, cy] = scr(vx, vy, h),
     Z = LH,
     k = o.k;
+  if (OBJT[k]?.lavis) {
+    wcAsset(ctx, { ...o, r: ((o.r || 0) + rot) % 4 }, cx + TW / 2, cy + TW / 2, TW);
+    return;
+  }
   if (k === 'door') {
     const ax = doorAxis(o.x, o.y),
       hz = Z * 1.9,

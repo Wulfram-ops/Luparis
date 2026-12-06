@@ -1249,14 +1249,14 @@ function zoomAt(k, mx, my) {
   camSet();
   drawMove();
 }
-function view(x, y) {
-  switch (rot) {
+function view(x, y, turn = rot, size = N) {
+  switch (turn) {
     case 1:
-      return [N - 1 - y, x];
+      return [size - 1 - y, x];
     case 2:
-      return [N - 1 - x, N - 1 - y];
+      return [size - 1 - x, size - 1 - y];
     case 3:
-      return [y, N - 1 - x];
+      return [y, size - 1 - x];
     default:
       return [x, y];
   }
@@ -2022,6 +2022,11 @@ const OBJT = {
   rack: { n: ['Weapon rack', "Râtelier d'armes"] },
   stall: { n: ['Market stall', 'Étal'] },
   tree: { n: ['Tree', 'Arbre'] },
+  reeds: { n: ['Reeds', 'Roseaux'], lavis: true },
+  riverstones: { n: ['River stones', 'Galets de rivière'], lavis: true },
+  rubble: { n: ['Masonry rubble', 'Débris de maçonnerie'], lavis: true },
+  pillar: { n: ['Broken column', 'Colonne brisée'], lavis: true },
+  fallenlog: { n: ['Fallen log', 'Tronc couché'], lavis: true },
 };
 let objSel = 'door',
   prefSel = 'tavern',
@@ -2096,6 +2101,10 @@ function drawObj0(o, vx, vy, h) {
   const [cx, cy] = scr(vx, vy, h),
     Z = LH,
     k = o.k;
+  if (OBJT[k]?.lavis) {
+    wcAsset(ctx, { ...o, r: ((o.r || 0) + rot) % 4 }, cx + TW / 2, cy + TW / 2, TW);
+    return;
+  }
   if (k === 'door') {
     const ax = doorAxis(o.x, o.y),
       hz = Z * 1.9,
@@ -3338,7 +3347,7 @@ function tick() {
 // ---- "Lavis & Aquarelle" battle map: the whole static map (paper, washes, ink, hatching, stamps) is painted once
 // into an offscreen canvas, in view coordinates; drawNow only lays it under the tokens, zones and tools.
 // Rebuilt when the terrain, the objects, the biome, the size or the rotation change.
-let wcBuild;
+let wcBuild, wcAsset;
 {
   // Luparis — "Lavis & Aquarelle" battle map mock-up.
   // Static layer (paper, washes, ink, hatching, stamps) is drawn once into an offscreen canvas;
@@ -3347,10 +3356,10 @@ let wcBuild;
   const PAL = {
     paper: '#f2e8d3',
     ink: '#2f261d',
-    water: '#5f8fa8',
+    water: '#78a6aa',
     floor: '#c9a46c',
     stone: '#b7ab97',
-    path: '#c7a676',
+    path: '#c0985d',
     grass: '#8faa63',
     forest: '#5f7f43',
     rock: '#8d877b',
@@ -3362,7 +3371,7 @@ let wcBuild;
   };
   const BIO = {
     gen: '#b5ba92',
-    foret: '#9db36f',
+    foret: '#aab378',
     prairie: '#b2bf78',
     montagne: '#b3ad97',
     volcan: '#8e7c6c',
@@ -3383,6 +3392,81 @@ let wcBuild;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+
+  wcAsset = (g, o, cx, cy, size) => {
+    const R = rng(o.x * 463 + o.y * 173 + 11);
+    g.save();
+    g.translate(cx, cy);
+    g.scale(size, size);
+    g.rotate(((o.r || 0) * Math.PI) / 2);
+    g.lineWidth = 0.026;
+    g.lineJoin = g.lineCap = 'round';
+    const shape = (path, pigment) => {
+      const p = new Path2D(path);
+      g.fillStyle = pigment;
+      g.fill(p);
+      g.strokeStyle = '#40362b';
+      g.stroke(p);
+    };
+    const ellipse = (x, y, rx, ry, pigment) => {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, -0.15, 0, Math.PI * 2);
+      g.fillStyle = pigment;
+      g.fill();
+    };
+    const detail = (path, color) => {
+      g.strokeStyle = color;
+      g.stroke(new Path2D(path));
+    };
+    if (o.k === 'reeds') {
+      ellipse(0, 0.26, 0.4, 0.16, '#6d70485c');
+      for (let i = 0; i < 9; i++) {
+        const x = (R() - 0.5) * 0.78,
+          y = -0.17 - R() * 0.31,
+          base = x * 0.38;
+        shape(`M${base} .34 Q${x} .08 ${x} ${y} Q${x + 0.11} .03 ${base} .34Z`, '#8d944fbf');
+        if (i % 3 === 0) ellipse(x, y + 0.03, 0.037, 0.075, '#855431');
+      }
+    } else if (o.k === 'pillar') {
+      ellipse(0.1, 0.3, 0.36, 0.16, '#63574156');
+      shape('M-.34 .19 Q0 .05 .32 .18 L.33 .31 Q0 .47 -.34 .32Z', '#a69a82');
+      shape('M-.23 -.27 L-.21 .22 Q0 .36 .22 .2 L.23 -.28Z', '#d2c4a8');
+      shape('M-.24 -.27 Q-.25 -.43 .04 -.44 Q.27 -.43 .23 -.28 Q.11 -.14 -.24 -.27Z', '#efe2c8');
+      detail('M-.12 -.24 L-.09 .2 M.01 -.22 L.04 .21 M.13 -.24 L.15 .16 M-.07 -.4 L.02 -.34 L-.02 -.29', '#77644c');
+    } else if (o.k === 'fallenlog') {
+      ellipse(0.05, 0.13, 0.44, 0.22, '#55583b4f');
+      shape(
+        'M-.43 -.15 L-.16 -.22 L.03 -.17 L.24 -.31 L.31 -.27 L.26 -.12 L.39 -.1 Q.56 .02 .42 .19 L.04 .25 L-.15 .2 L-.41 .23Z',
+        '#9d7049',
+      );
+      shape('M.42 -.12 Q.57 -.04 .49 .12 Q.41 .26 .33 .14 Q.25 .01 .42 -.12Z', '#d6ae77');
+      detail(
+        'M-.38 -.06 Q-.17 -.11 .16 -.04 M-.39 .06 L.22 .04 M-.28 .14 L.18 .13 M.43 -.06 Q.32 .08 .43 .13 Q.49 .06 .45 .02',
+        '#624833',
+      );
+      detail('M-.31 -.1 L-.2 -.12 M-.3 .13 L-.19 .11', '#aca66d');
+    } else {
+      const broken = o.k === 'rubble';
+      for (const [x, y, s] of [
+        [-0.18, 0.16, 0.23],
+        [0.12, -0.12, 0.29],
+        [0.3, 0.24, 0.12],
+      ]) {
+        g.save();
+        g.translate(x, y);
+        g.rotate((R() - 0.5) * 1.4);
+        g.scale(s, s);
+        g.lineWidth = 0.085;
+        ellipse(0.14, 0.34, 0.97, 0.48, '#58605843');
+        if (broken) shape('M-.95 .23 L-.51 -.72 L.33 -.85 L.85 -.33 L.76 .52 L-.02 .77Z', '#b6a58d');
+        else shape('M-.95 .22 Q-.92 -.63 -.24 -.71 Q.34 -.92 .72 -.39 Q1 .08 .74 .5 Q.02 .86 -.69 .54Z', '#a2a59c');
+        detail('M-.65 .08 Q-.45 -.39 .14 -.48 M.21 .44 L.55 .25', '#f3e7d0');
+        if (broken) detail('M.32 -.66 L.05 -.13 L-.39 .11 M.36 .39 L.58 .2', '#746350');
+        g.restore();
+      }
+    }
+    g.restore();
+  };
 
   // ---- procedural paper: white cold-pressed watercolour paper, no image to download
   function paper(w, h) {
@@ -3431,6 +3515,18 @@ let wcBuild;
       g.fillStyle = gr;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    // Broader pools make the pigment vary across several adjacent cells.
+    for (let i = 0; i < n / 7; i++) {
+      const x = R() * w,
+        y = R() * h,
+        r = S * (0.45 + R() * 1.15),
+        gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, '#000b');
+      gr.addColorStop(0.5, '#0006');
+      gr.addColorStop(1, '#0000');
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
     for (let i = 0; i < w * h * 0.03; i++) {
       g.fillStyle = `rgba(0,0,0,${R() * 0.5})`;
       g.fillRect(R() * w, R() * h, 1.5, 1.5);
@@ -3459,7 +3555,8 @@ let wcBuild;
         : 'outcrop';
     if (f === 2 || f === 4 || f === 7) return m.bio === 'donjon' ? 'stone' : f === 2 ? 'stone' : 'rockfloor';
     if (f === 3 || f === 5) return 'wood';
-    if (f === 1 || f === 11) return 'path';
+    if (f === 1) return 'path';
+    if (f === 11) return 'earth';
     if (f === 6) return 'grass';
     if (f === 8) return 'snow';
     if (f === 9) return 'sand';
@@ -3485,7 +3582,7 @@ let wcBuild;
 
   // one wash: the region's cells, softened, with uneven pigment (granulation, blooms) and a darker dried edge.
   // spread > 0 lets the colour bleed past the cells like a loose brush.
-  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18) {
+  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18, outline) {
     if (!cells.length) return;
     // work only on the cells' bounding box (plus a margin for the bleed): much faster on big maps
     let x0 = 1e9,
@@ -3512,15 +3609,17 @@ let wcBuild;
     // (a crisp edge reads as a dried wash; a wide blur read as an out-of-focus ground)
     m.translate(-ox, -oy);
     m.fillStyle = '#000';
-    for (const [x, y] of cells) {
-      const e = S * spread;
-      m.beginPath();
-      m.moveTo(x * S - e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), (y + 1) * S + e * R());
-      m.lineTo(x * S - e * R(), (y + 1) * S + e * R());
-      m.fill();
-    }
+    if (outline) m.fill(outline, 'evenodd');
+    else
+      for (const [x, y] of cells) {
+        const e = S * spread;
+        m.beginPath();
+        m.moveTo(x * S - e * R(), y * S - e * R());
+        m.lineTo((x + 1) * S + e * R(), y * S - e * R());
+        m.lineTo((x + 1) * S + e * R(), (y + 1) * S + e * R());
+        m.lineTo(x * S - e * R(), (y + 1) * S + e * R());
+        m.fill();
+      }
     const P = new OffscreenCanvas(w, h),
       p = P.getContext('2d');
     p.filter = `blur(${Math.max(1, Math.round(S * 0.06))}px)`;
@@ -3532,7 +3631,7 @@ let wcBuild;
     p.fillRect(0, 0, w, h);
     // granulation: lift some pigment off in soft patches
     p.globalCompositeOperation = 'destination-out';
-    p.globalAlpha = 0.35;
+    p.globalAlpha = 0.53;
     p.drawImage(noise(W0, H0), -ox + (R() - 0.5) * 4 * S, -oy + (R() - 0.5) * 4 * S);
     g.save();
     g.globalCompositeOperation = 'multiply';
@@ -3560,51 +3659,93 @@ let wcBuild;
     g.restore();
   }
 
-  // outline loops of a set of cells, smoothed (Chaikin) so banks and shores read as curves
+  // Follow the cell edges, average out stair steps, then round the remaining corners.
   function contours(cells, N) {
-    const inSet = new Set(cells.map(([x, y]) => x + ',' + y)),
-      has = (x, y) => inSet.has(x + ',' + y),
-      edges = new Map(),
-      key = (x, y) => x + ',' + y;
-    const add = (a, b) => edges.set(key(...a), b);
+    const key = (x, y) => y * (N + 1) + x,
+      occupied = new Set(cells.map(([x, y]) => key(x, y))),
+      has = (x, y) => x >= 0 && x < N && occupied.has(key(x, y)),
+      edges = new Map();
+    const add = (x, y, d) => {
+      const k = key(x, y);
+      if (!edges.has(k)) edges.set(k, new Set());
+      edges.get(k).add(d);
+    };
     for (const [x, y] of cells) {
-      if (!has(x, y - 1)) add([x, y], [x + 1, y]);
-      if (!has(x + 1, y)) add([x + 1, y], [x + 1, y + 1]);
-      if (!has(x, y + 1)) add([x + 1, y + 1], [x, y + 1]);
-      if (!has(x - 1, y)) add([x, y + 1], [x, y]);
+      if (!has(x, y - 1)) add(x, y, 0);
+      if (!has(x + 1, y)) add(x + 1, y, 1);
+      if (!has(x, y + 1)) add(x + 1, y + 1, 2);
+      if (!has(x - 1, y)) add(x, y + 1, 3);
     }
-    const loops = [];
+    const loops = [],
+      step = [1, N + 1, -1, -N - 1];
     while (edges.size) {
-      const [k0, v0] = edges.entries().next().value;
-      edges.delete(k0);
-      const loop = [k0.split(',').map(Number), v0];
-      let cur = v0;
-      for (let i = 0; i < 10000; i++) {
-        const nx = edges.get(key(...cur));
-        if (!nx) break;
-        edges.delete(key(...cur));
-        loop.push(nx);
-        cur = nx;
-      }
-      // drop the map edge itself: a river leaving the map has no bank there
+      const [start, choices] = edges.entries().next().value,
+        loop = [];
+      let k = start,
+        d = choices.values().next().value;
+      do {
+        const next = edges.get(k);
+        next.delete(d);
+        if (!next.size) edges.delete(k);
+        loop.push([k % (N + 1), Math.floor(k / (N + 1))]);
+        k += step[d];
+        const exits = edges.get(k);
+        // A right turn keeps corner-touching islands on separate contours.
+        d = [(d + 1) % 4, d, (d + 3) % 4].find(turn => exits?.has(turn));
+      } while (k !== start && d !== undefined);
       loops.push(loop);
     }
     const chaikin = pts => {
       const o = [];
-      for (let i = 0; i < pts.length - 1; i++) {
+      for (let i = 0; i < pts.length; i++) {
         const [ax, ay] = pts[i],
-          [bx, by] = pts[i + 1];
+          [bx, by] = pts[(i + 1) % pts.length];
         o.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
       }
       return o;
     };
-    return loops.map(l =>
-      chaikin(chaikin(chaikin(chaikin(l)))).map(([x, y]) => [
+    return loops.map(loop => {
+      const reach = Math.min(3, Math.floor(loop.length / 7));
+      const softened = loop.map(([x, y], i) => {
+        let ax = 0,
+          ay = 0,
+          mass = 0;
+        for (let d = -reach; d <= reach; d++) {
+          const [u, v] = loop[(i + d + loop.length) % loop.length],
+            weight = reach + 1 - Math.abs(d);
+          ax += u * weight;
+          ay += v * weight;
+          mass += weight;
+        }
+        return [
+          x === 0 || x === N ? x : ax / mass + Math.sin(x * 1.4 + y * 0.9) * 0.13,
+          y === 0 || y === N ? y : ay / mass + Math.sin(y * 1.3 - x * 0.95) * 0.13,
+        ];
+      });
+      return chaikin(chaikin(softened)).map(([x, y]) => [
         x,
         y,
         x <= 0.01 || y <= 0.01 || x >= N - 0.01 || y >= N - 0.01,
-      ]),
-    );
+      ]);
+    });
+  }
+
+  function contourPath(loops, banksOnly = false) {
+    const path = new Path2D();
+    for (const loop of loops) {
+      let pen = false;
+      for (const [x, y, edge] of banksOnly ? [...loop, loop[0]] : loop) {
+        if (edge && banksOnly) {
+          pen = false;
+          continue;
+        }
+        if (pen) path.lineTo(x * S, y * S);
+        else path.moveTo(x * S, y * S);
+        pen = true;
+      }
+      if (!banksOnly) path.closePath();
+    }
+    return path;
   }
 
   // a slightly trembling ink line
@@ -3628,6 +3769,7 @@ let wcBuild;
     const cx = (o.x + 0.5) * S,
       cy = (o.y + 0.5) * S,
       k = o.k;
+    if (OBJT[k]?.lavis) return wcAsset(g, o, cx, cy, S);
     g.save();
     g.translate(cx, cy);
     g.rotate(((o.r || 0) * Math.PI) / 2);
@@ -3765,6 +3907,24 @@ let wcBuild;
         g.beginPath();
         g.arc(0, 0, s * 0.6, 0, 7);
         g.fill();
+        if (k === 'campfire') {
+          g.strokeStyle = PAL.ink;
+          g.lineWidth = s * 0.045;
+          g.beginPath();
+          g.moveTo(-s * 0.19, s * 0.14);
+          g.lineTo(s * 0.18, -s * 0.05);
+          g.moveTo(s * 0.19, s * 0.14);
+          g.lineTo(-s * 0.18, -s * 0.05);
+          g.stroke();
+          const flame = P();
+          flame.moveTo(-s * 0.13, s * 0.1);
+          flame.quadraticCurveTo(-s * 0.23, -s * 0.03, -s * 0.11, -s * 0.15);
+          flame.quadraticCurveTo(-s * 0.11, -s * 0.04, -s * 0.04, -s * 0.11);
+          flame.quadraticCurveTo(s * 0.06, -s * 0.19, s * 0.015, -s * 0.32);
+          flame.quadraticCurveTo(s * 0.24, -s * 0.15, s * 0.13, s * 0.1);
+          flame.closePath();
+          ink(flame, '#efac43');
+        }
         break;
       }
       case 'sarco':
@@ -3870,7 +4030,7 @@ let wcBuild;
         g.stroke(p);
         break;
       case 'tree':
-        canopy(g, 0, 0, s * 0.5, R);
+        canopy(g, 0, -s * 0.09, s * (0.48 + R() * 0.19), R);
         break;
       default:
         p.arc(0, 0, s * 0.25, 0, 7);
@@ -3881,11 +4041,12 @@ let wcBuild;
 
   // a tree seen from above: cast shadow, shaded canopy (light from the top left), scalloped ink edge
   function canopy(g, x, y, r, R) {
-    const n = 10,
+    const n = 14,
       p = new Path2D();
+    const radii = Array.from({ length: n }, () => r * (0.69 + R() * 0.36));
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2,
-        rr = r * (0.8 + R() * 0.25),
+        rr = radii[i % n],
         px = x + Math.cos(a) * rr,
         py = y + Math.sin(a) * rr;
       if (!i) p.moveTo(px, py);
@@ -3895,26 +4056,46 @@ let wcBuild;
         p.quadraticCurveTo(x + Math.cos(am) * cr, y + Math.sin(am) * cr, px, py);
       }
     }
+    p.closePath();
+    g.save();
+    g.translate(x, y);
+    g.scale(r, r);
+    const roots = new Path2D(
+      'M-.08 .1 Q.1 .59 -.04 .83 L-.27 1.01 L-.08 .93 L-.01 1.09 L.07 .91 L.32 1.01 L.16 .84 Q.2 .63 .25 .34Z',
+    );
+    g.fillStyle = '#937651';
+    g.fill(roots);
+    g.strokeStyle = '#59452f';
+    g.lineWidth = 0.04;
+    g.stroke(roots);
+    g.restore();
     g.save();
     g.globalCompositeOperation = 'multiply';
     // canopy: mid green, dark lower right, light upper left
     const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r * 1.1);
-    gr.addColorStop(0, 'rgba(170,195,120,.9)');
-    gr.addColorStop(0.55, 'rgba(105,140,75,.85)');
-    gr.addColorStop(1, 'rgba(55,85,45,.9)');
+    gr.addColorStop(0, '#aeb46ac9');
+    gr.addColorStop(0.55, '#748344d9');
+    gr.addColorStop(1, '#47563be9');
     g.fillStyle = gr;
     g.fill(p);
     g.globalCompositeOperation = 'source-over';
-    // a few leaf clusters
-    g.strokeStyle = 'rgba(40,55,30,.5)';
-    g.lineWidth = 0.8;
-    for (let i = 0; i < 5; i++) {
+    g.save();
+    g.clip(p);
+    g.strokeStyle = '#3e452c96';
+    g.lineWidth = Math.max(0.55, r * 0.039);
+    for (let i = 0; i < 12; i++) {
       const a = R() * Math.PI * 2,
-        d = r * (0.2 + R() * 0.45);
+        d = r * (0.2 + R() * 0.62),
+        cx = x + Math.cos(a) * d,
+        cy = y + Math.sin(a) * d,
+        leaf = r * (0.1 + R() * 0.24);
       g.beginPath();
-      g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * 0.18, Math.PI * 0.1, Math.PI * 1.1);
-      g.stroke();
+      g.arc(cx, cy, leaf, a, a + Math.PI * (i % 3 ? 1.3 : 2));
+      g.fillStyle = i % 3 ? '#dbc17e55' : '#364b303c';
+      g.fill();
+      if (i % 2) g.stroke();
     }
+    g.restore();
     g.strokeStyle = 'rgba(40,35,28,.85)';
     g.lineWidth = 1;
     g.stroke(p);
@@ -4059,18 +4240,16 @@ let wcBuild;
     if (!dung)
       wash(
         g,
-        cellsOf('ground', 'grass', 'tree', 'outcrop', 'wall', 'path', 'mud', 'sand', 'snow'),
+        cellsOf('ground', 'grass', 'tree', 'outcrop', 'wall', 'path', 'earth', 'mud', 'sand', 'snow'),
         BIO[m.bio] || BIO.prairie,
-        0.55,
+        0.47,
         3,
         false,
         0.3,
       );
     let seed = 11;
     for (const [c, a] of [
-      ['grass', 0.45],
       ['tree', 0.35],
-      ['path', 0.45],
       ['sand', 0.5],
       ['mud', 0.5],
       ['snow', 0.4],
@@ -4078,64 +4257,81 @@ let wcBuild;
       ['rockfloor', 0.45],
       ['stone', 0.4],
       ['wood', 0.5],
-      ['water', 0.8],
     ])
-      wash(
-        g,
-        cellsOf(c),
-        c === 'water' ? LIQ[m.bio] || WASH.water : WASH[c],
-        a,
-        seed++,
-        true,
-        c === 'water' ? 0.05 : 0.22,
-      );
-    // water: bluer middle, ink banks, a few ripples
+      wash(g, cellsOf(c), WASH[c], a, seed++, true, 0.22);
+    const grass = cellsOf('grass'),
+      road = cellsOf('path'),
+      earth = cellsOf('earth');
+    wash(g, grass, PAL.grass, 0.48, 47, true, 0, contourPath(contours(grass, N)));
+    wash(g, earth, PAL.floor, 0.29, 49, false, 0, contourPath(contours(earth, N)));
+    wash(g, road, PAL.path, 0.61, 53, true, 0, contourPath(contours(road, N)));
+    // Let the sandy bank bleed behind the water, then put the deeper pigment under the current.
     const water = cellsOf('water');
     if (water.length) {
+      const loops = contours(water, N),
+        surface = contourPath(loops),
+        banks = contourPath(loops, true),
+        deep = water.filter(([x, y]) => m.H[x][y] < -1),
+        volcanic = m.bio === 'volcan',
+        color = LIQ[m.bio] || PAL.water;
+      g.lineJoin = g.lineCap = 'round';
+      g.save();
+      g.filter = `blur(${Math.max(1, S * 0.09)}px)`;
+      g.lineWidth = S * 0.58;
+      g.strokeStyle = volcanic ? '#9a624166' : '#b18a5983';
+      g.stroke(banks);
+      g.restore();
+      wash(g, water, color, 0.67, 59, true, 0, surface);
+      g.save();
+      g.clip(surface, 'evenodd');
       wash(
         g,
-        water.filter(([x, y]) =>
-          [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ].every(([a, b]) => at(x + a, y + b) === 'water' || at(x + a, y + b) === 'out'),
-        ),
-        m.bio === 'volcan' ? '#e0782e' : '#3f7fa0',
-        0.35,
+        deep,
+        volcanic ? '#a13124' : m.bio === 'marais' ? '#385b42' : '#245969',
+        0.72,
         71,
-        false,
-        -0.1,
+        true,
+        0,
+        contourPath(contours(deep, N)),
       );
-      g.strokeStyle = 'rgba(35,45,55,.85)';
-      for (const loop of contours(water, N)) {
-        g.lineWidth = 1.4;
-        g.beginPath();
-        let pen = false;
-        for (const [x, y, edge] of loop) {
-          if (edge) {
-            pen = false;
-            continue;
+      g.strokeStyle = volcanic ? '#ffb0605c' : '#f8f2d865';
+      g.lineWidth = S * 0.12;
+      g.stroke(banks);
+      for (const [x, y] of water) {
+        const shallow = m.H[x][y] === -1;
+        if (shallow && !volcanic && (m.F[x][y] === 1 || R() < 0.36)) {
+          for (let i = 0; i < (m.F[x][y] === 1 ? 4 : 2); i++) {
+            const r = (0.03 + R() * 0.09) * S;
+            g.beginPath();
+            g.ellipse((x + R()) * S, (y + R()) * S, r, r * 0.65, R() * 3, 0, Math.PI * 2);
+            g.fillStyle = i % 2 ? '#f5e8c19c' : '#9281679c';
+            g.fill();
+            g.strokeStyle = '#554f403d';
+            g.lineWidth = Math.max(0.5, S * 0.019);
+            g.stroke();
           }
-          const px = x * S + (R() - 0.5) * 1.2,
-            py = y * S + (R() - 0.5) * 1.2;
-          pen ? g.lineTo(px, py) : g.moveTo(px, py);
-          pen = true;
         }
-        g.stroke();
-      }
-      g.strokeStyle = 'rgba(30,60,80,.45)';
-      for (const [x, y] of water)
-        if (R() < 0.3) {
+        if (R() < (shallow ? 0.42 : 0.26)) {
           const px = (x + 0.2 + R() * 0.6) * S,
-            py = (y + 0.3 + R() * 0.5) * S;
-          g.lineWidth = 0.8;
+            py = (y + 0.3 + R() * 0.5) * S,
+            turn = [-3, -2, -1, 1, 2, 3].some(dx => m.H[x + dx]?.[y] >= 0),
+            length = S * (0.17 + R() * 0.65);
+          g.save();
+          g.translate(px, py);
+          if (turn) g.rotate(Math.PI / 2);
+          g.strokeStyle = volcanic ? '#ffda9280' : shallow ? '#fff7dfac' : '#b9dbcf91';
+          g.lineWidth = Math.max(0.55, S * 0.024);
           g.beginPath();
-          g.moveTo(px - 7, py);
-          g.quadraticCurveTo(px, py - 3, px + 7, py);
+          g.moveTo(-length, 0);
+          g.bezierCurveTo(-length * 0.4, -S * 0.19, length * 0.38, S * 0.1, length, -S * 0.05);
           g.stroke();
+          g.restore();
         }
+      }
+      g.restore();
+      g.strokeStyle = volcanic ? '#6d413bbb' : '#384f4a91';
+      g.lineWidth = Math.max(0.6, S * 0.032);
+      g.stroke(banks);
     }
     // floors: boards and flagstones in fine ink
     g.strokeStyle = 'rgba(80,50,25,.3)';
@@ -4151,9 +4347,18 @@ let wcBuild;
       g.roundRect(x * S + R() * (S - w), y * S + R() * (S - h), w, h, 3);
       g.stroke();
     }
+    g.strokeStyle = '#795b377d';
+    for (const [x, y] of road) {
+      if (R() > 0.4) continue;
+      const vertical = at(x, y - 1) === 'path' && at(x, y + 1) === 'path' && at(x + 1, y) !== 'path',
+        px = (x + 0.22 + R() * 0.5) * S,
+        py = (y + 0.22 + R() * 0.5) * S,
+        length = (0.12 + R() * 0.42) * S;
+      inkLine(g, px, py, px + (vertical ? 0 : length), py + (vertical ? length : 0), R, Math.max(0.5, S * 0.027));
+    }
     // ground details: pebbles and grass tufts, sparse
     g.strokeStyle = 'rgba(55,60,40,.55)';
-    for (const [x, y] of cellsOf('ground', 'grass', 'path')) {
+    for (const [x, y] of cellsOf('ground', 'grass', 'path', 'earth')) {
       if (R() < 0.12) {
         const px = (x + R()) * S,
           py = (y + R()) * S;
@@ -4169,10 +4374,10 @@ let wcBuild;
     }
     // the grid: hand-drawn ink, a little uneven
     g.save();
-    g.strokeStyle = 'rgba(45,40,35,.42)';
+    g.strokeStyle = 'rgba(45,40,35,.44)';
     for (let i = 0; i <= N; i++) {
-      inkLine(g, i * S, 0, i * S, W, R, 0.75);
-      inkLine(g, 0, i * S, W, i * S, R, 0.75);
+      inkLine(g, i * S, 0, i * S, W, R, S * 0.023);
+      inkLine(g, 0, i * S, W, i * S, R, S * 0.023);
     }
     g.restore();
     // rock mass underground: hatching near the rooms, a pale grey further in
@@ -4223,7 +4428,7 @@ let wcBuild;
         if (!dung || near(x, y, 1)) sh.fillRect(x * S + S * 0.14, y * S + S * 0.18, S, S);
       for (const [x, y] of cellsOf('outcrop')) dot((x + 0.62) * S, (y + 0.66) * S, S * 0.36);
       for (const [x, y] of cellsOf('tree', 'veg')) dot((x + 0.64) * S, (y + 0.68) * S, S * 0.48);
-      for (const o of m.OBJS) dot((o.x + 0.6) * S, (o.y + 0.64) * S, S * 0.3);
+      for (const o of m.OBJS) if (!OBJT[o.k]?.lavis) dot((o.x + 0.6) * S, (o.y + 0.64) * S, S * 0.3);
       g.save();
       g.globalCompositeOperation = 'multiply';
       g.globalAlpha = 0.22;
@@ -4263,7 +4468,21 @@ let wcBuild;
       const house =
         !dung && (inner.length >= 1 || (x1 - x0 >= 2 && y1 - y0 >= 2 && comp.length >= (x1 - x0) * (y1 - y0) * 0.8));
       if (house) houses.push({ comp, x0, x1, y0, y1 });
-      else for (const [x, y] of comp) if (!dung || near(x, y, 1)) stones(g, x, y, R, sides(x, y));
+      else
+        for (const [x, y] of comp) {
+          const faces = sides(x, y);
+          if (!dung) {
+            g.strokeStyle = '#64584871';
+            for (const [a, b, x1, y1, x2, y2] of faces)
+              for (let i = 1; i < 7; i++) {
+                const px = (x1 + ((x2 - x1) * i) / 7) * S,
+                  py = (y1 + ((y2 - y1) * i) / 7) * S,
+                  len = (0.08 + R() * 0.23) * S;
+                inkLine(g, px, py, px + a * len + b * S * 0.13, py + b * len + a * S * 0.13, R, S * 0.024);
+              }
+          }
+          if (faces.length || !dung) stones(g, x, y, R, faces);
+        }
     }
     // all the roofs in one wash: fast, and the colour varies across the village
     if (houses.length) {
@@ -4330,9 +4549,33 @@ let wcBuild;
     return C;
   }
 
-  wcBuild = (m, cell) => {
+  wcBuild = (m, cell, turn = 0) => {
     S = cell;
-    return buildStatic(m);
+    const deco = (B[m.bio] || B.gen).deco || [];
+    if (turn) {
+      const { N, H, F, OBJS } = m,
+        Hv = blank(N),
+        Fv = blank(N);
+      for (let x = 0; x < N; x++)
+        for (let y = 0; y < N; y++) {
+          const [vx, vy] = view(x, y, turn, N);
+          Hv[vx][vy] = H[x][y];
+          Fv[vx][vy] = F[x][y];
+        }
+      m = {
+        ...m,
+        H: Hv,
+        F: Fv,
+        OBJS: OBJS.map(o => {
+          const [x, y] = view(o.x, o.y, turn, N);
+          return { ...o, x, y, r: ((o.r || 0) + turn) % 4 };
+        }),
+      };
+    }
+    return buildStatic({
+      ...m,
+      D: m.H.map(row => row.map(h => (h > 0 ? deco[Math.min(h, deco.length) - 1] || 0 : 0))),
+    });
   };
 }
 // the cached picture of the current map, rebuilt when it changes (a little later while the GM paints)
@@ -4386,27 +4629,8 @@ function wcGet() {
   WC.stale = false;
   WC.H = H.map(r => r.slice());
   WC.F = F.map(r => r.slice());
-  const Hv = [],
-    Fv = [],
-    Dv = [],
-    dec = (B[bio] || B.gen).deco || [];
-  for (let vx = 0; vx < N; vx++) {
-    Hv[vx] = [];
-    Fv[vx] = [];
-    Dv[vx] = [];
-    for (let vy = 0; vy < N; vy++) {
-      const [x, y] = unview(vx, vy);
-      Hv[vx][vy] = H[x][y];
-      Fv[vx][vy] = F[x][y];
-      Dv[vx][vy] = H[x][y] > 0 ? dec[Math.min(H[x][y], dec.length) - 1] || 0 : 0;
-    }
-  }
-  const O = OBJS.map(b => {
-    const [vx, vy] = view(b.x, b.y);
-    return { ...b, x: vx, y: vy, r: ((b.r || 0) + rot) % 4 };
-  });
   try {
-    WC.c = wcBuild({ N, H: Hv, F: Fv, D: Dv, OBJS: O, bio }, S);
+    WC.c = wcBuild({ N, H, F, OBJS, bio }, S, rot);
     WC.s = S;
   } catch (e) {
     WC.c = null;
@@ -6065,48 +6289,90 @@ const SCN = {
   river_ford: {
     bio: () => (RNG() < 0.5 ? 'foret' : 'prairie'),
     run() {
-      const w = Math.max(3, Math.round(N / 7)) + R(2),
-        riv = orient(wander(N, 2, N - w - 2, w));
-      for (const [x, y] of riv) if (ok(x, y)) H[x][y] = -2;
+      const phase = RNG() * 2,
+        offset = (RNG() - 0.5) * 0.12,
+        halfTrail = Math.max(1.05, N * 0.047),
+        trail = x => N * (0.53 + offset + 0.12 * Math.sin((x * 4.1) / N + phase) - (0.16 * x) / N),
+        channel = y => N * (0.5 + 0.095 * Math.sin((y * 6.4) / N + phase)),
+        bank = y => N * (0.142 + 0.028 * Math.cos((y * 7) / N + phase));
       for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++)
-          if (H[x][y] === -2) {
-            let c = 0;
-            for (const [a, b] of [
-              [1, 0],
-              [-1, 0],
-              [0, 1],
-              [0, -1],
-            ])
-              if (ok(x + a, y + b) && H[x + a][y + b] !== -2) c++;
-            if (c) H[x][y] = -1;
+        for (let y = 0; y < N; y++) {
+          const shore = Math.abs(x - channel(y)) - bank(y),
+            path = Math.abs(y - trail(x)),
+            grove = noise(x, y);
+          if (path <= halfTrail) F[x][y] = 1;
+          if (shore < 0) {
+            H[x][y] = path <= halfTrail + 0.45 || shore > -Math.max(1.2, N * 0.034) ? -1 : -2;
+          } else if (path > halfTrail + 1) {
+            let k;
+            if (shore < 1.65 && RNG() < 0.56) k = RNG() < 0.62 ? 'reeds' : 'riverstones';
+            else if (shore > 1.8 && grove > 0.63 && RNG() < 0.4) k = 'tree';
+            else if (shore > 2.4 && grove > 0.52 && RNG() < 0.022) k = 'fallenlog';
+            if (k) OBJS.push({ x, y, k, o: false, r: k === 'reeds' ? 0 : R(4) });
+            if (grove > 0.59) F[x][y] = 6;
           }
-      const D = distMap(riv),
-        horiz = Math.abs(riv[0][0] - riv[riv.length - 1][0]) > Math.abs(riv[0][1] - riv[riv.length - 1][1]),
-        k = 3 + R(N - 6);
-      for (let t2 = 0; t2 < N; t2++)
-        for (let o = 0; o < 2; o++) {
-          const [x, y] = horiz ? [k + o, t2] : [t2, k + o];
-          if (!ok(x, y)) continue;
-          if (H[x][y] < 0) H[x][y] = -1;
-          else F[x][y] = 1;
         }
-      for (let i = 0; i < N / 3; i++) {
-        const [x, y] = riv[R(riv.length)];
-        if (ok(x, y) && H[x][y] === -1 && RNG() < 0.5) H[x][y] = 1;
-      }
+    },
+  },
+  ruined_camp: {
+    bio: 'foret',
+    run() {
+      const mid = Math.floor(N / 2),
+        border = Math.max(0, Math.floor((N - 6) / 2)),
+        left = Math.min(Math.round(N * 0.2), border),
+        right = N - 1 - left,
+        top = Math.min(Math.round(N * 0.22), border),
+        bottom = N - 1 - top,
+        opening = Math.max(1, Math.round(N * 0.055)),
+        pillars = Math.max(1, Math.round(N * 0.13)),
+        bend = (RNG() - 0.5) * N * 0.13;
       for (let x = 0; x < N; x++)
-        for (let y = 0; y < N; y++)
-          if (!F[x][y] && H[x][y] === 0) {
-            const d = D[x][y];
-            if (d === 1 && RNG() < 0.3) H[x][y] = 1;
-            else if (d > 2 && RNG() < 0.18 + noise(x, y) * 0.2)
-              H[x][y] = pickw([
-                [1, 1],
-                [2, 2],
-                [3, 2],
-              ]);
+        for (let y = 0; y < N; y++) {
+          const dx = Math.abs(x - mid),
+            dy = Math.abs(y - mid),
+            horizontal = x >= left && x <= right && (y === top || y === bottom),
+            vertical = y >= top && y <= bottom && (x === left || x === right),
+            inside = x > left && x < right && y > top && y < bottom;
+          if (horizontal || vertical) {
+            const gap = horizontal ? dx : dy;
+            if (gap <= opening) F[x][y] = horizontal ? 1 : 11;
+            else if (gap === opening + 1 || RNG() < 0.085) {
+              F[x][y] = 13;
+              OBJS.push({ x, y, k: 'rubble', o: false, r: R(4) });
+            } else {
+              H[x][y] = 2;
+              F[x][y] = 4;
+            }
+          } else if ((x > right || y > bottom + 1) && Math.abs(0.9 * x + y - 1.65 * N) <= Math.max(1.1, N * 0.038)) {
+            H[x][y] = -1;
+          } else if (
+            Math.abs(x - mid - bend * Math.sin(((y - top) / (bottom - top)) * Math.PI * 2)) <= Math.max(0.65, N * 0.032)
+          ) {
+            F[x][y] = 1;
+          } else if (
+            (dy <= opening && Math.min(Math.abs(x - left), Math.abs(x - right)) <= 1) ||
+            (inside && Math.hypot(dx, dy) < N * 0.095)
+          ) {
+            F[x][y] = 11;
+          } else if (noise(x, y) > (inside ? 0.68 : 0.55)) {
+            F[x][y] = 6;
+            if ((!inside || (dx > pillars + 1 && dy > opening + 1)) && RNG() < (inside ? 0.22 : 0.13)) {
+              OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
+            }
           }
+        }
+      OBJS.push({ x: mid, y: mid, k: 'campfire', o: false, r: 0 });
+      for (const dx of [-pillars, pillars])
+        for (const dy of [-pillars, pillars]) {
+          const x = mid + dx,
+            y = mid + dy;
+          if (x > left && x < right && y > top && y < bottom) OBJS.push({ x, y, k: 'pillar', o: false, r: 0 });
+        }
+      for (const [x, y] of [
+        [left + 2, top + 2],
+        [right - 2, top + 1],
+      ])
+        if (ok(x, y) && objAt(x, y) < 0 && F[x][y] !== 1) OBJS.push({ x, y, k: 'tree', o: false, r: 0 });
     },
   },
   marsh_walk: {
@@ -7165,6 +7431,7 @@ const SCN_ORDER = [
   'cave',
   'dungeon',
   'ruins',
+  'ruined_camp',
   'graveyard',
   'river_ford',
   'bridge',
@@ -7211,7 +7478,16 @@ const SCN_BIO = {
     'ruins',
     'graveyard',
   ],
-  foret: ['forest_road', 'forest_clearing', 'bandit_camp', 'river_ford', 'crossroads', 'tavern', 'ruins'],
+  foret: [
+    'forest_road',
+    'forest_clearing',
+    'bandit_camp',
+    'river_ford',
+    'crossroads',
+    'tavern',
+    'ruins',
+    'ruined_camp',
+  ],
   montagne: ['mtn_bend', 'mtn_pass', 'cave', 'ruins', 'bridge'],
   volcan: ['lava_field', 'cave', 'mtn_pass', 'ruins'],
   desert: ['oasis', 'ruins', 'mtn_pass', 'crossroads', 'village_square'],
@@ -10524,6 +10800,7 @@ Object.assign(T.en, {
     ruins: 'Ruins',
     graveyard: 'Graveyard',
     river_ford: 'River ford',
+    ruined_camp: 'Camp among ruins',
     marsh_walk: 'Swamp boardwalk',
     oasis: 'Desert oasis',
     lava_field: 'Lava field',
@@ -10605,6 +10882,7 @@ Object.assign(T.fr, {
     ruins: 'Ruines',
     graveyard: 'Cimetière',
     river_ford: 'Gué',
+    ruined_camp: 'Bivouac dans les ruines',
     marsh_walk: 'Passerelles du marais',
     oasis: 'Oasis',
     lava_field: 'Champ de lave',
@@ -17607,7 +17885,7 @@ const mgNorm = s =>
     .replace(/[̀-ͯ]/g, '');
 // keywords, French and English; each line: words → what they add to the recipe
 const MG_WORDS = [
-  [/\b(foret|bois|sylve|forest|woods?)\b/, r => (r.bio = 'foret')],
+  [/\b(forets?|forestier(?:e|s|es)?|bois|sylve|forest|woods?|woodland)\b/, r => (r.bio = 'foret')],
   [/\b(prairie|plaines?|champs?|campagne|plains?|fields?|meadow)\b/, r => (r.bio = 'prairie')],
   [/\b(montagnes?|mont|falaises?|mountains?|cliffs?)\b/, r => (r.bio = 'montagne')],
   [/\b(volcan|volcanique|lave|volcano|lava)\b/, r => (r.bio = 'volcan')],
@@ -17631,7 +17909,7 @@ const MG_WORDS = [
   ],
   [/\b(salle du trone|trones?|palais|chateau|throne room|throne|palace|castle)\b/, r => r.add.push('throne_room')],
   [/\b(marches?|foire|bazar|market|bazaar|fair)\b/, r => r.add.push('market')],
-  [/\b(rivieres?|fleuve|ruisseau|torrent|stream)\b/, r => (r.terrain.water = 'river')],
+  [/\b(rivieres?|fleuves?|ruisseaux?|torrents?|rivers?|streams?)\b/, r => (r.terrain.water = 'river')],
   [/\b(lacs?|etangs?|lake|pond)\b/, r => (r.terrain.water = 'lake')],
   [/\b(mares|flaques|pools|puddles)\b/, r => (r.terrain.water = 'pools')],
   [/\b(collines?|vallonne|hills?|hilly)\b/, r => (r.terrain.relief = 'hills')],
@@ -17696,6 +17974,13 @@ const MG_WORDS = [
   [/\b(grande?s?|vaste|large|big)\b/, r => (r.size = 'large')],
   [/\b(immense|enorme|gigantesque|huge|vast)\b/, r => (r.size = 'huge')],
 ];
+const MG_LAVIS_WORDS = {
+  reeds: 'roseaux|roseau|reeds?',
+  riverstones: '(?:galets?(?: de riviere)?|river stones?)',
+  rubble: '(?:debris|gravats|rubble)',
+  pillar: '(?:colonnes?(?: brisees?)?|piliers?|(?:broken )?(?:columns?|pillars?))',
+  fallenlog: '(?:troncs? couches?|troncs? tombes?|fallen logs?)',
+};
 const MG_NUM = {
   un: 1,
   une: 1,
@@ -17713,9 +17998,25 @@ const MG_NUM = {
 function mgParse(text) {
   const s = mgNorm(text).replace(/\b(feu de camp|feux de camp|campfires?)\b/g, 'campfire'),
     r = { bio: null, scene: null, size: null, add: [], ruin: 0, objs: [], env: [], foes: [], marks: [], terrain: {} };
-  for (const [re, f] of MG_WORDS) if (re.test(s)) f(r);
-  // creatures of the bestiary named in the sentence ("trois gobelins gardent l'autel")
+  const keywords = s.replace(/\b(?:galets? de riviere|river stones?)\b/g, '');
+  for (const [re, f] of MG_WORDS) if (re.test(keywords)) f(r);
   const numRe = `(\\d+|${Object.keys(MG_NUM).join('|')})`;
+  for (const [k, words] of Object.entries(MG_LAVIS_WORDS)) {
+    const m = new RegExp(`(?:\\b${numRe}\\s+)?\\b(?:${words})\\b`).exec(s);
+    if (m) r.objs.push({ k, n: Math.min(12, +m[1] || MG_NUM[m[1]] || (k === 'fallenlog' ? 1 : 3)) });
+  }
+  if (
+    r.ruin >= 0.6 &&
+    (!r.bio || r.bio === 'foret') &&
+    (!r.scene || ['forest_clearing', 'bandit_camp'].includes(r.scene)) &&
+    r.add.length === 1 &&
+    r.add[0] === 'camp'
+  ) {
+    r.scene = 'ruined_camp';
+    r.add = [];
+    r.ruin = 0;
+  }
+  // creatures of the bestiary named in the sentence ("trois gobelins gardent l'autel")
   for (const m of MON) {
     for (const nm of [].concat(m.n || [])) {
       const k = mgNorm(nm);
@@ -17753,14 +18054,14 @@ function mgParse(text) {
       tree: 'arbres?|trees?',
       door: 'portes?|doors?',
     }[o.k];
-    const m = w && new RegExp(`\\b(\\d+|${Object.keys(MG_NUM).join('|')})\\s+(${w})\\b`).exec(s);
+    const m = w && new RegExp(`\\b${numRe}\\s+(${w})\\b`).exec(s);
     if (m) o.n = Math.min(12, +m[1] || MG_NUM[m[1]] || o.n);
   }
   // Basic explicit exclusions in local mode; not a full natural-language parser.
   if (/\b(sans (?:eau|riviere|lac)|no (?:water|river|lake))\b/.test(s)) r.terrain.water = 'none';
   if (/\b(sans (?:arbres|vegetation)|no (?:trees|vegetation))\b/.test(s)) {
     r.terrain.veg = 0;
-    r.objs = r.objs.filter(o => o.k !== 'tree');
+    r.objs = r.objs.filter(o => !['tree', 'reeds'].includes(o.k));
   }
   if (/\b(sans (?:pieges|ennemis|monstres)|no (?:traps|enemies|monsters))\b/.test(s)) {
     if (/sans pieges|no traps/.test(s)) r.objs = r.objs.filter(o => o.k !== 'trap');
@@ -18178,7 +18479,7 @@ function mgTerrain(t) {
         rad = 2 + R(Math.max(2, N / 6));
       for (let x = cx - rad; x <= cx + rad; x++)
         for (let y = cy - rad; y <= cy + rad; y++) {
-          if (!ok(x, y) || H[x][y] < 0) continue;
+          if (!ok(x, y) || H[x][y] < 0 || MG.access.has(x + ',' + y)) continue;
           const d = Math.hypot(x - cx, y - cy) / rad;
           if (d > 1) continue;
           const v = t.relief === 'cliffs' ? (d < 0.75 ? 3 : 2) : d < 0.4 ? 2 : 1;
@@ -18195,7 +18496,7 @@ function mgTerrain(t) {
         }
   if (typeof t.veg === 'number') {
     const p = Math.max(0, Math.min(1, t.veg));
-    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k));
+    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k) && (p > 0 || o.k !== 'reeds'));
     // trees grow in groves (3 to 7 trees around a seed), not one by one all over the map
     const groves = Math.round((p * N * N) / 45);
     for (let i = 0; i < groves; i++) {
@@ -18205,7 +18506,7 @@ function mgTerrain(t) {
       for (let j = 0; j < n * 2 && n > 0; j++) {
         const x = cx + R(5) - 2,
           y = cy + R(5) - 2;
-        if (ok(x, y) && H[x][y] === 0 && RNG() < 0.6) mgPut(x, y, 'tree');
+        if (ok(x, y) && H[x][y] === 0 && !MG.access.has(x + ',' + y) && RNG() < 0.6) mgPut(x, y, 'tree');
       }
     }
     for (let x = 0; x < N; x++)
@@ -18455,7 +18756,12 @@ function mgCover(places, T) {
       if (mgIn(rects, x, y)) continue;
       const o = objAt(x, y);
       if ((H[x][y] === 1 || H[x][y] === 2) && F[x][y] !== 4) cover++;
-      else if (o >= 0 && ['tree', 'crate', 'barrel', 'cart', 'statue', 'rock', 'stall', 'tent'].includes(OBJS[o].k))
+      else if (
+        o >= 0 &&
+        ['tree', 'crate', 'barrel', 'cart', 'statue', 'rock', 'stall', 'tent', 'pillar', 'fallenlog'].includes(
+          OBJS[o].k,
+        )
+      )
         cover++;
       else if (H[x][y] === 0 && o < 0 && !MG.access.has(x + ',' + y)) open.push({ x, y });
     }
@@ -18506,6 +18812,7 @@ function mgRuin(p) {
       if (F[x][y] === 4 && H[x][y] >= 2 && RNG() < p * 0.55) {
         H[x][y] = RNG() < 0.5 ? 1 : 0;
         F[x][y] = 13;
+        if (H[x][y] === 0) mgPut(x, y, 'rubble', (x + y) % 4);
       } else if (H[x][y] === 0 && RNG() < p * 0.06 && objAt(x, y) < 0) {
         H[x][y] = 1;
         F[x][y] = 13;
@@ -18736,7 +19043,14 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     if (r.scene && SCN[r.scene].bio && !r.bio)
       bio = typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio;
     const T = { ...r.terrain };
+    if (sc === 'river_ford' && T.water === 'river') T.water = null;
     if (T.road && r.add.some(a => MG_PLACES[a.k])) T.road = 'carve';
+    if (sc === 'river_ford' || sc === 'ruined_camp') {
+      if (T.road === true) T.road = null;
+      for (let x = 0; x < N; x++)
+        for (let y = 0; y < N; y++)
+          if (F[x][y] === 1 || (sc === 'ruined_camp' && F[x][y] === 11)) MG.access.add(x + ',' + y);
+    }
     mgTerrain(T);
     const places = [];
     for (const a of r.add) {
@@ -18788,9 +19102,14 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
         p => !MG.access.has(p.x + ',' + p.y),
       );
       const need = Math.max(0, o.n - have);
+      const bank =
+        !o.near && !o.place && ['reeds', 'riverstones'].includes(o.k)
+          ? c.filter(({ x, y }) => MG_DIRS.some(([a, b]) => H[x + a]?.[y + b] < 0))
+          : [];
       let put = 0;
       for (; put < need && c.length; put++) {
-        const p = o.near && o.near !== 'anywhere' ? c.shift() : c.splice(R(c.length), 1)[0];
+        const i = bank.length ? c.indexOf(bank.pop()) : o.near && o.near !== 'anywhere' ? 0 : R(c.length);
+        const [p] = c.splice(i, 1);
         OBJS.push({ x: p.x, y: p.y, k: o.k, o: false, r: R(4), ...(o.hidden ? { hid: true } : {}) });
       }
       if (put < need) MG.warnings.push(need - put + ' × ' + tr(OBJT[o.k].n));
@@ -18982,21 +19301,19 @@ function mgRecipe(text) {
   const raw = mgJSON(text);
   if (!raw || Array.isArray(raw) || typeof raw !== 'object') throw Error('json');
   const r = mgClean(raw);
-  if (
-    !(
-      r.bio ||
-      r.scene ||
-      r.add.length ||
-      r.objs.length ||
-      r.env.length ||
-      r.foes.length ||
-      r.marks.length ||
-      r.terrain.water ||
-      r.terrain.relief ||
-      r.terrain.road === true ||
-      typeof r.terrain.veg === 'number'
-    )
-  )
+  if (!(
+    r.bio ||
+    r.scene ||
+    r.add.length ||
+    r.objs.length ||
+    r.env.length ||
+    r.foes.length ||
+    r.marks.length ||
+    r.terrain.water ||
+    r.terrain.relief ||
+    r.terrain.road === true ||
+    typeof r.terrain.veg === 'number'
+  ))
     throw Error('empty recipe');
   return r;
 }
@@ -19223,40 +19540,36 @@ function mgMsg(m) {
 function paintMapPreview(d, canvas) {
   const ctx = canvas.getContext('2d'),
     n = d.N,
-    t = canvas.width / n,
-    b = B[d.bio] || B.gen;
-  const water = {
-    water: ['#6da3bd', '#32668b'],
-    ice: ['#9ccbe6', '#79a9ca'],
-    lava: ['#e67a32', '#cb4b23'],
-    swamp: ['#586b3a', '#3f5434'],
-    sand: ['#c79a5a', '#aa7f47'],
-    chasm: ['#403833', '#2b2622'],
-  }[b.pit];
+    t = canvas.width / n;
+  let picture;
+  try {
+    picture = wcBuild({ N: n, H: d.H, F: d.F, OBJS: d.objs, bio: d.bio }, Math.max(12, Math.ceil(t * 2)), d.rot);
+    ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  } catch {
+    picture = null;
+  }
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((d.rot * Math.PI) / 2);
   ctx.translate(-canvas.width / 2, -canvas.height / 2);
-  for (let x = 0; x < n; x++)
-    for (let y = 0; y < n; y++) {
-      const h = d.H[x][y],
-        f = d.F[x][y],
-        shade = (x + y) % 2;
-      ctx.fillStyle = h < 0 ? water[-h - 1] : FC[f]?.[shade] || (h > 0 ? b.top[h - 1] : b.g[shade]);
-      ctx.fillRect(x * t, y * t, t + 0.5, t + 0.5);
-    }
-  if (n <= 32) {
-    ctx.beginPath();
-    for (let i = 1; i < n; i++) {
-      const p = i * t;
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, canvas.height);
-      ctx.moveTo(0, p);
-      ctx.lineTo(canvas.width, p);
-    }
-    ctx.strokeStyle = 'rgba(20,18,14,.16)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  if (!picture) {
+    const b = B[d.bio] || B.gen,
+      water = {
+        water: ['#6da3bd', '#32668b'],
+        ice: ['#9ccbe6', '#79a9ca'],
+        lava: ['#e67a32', '#cb4b23'],
+        swamp: ['#586b3a', '#3f5434'],
+        sand: ['#c79a5a', '#aa7f47'],
+        chasm: ['#403833', '#2b2622'],
+      }[b.pit];
+    for (let x = 0; x < n; x++)
+      for (let y = 0; y < n; y++) {
+        const h = d.H[x][y],
+          f = d.F[x][y],
+          shade = (x + y) % 2;
+        ctx.fillStyle = h < 0 ? water[-h - 1] : FC[f]?.[shade] || (h > 0 ? b.top[h - 1] : b.g[shade]);
+        ctx.fillRect(x * t, y * t, t + 0.5, t + 0.5);
+      }
   }
   for (const key in d.env) {
     const [x, y] = key.split(',').map(Number);
@@ -19264,8 +19577,11 @@ function paintMapPreview(d, canvas) {
     ctx.fillRect(x * t, y * t, t, t);
   }
   for (const o of d.objs) {
-    ctx.fillStyle = o.k === 'door' ? '#f2d19a' : o.hid ? '#b47ed6' : '#5b4734';
-    ctx.fillRect((o.x + 0.2) * t, (o.y + 0.2) * t, t * 0.6, t * 0.6);
+    if (picture && !o.hid) continue;
+    ctx.fillStyle = o.hid ? '#b47ed6' : '#5b4734';
+    const inset = picture ? 0.16 : 0.2,
+      size = picture ? 0.3 : 0.6;
+    ctx.fillRect((o.x + inset) * t, (o.y + inset) * t, t * size, t * size);
   }
   for (const k of d.tokens) {
     ctx.fillStyle = k.cid ? '#4e9ee9' : k.hid ? '#b47ed6' : '#e06055';
@@ -19496,6 +19812,28 @@ const MAP_PRESETS = {
     size: 'medium',
     seed: 23,
     recipe: { scene: 'bridge' },
+  },
+  woodland_ford: {
+    name: ['Woodland ford', 'Gué forestier'],
+    description: [
+      'A winding trail crosses the shallows between wooded banks.',
+      'Un chemin sinueux traverse un haut-fond entre deux berges boisées.',
+    ],
+    min: 16,
+    size: 'medium',
+    seed: 107,
+    recipe: { scene: 'river_ford', bio: 'foret' },
+  },
+  ruined_camp: {
+    name: ['Camp among ruins', 'Bivouac dans les ruines'],
+    description: [
+      'A campfire and four broken columns sit between gaps in the walls.',
+      'Un feu de camp et quatre colonnes brisées, entre des pans de murs ouverts.',
+    ],
+    min: 16,
+    size: 'medium',
+    seed: 68,
+    recipe: { scene: 'ruined_camp', bio: 'foret' },
   },
   tavern: {
     name: ['Roadside tavern', 'Auberge'],

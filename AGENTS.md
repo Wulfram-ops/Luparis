@@ -93,6 +93,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 
 ### Battle map (`10-render.js`, `15-tokens-input.js`, `55-tools.js`, `56-menu.js`)
 - **"Lavis & Aquarelle" style, seen from above** (`11-watercolor.js`, Fred, 27 November): white paper, washes per terrain, hand-drawn grid, stone-block walls, roofs, tree canopies, ink stamps for objects. The whole map is painted once into an offscreen canvas (`wcGet`, rebuilt when terrain, objects, biome, size or rotation change; while a button is held on the map, changed cells get a flat preview). Tokens, zones, templates and tools are drawn on top. No image file: everything is drawn in code. The isometric view was removed at Fred's request: do not bring it back (`ISO()` stays false; its branches are dead code to clear).
+  The map generator and template previews share `wcBuild` with the board. The smoothed water and road contours are decorative. The saved terrain and movement rules still use the grid. Reeds, river stones, rubble, broken columns and fallen logs are editable objects in `OBJT`.
 - Rotation by quarter turns (`rot`), kept per player.
 - Play / Edit modes; the asset mover (`shift`); doors and levers that players can open; right-drag pans; wheel and keys zoom; no zoom, fit or quality buttons (Fred removed them).
 - Wounded monsters show a red ring and a drop of blood.

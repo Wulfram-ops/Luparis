@@ -1739,7 +1739,7 @@ def run(chrome: str | None) -> None:
         D("fitMap()")
         page.locator("#map_templates_open").click()
         check("the map library opens from the toolbar", page.locator("#map_templates_dialog[open] #map_preset_canvas").is_visible())
-        for kind in ("bridge", "tavern", "vaults", "shrine", "market", "ambush"):
+        for kind in ("bridge", "woodland_ford", "ruined_camp", "tavern", "vaults", "shrine", "market", "ambush"):
             page.locator(f'[data-map-preset="{kind}"]').click()
             check(f"{kind} template previews without changing the board", page.locator("#map_preset_canvas").is_visible() and D("mgSnapshot()") == before)
         page.locator('[data-map-preset="bridge"]').click()
@@ -1814,6 +1814,30 @@ def run(chrome: str | None) -> None:
         check("preview builds linked rooms without changing map or history", D("""(()=>{const before=mgSnapshot(),h=hist.length;const c=mgBuild({bio:'donjon',size:'large',add:[{k:'room',pos:'north',entrance:'south'},{k:'room',pos:'south',entrance:'north'}],links:[{from:1,to:2,width:2}]},17,true);const d=JSON.parse(c.state);return d.objs.filter(o=>o.k==='door').length===2&&MG.access.size>8&&mgSnapshot()===before&&hist.length===h&&c.issues.length===0})()"""))
         check("local campfire does not create a fire hazard", D("mgParse('camp avec un feu de camp').env.every(e=>e.k!=='fire')"))
         check("local explicit water exclusion", D("mgParse('forêt sans rivière').terrain.water==='none'"))
+        check("woodland ford keeps a continuous shallow route from bank to bank", D("""(() => {
+            const recipe = mgParse('Un gué en forêt, une rivière et un chemin, cinq roseaux');
+            const d = JSON.parse(mgBuild({...recipe,size:'medium'},107,true).state);
+            const canCross = (x,y) => d.F[x]?.[y]===1 && d.H[x][y]>=-1;
+            const queue = d.F[0].flatMap((f,y) => canCross(0,y) ? [[0,y]] : []);
+            const seen = new Set(queue.map(p => p.join()));
+            for (const [x,y] of queue) for (const [a,b] of MG_DIRS) {
+                const nx=x+a, ny=y+b, key=nx+','+ny;
+                if (canCross(nx,ny) && !seen.has(key)) { seen.add(key); queue.push([nx,ny]); }
+            }
+            return d.scene==='river_ford' && d.H.some(row=>row.includes(-2)) &&
+                queue.some(([x])=>x===d.N-1) && queue.some(([x,y])=>d.H[x][y]===-1) &&
+                recipe.objs.some(o=>o.k==='reeds'&&o.n===5) && d.objs.some(o=>o.k==='riverstones') &&
+                d.objs.every(o=>!canCross(o.x,o.y));
+        })()"""))
+        check("a ruined camp from text has editable ruins and a central fire", D("""(() => {
+            const recipe = mgParse('Bivouac dans des ruines en forêt, un feu de camp et quatre colonnes brisées');
+            const d = JSON.parse(mgBuild({...recipe,size:'medium'},68,true).state);
+            const mid = Math.floor(d.N/2);
+            return d.scene==='ruined_camp' && d.objs.filter(o=>o.k==='pillar').length===4 &&
+                d.objs.some(o=>o.k==='rubble') && d.objs.some(o=>o.k==='campfire'&&o.x===mid&&o.y===mid) &&
+                d.H[mid][Math.round(d.N*0.22)]===0 && d.H[mid][d.N-1-Math.round(d.N*0.22)]===0 &&
+                Object.keys(d.env).length===0;
+        })()"""))
         # a sentence becomes a map (keywords, no AI key)
         r = D("JSON.stringify(mgParse('Temple en ruines dans la forêt, trois statues'))")
         page.evaluate("DBG(`mgBuild(mgParse('temple en ruines dans la forêt'))`)")

@@ -1,7 +1,7 @@
 // ---- "Lavis & Aquarelle" battle map: the whole static map (paper, washes, ink, hatching, stamps) is painted once
 // into an offscreen canvas, in view coordinates; drawNow only lays it under the tokens, zones and tools.
 // Rebuilt when the terrain, the objects, the biome, the size or the rotation change.
-let wcBuild;
+let wcBuild, wcAsset;
 {
   // Luparis — "Lavis & Aquarelle" battle map mock-up.
   // Static layer (paper, washes, ink, hatching, stamps) is drawn once into an offscreen canvas;
@@ -10,10 +10,10 @@ let wcBuild;
   const PAL = {
     paper: '#f2e8d3',
     ink: '#2f261d',
-    water: '#5f8fa8',
+    water: '#78a6aa',
     floor: '#c9a46c',
     stone: '#b7ab97',
-    path: '#c7a676',
+    path: '#c0985d',
     grass: '#8faa63',
     forest: '#5f7f43',
     rock: '#8d877b',
@@ -25,7 +25,7 @@ let wcBuild;
   };
   const BIO = {
     gen: '#b5ba92',
-    foret: '#9db36f',
+    foret: '#aab378',
     prairie: '#b2bf78',
     montagne: '#b3ad97',
     volcan: '#8e7c6c',
@@ -46,6 +46,81 @@ let wcBuild;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+
+  wcAsset = (g, o, cx, cy, size) => {
+    const R = rng(o.x * 463 + o.y * 173 + 11);
+    g.save();
+    g.translate(cx, cy);
+    g.scale(size, size);
+    g.rotate(((o.r || 0) * Math.PI) / 2);
+    g.lineWidth = 0.026;
+    g.lineJoin = g.lineCap = 'round';
+    const shape = (path, pigment) => {
+      const p = new Path2D(path);
+      g.fillStyle = pigment;
+      g.fill(p);
+      g.strokeStyle = '#40362b';
+      g.stroke(p);
+    };
+    const ellipse = (x, y, rx, ry, pigment) => {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, -0.15, 0, Math.PI * 2);
+      g.fillStyle = pigment;
+      g.fill();
+    };
+    const detail = (path, color) => {
+      g.strokeStyle = color;
+      g.stroke(new Path2D(path));
+    };
+    if (o.k === 'reeds') {
+      ellipse(0, 0.26, 0.4, 0.16, '#6d70485c');
+      for (let i = 0; i < 9; i++) {
+        const x = (R() - 0.5) * 0.78,
+          y = -0.17 - R() * 0.31,
+          base = x * 0.38;
+        shape(`M${base} .34 Q${x} .08 ${x} ${y} Q${x + 0.11} .03 ${base} .34Z`, '#8d944fbf');
+        if (i % 3 === 0) ellipse(x, y + 0.03, 0.037, 0.075, '#855431');
+      }
+    } else if (o.k === 'pillar') {
+      ellipse(0.1, 0.3, 0.36, 0.16, '#63574156');
+      shape('M-.34 .19 Q0 .05 .32 .18 L.33 .31 Q0 .47 -.34 .32Z', '#a69a82');
+      shape('M-.23 -.27 L-.21 .22 Q0 .36 .22 .2 L.23 -.28Z', '#d2c4a8');
+      shape('M-.24 -.27 Q-.25 -.43 .04 -.44 Q.27 -.43 .23 -.28 Q.11 -.14 -.24 -.27Z', '#efe2c8');
+      detail('M-.12 -.24 L-.09 .2 M.01 -.22 L.04 .21 M.13 -.24 L.15 .16 M-.07 -.4 L.02 -.34 L-.02 -.29', '#77644c');
+    } else if (o.k === 'fallenlog') {
+      ellipse(0.05, 0.13, 0.44, 0.22, '#55583b4f');
+      shape(
+        'M-.43 -.15 L-.16 -.22 L.03 -.17 L.24 -.31 L.31 -.27 L.26 -.12 L.39 -.1 Q.56 .02 .42 .19 L.04 .25 L-.15 .2 L-.41 .23Z',
+        '#9d7049',
+      );
+      shape('M.42 -.12 Q.57 -.04 .49 .12 Q.41 .26 .33 .14 Q.25 .01 .42 -.12Z', '#d6ae77');
+      detail(
+        'M-.38 -.06 Q-.17 -.11 .16 -.04 M-.39 .06 L.22 .04 M-.28 .14 L.18 .13 M.43 -.06 Q.32 .08 .43 .13 Q.49 .06 .45 .02',
+        '#624833',
+      );
+      detail('M-.31 -.1 L-.2 -.12 M-.3 .13 L-.19 .11', '#aca66d');
+    } else {
+      const broken = o.k === 'rubble';
+      for (const [x, y, s] of [
+        [-0.18, 0.16, 0.23],
+        [0.12, -0.12, 0.29],
+        [0.3, 0.24, 0.12],
+      ]) {
+        g.save();
+        g.translate(x, y);
+        g.rotate((R() - 0.5) * 1.4);
+        g.scale(s, s);
+        g.lineWidth = 0.085;
+        ellipse(0.14, 0.34, 0.97, 0.48, '#58605843');
+        if (broken) shape('M-.95 .23 L-.51 -.72 L.33 -.85 L.85 -.33 L.76 .52 L-.02 .77Z', '#b6a58d');
+        else shape('M-.95 .22 Q-.92 -.63 -.24 -.71 Q.34 -.92 .72 -.39 Q1 .08 .74 .5 Q.02 .86 -.69 .54Z', '#a2a59c');
+        detail('M-.65 .08 Q-.45 -.39 .14 -.48 M.21 .44 L.55 .25', '#f3e7d0');
+        if (broken) detail('M.32 -.66 L.05 -.13 L-.39 .11 M.36 .39 L.58 .2', '#746350');
+        g.restore();
+      }
+    }
+    g.restore();
+  };
 
   // ---- procedural paper: white cold-pressed watercolour paper, no image to download
   function paper(w, h) {
@@ -94,6 +169,18 @@ let wcBuild;
       g.fillStyle = gr;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    // Broader pools make the pigment vary across several adjacent cells.
+    for (let i = 0; i < n / 7; i++) {
+      const x = R() * w,
+        y = R() * h,
+        r = S * (0.45 + R() * 1.15),
+        gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, '#000b');
+      gr.addColorStop(0.5, '#0006');
+      gr.addColorStop(1, '#0000');
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
     for (let i = 0; i < w * h * 0.03; i++) {
       g.fillStyle = `rgba(0,0,0,${R() * 0.5})`;
       g.fillRect(R() * w, R() * h, 1.5, 1.5);
@@ -122,7 +209,8 @@ let wcBuild;
         : 'outcrop';
     if (f === 2 || f === 4 || f === 7) return m.bio === 'donjon' ? 'stone' : f === 2 ? 'stone' : 'rockfloor';
     if (f === 3 || f === 5) return 'wood';
-    if (f === 1 || f === 11) return 'path';
+    if (f === 1) return 'path';
+    if (f === 11) return 'earth';
     if (f === 6) return 'grass';
     if (f === 8) return 'snow';
     if (f === 9) return 'sand';
@@ -148,7 +236,7 @@ let wcBuild;
 
   // one wash: the region's cells, softened, with uneven pigment (granulation, blooms) and a darker dried edge.
   // spread > 0 lets the colour bleed past the cells like a loose brush.
-  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18) {
+  function wash(g, cells, color, alpha, seed, rim = true, spread = 0.18, outline) {
     if (!cells.length) return;
     // work only on the cells' bounding box (plus a margin for the bleed): much faster on big maps
     let x0 = 1e9,
@@ -175,15 +263,17 @@ let wcBuild;
     // (a crisp edge reads as a dried wash; a wide blur read as an out-of-focus ground)
     m.translate(-ox, -oy);
     m.fillStyle = '#000';
-    for (const [x, y] of cells) {
-      const e = S * spread;
-      m.beginPath();
-      m.moveTo(x * S - e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), y * S - e * R());
-      m.lineTo((x + 1) * S + e * R(), (y + 1) * S + e * R());
-      m.lineTo(x * S - e * R(), (y + 1) * S + e * R());
-      m.fill();
-    }
+    if (outline) m.fill(outline, 'evenodd');
+    else
+      for (const [x, y] of cells) {
+        const e = S * spread;
+        m.beginPath();
+        m.moveTo(x * S - e * R(), y * S - e * R());
+        m.lineTo((x + 1) * S + e * R(), y * S - e * R());
+        m.lineTo((x + 1) * S + e * R(), (y + 1) * S + e * R());
+        m.lineTo(x * S - e * R(), (y + 1) * S + e * R());
+        m.fill();
+      }
     const P = new OffscreenCanvas(w, h),
       p = P.getContext('2d');
     p.filter = `blur(${Math.max(1, Math.round(S * 0.06))}px)`;
@@ -195,7 +285,7 @@ let wcBuild;
     p.fillRect(0, 0, w, h);
     // granulation: lift some pigment off in soft patches
     p.globalCompositeOperation = 'destination-out';
-    p.globalAlpha = 0.35;
+    p.globalAlpha = 0.53;
     p.drawImage(noise(W0, H0), -ox + (R() - 0.5) * 4 * S, -oy + (R() - 0.5) * 4 * S);
     g.save();
     g.globalCompositeOperation = 'multiply';
@@ -223,51 +313,93 @@ let wcBuild;
     g.restore();
   }
 
-  // outline loops of a set of cells, smoothed (Chaikin) so banks and shores read as curves
+  // Follow the cell edges, average out stair steps, then round the remaining corners.
   function contours(cells, N) {
-    const inSet = new Set(cells.map(([x, y]) => x + ',' + y)),
-      has = (x, y) => inSet.has(x + ',' + y),
-      edges = new Map(),
-      key = (x, y) => x + ',' + y;
-    const add = (a, b) => edges.set(key(...a), b);
+    const key = (x, y) => y * (N + 1) + x,
+      occupied = new Set(cells.map(([x, y]) => key(x, y))),
+      has = (x, y) => x >= 0 && x < N && occupied.has(key(x, y)),
+      edges = new Map();
+    const add = (x, y, d) => {
+      const k = key(x, y);
+      if (!edges.has(k)) edges.set(k, new Set());
+      edges.get(k).add(d);
+    };
     for (const [x, y] of cells) {
-      if (!has(x, y - 1)) add([x, y], [x + 1, y]);
-      if (!has(x + 1, y)) add([x + 1, y], [x + 1, y + 1]);
-      if (!has(x, y + 1)) add([x + 1, y + 1], [x, y + 1]);
-      if (!has(x - 1, y)) add([x, y + 1], [x, y]);
+      if (!has(x, y - 1)) add(x, y, 0);
+      if (!has(x + 1, y)) add(x + 1, y, 1);
+      if (!has(x, y + 1)) add(x + 1, y + 1, 2);
+      if (!has(x - 1, y)) add(x, y + 1, 3);
     }
-    const loops = [];
+    const loops = [],
+      step = [1, N + 1, -1, -N - 1];
     while (edges.size) {
-      const [k0, v0] = edges.entries().next().value;
-      edges.delete(k0);
-      const loop = [k0.split(',').map(Number), v0];
-      let cur = v0;
-      for (let i = 0; i < 10000; i++) {
-        const nx = edges.get(key(...cur));
-        if (!nx) break;
-        edges.delete(key(...cur));
-        loop.push(nx);
-        cur = nx;
-      }
-      // drop the map edge itself: a river leaving the map has no bank there
+      const [start, choices] = edges.entries().next().value,
+        loop = [];
+      let k = start,
+        d = choices.values().next().value;
+      do {
+        const next = edges.get(k);
+        next.delete(d);
+        if (!next.size) edges.delete(k);
+        loop.push([k % (N + 1), Math.floor(k / (N + 1))]);
+        k += step[d];
+        const exits = edges.get(k);
+        // A right turn keeps corner-touching islands on separate contours.
+        d = [(d + 1) % 4, d, (d + 3) % 4].find(turn => exits?.has(turn));
+      } while (k !== start && d !== undefined);
       loops.push(loop);
     }
     const chaikin = pts => {
       const o = [];
-      for (let i = 0; i < pts.length - 1; i++) {
+      for (let i = 0; i < pts.length; i++) {
         const [ax, ay] = pts[i],
-          [bx, by] = pts[i + 1];
+          [bx, by] = pts[(i + 1) % pts.length];
         o.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
       }
       return o;
     };
-    return loops.map(l =>
-      chaikin(chaikin(chaikin(chaikin(l)))).map(([x, y]) => [
+    return loops.map(loop => {
+      const reach = Math.min(3, Math.floor(loop.length / 7));
+      const softened = loop.map(([x, y], i) => {
+        let ax = 0,
+          ay = 0,
+          mass = 0;
+        for (let d = -reach; d <= reach; d++) {
+          const [u, v] = loop[(i + d + loop.length) % loop.length],
+            weight = reach + 1 - Math.abs(d);
+          ax += u * weight;
+          ay += v * weight;
+          mass += weight;
+        }
+        return [
+          x === 0 || x === N ? x : ax / mass + Math.sin(x * 1.4 + y * 0.9) * 0.13,
+          y === 0 || y === N ? y : ay / mass + Math.sin(y * 1.3 - x * 0.95) * 0.13,
+        ];
+      });
+      return chaikin(chaikin(softened)).map(([x, y]) => [
         x,
         y,
         x <= 0.01 || y <= 0.01 || x >= N - 0.01 || y >= N - 0.01,
-      ]),
-    );
+      ]);
+    });
+  }
+
+  function contourPath(loops, banksOnly = false) {
+    const path = new Path2D();
+    for (const loop of loops) {
+      let pen = false;
+      for (const [x, y, edge] of banksOnly ? [...loop, loop[0]] : loop) {
+        if (edge && banksOnly) {
+          pen = false;
+          continue;
+        }
+        if (pen) path.lineTo(x * S, y * S);
+        else path.moveTo(x * S, y * S);
+        pen = true;
+      }
+      if (!banksOnly) path.closePath();
+    }
+    return path;
   }
 
   // a slightly trembling ink line
@@ -291,6 +423,7 @@ let wcBuild;
     const cx = (o.x + 0.5) * S,
       cy = (o.y + 0.5) * S,
       k = o.k;
+    if (OBJT[k]?.lavis) return wcAsset(g, o, cx, cy, S);
     g.save();
     g.translate(cx, cy);
     g.rotate(((o.r || 0) * Math.PI) / 2);
@@ -428,6 +561,24 @@ let wcBuild;
         g.beginPath();
         g.arc(0, 0, s * 0.6, 0, 7);
         g.fill();
+        if (k === 'campfire') {
+          g.strokeStyle = PAL.ink;
+          g.lineWidth = s * 0.045;
+          g.beginPath();
+          g.moveTo(-s * 0.19, s * 0.14);
+          g.lineTo(s * 0.18, -s * 0.05);
+          g.moveTo(s * 0.19, s * 0.14);
+          g.lineTo(-s * 0.18, -s * 0.05);
+          g.stroke();
+          const flame = P();
+          flame.moveTo(-s * 0.13, s * 0.1);
+          flame.quadraticCurveTo(-s * 0.23, -s * 0.03, -s * 0.11, -s * 0.15);
+          flame.quadraticCurveTo(-s * 0.11, -s * 0.04, -s * 0.04, -s * 0.11);
+          flame.quadraticCurveTo(s * 0.06, -s * 0.19, s * 0.015, -s * 0.32);
+          flame.quadraticCurveTo(s * 0.24, -s * 0.15, s * 0.13, s * 0.1);
+          flame.closePath();
+          ink(flame, '#efac43');
+        }
         break;
       }
       case 'sarco':
@@ -533,7 +684,7 @@ let wcBuild;
         g.stroke(p);
         break;
       case 'tree':
-        canopy(g, 0, 0, s * 0.5, R);
+        canopy(g, 0, -s * 0.09, s * (0.48 + R() * 0.19), R);
         break;
       default:
         p.arc(0, 0, s * 0.25, 0, 7);
@@ -544,11 +695,12 @@ let wcBuild;
 
   // a tree seen from above: cast shadow, shaded canopy (light from the top left), scalloped ink edge
   function canopy(g, x, y, r, R) {
-    const n = 10,
+    const n = 14,
       p = new Path2D();
+    const radii = Array.from({ length: n }, () => r * (0.69 + R() * 0.36));
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2,
-        rr = r * (0.8 + R() * 0.25),
+        rr = radii[i % n],
         px = x + Math.cos(a) * rr,
         py = y + Math.sin(a) * rr;
       if (!i) p.moveTo(px, py);
@@ -558,26 +710,46 @@ let wcBuild;
         p.quadraticCurveTo(x + Math.cos(am) * cr, y + Math.sin(am) * cr, px, py);
       }
     }
+    p.closePath();
+    g.save();
+    g.translate(x, y);
+    g.scale(r, r);
+    const roots = new Path2D(
+      'M-.08 .1 Q.1 .59 -.04 .83 L-.27 1.01 L-.08 .93 L-.01 1.09 L.07 .91 L.32 1.01 L.16 .84 Q.2 .63 .25 .34Z',
+    );
+    g.fillStyle = '#937651';
+    g.fill(roots);
+    g.strokeStyle = '#59452f';
+    g.lineWidth = 0.04;
+    g.stroke(roots);
+    g.restore();
     g.save();
     g.globalCompositeOperation = 'multiply';
     // canopy: mid green, dark lower right, light upper left
     const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r * 1.1);
-    gr.addColorStop(0, 'rgba(170,195,120,.9)');
-    gr.addColorStop(0.55, 'rgba(105,140,75,.85)');
-    gr.addColorStop(1, 'rgba(55,85,45,.9)');
+    gr.addColorStop(0, '#aeb46ac9');
+    gr.addColorStop(0.55, '#748344d9');
+    gr.addColorStop(1, '#47563be9');
     g.fillStyle = gr;
     g.fill(p);
     g.globalCompositeOperation = 'source-over';
-    // a few leaf clusters
-    g.strokeStyle = 'rgba(40,55,30,.5)';
-    g.lineWidth = 0.8;
-    for (let i = 0; i < 5; i++) {
+    g.save();
+    g.clip(p);
+    g.strokeStyle = '#3e452c96';
+    g.lineWidth = Math.max(0.55, r * 0.039);
+    for (let i = 0; i < 12; i++) {
       const a = R() * Math.PI * 2,
-        d = r * (0.2 + R() * 0.45);
+        d = r * (0.2 + R() * 0.62),
+        cx = x + Math.cos(a) * d,
+        cy = y + Math.sin(a) * d,
+        leaf = r * (0.1 + R() * 0.24);
       g.beginPath();
-      g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * 0.18, Math.PI * 0.1, Math.PI * 1.1);
-      g.stroke();
+      g.arc(cx, cy, leaf, a, a + Math.PI * (i % 3 ? 1.3 : 2));
+      g.fillStyle = i % 3 ? '#dbc17e55' : '#364b303c';
+      g.fill();
+      if (i % 2) g.stroke();
     }
+    g.restore();
     g.strokeStyle = 'rgba(40,35,28,.85)';
     g.lineWidth = 1;
     g.stroke(p);
@@ -722,18 +894,16 @@ let wcBuild;
     if (!dung)
       wash(
         g,
-        cellsOf('ground', 'grass', 'tree', 'outcrop', 'wall', 'path', 'mud', 'sand', 'snow'),
+        cellsOf('ground', 'grass', 'tree', 'outcrop', 'wall', 'path', 'earth', 'mud', 'sand', 'snow'),
         BIO[m.bio] || BIO.prairie,
-        0.55,
+        0.47,
         3,
         false,
         0.3,
       );
     let seed = 11;
     for (const [c, a] of [
-      ['grass', 0.45],
       ['tree', 0.35],
-      ['path', 0.45],
       ['sand', 0.5],
       ['mud', 0.5],
       ['snow', 0.4],
@@ -741,64 +911,81 @@ let wcBuild;
       ['rockfloor', 0.45],
       ['stone', 0.4],
       ['wood', 0.5],
-      ['water', 0.8],
     ])
-      wash(
-        g,
-        cellsOf(c),
-        c === 'water' ? LIQ[m.bio] || WASH.water : WASH[c],
-        a,
-        seed++,
-        true,
-        c === 'water' ? 0.05 : 0.22,
-      );
-    // water: bluer middle, ink banks, a few ripples
+      wash(g, cellsOf(c), WASH[c], a, seed++, true, 0.22);
+    const grass = cellsOf('grass'),
+      road = cellsOf('path'),
+      earth = cellsOf('earth');
+    wash(g, grass, PAL.grass, 0.48, 47, true, 0, contourPath(contours(grass, N)));
+    wash(g, earth, PAL.floor, 0.29, 49, false, 0, contourPath(contours(earth, N)));
+    wash(g, road, PAL.path, 0.61, 53, true, 0, contourPath(contours(road, N)));
+    // Let the sandy bank bleed behind the water, then put the deeper pigment under the current.
     const water = cellsOf('water');
     if (water.length) {
+      const loops = contours(water, N),
+        surface = contourPath(loops),
+        banks = contourPath(loops, true),
+        deep = water.filter(([x, y]) => m.H[x][y] < -1),
+        volcanic = m.bio === 'volcan',
+        color = LIQ[m.bio] || PAL.water;
+      g.lineJoin = g.lineCap = 'round';
+      g.save();
+      g.filter = `blur(${Math.max(1, S * 0.09)}px)`;
+      g.lineWidth = S * 0.58;
+      g.strokeStyle = volcanic ? '#9a624166' : '#b18a5983';
+      g.stroke(banks);
+      g.restore();
+      wash(g, water, color, 0.67, 59, true, 0, surface);
+      g.save();
+      g.clip(surface, 'evenodd');
       wash(
         g,
-        water.filter(([x, y]) =>
-          [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ].every(([a, b]) => at(x + a, y + b) === 'water' || at(x + a, y + b) === 'out'),
-        ),
-        m.bio === 'volcan' ? '#e0782e' : '#3f7fa0',
-        0.35,
+        deep,
+        volcanic ? '#a13124' : m.bio === 'marais' ? '#385b42' : '#245969',
+        0.72,
         71,
-        false,
-        -0.1,
+        true,
+        0,
+        contourPath(contours(deep, N)),
       );
-      g.strokeStyle = 'rgba(35,45,55,.85)';
-      for (const loop of contours(water, N)) {
-        g.lineWidth = 1.4;
-        g.beginPath();
-        let pen = false;
-        for (const [x, y, edge] of loop) {
-          if (edge) {
-            pen = false;
-            continue;
+      g.strokeStyle = volcanic ? '#ffb0605c' : '#f8f2d865';
+      g.lineWidth = S * 0.12;
+      g.stroke(banks);
+      for (const [x, y] of water) {
+        const shallow = m.H[x][y] === -1;
+        if (shallow && !volcanic && (m.F[x][y] === 1 || R() < 0.36)) {
+          for (let i = 0; i < (m.F[x][y] === 1 ? 4 : 2); i++) {
+            const r = (0.03 + R() * 0.09) * S;
+            g.beginPath();
+            g.ellipse((x + R()) * S, (y + R()) * S, r, r * 0.65, R() * 3, 0, Math.PI * 2);
+            g.fillStyle = i % 2 ? '#f5e8c19c' : '#9281679c';
+            g.fill();
+            g.strokeStyle = '#554f403d';
+            g.lineWidth = Math.max(0.5, S * 0.019);
+            g.stroke();
           }
-          const px = x * S + (R() - 0.5) * 1.2,
-            py = y * S + (R() - 0.5) * 1.2;
-          pen ? g.lineTo(px, py) : g.moveTo(px, py);
-          pen = true;
         }
-        g.stroke();
-      }
-      g.strokeStyle = 'rgba(30,60,80,.45)';
-      for (const [x, y] of water)
-        if (R() < 0.3) {
+        if (R() < (shallow ? 0.42 : 0.26)) {
           const px = (x + 0.2 + R() * 0.6) * S,
-            py = (y + 0.3 + R() * 0.5) * S;
-          g.lineWidth = 0.8;
+            py = (y + 0.3 + R() * 0.5) * S,
+            turn = [-3, -2, -1, 1, 2, 3].some(dx => m.H[x + dx]?.[y] >= 0),
+            length = S * (0.17 + R() * 0.65);
+          g.save();
+          g.translate(px, py);
+          if (turn) g.rotate(Math.PI / 2);
+          g.strokeStyle = volcanic ? '#ffda9280' : shallow ? '#fff7dfac' : '#b9dbcf91';
+          g.lineWidth = Math.max(0.55, S * 0.024);
           g.beginPath();
-          g.moveTo(px - 7, py);
-          g.quadraticCurveTo(px, py - 3, px + 7, py);
+          g.moveTo(-length, 0);
+          g.bezierCurveTo(-length * 0.4, -S * 0.19, length * 0.38, S * 0.1, length, -S * 0.05);
           g.stroke();
+          g.restore();
         }
+      }
+      g.restore();
+      g.strokeStyle = volcanic ? '#6d413bbb' : '#384f4a91';
+      g.lineWidth = Math.max(0.6, S * 0.032);
+      g.stroke(banks);
     }
     // floors: boards and flagstones in fine ink
     g.strokeStyle = 'rgba(80,50,25,.3)';
@@ -814,9 +1001,18 @@ let wcBuild;
       g.roundRect(x * S + R() * (S - w), y * S + R() * (S - h), w, h, 3);
       g.stroke();
     }
+    g.strokeStyle = '#795b377d';
+    for (const [x, y] of road) {
+      if (R() > 0.4) continue;
+      const vertical = at(x, y - 1) === 'path' && at(x, y + 1) === 'path' && at(x + 1, y) !== 'path',
+        px = (x + 0.22 + R() * 0.5) * S,
+        py = (y + 0.22 + R() * 0.5) * S,
+        length = (0.12 + R() * 0.42) * S;
+      inkLine(g, px, py, px + (vertical ? 0 : length), py + (vertical ? length : 0), R, Math.max(0.5, S * 0.027));
+    }
     // ground details: pebbles and grass tufts, sparse
     g.strokeStyle = 'rgba(55,60,40,.55)';
-    for (const [x, y] of cellsOf('ground', 'grass', 'path')) {
+    for (const [x, y] of cellsOf('ground', 'grass', 'path', 'earth')) {
       if (R() < 0.12) {
         const px = (x + R()) * S,
           py = (y + R()) * S;
@@ -832,10 +1028,10 @@ let wcBuild;
     }
     // the grid: hand-drawn ink, a little uneven
     g.save();
-    g.strokeStyle = 'rgba(45,40,35,.42)';
+    g.strokeStyle = 'rgba(45,40,35,.44)';
     for (let i = 0; i <= N; i++) {
-      inkLine(g, i * S, 0, i * S, W, R, 0.75);
-      inkLine(g, 0, i * S, W, i * S, R, 0.75);
+      inkLine(g, i * S, 0, i * S, W, R, S * 0.023);
+      inkLine(g, 0, i * S, W, i * S, R, S * 0.023);
     }
     g.restore();
     // rock mass underground: hatching near the rooms, a pale grey further in
@@ -886,7 +1082,7 @@ let wcBuild;
         if (!dung || near(x, y, 1)) sh.fillRect(x * S + S * 0.14, y * S + S * 0.18, S, S);
       for (const [x, y] of cellsOf('outcrop')) dot((x + 0.62) * S, (y + 0.66) * S, S * 0.36);
       for (const [x, y] of cellsOf('tree', 'veg')) dot((x + 0.64) * S, (y + 0.68) * S, S * 0.48);
-      for (const o of m.OBJS) dot((o.x + 0.6) * S, (o.y + 0.64) * S, S * 0.3);
+      for (const o of m.OBJS) if (!OBJT[o.k]?.lavis) dot((o.x + 0.6) * S, (o.y + 0.64) * S, S * 0.3);
       g.save();
       g.globalCompositeOperation = 'multiply';
       g.globalAlpha = 0.22;
@@ -926,7 +1122,21 @@ let wcBuild;
       const house =
         !dung && (inner.length >= 1 || (x1 - x0 >= 2 && y1 - y0 >= 2 && comp.length >= (x1 - x0) * (y1 - y0) * 0.8));
       if (house) houses.push({ comp, x0, x1, y0, y1 });
-      else for (const [x, y] of comp) if (!dung || near(x, y, 1)) stones(g, x, y, R, sides(x, y));
+      else
+        for (const [x, y] of comp) {
+          const faces = sides(x, y);
+          if (!dung) {
+            g.strokeStyle = '#64584871';
+            for (const [a, b, x1, y1, x2, y2] of faces)
+              for (let i = 1; i < 7; i++) {
+                const px = (x1 + ((x2 - x1) * i) / 7) * S,
+                  py = (y1 + ((y2 - y1) * i) / 7) * S,
+                  len = (0.08 + R() * 0.23) * S;
+                inkLine(g, px, py, px + a * len + b * S * 0.13, py + b * len + a * S * 0.13, R, S * 0.024);
+              }
+          }
+          if (faces.length || !dung) stones(g, x, y, R, faces);
+        }
     }
     // all the roofs in one wash: fast, and the colour varies across the village
     if (houses.length) {
@@ -993,9 +1203,33 @@ let wcBuild;
     return C;
   }
 
-  wcBuild = (m, cell) => {
+  wcBuild = (m, cell, turn = 0) => {
     S = cell;
-    return buildStatic(m);
+    const deco = (B[m.bio] || B.gen).deco || [];
+    if (turn) {
+      const { N, H, F, OBJS } = m,
+        Hv = blank(N),
+        Fv = blank(N);
+      for (let x = 0; x < N; x++)
+        for (let y = 0; y < N; y++) {
+          const [vx, vy] = view(x, y, turn, N);
+          Hv[vx][vy] = H[x][y];
+          Fv[vx][vy] = F[x][y];
+        }
+      m = {
+        ...m,
+        H: Hv,
+        F: Fv,
+        OBJS: OBJS.map(o => {
+          const [x, y] = view(o.x, o.y, turn, N);
+          return { ...o, x, y, r: ((o.r || 0) + turn) % 4 };
+        }),
+      };
+    }
+    return buildStatic({
+      ...m,
+      D: m.H.map(row => row.map(h => (h > 0 ? deco[Math.min(h, deco.length) - 1] || 0 : 0))),
+    });
   };
 }
 // the cached picture of the current map, rebuilt when it changes (a little later while the GM paints)
@@ -1049,27 +1283,8 @@ function wcGet() {
   WC.stale = false;
   WC.H = H.map(r => r.slice());
   WC.F = F.map(r => r.slice());
-  const Hv = [],
-    Fv = [],
-    Dv = [],
-    dec = (B[bio] || B.gen).deco || [];
-  for (let vx = 0; vx < N; vx++) {
-    Hv[vx] = [];
-    Fv[vx] = [];
-    Dv[vx] = [];
-    for (let vy = 0; vy < N; vy++) {
-      const [x, y] = unview(vx, vy);
-      Hv[vx][vy] = H[x][y];
-      Fv[vx][vy] = F[x][y];
-      Dv[vx][vy] = H[x][y] > 0 ? dec[Math.min(H[x][y], dec.length) - 1] || 0 : 0;
-    }
-  }
-  const O = OBJS.map(b => {
-    const [vx, vy] = view(b.x, b.y);
-    return { ...b, x: vx, y: vy, r: ((b.r || 0) + rot) % 4 };
-  });
   try {
-    WC.c = wcBuild({ N, H: Hv, F: Fv, D: Dv, OBJS: O, bio }, S);
+    WC.c = wcBuild({ N, H, F, OBJS, bio }, S, rot);
     WC.s = S;
   } catch (e) {
     WC.c = null;
