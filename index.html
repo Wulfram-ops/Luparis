@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,6 +8,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
+<meta name="color-scheme" content="dark">
+<script>
+(() => {
+  // Resolve the theme before loading the stylesheet, even on a light device.
+  const root = document.documentElement;
+  let theme = 'dark';
+  try {
+    if (!['public', 'gm'].includes(new URLSearchParams(location.search).get('table-display'))) {
+      const saved = JSON.parse(localStorage.getItem('luparis-theme'));
+      if (saved === 'light' || saved === 'auto') theme = saved;
+    }
+  } catch {
+    // Missing or unreadable preferences keep the dark default.
+  }
+  if (theme === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
+})();
+</script>
 <link rel="stylesheet" href="css/luparis.css?v=911827450a">
 </head>
 <body>
@@ -412,6 +431,6 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=cc22164416"></script>
+<script type="module" src="app.js?v=fcaf5ad2ca"></script>
 </body>
 </html>
