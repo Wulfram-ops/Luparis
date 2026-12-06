@@ -499,7 +499,7 @@ function route() {
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
   // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
-  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' ? 'regles' : v;
+  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' || v === 'journal' ? 'regles' : v;
   for (const a of document.querySelectorAll('.cswitch a')) a.classList.toggle('on', a.dataset.cv === v);
   for (const a of document.querySelectorAll('.tabs a'))
     (a.toggleAttribute('aria-current', a.dataset.v === tab),
