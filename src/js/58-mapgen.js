@@ -56,6 +56,21 @@ const MG_WORDS = [
   [/\b(rateliers?|armurerie|weapon racks?|armou?ry)\b/, r => r.objs.push({ k: 'rack', n: 2 })],
   [/\b(etals?|stalls?)\b/, r => r.objs.push({ k: 'stall', n: 3 })],
   [/\b(arbres?|trees?)\b/, r => r.objs.push({ k: 'tree', n: 5 })],
+  // WEB-024 asset pack v1
+  [/(?<!broken )\b(piliers?|colonnes?|pillars?|columns?)\b(?! bris)/, r => r.objs.push({ k: 'pillar', n: 4 })],
+  [
+    /\b(piliers? brises?|colonnes? brisees?|broken pillars?|broken columns?)\b/,
+    r => r.objs.push({ k: 'pillar_broken', n: 3 }),
+  ],
+  [/\b(gravats|decombres|eboulis|rubble|debris)\b/, r => r.objs.push({ k: 'rubble', n: 4 })],
+  [/\b(rochers?|rocs?|blocs? de pierre|boulders?|rocks)\b/, r => r.objs.push({ k: 'rocks', n: 3 })],
+  [/\b(souches?|stumps?)\b/, r => r.objs.push({ k: 'stump', n: 3 })],
+  [/\b(troncs?|rondins?|logs?)\b/, r => r.objs.push({ k: 'log', n: 2 })],
+  [/\b(buissons?|fourres?|broussailles|bushes|shrubs?)\b/, r => r.objs.push({ k: 'bush', n: 5 })],
+  [/\b(torches?)\b/, r => r.objs.push({ k: 'torch', n: 4 })],
+  [/\b(lanternes?|lanterns?)\b/, r => r.objs.push({ k: 'lantern', n: 3 })],
+  [/\b(barricades?|palissades?|retranchements?)\b/, r => r.objs.push({ k: 'barricade', n: 3 })],
+  [/\b(escaliers?|stairs?|staircase)\b/, r => r.objs.push({ k: 'stairs', n: 1 })],
   [/\b(portes?|doors?)\b/, r => r.objs.push({ k: 'door', n: 1 })],
   [/\b(carrefour|croisement|crossroads?)\b/, r => (r.scene = 'crossroads')],
   [/\b(fermes?|farm|farmland)\b/, r => (r.scene = 'farmland')],
@@ -1597,7 +1612,8 @@ async function mgAI(text) {
 }
 function mgPrompt(text) {
   const scn = MG_SCENES.map(k => `${k} (${t('scn')[k] || k})`).join(', '),
-    obj = MG_OBJ.map(k => `${k} (${OBJT[k].n[0]})`).join(', '),
+    // WEB-024: only the assets that suit the place's biome (guessed from the words), grouped by family
+    obj = assetBrief(mgParse(text).bio),
     env = MG_ENV.map(k => `${k} (${ENVT[k].n[0]})`).join(', '),
     mons = [...new Set(MON.map(m => [].concat(m.n)[0]))].slice(0, 400).join(', ');
   return `You are the map designer of a tabletop RPG. Turn the game master's description into a JSON recipe that a map generator will draw on a square grid of tiles (1 tile = 5 ft). Answer with JSON only.
@@ -1611,7 +1627,9 @@ Fields (all optional; leave out what the description does not imply):
 - "links": optional list of {"from": 1-based building index, "to": another building index, "width": 1 or 2}. Use for requested corridors/paths between rooms. Underground rooms are connected automatically; specify direct links for important routes.
 - "ruin": 0 (intact) to 1 (collapsed). "abandoned" ≈ 0.3, "in ruins" ≈ 0.6–0.8.
 - "terrain": {"water": "none"|"river"|"lake"|"pools", "relief": "flat"|"hills"|"cliffs", "veg": 0 to 1 (trees and grass density), "road": true|false}.
-- "objs": extra objects, list of {"k": one of: ${obj}; "n": count; "near": one of ${JSON.stringify(MG_NEAR)}}. Buildings already contain their usual furniture: only add what the description adds. Doors ("door") are only ever put in existing walls: ask for them only when there are walls.
+- "objs": extra objects, list of {"k": an asset key from this catalogue (key (name; role)), by family:
+${obj}
+  "n": count; "near": one of ${JSON.stringify(MG_NEAR)}}. Buildings already contain their usual furniture: only add what the description adds. Doors ("door") are only ever put in existing walls: ask for them only when there are walls.
 - "env": hazard zones, list of {"k": one of: ${env}; "n": number of tiles (3 to 20); "near": as above}.
 - "foes": creatures, list of {"q": creature name from this bestiary: ${mons}; "n": count; "near": as above}. Use the closest bestiary name.
 - "marks": labelled landmarks, list of {"l": short label in the language of the description, "near": as above}.

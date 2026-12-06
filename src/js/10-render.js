@@ -832,6 +832,19 @@ const OBJT = {
   rack: { n: ['Weapon rack', "Râtelier d'armes"] },
   stall: { n: ['Market stall', 'Étal'] },
   tree: { n: ['Tree', 'Arbre'] },
+  // WEB-024 asset pack v1 (catalogue and tactical data in 12-assets.js, drawings in 11-watercolor.js)
+  pillar: { n: ['Pillar', 'Pilier'] },
+  pillar_broken: { n: ['Broken pillar', 'Pilier brisé'] },
+  rubble: { n: ['Rubble', 'Gravats'] },
+  rocks: { n: ['Rocks', 'Rochers'] },
+  stump: { n: ['Stump', 'Souche'] },
+  log: { n: ['Fallen log', 'Tronc couché'] },
+  bush: { n: ['Bush', 'Buisson'] },
+  bridge: { n: ['Bridge', 'Pont'] },
+  torch: { n: ['Torch', 'Torche'] },
+  lantern: { n: ['Lantern', 'Lanterne'] },
+  barricade: { n: ['Barricade', 'Barricade'] },
+  stairs: { n: ['Stairs', 'Escalier'] },
 };
 let objSel = 'door',
   prefSel = 'tavern',
@@ -902,10 +915,26 @@ function drawObj(a, ...r) {
   ctx.restore();
   return v;
 }
+// the WEB-024 assets have no drawing of their own in this older flat style: use their watercolour stamp
+const OBJ_WC = new Set([
+  'pillar',
+  'pillar_broken',
+  'rubble',
+  'rocks',
+  'stump',
+  'log',
+  'bush',
+  'bridge',
+  'torch',
+  'lantern',
+  'barricade',
+  'stairs',
+]);
 function drawObj0(o, vx, vy, h) {
   const [cx, cy] = scr(vx, vy, h),
     Z = LH,
     k = o.k;
+  if (OBJ_WC.has(k)) return wcStampAt(ctx, { ...o, x: vx, y: vy, r: ((o.r || 0) + rot) % 4 }, cx, cy, TW);
   if (k === 'door') {
     const ax = doorAxis(o.x, o.y),
       hz = Z * 1.9,

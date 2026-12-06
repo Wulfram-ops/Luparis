@@ -140,6 +140,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Towns and pins open a place sheet: description, link, and an illustration kept in the image gallery (IndexedDB, `luparis-images`) that the GM can show to the players.
 
 ### Map generation (`58-mapgen.js`, `59-map-presets.js`)
+- **Asset catalogue** (`12-assets.js`, WEB-024): every `OBJT` kind has an `ASSETS` line (family, tags, biomes, footprint, blocks movement / sight, cover, usable, light radius, variants) and back; `assetFind` picks by family, tag, biome or role, `assetBrief(bio)` gives the AI only the assets of the biome. Drawings live in `11-watercolor.js` (`asset()`, seeded per object so adding one never redraws the others); on an imported battle map the new kinds use `wcStampAt`. The tactical fields are hints for the generator and the later vision and light layers: they never stop a move.
 - A sentence becomes a recipe (keywords, or an AI with the GM's keys, tried in order: Gemini, Groq, Cerebras, OpenRouter, Mistral, Claude, OpenAI). The recipe is cleaned (`mgClean`) before drawing; a preview is shown before replacing the map; Undo restores.
 - Coherence rules: underground places are dug into rock; no scene that contradicts the setting; doors only in real doorways; every place reachable (`mgAccess`); groups instead of lonely rocks, trees or puddles (`mgTidy`); enough cover and a high point (`mgCover`); "night" is not a darkness zone.
 - Never generate a map in Fred's browser without telling him: it replaces his current map.

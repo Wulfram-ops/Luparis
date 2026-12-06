@@ -1592,6 +1592,23 @@ def run(chrome: str | None) -> None:
             mgRestore(snap); WC.k = ''; draw();
             return blue && same;
         })()"""))
+        # WEB-024 asset pack v1: every object has its catalogue line, the new assets are painted, the AI gets
+        # only the assets of the biome, and the words of a description bring them
+        check("every map object has a catalogue line and back", D("Object.keys(OBJT).every(k => ASSETS[k] && ASSET_FAM[ASSETS[k].f]) && Object.keys(ASSETS).every(k => OBJT[k])"))
+        check("new assets are painted in watercolour", D("""(() => {
+            const snap = mgSnapshot(), K = ['pillar', 'pillar_broken', 'rubble', 'rocks', 'stump', 'log', 'bush', 'bridge', 'torch', 'lantern', 'barricade', 'stairs'];
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { H[x][y] = 0; F[x][y] = 0; }
+            OBJS.length = 0; K.forEach((k, i) => OBJS.push({ k, x: i % 8, y: 2 + 2 * Math.floor(i / 8), r: 0 }));
+            WC.k = ''; wcGet();
+            const ink = OBJS.every(o => { const [vx, vy] = view(o.x, o.y), s = WC.s,
+              d = WC.c.getContext('2d').getImageData(Math.floor(vx * s), Math.floor(vy * s), s, s).data;
+              let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 300) dark++; return dark > 4; });
+            mgRestore(snap); WC.k = ''; draw();
+            return ink;
+        })()"""))
+        check("the AI gets the assets of the biome only", D("!assetBrief('donjon').includes('tree (') && assetBrief('foret').includes('stump (') && mgPrompt('un donjon').includes('pillar (')"))
+        check("descriptions bring the new assets", D("""(() => { const k = t => mgParse(t).objs.map(o => o.k).join(',');
+            return k('piliers brisés et gravats') === 'pillar_broken,rubble' && k('un temple aux colonnes') === 'pillar' && k('des souches et des buissons') === 'stump,bush'; })()"""))
         check("no isometric view any more", D("PROJ === 'top' && !ISO()") and page.locator("#proj").count() == 0)
         check("camera projects a square board aligned with the screen", D("""(() => {
             const [topLeft, topRight] = tileCorners(0, 0, 0),
