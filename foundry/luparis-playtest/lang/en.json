@@ -82,6 +82,9 @@
     "School_eidolon": "Eidolon",
     "School_egide": "Aegis",
     "School_harmonie": "Harmony",
-    "AppliedAutomatically": "Rules {version} loaded automatically before play."
+    "AppliedAutomatically": "Rules {version} loaded automatically before play.",
+    "Pierce": "Armor break (blunt weapon, 0 to 2)",
+    "NeedLargeShield": "Intercept needs a large shield or a pavise (shield bonus 3).",
+    "init": "Initiative"
   }
 }
