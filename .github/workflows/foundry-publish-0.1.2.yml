@@ -1,0 +1,53 @@
+name: Publish Foundry playtest 0.1.2
+
+on:
+  push:
+    branches: [playtest/foundry-v0]
+    paths: [.github/workflows/foundry-publish-0.1.2.yml]
+
+permissions:
+  contents: read
+
+concurrency: foundry-distribution
+
+jobs:
+  publish:
+    if: github.repository == 'Wulfram-ops/Luparis'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f8734b9ab2b83561bef7db09531b3f0038688cf
+          persist-credentials: false
+      - run: node --test foundry/tests/*.test.mjs
+      - name: Verify the approved assets
+        run: |
+          set -euo pipefail
+          python3 foundry/build_release.py --out foundry-release
+          cd foundry-release
+          sha256sum --check <<'EOF'
+          c65fb8c07e1ae6dcea7b6ae8c66337d703380606c18fb38abac9464d986dc846  system.json
+          ff4716035808855b788fa34a0eeb37687016235c6bf392b5abd7ba1dc87d0c32  luparis-playtest-0.1.2.zip
+          EOF
+      - name: Publish the archive and stable manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Wulfram-ops/Luparis
+          commit=7f8734b9ab2b83561bef7db09531b3f0038688cf
+          tag=foundry-v0.1.2
+          file=luparis-playtest-0.1.2.zip
+          base=https://github.com/$repo/releases/download
+          if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+            gh release create "$tag" "foundry-release/$file" -R "$repo" --target "$commit" --prerelease --latest=false --title 'Luparis pour Foundry VTT | Playtest 0.1.2' --notes 'Préversion Foundry VTT 14. Règles et mini-bestiaire intégrés, sans mondes ni battlemaps. Le flux de règles de luparis.fr n’est pas encore publié. Le paquet adapte des éléments du System Reference Document 5.1 de Wizards of the Coast LLC, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Manifeste stable](https://github.com/Wulfram-ops/Luparis/releases/download/foundry-manifest/system.json).'
+          fi
+          curl --fail --silent --show-error --location --retry 4 --retry-all-errors "$base/$tag/$file" --output "${RUNNER_TEMP}/foundry-published.zip"
+          cmp "foundry-release/$file" "${RUNNER_TEMP}/foundry-published.zip"
+          if ! gh release view foundry-manifest -R "$repo" >/dev/null 2>&1; then
+            gh release create foundry-manifest foundry-release/system.json -R "$repo" --target "$commit" --prerelease --latest=false --title 'Luparis Foundry | Manifeste stable' --notes 'Lien permanent à coller dans « Installer un système de jeu ». La préversion actuelle est documentée dans la publication Foundry correspondante.'
+          fi
+          curl --fail --silent --show-error --location --retry 4 --retry-all-errors "$base/foundry-manifest/system.json" --output "${RUNNER_TEMP}/foundry-published.json"
+          cmp foundry-release/system.json "${RUNNER_TEMP}/foundry-published.json"
