@@ -14795,13 +14795,14 @@ $('units').addEventListener('click', e => {
   savePrefs();
   applyLang();
 });
-// light or dark whatever the device says (Options tab); kept on this device only
+// Match the early theme in index.html. The choice is kept on this device only.
 function themeApply() {
-  const th = lsGet('luparis-theme', 'auto');
-  if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
-  else delete document.documentElement.dataset.theme;
-  for (const b of document.querySelectorAll('#themes button'))
-    b.setAttribute('aria-pressed', b.dataset.th === (th === 'light' || th === 'dark' ? th : 'auto'));
+  const saved = lsGet('luparis-theme', 'dark');
+  const th = saved === 'light' || saved === 'auto' ? saved : 'dark';
+  if (th === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = th;
+  document.querySelector('meta[name="color-scheme"]').content = th === 'auto' ? 'light dark' : th;
+  for (const b of document.querySelectorAll('#themes button')) b.setAttribute('aria-pressed', b.dataset.th === th);
 }
 $('themes').addEventListener('click', e => {
   const b = e.target.closest('button[data-th]');

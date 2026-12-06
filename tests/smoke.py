@@ -586,6 +586,39 @@ def check_saved_maps(browser, url: str) -> None:
     ctx.close()
 
 
+def check_theme(browser, url: str) -> None:
+    """Dark by default even before the app loads; saved choices take precedence."""
+    ctx = browser.new_context(color_scheme="light")
+    page = ctx.new_page()
+    app_js = "**/app.js?*"
+    # Block the main module to inspect the initial result from HTML and CSS alone.
+    page.route(app_js, lambda route: route.abort())
+    page.goto(url + "#options")
+    scheme = lambda: page.evaluate("getComputedStyle(document.documentElement).colorScheme")  # noqa: E731
+    check("theme: a first visit is dark before app.js on a light device", scheme() == "dark")
+    page.evaluate("localStorage.setItem('luparis-theme', JSON.stringify('light'))")
+    page.reload()
+    check("theme: saved light is respected before app.js", scheme() == "light")
+    page.evaluate("localStorage.setItem('luparis-theme', JSON.stringify('auto'))")
+    page.reload()
+    check("theme: saved device mode is respected before app.js", page.get_attribute("html", "data-theme") is None)
+    page.evaluate("localStorage.setItem('luparis-theme', 'invalid')")
+    page.reload()
+    check("theme: unreadable preferences keep the initial dark default", scheme() == "dark")
+    page.evaluate("localStorage.removeItem('luparis-theme')")
+    page.unroute(app_js)
+    page.reload()
+    page.wait_for_function("document.querySelector('#themes [data-th=dark]').getAttribute('aria-pressed') === 'true'")
+    page.locator('#themes [data-th="light"]').click()
+    check("theme: Options switches to light", scheme() == "light")
+    page.reload()
+    page.wait_for_function("document.querySelector('#themes [data-th=light]').getAttribute('aria-pressed') === 'true'")
+    check("theme: light survives reload", scheme() == "light")
+    page.locator('#themes [data-th="auto"]').click()
+    check("theme: Options switches to automatic", page.get_attribute("html", "data-theme") is None)
+    ctx.close()
+
+
 def check_two_screens(browser, url: str) -> None:
     """Fred, 5 December: no Play tab. World = world map or scene (battle map + table panels); Character = the modular
     grid « In play » or the full sheet. WEB-007: a second tab of the same player joins with the same character."""
@@ -1169,6 +1202,7 @@ def run(chrome: str | None) -> None:
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
+        check_theme(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
