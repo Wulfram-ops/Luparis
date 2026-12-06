@@ -9,8 +9,8 @@ export function planCompendium(input, documents, id, label) {
     update = [];
   if (!input || MONSTERS.some(key => !Object.hasOwn(input, key))) throw new Error('Incomplete Luparis catalogue');
   for (const [key, m] of Object.entries(input)) {
-    const { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality } = m;
-    const profile = { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, stamina: 0 };
+    const { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, init = 0 } = m;
+    const profile = { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, stamina: 0, init };
     const previous = sources.get(key);
     const name = m.names[label];
     if (!previous)
