@@ -12599,17 +12599,34 @@ Object.assign(T.fr, {
   w_miles: 'miles',
 });
 const MI_PX = 3;
+// the party on the world map: one flag per group (Fred, 5 December: a split party places several representatives).
+// WST.party is a list of { id, n (name, '' = default), x, y }; an old save holds one { x, y } and becomes one group.
+const W_GRP_MAX = 8,
+  W_GRP_COL = ['#b2523e', '#3e6fb2', '#4f8a3c', '#8a4fb2', '#b2913e', '#3e9aa0', '#a03e6f', '#5c5c5c'];
+function wGroups(v) {
+  const a = Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : [];
+  const out = [];
+  for (const g of a.slice(0, W_GRP_MAX)) {
+    if (!g || !isFinite(g.x) || !isFinite(g.y)) continue;
+    let id = typeof g.id === 'string' && /^[\w-]{1,16}$/.test(g.id) ? g.id : 'g' + (out.length + 1);
+    while (out.some(o => o.id === id)) id += 'x';
+    out.push({ id, n: typeof g.n === 'string' ? g.n.trim().slice(0, 30) : '', x: +g.x, y: +g.y });
+  }
+  return out;
+}
+const wGrpName = (g, i) => g.n || (i ? `${t('w_party_l')} ${i + 1}` : t('w_party_l'));
 let WS = null,
   WV = { x: 0, y: 0, w: 1920, h: 945 },
   WT = 'pan',
-  WST = { v: 2, party: null, pins: [], ed: {}, add: [], lore: {} },
+  WST = { v: 2, party: [], pins: [], ed: {}, add: [], lore: {} },
+  wGrp = '',
   wMeas = null,
   wSel = null,
   wNew = false;
 try {
   const o = lsGet('luparis-world', null);
   if (o) {
-    WST.party = o.party || null;
+    WST.party = wGroups(o.party);
     WST.pins = Array.isArray(o.pins) ? o.pins : [];
     WST.ed = o.ed && typeof o.ed === 'object' ? o.ed : {};
     WST.add = Array.isArray(o.add) ? o.add : [];
@@ -13044,7 +13061,7 @@ function wRender() {
     wOv.append(g);
   };
   WST.pins.forEach(badge);
-  if (WST.party) flag(WST.party.x, WST.party.y, '#b2523e', t('w_party_l'));
+  WST.party.forEach((g, i) => flag(g.x, g.y, W_GRP_COL[i % W_GRP_COL.length], wGrpName(g, i)));
   const sb = wSel && wBurgs.find(b => b.id === wSel);
   if (sb && WT === 'edit')
     wOv.append(
@@ -13345,10 +13362,7 @@ function wUp(e) {
     return;
   }
   if (WT === 'party') {
-    WST.party = { x: m[0], y: m[1] };
-    wSave();
-    wRender();
-    mpPush();
+    wPlaceGroup(m[0], m[1]);
     return;
   }
   if (memPlace) {
@@ -13581,6 +13595,7 @@ $('w_tools').addEventListener('click', e => {
   wNew = false;
   for (const x of $('w_tools').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
   wst.classList.toggle('tool', WT !== 'pan' && WT !== 'edit');
+  wGroupsBar();
   if (WT === 'edit') wEdit();
   else {
     wSel = null;
@@ -13597,9 +13612,83 @@ $('w_zout').onclick = () => {
   wZoom(1 / 1.4, r.width / 2, r.height / 2);
 };
 $('w_fit').onclick = wFit;
+// the « Place the party » tool: a click moves the selected group, or lays the new one
+function wPlaceGroup(px, py) {
+  let g = WST.party.find(x => x.id === wGrp);
+  if (!g && wGrp !== 'new') g = WST.party[0];
+  if (!g) {
+    if (WST.party.length >= W_GRP_MAX) return;
+    let n = WST.party.length + 1;
+    while (WST.party.some(x => x.id === 'g' + n)) n++;
+    g = { id: 'g' + n, n: '', x: 0, y: 0 };
+    WST.party.push(g);
+  }
+  g.x = px;
+  g.y = py;
+  wGrp = g.id;
+  wSave();
+  wGroupsBar();
+  wRender();
+  mpPush();
+}
+// « Go to the party » centres on the selected group; each new click goes to the next one
+let wGoI = -1;
 $('w_goparty').onclick = () => {
-  if (WST.party) wCenter(WST.party.x, WST.party.y, 260);
+  const n = WST.party.length;
+  if (!n) return;
+  wGoI = (wGoI + 1) % n;
+  const g = WST.party[wGoI];
+  wCenter(g.x, g.y, 260);
 };
+// the GM's group bar, shown with the « Place the party » tool: pick the group a click moves, add, rename, remove
+function wGroupsBar() {
+  const B = $('w_groups');
+  if (!B) return;
+  B.hidden = WT !== 'party' || MP.role === 'player';
+  if (B.hidden) return;
+  if (wGrp !== 'new' && !WST.party.some(g => g.id === wGrp)) wGrp = WST.party[0] ? WST.party[0].id : '';
+  const sel = WST.party.find(g => g.id === wGrp);
+  B.innerHTML =
+    WST.party
+      .map(
+        (g, i) =>
+          `<button type="button" data-wg="${esc(g.id)}" aria-pressed="${g.id === wGrp}"><i class="wg-dot" style="background:${W_GRP_COL[i % W_GRP_COL.length]}"></i>${esc(wGrpName(g, i))}</button>`,
+      )
+      .join('') +
+    (WST.party.length < W_GRP_MAX
+      ? `<button type="button" data-wg="new" aria-pressed="${wGrp === 'new'}">${L2('+ Group', '+ Groupe')}</button>`
+      : '') +
+    (sel
+      ? `<label><span class="vh">${L2('Group name', 'Nom du groupe')}</span><input id="w_gname" maxlength="30" size="14" value="${esc(sel.n)}" placeholder="${esc(wGrpName(sel, WST.party.indexOf(sel)))}"></label><button type="button" id="w_gdel" aria-label="${L2('Remove this group', 'Retirer ce groupe')}" title="${L2('Remove this group', 'Retirer ce groupe')}">×</button>`
+      : '') +
+    `<span class="small">${wGrp === 'new' ? L2('Click the map to place the new group.', 'Clique sur la carte pour poser le nouveau groupe.') : L2('Click the map to move this group.', 'Clique sur la carte pour déplacer ce groupe.')}</span>`;
+}
+$('w_groups').addEventListener('click', e => {
+  const b = e.target.closest('[data-wg]');
+  if (b) {
+    wGrp = b.dataset.wg;
+    wGroupsBar();
+    return;
+  }
+  if (e.target.closest('#w_gdel')) {
+    WST.party = WST.party.filter(g => g.id !== wGrp);
+    wGrp = '';
+    wSave();
+    wRender();
+    wGroupsBar();
+    mpPush();
+  }
+});
+$('w_groups').addEventListener('change', e => {
+  if (e.target.id !== 'w_gname') return;
+  const g = WST.party.find(x => x.id === wGrp);
+  if (!g) return;
+  g.n = e.target.value.trim().slice(0, 30);
+  wSave();
+  wRender();
+  wGroupsBar();
+  mpPush();
+});
 $('w_layers').addEventListener('change', wApply);
 setTimeout(() => renderMem());
 window.addEventListener('hashchange', () => {
@@ -19847,7 +19936,7 @@ function mpState() {
     chars: CH.list,
     folders: campaignFolders(),
     rolls: v.rolls,
-    party: WST.party || null,
+    party: WST.party,
     code: MP.code,
   };
 }
@@ -19968,7 +20057,7 @@ function mpPushNow(syncConn = null) {
     folders = JSON.stringify(campaignFolders()),
     best = JSON.stringify(revList()),
     rolls = JSON.stringify(RL.slice(0, 40)),
-    party = JSON.stringify(WST.party || null),
+    party = JSON.stringify(WST.party),
     prev = MP_SENT;
   const other =
     !prev ||
@@ -20526,8 +20615,7 @@ function mpClientMsg(m) {
     CAM.py = 0;
   }
   // the party's position on the world map is the GM's: every player sees the same flag
-  const pa = m.party;
-  WST.party = pa && isFinite(pa.x) && isFinite(pa.y) ? { x: +pa.x, y: +pa.y } : null;
+  WST.party = wGroups(m.party);
   wRender();
   CH.list = m.chars || [];
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();

@@ -278,7 +278,7 @@ function mpState() {
     chars: CH.list,
     folders: campaignFolders(),
     rolls: v.rolls,
-    party: WST.party || null,
+    party: WST.party,
     code: MP.code,
   };
 }
@@ -399,7 +399,7 @@ function mpPushNow(syncConn = null) {
     folders = JSON.stringify(campaignFolders()),
     best = JSON.stringify(revList()),
     rolls = JSON.stringify(RL.slice(0, 40)),
-    party = JSON.stringify(WST.party || null),
+    party = JSON.stringify(WST.party),
     prev = MP_SENT;
   const other =
     !prev ||
@@ -957,8 +957,7 @@ function mpClientMsg(m) {
     CAM.py = 0;
   }
   // the party's position on the world map is the GM's: every player sees the same flag
-  const pa = m.party;
-  WST.party = pa && isFinite(pa.x) && isFinite(pa.y) ? { x: +pa.x, y: +pa.y } : null;
+  WST.party = wGroups(m.party);
   wRender();
   CH.list = m.chars || [];
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
