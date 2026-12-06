@@ -35,6 +35,15 @@ input[type=range]{width:96px;accent-color:var(--acc)}
 .mos .mo-hp{display:block;flex:none;margin-left:auto;position:relative;width:70px;height:6px;background:color-mix(in oklab,var(--line) 60%,transparent);border-radius:3px;overflow:hidden}
 .mos .mo-hp i{display:block;height:6px;background:var(--acc);border-radius:3px}
 .mos .mo-st{margin-left:6px;font-size:13px;color:var(--muted)}
+.pas button.pa{flex-direction:column;align-items:stretch;gap:3px}
+.pas button.pa[aria-disabled=true]{cursor:default}
+.pas li.cur button.pa{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.pas .pa-top{display:flex;align-items:center;gap:8px;min-width:0}
+.pas .pa-hp{font-size:13px;font-variant-numeric:tabular-nums}
+.pas .pa-line{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--muted)}
+.pas .pa-line b{color:var(--ink,inherit);font-variant-numeric:tabular-nums}
+.pas .pa-out b{color:#b2523e}
+.pas .pa-cond{font-size:13px;color:#b2523e;text-align:left}
 .mos .mos-empty{color:var(--muted);font-style:italic;padding:6px 8px}
 .hand{margin:10px max(2vw,8px) 0;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .hhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}.hhead h3{margin:0;margin-right:auto}.hsel{display:flex;gap:6px;align-items:center}.hsel select{min-height:38px}
