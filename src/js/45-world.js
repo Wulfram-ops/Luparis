@@ -742,7 +742,9 @@ function memClick(e) {
     if (b.dataset.armed) {
       const pic = (memList().find(x => x.id === ds.md) || {}).st?.img?.id;
       memSave(memList().filter(x => x.id !== ds.md));
-      WST.pins = WST.pins.filter(p => p.mid !== ds.md);
+      // a battle-map marker goes with its map; a place that had its map generated stays, without the link
+      WST.pins = WST.pins.filter(p => p.mid !== ds.md || p.k !== 'bmap');
+      for (const p of WST.pins) if (p.mid === ds.md) delete p.mid;
       try {
         const o = towns();
         delete o['mem:' + ds.md];
@@ -918,7 +920,7 @@ function wUp(e) {
   if (memPlace) {
     const mm = memList().find(x => x.id === memPlace);
     if (mm) {
-      WST.pins = WST.pins.filter(p => p.mid !== mm.id);
+      WST.pins = WST.pins.filter(p => p.mid !== mm.id || p.k !== 'bmap');
       WST.pins.push({ id: wPid(), x: m[0], y: m[1], l: mm.n.slice(0, 40), k: 'bmap', mid: mm.id });
       wSave();
       wRender();
@@ -1003,7 +1005,7 @@ function wShowPin(pid) {
     id = 'pin:' + p.id,
     name = p.l || t('w_pk')[k];
   S.hidden = false;
-  S.innerHTML = `<h3>${esc(name)}</h3><p class="small">${esc(t('w_pk')[k])}</p>${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : ''}`;
+  S.innerHTML = `<h3>${esc(name)}</h3><p class="small">${esc(t('w_pk')[k])}</p>${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : MP.role !== 'player' && k !== 'bmap' ? `<div class="row" style="margin-top:8px"><button type="button" data-pgen="${esc(p.id)}" title="${L2('Generate a battle map from this place: its kind and description are used', 'Générer une carte de bataille à partir de ce lieu : son type et sa description sont repris')}">${L2('Generate its battle map', 'Générer sa carte de bataille')}</button></div>` : ''}`;
   wLoreImg(id);
 }
 $('w_sel').addEventListener('change', async e => {
@@ -1029,9 +1031,10 @@ $('w_sel').addEventListener('change', async e => {
   } catch (x) {}
 });
 $('w_sel').addEventListener('click', async e => {
-  const b = e.target.closest('[data-wshow],[data-wimgdel],[data-wzoom],[data-pmo]');
+  const b = e.target.closest('[data-wshow],[data-wimgdel],[data-wzoom],[data-pmo],[data-pgen]');
   if (!b) return;
   if (b.dataset.pmo) return openMem(b.dataset.pmo);
+  if (b.dataset.pgen) return mgFromPin(b.dataset.pgen);
   const id = b.dataset.wshow || b.dataset.wimgdel || b.dataset.wzoom,
     L = WST.lore[id] || {},
     x = L.img ? await imgTx('readonly', st => st.get(L.img)) : null;

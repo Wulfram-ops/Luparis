@@ -18,6 +18,8 @@ function applyLang() {
   if (typeof aiUI === 'function' && typeof AIC !== 'undefined') aiUI();
   if (typeof fillBio === 'function') fillBio();
   if (typeof fogFill === 'function') fogFill();
+  // set once 58-mapgen.js has run (its constants are not ready before)
+  if (window.mgAdvFill) window.mgAdvFill();
   for (const e of document.querySelectorAll('[data-i18n-html]')) e.innerHTML = t(e.dataset.i18nHtml);
   for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
   for (const b of bz.querySelectorAll('button[data-b]')) b.querySelector('.bn').textContent = tr(B[b.dataset.b].n);
