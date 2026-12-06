@@ -1627,6 +1627,16 @@ def run(chrome: str | None) -> None:
             $('undo').click();
             return ok && mgSnapshot() === snap;
         })()"""))
+        check("outdoor ruins: trodden earth in the middle, grass back in the corners", D("""(() => {
+            const snap = mgSnapshot();
+            mgBuild(mgClean({ bio: 'foret', size: 'medium', add: [{ k: 'ruin_site', pos: 'center' }] }), 3);
+            let mid = 0, corner = 0, minx = N, miny = N, maxx = 0, maxy = 0;
+            for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if (F[x][y] === 4) { minx = Math.min(minx, x); miny = Math.min(miny, y); maxx = Math.max(maxx, x); maxy = Math.max(maxy, y); }
+            const cx = (minx + maxx) >> 1, cy = (miny + maxy) >> 1;
+            mid = F[cx][cy] === 11 || objAt(cx, cy) >= 0; corner = F[minx + 1][miny + 1] !== 11;
+            $('undo').click();
+            return mid && corner && mgSnapshot() === snap;
+        })()"""))
         check("a road over a river gets a bridge; a camp has a palisade of stakes, not stone", D("""(() => {
             const snap = mgSnapshot();
             mgBuild(mgClean({ bio: 'prairie', size: 'medium', terrain: { water: 'river', road: true } }), 5);

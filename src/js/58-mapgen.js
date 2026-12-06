@@ -13,7 +13,11 @@ const mgNorm = s =>
     .replace(/[̀-ͯ]/g, '');
 // keywords, French and English; each line: words → what they add to the recipe
 const MG_WORDS = [
-  [/\b(foret|bois|sylve|forest|woods?)\b/, r => (r.bio = 'foret')],
+  [/\b(forets?|forestiere?s?|bois|sylve|forests?|woods?|woodland)\b/, r => (r.bio = 'foret')],
+  [
+    /\b(route forestiere|chemin forestier|sentier forestier|forest (?:road|path|trail))\b/,
+    r => (r.scene = 'forest_road'),
+  ],
   [/\b(prairie|plaines?|champs?|campagne|plains?|fields?|meadow)\b/, r => (r.bio = 'prairie')],
   [/\b(montagnes?|mont|falaises?|mountains?|cliffs?)\b/, r => (r.bio = 'montagne')],
   [/\b(volcan|volcanique|lave|volcano|lava)\b/, r => (r.bio = 'volcan')],
@@ -584,8 +588,15 @@ const MG_PLACES = {
       gx = 1 + R(2),
       gy = 1 + R(2);
     mgClear(R0, null);
-    // trodden earth inside (patches of paving left holes of bare paper in the wash)
-    for (let x = x0 + 1; x < x1; x++) for (let y = y0 + 1; y < y1; y++) F[x][y] = 11;
+    // trodden earth around the middle and along the lanes through the gaps; grass grows back in the corners
+    const ex = (x1 - x0) / 3,
+      ey = (y1 - y0) / 3;
+    for (let x = x0 + 1; x < x1; x++)
+      for (let y = y0 + 1; y < y1; y++)
+        F[x][y] =
+          ((x - cx) / ex) ** 2 + ((y - cy) / ey) ** 2 <= 1 || Math.abs(x - cx) <= gx - 1 || Math.abs(y - cy) <= gy - 1
+            ? 11
+            : 0;
     const wall = (x, y) => {
       // a stone sometimes missing: a breach with rubble
       if (RNG() < 0.1) return mgPut(x, y, 'rubble');

@@ -13,7 +13,7 @@ let wcBuild, wcStampAt;
     water: '#5f8fa8',
     floor: '#c9a46c',
     stone: '#b7ab97',
-    path: '#c7a676',
+    path: '#d2aa7c',
     grass: '#8faa63',
     forest: '#5f7f43',
     rock: '#8d877b',
@@ -33,6 +33,17 @@ let wcBuild, wcStampAt;
     neige: '#e6ebee',
     desert: '#dcc690',
     marais: '#8f9a6a',
+  };
+  // colours of the blooms over the land, per biome ('A' is replaced by the alpha)
+  const BLOOM = {
+    gen: ['rgba(214,176,110,A)', 'rgba(120,150,80,A)', 'rgba(160,170,110,A)'],
+    foret: ['rgba(214,176,110,A)', 'rgba(90,130,60,A)', 'rgba(70,110,55,A)', 'rgba(190,190,100,A)'],
+    prairie: ['rgba(225,190,110,A)', 'rgba(130,165,80,A)', 'rgba(200,200,110,A)'],
+    montagne: ['rgba(180,160,130,A)', 'rgba(130,140,110,A)', 'rgba(150,140,125,A)'],
+    volcan: ['rgba(150,90,60,A)', 'rgba(90,80,75,A)', 'rgba(190,120,70,A)'],
+    desert: ['rgba(225,180,110,A)', 'rgba(200,150,90,A)', 'rgba(230,205,150,A)'],
+    neige: ['rgba(170,190,210,A)', 'rgba(200,210,220,A)'],
+    marais: ['rgba(120,130,80,A)', 'rgba(150,140,90,A)', 'rgba(90,110,70,A)'],
   };
   // what fills the hollows: water, or lava on a volcano
   const LIQ = { volcan: '#c4552a', marais: '#6f8a5e' };
@@ -68,7 +79,7 @@ let wcBuild, wcStampAt;
         r = 60 + R() * 200,
         gr = g.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(190,175,150,${0.03 + R() * 0.03})`);
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(190,175,150,0)');
       g.fillStyle = gr;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
@@ -636,7 +647,8 @@ let wcBuild, wcStampAt;
         // a soft round wash (shade under a thing, glow of a flame)
         const gr = g.createRadialGradient(x, y, 0, x, y, r);
         gr.addColorStop(0, col);
-        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        // fade to the same colour, transparent (fading to transparent black left a dark ring)
+        gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)'));
         g.fillStyle = gr;
         g.beginPath();
         g.arc(x, y, r, 0, 7);
@@ -662,11 +674,22 @@ let wcBuild, wcStampAt;
         g.globalCompositeOperation = 'multiply';
         lavis(s * 0.1, s * 0.12, s * 0.5, 'rgba(70,60,50,.35)');
         g.restore();
-        const b = new Path2D();
-        b.rect(-s * 0.4, -s * 0.4, s * 0.8, s * 0.8);
-        ink(b, tint(STONE, (V() - 0.5) * 0.15));
+        // half the variants stand on a square plinth, the others are a bare drum with a long cast shadow
+        if (vr < 2) {
+          const b = new Path2D();
+          b.rect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.84);
+          ink(b, tint(STONE, (V() - 0.5) * 0.15));
+        } else {
+          g.save();
+          g.globalCompositeOperation = 'multiply';
+          g.fillStyle = 'rgba(70,60,50,.28)';
+          g.beginPath();
+          g.ellipse(s * 0.28, s * 0.3, s * 0.36, s * 0.22, 0.8, 0, 7);
+          g.fill();
+          g.restore();
+        }
         const c = new Path2D();
-        c.arc(0, 0, s * 0.3, 0, 7);
+        c.arc(0, 0, s * 0.34, 0, 7);
         ink(c, '#d9d3c6');
         g.lineWidth = 0.7;
         if (vr % 2) {
@@ -818,7 +841,7 @@ let wcBuild, wcStampAt;
         }
         return true;
       case 'tree':
-        canopy(g, 0, 0, s * (0.45 + V() * 0.12), V);
+        canopy(g, 0, 0, s * (0.62 + V() * 0.16), V);
         return true;
       case 'bridge': {
         // planks across the square, two rails; turned with the object
@@ -937,13 +960,14 @@ let wcBuild, wcStampAt;
         lavis(0, 0, s * 0.55, 'rgba(90,70,50,.25)');
         g.restore();
         // glow, a ring of stones, crossed logs, the flame
-        lavis(0, 0, s * 0.9, 'rgba(240,150,60,.35)');
+        lavis(0, 0, s * 1.7, 'rgba(250,150,60,.5)');
+        lavis(0, 0, s * 0.8, 'rgba(250,130,40,.45)');
         const n = 7 + (vr % 3);
         for (let i = 0; i < n; i++) {
           const t = (i / n) * Math.PI * 2 + V() * 0.3;
           g.save();
-          g.translate(Math.cos(t) * s * 0.32, Math.sin(t) * s * 0.32);
-          blob(s * 0.075, 6, 0.3, tint('#9b958a', (V() - 0.5) * 0.25), 0.8);
+          g.translate(Math.cos(t) * s * 0.4, Math.sin(t) * s * 0.4);
+          blob(s * 0.09, 6, 0.3, tint('#9b958a', (V() - 0.5) * 0.25), 0.8);
           g.restore();
         }
         for (let i = 0; i < 3; i++) {
@@ -1071,23 +1095,38 @@ let wcBuild, wcStampAt;
     g.strokeStyle = 'rgba(40,35,28,.85)';
     g.lineCap = 'round';
     if (k === 'pine' || k === 'pinesnow') {
-      // a star of needles, darker green; snow on the upper side
-      const p = new Path2D(),
-        n = 9;
+      // a conifer from above (WEB-024 phase 2): a shaded, ragged crown of needles with ink strokes from the
+      // top to the tips, larger than its square, instead of a flat star
+      const r = s * (0.5 + R() * 0.12),
+        n = 11,
+        p = new Path2D();
       for (let i = 0; i <= n * 2; i++) {
         const a = (i / (n * 2)) * Math.PI * 2,
-          r = i % 2 ? s * 0.2 : s * (0.44 + R() * 0.06);
-        p[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r);
+          rr = i % 2 ? r * (0.62 + R() * 0.1) : r * (0.92 + R() * 0.1);
+        p[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
       }
       p.closePath();
-      g.fillStyle = 'rgba(52,88,62,.9)';
+      g.save();
+      g.globalCompositeOperation = 'multiply';
+      const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+      gr.addColorStop(0, 'rgba(120,160,95,.9)');
+      gr.addColorStop(0.6, 'rgba(70,110,70,.9)');
+      gr.addColorStop(1, 'rgba(40,70,50,.95)');
+      g.fillStyle = gr;
       g.fill(p);
-      g.lineWidth = 1;
+      g.restore();
+      g.strokeStyle = 'rgba(30,45,30,.6)';
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + R() * 0.2;
+        inkLine(g, x, y, x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, R, 0.6);
+      }
+      g.strokeStyle = 'rgba(40,35,28,.85)';
+      g.lineWidth = 0.9;
       g.stroke(p);
       if (k === 'pinesnow') {
-        g.fillStyle = 'rgba(255,255,255,.8)';
+        g.fillStyle = 'rgba(255,255,255,.75)';
         g.beginPath();
-        g.arc(x - s * 0.08, y - s * 0.08, s * 0.2, 0, 7);
+        g.arc(x - s * 0.1, y - s * 0.1, s * 0.22, 0, 7);
         g.fill();
       }
     } else if (k === 'dead') {
@@ -1151,21 +1190,30 @@ let wcBuild, wcStampAt;
     g.fillStyle = `rgba(150,145,135,${0.35 + R() * 0.25})`;
     g.fillRect(X, Y, S, S);
     g.globalCompositeOperation = 'source-over';
+    // dry stone (WEB-024 phase 2): stones of uneven size and shape, some lighter, some darker, never a grid
     g.strokeStyle = 'rgba(40,35,28,.85)';
     g.lineWidth = 1;
-    const rows = 2;
+    const rows = 2 + (R() < 0.35 ? 1 : 0);
     for (let r = 0; r < rows; r++) {
-      const off = r % 2 ? 0.5 : 0,
-        y0 = Y + (r * S) / rows;
-      let cx = X - off * (S / 2);
+      const y0 = Y + (r * S) / rows,
+        hh = S / rows;
+      let cx = X - R() * S * 0.3;
       while (cx < X + S) {
-        const bw = S * (0.42 + R() * 0.2),
+        const bw = S * (0.3 + R() * 0.35),
           x0 = Math.max(X, cx),
           x1 = Math.min(X + S, cx + bw);
         if (x1 - x0 > 4) {
-          g.beginPath();
-          g.roundRect(x0 + 1 + R(), y0 + 1 + R(), x1 - x0 - 2 - R(), S / rows - 2 - R(), 3);
-          g.stroke();
+          const q = new Path2D(),
+            j = () => (R() - 0.5) * 2.2;
+          q.moveTo(x0 + 1.5 + j(), y0 + 1.5 + j());
+          q.lineTo(x1 - 1.5 + j(), y0 + 1.5 + j());
+          q.lineTo(x1 - 1.5 + j(), y0 + hh - 1.5 + j());
+          q.lineTo(x0 + 1.5 + j(), y0 + hh - 1.5 + j());
+          q.closePath();
+          const t = R();
+          g.fillStyle = t < 0.25 ? 'rgba(255,255,255,.35)' : t > 0.8 ? 'rgba(110,100,85,.25)' : 'rgba(0,0,0,0)';
+          g.fill(q);
+          g.stroke(q);
         }
         cx += bw;
       }
@@ -1261,6 +1309,55 @@ let wcBuild, wcStampAt;
         false,
         0.3,
       );
+    // WEB-024 phase 2: the colour is never flat on a painted map: large soft blooms of ochre, deeper green and
+    // a little paper left bare, laid over the land wash (multiply), seeded by the map so they stay put
+    if (!dung) {
+      const BR = rng(N * 977 + 13),
+        tones = BLOOM[m.bio] || BLOOM.gen,
+        n = Math.round((N * N) / 18);
+      // painted on a layer of their own, then taken off the water: a pond keeps its blue
+      const BL = new OffscreenCanvas(W, W),
+        bl = BL.getContext('2d');
+      for (let i = 0; i < n; i++) {
+        const x = BR() * W,
+          y = BR() * W,
+          r = S * (1.2 + BR() * 3.2),
+          gr = g.createRadialGradient(x, y, 0, x, y, r),
+          c = tones[Math.floor(BR() * tones.length)];
+        gr.addColorStop(0, c.replace('A', (0.18 + BR() * 0.16).toFixed(2)));
+        gr.addColorStop(0.7, c.replace('A', (0.07 + BR() * 0.06).toFixed(2)));
+        gr.addColorStop(1, c.replace('A', '0'));
+        bl.fillStyle = gr;
+        bl.beginPath();
+        bl.ellipse(x, y, r, r * (0.55 + BR() * 0.45), BR() * 3, 0, 7);
+        bl.fill();
+      }
+      const wet = cellsOf('water');
+      if (wet.length) {
+        bl.globalCompositeOperation = 'destination-out';
+        bl.fillStyle = '#000';
+        bl.fill(loopPath(organic(wet, N, 5)));
+      }
+      g.save();
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(BL, 0, 0);
+      g.restore();
+      // a few spots where the paper shows through, as a brush skips
+      g.save();
+      g.globalCompositeOperation = 'screen';
+      for (let i = 0; i < n / 4; i++) {
+        const x = BR() * W,
+          y = BR() * W,
+          r = S * (0.3 + BR() * 0.7),
+          gr = g.createRadialGradient(x, y, 0, x, y, r);
+        if (at(Math.floor(x / S), Math.floor(y / S)) === 'water') continue;
+        gr.addColorStop(0, 'rgba(255,252,240,.35)');
+        gr.addColorStop(1, 'rgba(255,252,240,0)');
+        g.fillStyle = gr;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      g.restore();
+    }
     // the undergrowth under the biome's plants: a deeper green, so no bare paper is left around a tree
     const PLANT = ['tree', 'bush', 'pine', 'pinesnow', 'reed', 'dead'];
     if (!dung)
@@ -1375,7 +1472,17 @@ let wcBuild, wcStampAt;
     // ground details: pebbles and grass tufts, sparse
     g.strokeStyle = 'rgba(55,60,40,.55)';
     for (const [x, y] of cellsOf('ground', 'grass', 'path')) {
-      if (R() < 0.12) {
+      // ink stippling at the foot of walls and rocks, as on a hand-drawn map
+      if (
+        !dung &&
+        ['wall', 'outcrop'].some(
+          k => at(x + 1, y) === k || at(x - 1, y) === k || at(x, y + 1) === k || at(x, y - 1) === k,
+        )
+      ) {
+        g.fillStyle = 'rgba(45,40,30,.55)';
+        for (let i = 0; i < 7; i++) g.fillRect((x + R()) * S, (y + R()) * S, 1.2, 1.2);
+      }
+      if (R() < 0.22) {
         const px = (x + R()) * S,
           py = (y + R()) * S;
         g.lineWidth = 0.8;
@@ -1545,7 +1652,7 @@ let wcBuild, wcStampAt;
     const GR = rng(N * 17 + 5);
     g.save();
     g.globalCompositeOperation = 'multiply';
-    g.strokeStyle = 'rgba(45,40,35,.3)';
+    g.strokeStyle = 'rgba(40,35,30,.42)';
     for (let i = 0; i <= N; i++) {
       inkLine(g, i * S, 0, i * S, W, GR, 0.7);
       inkLine(g, 0, i * S, W, i * S, GR, 0.7);
