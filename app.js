@@ -639,6 +639,7 @@ function applyState(d) {
         return { ...t, a: Math.atan2(dy, dx) };
       })
     : [];
+  if (MP.role === 'host') mpLiveScene(true);
   return true;
 }
 function load() {
@@ -1922,7 +1923,7 @@ function drawOverlay() {
   }
   if (BHIDE && BCAM && BCAM.hide === BHIDE) {
     const k = tokens.find(x => x.id === BHIDE);
-    if (k) drawTokAt(k);
+    if (k) drawTokAt(mpDragPreview(k));
   }
   if (hover && hover.x >= 0 && hover.y >= 0 && hover.x < N && hover.y < N && !(painting && painting.area)) {
     const [vx, vy] = view(hover.x, hover.y);
@@ -1931,6 +1932,7 @@ function drawOverlay() {
   if (typeof drawTplGhost === 'function') drawTplGhost();
   if (typeof drawPlacePreview === 'function') drawPlacePreview();
   if (meas) drawMeas();
+  mpLiveDraw();
 }
 function baseFits() {
   return (
@@ -2794,7 +2796,7 @@ function drawNow(partOk) {
     BCAM.ox === ox &&
     BCAM.oy === oy &&
     BCAM.TW === TW &&
-    BCAM.hide === (drag !== null && tokens[drag] ? tokens[drag].id : null)
+    BCAM.hide === (mpDragToken()?.id || null)
       ? DIRTY
       : null;
   // a freshly painted picture changes the whole map (washes bleed): redraw everything
@@ -2815,7 +2817,7 @@ function drawNow(partOk) {
   // the painted map lies under everything; cells, decor and objects are already in it
   if (wcImg) ctx.drawImage(wcImg, ox, oy, N * TW, N * TW);
   const spAnim = b.sp && b.sp.k === 'ember';
-  BHIDE = drag !== null && tokens[drag] ? tokens[drag].id : null;
+  BHIDE = mpDragToken()?.id || null;
   const TKM = new Map(),
     EM = new Map();
   for (const e in ENV) {
@@ -5171,7 +5173,7 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'move' && !inv && tokAt(c) < 0 && objToggle(c)) return;
   if (tool === 'move' && !inv) {
     const i = tokAt(c);
-    if (i >= 0) {
+    if (i >= 0 && mpDragBegin(tokens[i])) {
       drag = i;
       meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
       draw();
@@ -5221,13 +5223,17 @@ cv.addEventListener('pointermove', e => {
     drawDirty(c);
   }
   if (meas && meas.live && c) meas.b = c;
-  if (drag !== null && c && tokens[drag]) {
-    const k = tokens[drag],
+  const dragged = mpDragToken();
+  if (dragged && c) {
+    const k = mpDragPreview(dragged),
       n = tfp(k),
       a = anchor(c, n);
     if ((a.x !== k.x || a.y !== k.y) && fits(a.x, a.y, n, k.id)) {
-      k.x = a.x;
-      k.y = a.y;
+      if (mpLive.drag) mpLive.drag.point = a;
+      else {
+        k.x = a.x;
+        k.y = a.y;
+      }
       if (meas && meas.drag) meas.b = { x: c.x, y: c.y };
     }
   } else if (painting && painting.area && c) painting.area.b = c;
@@ -5240,15 +5246,10 @@ cv.addEventListener('pointermove', e => {
     drawDirty(c);
     return;
   }
-  if (
-    (!painting || painting.area) &&
-    !held.size &&
-    (drag === null || (BCAM && tokens[drag] && BCAM.hide === tokens[drag].id))
-  )
-    drawLite();
+  if ((!painting || painting.area) && !held.size && (!dragged || BCAM?.hide === dragged.id)) drawLite();
   else draw();
 });
-const end = () => {
+const end = e => {
   if (drag !== null) setTimeout(draw, 0);
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
@@ -5269,11 +5270,12 @@ const end = () => {
     cv.style.cursor = tool === 'move' ? 'grab' : 'crosshair';
     return;
   }
-  if (drag !== null && meas && meas.drag && meas.a.x === meas.b.x && meas.a.y === meas.b.y && tokens[drag]) {
-    selTok = tokens[drag].id;
+  const dragged = mpDragToken();
+  if (dragged && meas && meas.drag && meas.a.x === meas.b.x && meas.a.y === meas.b.y) {
+    selTok = dragged.id;
     renderTok();
   }
-  if (painting || drag !== null) save();
+  if (!mpDragFinish(e.type === 'pointercancel') && (painting || drag !== null)) save();
   painting = null;
   drag = null;
   if (meas) {
@@ -19208,6 +19210,7 @@ function mpBackstage(on) {
   MP.backstage = !!on;
   MP.frozen = on ? JSON.parse(JSON.stringify(memStateNow())) : null;
   MP.frozenN = on ? CTXN || '' : '';
+  mpLiveScene(true);
   if (!on) mpPushNow();
   sceneUI();
 }
@@ -19216,12 +19219,13 @@ function mpShowScene() {
   MP.backstage = false;
   MP.frozen = null;
   MP.sceneN = CTXN || '';
+  mpLiveScene(true);
   mpPushNow();
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
 function mpState() {
-  const v = mpView(mpScene(), RL);
+  const v = mpLiveView(mpScene(), RL);
   return {
     type: 'state',
     best: revList(),
@@ -19231,21 +19235,38 @@ function mpState() {
     rolls: v.rolls,
     party: WST.party || null,
     code: MP.code,
+    epoch: mpLive.epoch,
   };
 }
-// WebRTC drops messages that are too big (large maps, many characters): cut them into pieces
-const MP_CHUNK = 48000;
+// Cap the serialized WebRTC message in bytes, including the chunk envelope and JSON escapes.
+const MP_CHUNK = 48000,
+  mpUtf8 = new TextEncoder();
 function mpPieces(o) {
   const s = JSON.stringify(o);
-  if (s.length <= MP_CHUNK) return [o];
+  if (s.length <= MP_CHUNK / 3 || (s.length <= MP_CHUNK && mpUtf8.encode(s).length <= MP_CHUNK)) return [o];
   const id = Math.random().toString(36).slice(2, 10),
-    n = Math.ceil(s.length / MP_CHUNK);
-  return Array.from({ length: n }, (_, i) => ({
+    payloadLimit = MP_CHUNK - 128,
+    parts = [];
+  for (let start = 0; start < s.length;) {
+    let end = Math.min(start + payloadLimit, s.length);
+    for (;;) {
+      if (end < s.length && /[\uD800-\uDBFF]/.test(s[end - 1])) end--;
+      const part = s.slice(start, end),
+        bytes = mpUtf8.encode(JSON.stringify(part)).length;
+      if (bytes <= payloadLimit) {
+        parts.push(part);
+        break;
+      }
+      end = start + Math.floor(((end - start) * (payloadLimit - 2)) / bytes);
+    }
+    start = end;
+  }
+  return parts.map((d, i) => ({
     type: 'chunk',
     id,
     i,
-    n,
-    d: s.slice(i * MP_CHUNK, (i + 1) * MP_CHUNK),
+    n: parts.length,
+    d,
   }));
 }
 // put the pieces back together; returns the whole message once every piece has arrived
@@ -19274,10 +19295,11 @@ function mpSend(o, conn) {
     return;
   }
   if (MP.role === 'host') {
+    let pieces;
     for (const c of conn ? [conn] : MP.conns)
       if (c.open)
         try {
-          for (const p of mpPieces(o)) c.send(p);
+          for (const p of (pieces ||= mpPieces(o))) c.send(p);
         } catch (e) {}
   } else if (MP.conn && MP.conn.open)
     try {
@@ -19340,12 +19362,13 @@ function mpCellDiff(prev, cur) {
 }
 function mpPushNow(syncConn = null) {
   if (MP.role !== 'host') return;
+  mpLiveScene();
   const conns = MP.conns.filter(c => c !== syncConn && c.prole && (c.open || MP.local));
   if (!conns.length && !syncConn) {
     MP_SENT = null;
     return;
   }
-  const cur = mpView(mpScene(), null),
+  const cur = mpLiveView(mpScene(), null),
     chars = JSON.stringify(CH.list),
     folders = JSON.stringify(campaignFolders()),
     best = JSON.stringify(revList()),
@@ -19395,7 +19418,13 @@ function mpPlayerSave() {
   mpSend({
     type: 'tokens',
     me: MP.me,
-    t: tokens.filter(k => k.cid === MP.me).map(k => ({ id: k.id, x: k.x, y: k.y, hp: k.hp })),
+    t: tokens
+      .filter(k => k.cid === MP.me)
+      .map(k => ({
+        id: k.id,
+        hp: k.hp,
+        ...(mpLive.epoch ? {} : { x: k.x, y: k.y }),
+      })),
   });
 }
 // Create on the authoritative host before letting the player edit. Keep the request
@@ -19545,8 +19574,10 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'hello') {
+    mpLiveDrop(conn);
     conn.pname = String(m.name || '').slice(0, 30) || L2('Player', 'Joueur');
     conn.prole = m.role === 'spec' ? 'spec' : 'player';
+    conn.dragLeases = m.dragLeases === true;
     conn.dev = /^[a-z0-9]{6,40}$/i.test(String(m.dev || '')) ? String(m.dev) : '';
     conn.tab = /^[a-z0-9]{4,40}$/i.test(String(m.tab || '')) ? String(m.tab) : '';
     const id = String(m.me || '');
@@ -19554,6 +19585,7 @@ function mpHostMsg(m, conn) {
     // a second tab of the same browser shares it instead (second screen, WEB-007)
     for (const c of MP.conns)
       if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn)) {
+        mpLiveDrop(c);
         c.me = null;
         if (!MP.local)
           try {
@@ -19567,6 +19599,7 @@ function mpHostMsg(m, conn) {
     mpRender();
     return;
   }
+  if (mpLiveHost(m, conn)) return;
   if (conn.prole === 'spec') return;
   // backstage: the map the GM has open is not the players' scene; their map actions are refused and their
   // view is put back to the scene they see
@@ -19626,12 +19659,14 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'claim') {
+    const old = conn.me;
     const id = String(m.me || '');
     if (!id) conn.me = null;
     else if (!CH.list.some(c => c.id === id)) return;
     else if (mpTaken(id, conn))
       return mpYou(conn, L2('Someone already plays this character.', 'Quelqu’un joue déjà ce personnage.'));
     else conn.me = id;
+    if (conn.me !== old) mpLiveDrop(conn);
     mpYou(conn);
     mpRender();
     return;
@@ -19701,6 +19736,8 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'place') {
+    if (tokens.some(k => k.cid === conn.me && (mpLease(mpLiveToken(k)) || mpDragToken()?.id === k.id)))
+      return mpYou(conn, L2('This token is already being moved.', 'Ce pion est déjà en cours de déplacement.'));
     const ch = CH.list.find(c => c.id === m.me),
       x = Math.round(+m.x),
       y = Math.round(+m.y);
@@ -19713,11 +19750,13 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'tokens') {
-    for (const u of m.t || []) {
+    if (!Array.isArray(m.t)) return;
+    for (const u of m.t) {
+      if (!u) continue;
       const k = tokens.find(x => x.id === u.id && x.cid === m.me);
       if (!k) continue;
       const n = tfp(k);
-      if (fits(u.x, u.y, n, k.id)) {
+      if (!conn.dragLeases && !mpLease(mpLiveToken(k)) && mpDragToken()?.id !== k.id && fits(u.x, u.y, n, k.id)) {
         k.x = u.x;
         k.y = u.y;
       }
@@ -19788,6 +19827,7 @@ function mpClientMsg(m) {
     if (!m) return;
   }
   if (m.type === 'closed') {
+    mpLiveReset();
     MP.closed = true;
     mpRender(L2('The game master closed the game.', 'Le MJ a fermé la partie.'));
     ssSet(MPK, null);
@@ -19801,6 +19841,7 @@ function mpClientMsg(m) {
   }
   if (m.type === 'you') {
     mpSetRole(m.role);
+    if (MP.prole === 'spec') mpDragCancel(false);
     MP.me = MP.prole === 'spec' ? null : m.me || null;
     handId = MP.me;
     if (MP.createPending && MP.prole === 'player') mpSend({ type: 'create-char', ...MP.createPending });
@@ -19836,6 +19877,7 @@ function mpClientMsg(m) {
     imgReceive(m);
     return;
   }
+  if (mpLiveClient(m)) return;
   // revisions: accept in order, ask for the full state on a gap, drop stale messages
   if (m.rev != null) {
     const got = MP.rev || 0;
@@ -19896,7 +19938,7 @@ function mpClientMsg(m) {
     n0 = N,
     rot0 = rot;
   MP.got = true;
-  applyState(m.map);
+  if (applyState(m.map)) mpLiveReset(typeof m.epoch === 'string' ? m.epoch : '');
   // each player keeps their own viewing angle
   if (!first) rot = rot0;
   PBEST = (Array.isArray(m.best) ? m.best : []).filter(x => x && x.id && x.n).slice(0, 500);
@@ -19969,6 +20011,7 @@ function mpStop() {
       got: false,
     });
     document.body.classList.remove('mp-host');
+    mpLiveReset();
     mpRender(L2('Game closed: players are disconnected.', 'Partie fermée : les joueurs sont déconnectés.'));
   }, 300);
 }
@@ -20007,6 +20050,7 @@ const MP_NOLIB = () =>
     'Impossible de charger la bibliothèque de connexion (vérifie ta connexion internet).',
   );
 async function mpHost(code) {
+  mpLiveReset();
   MP.code = code || mpCode();
   MP.role = 'host';
   MP.conns = [];
@@ -20072,6 +20116,7 @@ async function mpHost(code) {
         mpRender();
       });
       conn.on('close', () => {
+        mpLiveDrop(conn);
         MP.conns = MP.conns.filter(c => c !== conn);
         MP.n = MP.conns.filter(c => c.open).length;
         mpRender();
@@ -20084,10 +20129,19 @@ function mpConnect() {
   const code = MP.code;
   MP.rev = 0;
   MP.resync = false;
+  mpLiveReset();
   MP.conn = MP.peer.connect('luparis-' + code, { reliable: true, serialization: 'json' });
   MP.conn.on('open', () => {
     MP.tries = 0;
-    mpSend({ type: 'hello', name: MP.name || '', role: MP.prole, me: MP.me || '', dev: MP.dev, tab: MP.uid });
+    mpSend({
+      type: 'hello',
+      name: MP.name || '',
+      role: MP.prole,
+      me: MP.me || '',
+      dev: MP.dev,
+      tab: MP.uid,
+      dragLeases: true,
+    });
   });
   MP.conn.on('data', mpClientMsg);
   MP.conn.on('close', mpRetry);
@@ -20097,6 +20151,7 @@ function mpConnect() {
 function mpRetry() {
   if (MP.closed || MP.role !== 'player' || MP.retrying) return;
   MP.retrying = true;
+  mpLiveReset();
   const wait = Math.min(10, 1 + MP.tries++ * 2);
   mpRender(L2(`Connection lost, trying again in ${wait} s…`, `Connexion perdue, nouvel essai dans ${wait} s…`));
   setTimeout(() => {
@@ -20155,7 +20210,15 @@ async function mpJoin(code, opt) {
       if (m.from === MP.uid || (m.to && m.to !== MP.uid)) return;
       mpClientMsg(m);
     };
-    mpSend({ type: 'hello', name: MP.name, role: MP.prole, me: MP.me || '', dev: MP.dev, tab: MP.uid });
+    mpSend({
+      type: 'hello',
+      name: MP.name,
+      role: MP.prole,
+      me: MP.me || '',
+      dev: MP.dev,
+      tab: MP.uid,
+      dragLeases: true,
+    });
     return;
   }
   try {
@@ -20238,6 +20301,7 @@ document.getElementById('mp_card').addEventListener('click', e => {
   } else if (b.dataset.mpk != null) {
     const c = mpHostPeople()[+b.dataset.mpk];
     if (!c) return;
+    mpLiveDrop(c);
     mpSend({ type: 'closed' }, c);
     setTimeout(() => {
       try {
@@ -20272,7 +20336,10 @@ document.getElementById('mp_card').addEventListener('change', e => {
     const c = mpHostPeople()[+e.target.dataset.mpr];
     if (!c) return;
     c.prole = e.target.value === 'spec' ? 'spec' : 'player';
-    if (c.prole === 'spec') c.me = null;
+    if (c.prole === 'spec') {
+      mpLiveDrop(c);
+      c.me = null;
+    }
     mpYou(c);
     mpRender();
     return;
@@ -20464,6 +20531,336 @@ ${
   });
 }
 imgLoad();
+// ---- 60b-multiplayer-live.js
+// WEB-005: cursors and drag leases are ephemeral. The GM validates positions and publishes token deltas.
+const mpLive = {
+  epoch: '',
+  context: '',
+  serial: 0,
+  peers: new Map(),
+  moves: new Map(),
+  cursor: null,
+  sent: '',
+  sentAt: -Infinity,
+  timer: 0,
+  expiry: 0,
+  notice: 0,
+  drag: null,
+};
+const MP_CURSOR_MS = 70,
+  MP_CURSOR_IDLE = 3500,
+  MP_DRAG_LEASE = 10000,
+  MP_CURSOR_COLORS = ['#286d8f', '#9c4a24', '#694cad', '#26704e', '#a33250', '#735a1a'];
+
+function mpLiveReset(epoch = '') {
+  if (epoch === mpLive.epoch) return;
+  mpLive.epoch = epoch;
+  mpLive.peers.clear();
+  mpLive.moves.clear();
+  mpLive.cursor = null;
+  mpLive.sent = '';
+  clearTimeout(mpLive.timer);
+  clearInterval(mpLive.expiry);
+  mpLive.timer = mpLive.expiry = 0;
+  mpDragCancel(false);
+  drawLite();
+}
+function mpLiveScene(force = false) {
+  if (MP.role !== 'host') return;
+  const key = JSON.stringify([CTX, N, scene, MIMG?.id, !!MP.backstage]);
+  if (!force && mpLive.epoch && key === mpLive.context) return;
+  mpLive.context = key;
+  mpLiveReset(tid());
+  mpSend({ type: 'live-scene', epoch: mpLive.epoch });
+}
+function mpLiveToken(k) {
+  let m = mpLive.moves.get(k.id);
+  if (!m || m.token !== k || m.x !== k.x || m.y !== k.y) {
+    m = { token: k, x: k.x, y: k.y, rev: ++mpLive.serial, lease: null };
+    mpLive.moves.set(k.id, m);
+  }
+  return m;
+}
+function mpLiveView(state, rolls) {
+  const v = mpView(state, rolls);
+  if (MP.role === 'host' && !MP.backstage) {
+    const ids = new Set(state.tokens.map(k => k.id));
+    for (const id of mpLive.moves.keys()) if (!ids.has(id)) mpLive.moves.delete(id);
+    v.tokens = v.tokens.map(k => (k.cid ? { ...k, moveRev: mpLiveToken(k).rev } : k));
+  }
+  return v;
+}
+
+function mpCursorToken(id) {
+  const k = id && tokens.find(token => token.id === id);
+  return k && !k.hid && !fogAt(k.x, k.y) ? k : null;
+}
+function mpCursorPoint(x, y) {
+  return Number.isInteger(x) && Number.isInteger(y) && ok(x, y) && !fogAt(x, y);
+}
+function mpCursorPacket(conn, point) {
+  const id = conn ? (conn.cursorId ||= ++mpLive.serial) : 0;
+  const valid = point && !MP.backstage && mpCursorPoint(point.x, point.y);
+  return {
+    type: 'cursor-view',
+    epoch: mpLive.epoch,
+    id,
+    name: conn ? conn.pname : L2('GM', 'MJ'),
+    x: valid ? point.x : null,
+    y: valid ? point.y : null,
+    selected: valid ? mpCursorToken(point.selected)?.id || '' : '',
+  };
+}
+function mpCursorRead(m) {
+  if (!mpLive.epoch || m.epoch !== mpLive.epoch || !Number.isSafeInteger(m.id) || m.id < 0) return;
+  if (!mpCursorPoint(m.x, m.y)) mpLive.peers.delete(m.id);
+  else {
+    mpLive.peers.set(m.id, {
+      x: m.x,
+      y: m.y,
+      name: String(m.name || '').slice(0, 30),
+      selected: mpCursorToken(m.selected)?.id || '',
+      time: Date.now(),
+    });
+    if (!mpLive.expiry) mpLive.expiry = setInterval(mpCursorExpire, 500);
+  }
+  drawLite();
+}
+function mpCursorExpire() {
+  const now = Date.now();
+  let changed = false;
+  for (const [id, cursor] of mpLive.peers)
+    if (now - cursor.time > MP_CURSOR_IDLE || !mpCursorPoint(cursor.x, cursor.y)) {
+      mpLive.peers.delete(id);
+      changed = true;
+    }
+  if (!mpLive.peers.size) {
+    clearInterval(mpLive.expiry);
+    mpLive.expiry = 0;
+  }
+  if (changed) drawLite();
+}
+function mpCursorCast(conn, point) {
+  if (conn && !point && !conn.cursorId) return;
+  const msg = mpCursorPacket(conn, point);
+  if (conn) mpCursorRead(msg);
+  for (const c of MP.conns) if (c !== conn && c.prole && (c.open || MP.local)) mpSend(msg, c);
+}
+function mpCursorFlush() {
+  mpLive.timer = 0;
+  const current = mpLive.cursor;
+  if (MP.role === 'host') mpLiveScene();
+  if (!mpLive.epoch || (MP.role !== 'host' && (MP.role !== 'player' || MP.prole === 'spec'))) return;
+  const point =
+    current && mpCursorPoint(current.x, current.y)
+      ? { x: current.x, y: current.y, selected: mpCursorToken(selTok)?.id || '' }
+      : null;
+  const signature = JSON.stringify(point),
+    now = performance.now();
+  if (signature === mpLive.sent && (!point || now - mpLive.sentAt < 1000)) return;
+  mpLive.sent = signature;
+  mpLive.sentAt = now;
+  if (MP.role === 'host') mpCursorCast(null, point);
+  else mpSend({ type: 'cursor', epoch: mpLive.epoch, point });
+}
+function mpCursorSchedule(point) {
+  if (MP.role !== 'host' && (MP.role !== 'player' || MP.prole === 'spec' || TABLE_DISPLAY)) return;
+  mpLive.cursor = point;
+  if (mpLive.timer) return;
+  const wait = MP_CURSOR_MS - (performance.now() - mpLive.sentAt);
+  if (wait <= 0) mpCursorFlush();
+  else mpLive.timer = setTimeout(mpCursorFlush, wait);
+}
+function mpLiveDrop(conn) {
+  for (const m of mpLive.moves.values()) if (m.lease?.conn === conn) m.lease = null;
+  mpCursorCast(conn, null);
+}
+function mpLiveDraw() {
+  if (!(MP.role === 'host' || MP.role === 'player') || MP.backstage || !mpLive.peers.size) return;
+  ctx.save();
+  ctx.font = '600 12px sans-serif';
+  ctx.textBaseline = 'middle';
+  for (const [id, cursor] of mpLive.peers) {
+    if (!mpCursorPoint(cursor.x, cursor.y)) continue;
+    const color = MP_CURSOR_COLORS[id % MP_CURSOR_COLORS.length],
+      token = mpCursorToken(cursor.selected);
+    if (token) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      for (let x = token.x; x < token.x + tfp(token); x++)
+        for (let y = token.y; y < token.y + tfp(token); y++) {
+          const [sx, sy] = scr(...view(x, y), 0);
+          ctx.strokeRect(sx + 2, sy + 2, TW - 4, TW - 4);
+        }
+    }
+    const [left, top] = scr(...view(cursor.x, cursor.y), 0),
+      x = left + TW / 2,
+      y = top + TW / 2;
+    if (x < 0 || y < 0 || x > W || y > Hc) continue;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 4, y + 15);
+    ctx.lineTo(x + 8, y + 9);
+    ctx.lineTo(x + 15, y + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (!cursor.name) continue;
+    const width = Math.min(W, ctx.measureText(cursor.name).width + 12),
+      lx = Math.max(0, Math.min(x + 12, W - width)),
+      ly = Math.max(0, Math.min(y + 12, Hc - 20));
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, width, 20, 4);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(cursor.name, lx + 6, ly + 10, width - 12);
+  }
+  ctx.restore();
+}
+
+function mpLease(m) {
+  if (m.lease && Date.now() >= m.lease.until) m.lease = null;
+  return m.lease;
+}
+function mpDragNotice(reason) {
+  const box = $('mp_drag_notice');
+  clearTimeout(mpLive.notice);
+  box.textContent =
+    reason === 'held'
+      ? L2('This token is already being moved.', 'Ce pion est déjà en cours de déplacement.')
+      : L2('The scene or token changed. Try the move again.', 'La scène ou le pion a changé. Reprends le déplacement.');
+  box.hidden = false;
+  mpLive.notice = setTimeout(() => {
+    box.hidden = true;
+  }, 3200);
+}
+function mpDragPacket(phase, d, point) {
+  mpSend({ type: 'token-drag', epoch: d.epoch, id: d.id, rev: d.rev, req: d.req, phase, point });
+}
+function mpDragBegin(k) {
+  if (MP.role === 'host' && k.cid && mpLease(mpLiveToken(k))) {
+    mpDragNotice('held');
+    return false;
+  }
+  if (MP.role !== 'player') return true;
+  if (mpLive.drag || MP.prole === 'spec' || k.cid !== MP.me) return false;
+  if (!mpLive.epoch) return true;
+  if (!Number.isSafeInteger(k.moveRev)) return false;
+  const d = {
+    id: k.id,
+    rev: k.moveRev,
+    epoch: mpLive.epoch,
+    req: ++mpLive.serial,
+    start: { x: k.x, y: k.y },
+    point: null,
+  };
+  mpLive.drag = d;
+  mpDragPacket('start', d);
+  d.timer = setInterval(() => mpDragPacket('keep', d), MP_DRAG_LEASE / 3);
+  return true;
+}
+function mpDragToken() {
+  return mpLive.drag ? tokens.find(k => k.id === mpLive.drag.id) : drag !== null ? tokens[drag] : null;
+}
+function mpDragPreview(k) {
+  return mpLive.drag?.id === k.id && mpLive.drag.point ? { ...k, ...mpLive.drag.point } : k;
+}
+function mpDragFinish(cancel) {
+  const d = mpLive.drag;
+  if (!d) return false;
+  clearInterval(d.timer);
+  mpLive.drag = null;
+  const point = d.point;
+  if (!cancel && point && (point.x !== d.start.x || point.y !== d.start.y)) mpDragPacket('end', d, point);
+  else mpDragPacket('cancel', d);
+  return true;
+}
+function mpDragCancel(send = true) {
+  if (!mpLive.drag) return;
+  if (send) mpDragFinish(true);
+  else {
+    clearInterval(mpLive.drag.timer);
+    mpLive.drag = null;
+  }
+  drag = null;
+  if (meas?.drag) meas = null;
+  draw();
+}
+function mpDragHost(m, conn) {
+  if (conn.prole !== 'player' || !conn.me || !Number.isSafeInteger(m.req) || m.req < 1) return;
+  const deny = reason => mpSend({ type: 'drag-refused', epoch: m.epoch, req: m.req, reason }, conn);
+  if (MP.backstage || m.epoch !== mpLive.epoch) {
+    if (m.phase === 'start' || m.phase === 'end') deny('changed');
+    return;
+  }
+  const k = tokens.find(token => token.id === m.id && token.cid === conn.me);
+  if (!k || k.hid) {
+    if (m.phase === 'start' || m.phase === 'end') deny('changed');
+    return;
+  }
+  const move = mpLiveToken(k),
+    lease = mpLease(move),
+    ours = lease?.conn === conn && lease.req === m.req;
+  if (m.phase === 'start') {
+    if (lease || mpDragToken()?.id === k.id) return deny('held');
+    if (m.rev !== move.rev) return deny('changed');
+    move.lease = { conn, req: m.req, until: Date.now() + MP_DRAG_LEASE };
+  } else if (m.phase === 'keep') {
+    if (ours) lease.until = Date.now() + MP_DRAG_LEASE;
+  } else if (m.phase === 'cancel') {
+    if (ours) move.lease = null;
+  } else if (m.phase === 'end') {
+    if (!ours) return deny(lease ? 'held' : 'changed');
+    move.lease = null;
+    const p = m.point;
+    if (m.rev !== move.rev || !p || !fits(p.x, p.y, tfp(k), k.id)) return deny('changed');
+    k.x = p.x;
+    k.y = p.y;
+    save();
+    draw();
+    mpPushNow();
+  }
+}
+function mpLiveHost(m, conn) {
+  if (m.type !== 'cursor' && m.type !== 'token-drag') return false;
+  if (conn.prole !== 'player') return true;
+  mpLiveScene();
+  if (m.type === 'token-drag') mpDragHost(m, conn);
+  else if (
+    m.epoch === mpLive.epoch &&
+    (!m.point || performance.now() - (conn.cursorAt ?? -Infinity) >= MP_CURSOR_MS - 2)
+  ) {
+    conn.cursorAt = performance.now();
+    mpCursorCast(conn, m.point);
+  }
+  return true;
+}
+function mpLiveClient(m) {
+  if (m.type === 'live-scene') {
+    if (typeof m.epoch === 'string') mpLiveReset(m.epoch);
+  } else if (m.type === 'cursor-view') mpCursorRead(m);
+  else if (m.type === 'drag-refused') {
+    if (m.epoch !== mpLive.epoch || m.req !== mpLive.serial) return true;
+    mpDragCancel(false);
+    mpDragNotice(m.reason);
+  } else return false;
+  return true;
+}
+cv.addEventListener('pointermove', () => mpCursorSchedule(pan ? null : hover));
+cv.addEventListener('pointerup', () => mpCursorSchedule(pan ? null : hover));
+cv.addEventListener('pointerleave', () => mpCursorSchedule(null));
+window.addEventListener('blur', () => {
+  mpCursorSchedule(null);
+  mpDragCancel();
+});
+window.addEventListener('hashchange', () => {
+  if (activeView() === 'carte') return;
+  mpCursorSchedule(null);
+  mpDragCancel();
+});
 // ---- 61-local-ai.js
 // ---- local AI (ROADMAP §1.3 bis, lot AI-1): one shared connector to LM Studio or Ollama on this computer.
 // Used by the campaign journal, GM Studio (64-gm-studio.js) and, when connected, first by the map generator.

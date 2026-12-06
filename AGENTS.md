@@ -137,6 +137,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 ### Multiplayer (`60-session-multiplayer.js`)
 - PeerJS; the host filters what it sends (`mpView`): no hidden element, no monster numbers, no secret GM roll; players only act for their own character.
 - Players place their own token, open doors and levers, lay zones and effects, keep their own view angle, and pick a character no one else has claimed. Spectators are read-only.
+- WEB-005 collaborative scene controls (`60b-multiplayer-live.js`): cursors and selected visible tokens use an ephemeral scene identifier and the GM's visibility checks, at up to 15 updates per second per sender. The GM holds an expiring movement lease for each player-held token. Other screens see its position only after the GM validates the drop against the token's position revision. Scene changes and disconnects invalidate that live state.
 - The players' bestiary shows only the creatures the GM reveals.
 - In-game chat (`62-chat.js`): public messages and whispers. A player or spectator may whisper **only the GM**; the GM may whisper one player. The host is authoritative (author name, order, caps: 1000 chars, 200 messages, 8 messages per 10 seconds per connection); players see the public history synced in the state, their own whispers locally. The chat log feeds the session journal (`snMd`); the GM can mirror the **public** chat (and optionally public rolls) to a Discord webhook.
 

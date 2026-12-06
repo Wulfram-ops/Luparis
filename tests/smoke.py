@@ -777,6 +777,97 @@ def check_two_screens(browser, url: str) -> None:
     ctx.close()
 
 
+def check_multiplayer_live(browser, url: str) -> None:
+    """WEB-005: a real drag on one screen, conflict handling on a second screen, and scene presence."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    host = ctx.new_page()
+    errors = []
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    host.evaluate("""DBG(`(() => {
+        const c = blankC();
+        c.id = 'shared-hero';
+        c.name = 'Iris';
+        CH.list.push(c);
+        H[4][4] = H[5][4] = H[6][4] = 0;
+        tokens = [
+          {id:'iris-token',cid:c.id,t:'pj',x:4,y:4,n:'Iris'},
+          {id:'hidden-token',t:'foe',x:7,y:4,n:'Secret',hid:1},
+        ];
+        mpHost('LIVE42');
+        return 1;
+    })()`)""")
+    first, second = ctx.new_page(), ctx.new_page()
+    for page in (first, second):
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url + "?debug=1&local=1#carte")
+        page.wait_for_function("typeof DBG === 'function'")
+        page.evaluate("""DBG("mpJoin('LIVE42',{me:'shared-hero',name:'Iris'})")""")
+        page.wait_for_function("""() => DBG("MP.got && MP.me === 'shared-hero' && Number.isInteger(tokens[0]?.moveRev)")""")
+    first.bring_to_front()
+
+    def cell(page, x, y):
+        return page.evaluate("""([x,y]) => {
+          const [sx,sy,half] = DBG(`[...scr(...view(${x},${y}),0), TW/2]`);
+          const r = document.querySelector('#cv').getBoundingClientRect();
+          return [r.left+sx+half, r.top+sy+half];
+        }""", [x, y])
+
+    old_revision = first.evaluate("DBG('tokens[0].moveRev')")
+    first.mouse.move(*cell(first, 4, 4))
+    host.wait_for_function("""() => DBG("[...mpLive.peers.values()].some(p => p.name === 'Iris' && p.x === 4 && p.y === 4)")""")
+    first.mouse.click(*cell(first, 4, 4))
+    second.wait_for_function("""() => DBG("[...mpLive.peers.values()].some(p => p.selected === 'iris-token')")""")
+    check("multiplayer live: the cursor and selection reach other screens", second.evaluate("DBG('mpLive.peers.size')") == 1)
+
+    first.mouse.down()
+    host.wait_for_function("DBG(\"!!mpLive.moves.get('iris-token').lease\")")
+    first.mouse.move(*cell(first, 5, 4))
+    check("multiplayer drag: the preview changes without mutating the authoritative token",
+          first.evaluate("DBG('mpLive.drag.point.x === 5 && tokens[0].x === 4')")
+          and host.evaluate("DBG('tokens[0].x')") == 4)
+    second.evaluate("DBG('mpDragBegin(tokens[0])')")
+    second.locator("#mp_drag_notice").wait_for(state="visible")
+    check("multiplayer drag: a second screen cannot take a held token",
+          second.evaluate("DBG('mpLive.drag === null')") and host.evaluate("DBG('tokens[0].x')") == 4)
+    first.mouse.up()
+    for page in (host, first, second):
+        page.wait_for_function("DBG('tokens[0].x === 5')")
+    check("multiplayer drag: the host publishes the committed position and new revision",
+          second.evaluate("DBG('tokens[0].moveRev')") > old_revision
+          and host.evaluate("DBG(\"mpLive.moves.get('iris-token').lease === null\")"))
+    second.evaluate("rev => DBG('mpDragBegin({...tokens[0], moveRev:' + rev + '})')", old_revision)
+    second.wait_for_function("DBG('mpLive.drag === null')")
+    check("multiplayer drag: a late revision cannot overwrite the accepted position",
+          host.evaluate("DBG('tokens[0].x')") == 5 and second.evaluate("DBG('tokens[0].x')") == 5)
+
+    first.mouse.move(*cell(first, 5, 4))
+    first.mouse.down()
+    host.wait_for_function("DBG(\"!!mpLive.moves.get('iris-token').lease\")")
+    first.mouse.move(*cell(first, 6, 4))
+    first.locator("#cv").dispatch_event("pointercancel")
+    first.mouse.up()
+    host.wait_for_function("DBG(\"mpLive.moves.get('iris-token').lease === null\")")
+    check("multiplayer drag: a cancelled gesture leaves the token in place", host.evaluate("DBG('tokens[0].x')") == 5)
+    host.evaluate("DBG(\"selTok='hidden-token'; fogRect(6,4,6,4,1); mpPushNow(); mpCursorSchedule({x:4,y:4}); 1\")")
+    second.wait_for_function("DBG('mpLive.peers.get(0)?.x === 4')")
+    check("multiplayer live: the host's hidden selection never reaches a player",
+          second.evaluate("DBG(\"mpLive.peers.get(0).selected === '' && !tokens.some(k => k.id === 'hidden-token')\")"))
+    host.evaluate("DBG('mpCursorSchedule({x:6,y:4}); 1')")
+    second.wait_for_function("DBG('!mpLive.peers.has(0)')")
+    check("multiplayer live: covered cells do not show the host's cursor", not second.evaluate("DBG('mpLive.peers.has(0)')"))
+    first.mouse.move(*cell(first, 5, 4))
+    first.mouse.down()
+    host.wait_for_function("DBG(\"!!mpLive.moves.get('iris-token').lease\")")
+    host.evaluate("DBG('mpBackstage(true); 1')")
+    first.wait_for_function("DBG('mpLive.drag === null && mpLive.peers.size === 0')")
+    first.mouse.up()
+    check("multiplayer live: backstage clears presence and pending gestures",
+          host.evaluate("DBG('mpLive.moves.size === 0')") and not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def check_map_files(browser, url: str) -> None:
     """WEB-018 I: a saved map goes to one file with its picture and comes back as a new map; bad files are refused."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce", accept_downloads=True)
@@ -904,6 +995,7 @@ def run(chrome: str | None) -> None:
         check_map_links(browser, url)
         check_rail_and_menu(browser, url)
         check_two_screens(browser, url)
+        check_multiplayer_live(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")
@@ -1348,6 +1440,18 @@ def run(chrome: str | None) -> None:
             "large multiplayer messages are cut and rebuilt",
             D("(()=>{const o={type:'state',x:'a'.repeat(200000)},P=mpPieces(o),st={};let r=null;for(const p of P.reverse())r=mpJoinPiece(st,p)||r;return P.length>3&&r&&r.x.length===200000})()"),
         )
+        check("a 128×128 scene with Unicode labels fits the WebRTC byte limit and round-trips",
+              D("""(() => {
+                const row = 'c'.repeat(128), grid = Array(128).fill(row);
+                const name = '« Été 🐉 » "'.repeat(48);
+                const full = {type:'state', map:{N:128, H:grid, F:grid, marks:
+                  Array.from({length:140}, (_, i) => ({x:i%128, y:Math.floor(i/128), n:name}))}};
+                const pieces = mpPieces(full), encoder = new TextEncoder(), store = {};
+                if (pieces.length < 2 || pieces.some(p => encoder.encode(JSON.stringify(p)).length > MP_CHUNK)) return false;
+                let result = null;
+                for (const piece of pieces.slice().reverse()) result = mpJoinPiece(store, piece) || result;
+                return JSON.stringify(result) === JSON.stringify(full);
+              })()"""))
 
         # Restored square geometry and migration of hex-era saves.
         check("watercolour map painted under the board", D("!!(wcGet() && WC.c.width >= N * 14)"))

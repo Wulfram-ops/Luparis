@@ -787,3 +787,4 @@ body.mp-player :is(#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [data-town],
 .opt-card{width:min(720px,calc(100% - 24px));margin:12px auto}.opt-card h2{margin:0 0 8px;font:600 19px Cinzel,serif}
 .opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:6px 0}.opt-row>span{min-width:110px;color:var(--muted)}
 #v-regles>.bar{padding-bottom:0}
+#mp_drag_notice{position:absolute;inset:auto 10px 12px;width:fit-content;max-width:calc(100% - 20px);margin:0 auto;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-weight:600;pointer-events:none}

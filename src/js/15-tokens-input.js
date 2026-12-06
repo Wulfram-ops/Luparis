@@ -762,7 +762,7 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'move' && !inv && tokAt(c) < 0 && objToggle(c)) return;
   if (tool === 'move' && !inv) {
     const i = tokAt(c);
-    if (i >= 0) {
+    if (i >= 0 && mpDragBegin(tokens[i])) {
       drag = i;
       meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
       draw();
@@ -812,13 +812,17 @@ cv.addEventListener('pointermove', e => {
     drawDirty(c);
   }
   if (meas && meas.live && c) meas.b = c;
-  if (drag !== null && c && tokens[drag]) {
-    const k = tokens[drag],
+  const dragged = mpDragToken();
+  if (dragged && c) {
+    const k = mpDragPreview(dragged),
       n = tfp(k),
       a = anchor(c, n);
     if ((a.x !== k.x || a.y !== k.y) && fits(a.x, a.y, n, k.id)) {
-      k.x = a.x;
-      k.y = a.y;
+      if (mpLive.drag) mpLive.drag.point = a;
+      else {
+        k.x = a.x;
+        k.y = a.y;
+      }
       if (meas && meas.drag) meas.b = { x: c.x, y: c.y };
     }
   } else if (painting && painting.area && c) painting.area.b = c;
@@ -831,15 +835,10 @@ cv.addEventListener('pointermove', e => {
     drawDirty(c);
     return;
   }
-  if (
-    (!painting || painting.area) &&
-    !held.size &&
-    (drag === null || (BCAM && tokens[drag] && BCAM.hide === tokens[drag].id))
-  )
-    drawLite();
+  if ((!painting || painting.area) && !held.size && (!dragged || BCAM?.hide === dragged.id)) drawLite();
   else draw();
 });
-const end = () => {
+const end = e => {
   if (drag !== null) setTimeout(draw, 0);
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
@@ -860,11 +859,12 @@ const end = () => {
     cv.style.cursor = tool === 'move' ? 'grab' : 'crosshair';
     return;
   }
-  if (drag !== null && meas && meas.drag && meas.a.x === meas.b.x && meas.a.y === meas.b.y && tokens[drag]) {
-    selTok = tokens[drag].id;
+  const dragged = mpDragToken();
+  if (dragged && meas && meas.drag && meas.a.x === meas.b.x && meas.a.y === meas.b.y) {
+    selTok = dragged.id;
     renderTok();
   }
-  if (painting || drag !== null) save();
+  if (!mpDragFinish(e.type === 'pointercancel') && (painting || drag !== null)) save();
   painting = null;
   drag = null;
   if (meas) {

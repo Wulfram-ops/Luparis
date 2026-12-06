@@ -570,6 +570,7 @@ function applyState(d) {
         return { ...t, a: Math.atan2(dy, dx) };
       })
     : [];
+  if (MP.role === 'host') mpLiveScene(true);
   return true;
 }
 function load() {

@@ -738,7 +738,7 @@ function drawOverlay() {
   }
   if (BHIDE && BCAM && BCAM.hide === BHIDE) {
     const k = tokens.find(x => x.id === BHIDE);
-    if (k) drawTokAt(k);
+    if (k) drawTokAt(mpDragPreview(k));
   }
   if (hover && hover.x >= 0 && hover.y >= 0 && hover.x < N && hover.y < N && !(painting && painting.area)) {
     const [vx, vy] = view(hover.x, hover.y);
@@ -747,6 +747,7 @@ function drawOverlay() {
   if (typeof drawTplGhost === 'function') drawTplGhost();
   if (typeof drawPlacePreview === 'function') drawPlacePreview();
   if (meas) drawMeas();
+  mpLiveDraw();
 }
 function baseFits() {
   return (
@@ -1610,7 +1611,7 @@ function drawNow(partOk) {
     BCAM.ox === ox &&
     BCAM.oy === oy &&
     BCAM.TW === TW &&
-    BCAM.hide === (drag !== null && tokens[drag] ? tokens[drag].id : null)
+    BCAM.hide === (mpDragToken()?.id || null)
       ? DIRTY
       : null;
   // a freshly painted picture changes the whole map (washes bleed): redraw everything
@@ -1631,7 +1632,7 @@ function drawNow(partOk) {
   // the painted map lies under everything; cells, decor and objects are already in it
   if (wcImg) ctx.drawImage(wcImg, ox, oy, N * TW, N * TW);
   const spAnim = b.sp && b.sp.k === 'ember';
-  BHIDE = drag !== null && tokens[drag] ? tokens[drag].id : null;
+  BHIDE = mpDragToken()?.id || null;
   const TKM = new Map(),
     EM = new Map();
   for (const e in ENV) {
