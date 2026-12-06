@@ -691,12 +691,11 @@ body.rail-mini .rail-grip{display:none}
 body.mp-player #w_tools [data-w="party"] { display: none; }
 
 /* account button (ROADMAP §1.4, lot B) */
-header.rail .acct{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:transparent;font:600 14px "Alegreya Sans",sans-serif;color:var(--ink);cursor:pointer}
-header.rail .acct svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;flex:none}
-header.rail .acct .acct-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header.rail .acct.on{border-color:var(--acc2,var(--ink))}
-body.rail-mini header.rail .acct{justify-content:center;padding-inline:0}
-body.rail-mini header.rail .acct .acct-label{display:none}
+.opt-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.opt-actions button{min-height:36px}
+.opt-actions .acct{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:transparent;font:600 14px "Alegreya Sans",sans-serif;color:var(--ink);cursor:pointer}
+.opt-actions .acct svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;flex:none}
+.opt-actions .acct .acct-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt-actions .acct.on{border-color:var(--acc2,var(--ink))}
 #acctdlg{max-width:420px}
 #acctdlg form.row{display:flex;gap:6px;flex-wrap:wrap}
 #acctdlg input[type=email]{flex:1 1 180px}
