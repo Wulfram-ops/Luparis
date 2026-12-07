@@ -1424,6 +1424,70 @@ def check_campaign_atlas(browser, url: str, viewport=None) -> None:
 
 
 
+def check_rules_draft(browser, url, viewport=None) -> None:
+    ctx = browser.new_context(viewport=viewport or {"width": 1440, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#regles")
+    page.wait_for_function("typeof DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    panel = page.locator("#rules_draft")
+    check("rules draft: visitors still see the public rules but not the draft", not panel.is_visible())
+    D("""{
+        window.ruleRead = [];
+        window.ruleWrites = 0;
+        const fake = {
+          from(table) {
+            if (table !== 'owners') { window.ruleWrites++; throw Error('unapproved table'); }
+            return {select() { return this }, eq(col, uid) { this.uid = uid; return this },
+              maybeSingle() { window.ruleRead.push(this.uid); return Promise.resolve({
+                data: this.uid === 'rule-owner' ? {user_id:'rule-owner'} : null
+              }); }};
+          },
+        };
+        window.rulesAs = id => { rulesDraftClear(); CLOUD.sb = fake; CLOUD.user = {id}; return rulesDraftAccess(); };
+        CLOUD.owner = true;
+    }""")
+    page.evaluate("window.rulesAs('rule-player')")
+    check("rules draft: stale owner flag is not accepted for a different account", not panel.is_visible())
+    page.evaluate("window.rulesAs('rule-owner')")
+    panel.wait_for(state="visible")
+    check("rules draft: the exact verified owner sees seven schools at d8",
+          panel.locator("select").count() == 7 and page.locator("#rd_afflux").input_value() == "8")
+    page.select_option("#rd_afflux", "10")
+    check("rules draft: a proposed die does not change the live rules", D("SDIE.afflux") == 8)
+    panel.locator('[data-rd="save"]').click()
+    panel.get_by_role("status").get_by_text("Draft saved", exact=False).wait_for()
+    check("rules draft: saved locally and excluded from generic backup",
+          D("JSON.parse(localStorage.getItem(rulesDraftKey('rule-owner'))).spellDice.afflux") == 10
+          and not D("Object.hasOwn(bkCollect().data, rulesDraftKey('rule-owner'))"))
+    page.evaluate("window.rulesAs('rule-owner')")
+    check("rules draft: reopening restores the owner's local draft", page.locator("#rd_afflux").input_value() == "10")
+    with page.expect_download() as dl:
+        panel.locator('[data-rd="export"]').click()
+    export = json.loads(dl.value.path().read_text(encoding="utf-8"))
+    check("rules draft: export keeps base version and d8 separate from proposed d10",
+          export["baseVersion"] == D("RULES_META.version") and export["baseCommit"] == D("RULES_META.base")
+          and export["baseSpellDice"]["afflux"] == 8 and export["spellDice"]["afflux"] == 10)
+    D("""{
+      const k = rulesDraftKey('rule-owner'), p = JSON.parse(localStorage.getItem(k));
+      p.baseVersion = '0.0.0';
+      localStorage.setItem(k, JSON.stringify(p));
+    }""")
+    page.evaluate("window.rulesAs('rule-owner')")
+    check("rules draft: an old base is flagged, not exported", panel.get_by_role("alert").is_visible()
+          and panel.locator('[data-rd="export"]').is_disabled())
+    panel.locator('[data-rd="reset"]').click()
+    panel.get_by_role("status").get_by_text("Published values restored", exact=False).wait_for()
+    check("rules draft: explicit reset removes the local draft and restores d8",
+          page.locator("#rd_afflux").input_value() == "8"
+          and D("localStorage.getItem(rulesDraftKey('rule-owner'))") is None)
+    D("cloudSet(null)")
+    check("rules draft: signing out removes the editor, with only read-only owner checks",
+          not panel.is_visible() and panel.locator("select").count() == 0
+          and page.evaluate("window.ruleWrites") == 0 and D("SDIE.afflux") == 8)
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -1437,6 +1501,7 @@ def run(chrome: str | None) -> None:
         check_rail_and_menu(browser, url)
         check_square_grid(browser, url)
         check_campaign_atlas(browser, url)
+        check_rules_draft(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)

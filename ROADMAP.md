@@ -37,7 +37,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 3 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL : historique et annulation des achats d'XP (4 déc.) ; plusieurs groupes sur la carte du monde quand le groupe se sépare (6 déc.) | §2, §3 |
 | 3 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL : chapitre 11 fait | §0.4 |
 | 4 | WEB-011 | Journal de campagne et IA du MJ (GM Studio), dans le Studio du site | VALIDÉ (Fred, 30 novembre : le mode Studio se fait dans le site) | PARTIEL : connecteur, journal, mémoire, propositions déjà livrés | §1.3, §1.3 bis, WEB-016 |
-| 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; conception à valider | À FAIRE | §1.4 bis |
+| 4 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; publication à cadrer | EN COURS : brouillon local exportable des dés de magie, sans changement des règles publiées | §1.4 bis |
 | 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
 | 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) ; panneau du pion de monstre = attaques Luparis (3 déc.) ; dégâts « en plus » du pion = fiche (3 déc.) ; menu du clic droit lisible en thème sombre, bandeau de gauche redimensionnable et sans ascenseur (5 déc.) | §2, §3 |
 | 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |

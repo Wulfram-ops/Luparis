@@ -31,7 +31,7 @@ RULES = ROOT / "foundry" / "luparis-playtest" / "rules.json"
 SHARED_SCHOOLS = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", "harmonie"}
 
 
-def site_rules() -> str:
+def site_rules() -> dict:
     """Read the same wire format accepted by the installed Foundry playtest."""
     rules = json.loads(RULES.read_text(encoding="utf-8"))
     if not isinstance(rules, dict):
@@ -47,7 +47,7 @@ def site_rules() -> str:
         or any(type(n) is not int or n not in (4, 6, 8, 10, 12) for n in dice.values())
     ):
         sys.exit("Invalid Luparis rules feed")
-    return json.dumps(dice, separators=(",", ":"), sort_keys=True)
+    return rules
 
 
 def build_app() -> str:
@@ -59,7 +59,13 @@ def build_app() -> str:
     body = "".join(f"// ---- {f.name}\n{f.read_text(encoding='utf-8')}" for f in body_files)
     talent_v = short_hash((SRC / TALENT_NAME).read_bytes())
     import_line = f"import {{ TAL, TALG, STANCES, SFC, PATR }} from './src/js/{TALENT_NAME}?v={talent_v}';\n"
-    return f"{HEADER}{import_line}const SDIE = Object.freeze({site_rules()});\n{prelude}{{\n{body}}}\n"
+    rules = site_rules()
+    meta = json.dumps({k: rules[k] for k in ("version", "base")}, separators=(",", ":"), sort_keys=True)
+    dice = json.dumps(rules["spellDice"], separators=(",", ":"), sort_keys=True)
+    return (
+        f"{HEADER}{import_line}const RULES_META = Object.freeze({meta});\n"
+        f"const SDIE = Object.freeze({dice});\n{prelude}{{\n{body}}}\n"
+    )
 
 
 def short_hash(data: str | bytes) -> str:
