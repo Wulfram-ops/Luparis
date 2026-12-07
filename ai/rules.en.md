@@ -518,7 +518,23 @@ A good-faith report of failure is reviewed under the signed terms. Fraud, unjust
 
 - For the **extermination (30 GP)**, rid a mill of giant rats and have someone verify the grain can be reached again.
 
-## 12. Coming next
+## 12. Accounts and campaigns
+
+No account is needed to play: the site works locally, in your browser. An account keeps your characters online, so you can find them on another computer.
+
+The site owner creates the campaigns. Each campaign member has a role, chosen by the owner: **GM** or **player**.
+
+You join a campaign by an **invitation**: a single-use link, valid for 14 days. Once it has been used, the link is done.
+
+Each online character is in **one campaign at a time** (or none). The player picks that campaign on the character's full sheet.
+
+A character's XP is given by the campaign GM.
+
+If the same character is changed on two devices, **the online version wins**: your version is kept as a "local copy". Nothing is ever deleted silently.
+
+The **players' journal** (Compendium › Journal) is shared by the whole campaign: every member, player or GM, can add, edit or delete a note. Each note keeps its history, and a deleted note goes to the bin, where anyone can restore it.
+
+## 13. Coming next
 
 - Balancing the XP costs after the first tests
 
