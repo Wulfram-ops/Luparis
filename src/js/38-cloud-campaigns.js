@@ -112,6 +112,7 @@ async function campAccept() {
 
 // ---- the card of the Options tab
 function campRender() {
+  campRecoveryGuard();
   const card = $('camp_card'),
     B = $('camp_box');
   if (!card || !B) return;
@@ -147,7 +148,7 @@ function campRender() {
         who = u => esc(CAMP.names[u] || L2('(no name yet)', '(sans nom)')),
         open = CAMP.open === c.id ? ' open' : '';
       return `<details class="camp" data-cid="${esc(c.id)}"${open}><summary><b>${esc(c.name)}</b> <span class="small">${mem.length} ${L2('members', 'membres')} · ${chars.length} ${L2('characters', 'personnages')}</span></summary>
-<div class="row"><label><span class="vh">${L2('Name', 'Nom')}</span><input data-camp-name="${esc(c.id)}" maxlength="80" value="${esc(c.name)}"></label><button type="button" data-camp="arch" data-cid="${esc(c.id)}"${dis}>${c.archived ? L2('Unarchive', 'Désarchiver') : L2('Archive', 'Archiver')}</button></div>
+<div class="row"><label><span class="vh">${L2('Name', 'Nom')}</span><input data-camp-name="${esc(c.id)}" maxlength="80" value="${esc(c.name)}"></label><button type="button" data-camp="arch" data-cid="${esc(c.id)}"${dis}>${c.archived ? L2('Unarchive', 'Désarchiver') : L2('Archive', 'Archiver')}</button>${campRecoveryButton(c.id, dis)}</div>
 <h4>${L2('Members', 'Membres')}</h4>${
         mem.length
           ? `<ul class="camp-mem">${mem
