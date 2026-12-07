@@ -816,3 +816,22 @@ body.mp-player :is(#w_groups,#ctxbar,#w_memcard,#w_tools [data-w=edit],#w_sel [d
 .atlas-map img,.atlas-point-img{display:block;max-width:100%;height:auto}
 .atlas-map .atlas-pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;min-width:36px;min-height:36px;color:var(--ink);background:var(--panel)}
 #atlas_form label{display:block;margin:8px 0}#atlas_form label :is(input,textarea){display:block;max-width:100%}
+
+/* WEB-016: Studio Markdown */
+#studio_open[hidden]{display:none}
+header.rail #studio_open{width:100%;margin-top:0}
+#studio_md{width:min(1040px,96vw);max-height:92dvh;box-sizing:border-box;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink)}
+#studio_md::backdrop{background:#0008}
+.studio-head,.studio-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studio-head{justify-content:space-between}
+#studio_md h2,#studio_md h3{margin:0}#studio_md button:disabled{opacity:.5;cursor:default}
+#studio_status{min-height:1.2em;margin-bottom:0}
+.studio-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:14px;margin-top:12px}
+#studio_list{display:block;max-height:58dvh;overflow:auto;border-right:1px solid var(--line);padding-right:8px}
+#studio_list section{display:grid;gap:4px;margin-bottom:12px}
+#studio_list button{text-align:left;overflow-wrap:anywhere;white-space:normal;justify-content:flex-start}
+#studio_list button[aria-current]{border-color:var(--acc2)}
+.studio-editor{display:grid;gap:8px}
+#studio_page_name{overflow-wrap:anywhere}
+#studio_text{display:block;width:100%;box-sizing:border-box;min-height:clamp(170px,49dvh,520px);resize:vertical;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,monospace}
+@media(max-width:600px){#studio_md{padding:10px}#studio_md h2{font-size:1.15rem}.studio-head{flex-wrap:nowrap}#studio_help{margin:8px 0}.studio-workspace{grid-template-columns:minmax(0,1fr);gap:8px}#studio_list{max-height:22dvh;border-right:0;border-bottom:1px solid var(--line)}#studio_text{min-height:31dvh}}

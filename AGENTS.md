@@ -72,6 +72,10 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Sober, minimal interface; useful information reachable without scrolling. Help text is folded (`details.help`), quick placement opens from its button.
 - The floating **Chat** and **Rolls** panels at the bottom right, available from every tab; the newest roll at the bottom; your own rolls highlighted.
 
+### Compendium Studio (WEB-016)
+- The owner opens Studio below Search. The left column groups .md pages by their folder; the editor is plain Markdown. A selected directory and its first-level categories are read on demand; saving replaces only the selected file after checking for an external edit. Export downloads an explicit copy. Built-in public Markdown examples are not writable in place.
+- Studio is guarded by the existing owners table and clears its UI when the account changes. It never uploads Markdown, opens private content on its own, changes the live compendium, or writes game rules. Avoid putting private content in the public examples. The native picker requires a compatible browser; opening a single file and downloading a copy is the fallback.
+
 ### World tab: world map and scene (`#monde` / `#carte`, files `45-world.js`, `57e-world-scene.js`, Fred 5 December)
 - Two views switched by `.wswitch`: « World map » (`#monde`) and « Scene » (`#carte`, section `#v-carte`). The World tab stays lit on both. Everything that opened the old Play tab (`usGo('carte')`, `#carte` links, « Place my token ») opens the scene.
 - The scene is the battle map (`#scene_wrap`: `#stage` on the left) with the table panels on its right (`#play_aux`, under it on phones): initiative, monsters on the map, token, markers/zones, illustrations, GM notes. `sceneApply` shows them by role: monsters and GM notes are the GM's; a player sees the token panel once a token is selected; a spectator sees the turn order and the pictures. Titles do not fold these panels.

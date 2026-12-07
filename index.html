@@ -27,14 +27,14 @@
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=970ff3d628">
+<link rel="stylesheet" href="css/luparis.css?v=67df515e24">
 </head>
 <body>
 <header class="rail">
  <div class="rail-top"><h1 data-i18n="title"></h1><button type="button" id="rail_mini" class="rail-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <nav class="tabs"><a href="#monde" data-v="monde"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h10a4 4 0 014 4v12H9a4 4 0 01-4-4z"/><path d="M9 9h6M9 13h6"/></svg><span data-i18n="tab_comp"></span></a><a href="#multijoueur" data-v="multijoueur"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span data-i18n="tab_opts"></span></a></nav>
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
- <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button></div>
+ <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" hidden></button></div>
 </header>
 <div class="scene-call" id="scene_call" role="status" hidden><span id="scene_call_t"></span><a href="#carte" class="go" id="scene_go" data-i18n="sc_go"></a><button type="button" id="scene_call_x" aria-label="×">×</button></div>
 <section id="v-monde" class="view" hidden>
@@ -430,6 +430,24 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=ae272c2a28"></script>
+<dialog id="studio_md" aria-labelledby="studio_title">
+ <div class="studio-head"><h2 id="studio_title"></h2><button type="button" id="studio_close"></button></div>
+ <p class="small" id="studio_help"></p>
+ <div class="studio-actions">
+  <button type="button" id="studio_folder"></button>
+  <button type="button" id="studio_import"></button>
+  <input id="studio_picker" type="file" accept=".md" hidden>
+ </div>
+ <div class="studio-workspace">
+  <nav id="studio_list"></nav>
+  <div class="studio-editor">
+   <h3 id="studio_page_name"></h3>
+   <textarea id="studio_text" spellcheck="false" disabled></textarea>
+   <div class="studio-actions"><button type="button" id="studio_save"></button><button type="button" id="studio_export"></button></div>
+  </div>
+ </div>
+ <p id="studio_status" role="status" class="small"></p>
+</dialog>
+<script type="module" src="app.js?v=4eb6cb44bd"></script>
 </body>
 </html>
