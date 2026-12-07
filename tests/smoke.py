@@ -1044,6 +1044,58 @@ FAKE_SB = r"""(rows) => {
 }"""
 
 
+def check_campaign_recovery(browser, url: str, viewport=None) -> None:
+    page = browser.new_page(viewport=viewport or {"width": 1440, "height": 900}, accept_downloads=True)
+    page.goto(url + "?debug=1#options")
+    page.wait_for_function("typeof DBG === 'function'")
+    page.evaluate("""() => DBG(`{
+      CLOUD.user={id:'recovery-test-owner'};
+      CLOUD.owner=true;
+      window.recoveryCalls=0;
+      CLOUD.sb={from(){window.recoveryCalls++; throw Error('unexpected network')},
+                rpc(){window.recoveryCalls++; throw Error('unexpected network')}};
+      CAMP.list=[{id:'dst',name:'Test destination'},{id:'dst2',name:'Other campaign'},
+                 {id:'archive',name:'Archived',archived:true}];
+      CAMP.members=CAMP.list.map(c=>({campaign_id:c.id,user_id:CLOUD.user.id,role:'gm'}));
+      CH.folders=['Example folder','Other folder'];
+      CH.list=[{id:'a',camp:'Example folder'},{id:'b',camp:'Example folder',cloud:{id:'b-online'}},
+               {id:'c',camp:'Example folder',demo:true},{id:'d',camp:'Other folder'}];
+      lsSet('luparis-maps',[{id:'test-map',st:{}}]);
+      lsSet('luparis-sessions',[{txt:'private test note'}]);
+      window.recoveryLocal=JSON.stringify({...localStorage});
+      campRender();
+    }`)""")
+    page.locator('details[data-cid="dst"] > summary').click()
+    page.locator('[data-camp-recovery="dst"]').click()
+    dialog = page.locator("#camp_recovery")
+    dialog.locator("select").select_option("Example folder")
+    check("campaign recovery: destination and selected local folder are explicit",
+          "Test destination" in dialog.inner_text()
+          and dialog.locator('[data-recovery-count="local"] b').inner_text() == "1"
+          and dialog.locator('[data-recovery-count="online"] b').inner_text() == "1")
+    check("campaign recovery: maps and archives are counted without exposing notes",
+          dialog.locator('[data-recovery-count="maps"] b').inner_text() == "1"
+          and dialog.locator('[data-recovery-count="sessions"] b').inner_text() == "1"
+          and "private test note" not in dialog.inner_text())
+    check("campaign recovery: preview neither writes locally nor contacts Supabase",
+          page.evaluate("window.recoveryCalls===0 && JSON.stringify({...localStorage})===window.recoveryLocal"))
+    page.locator("#camp_recovery_backup").click()
+    with page.expect_download() as downloaded:
+        page.locator("#bk_exp").click()
+    check("campaign recovery: an existing full backup can be downloaded before any import",
+          downloaded.value.suggested_filename.startswith("luparis-backup-"))
+    page.locator("#bk_close").click()
+    page.locator('[data-camp-recovery="dst"]').click()
+    page.evaluate("""DBG("CLOUD.owner=false; campRender()")""")
+    check("campaign recovery: access is removed and preview closed when owner is lost",
+          dialog.is_hidden() and not page.locator('[data-camp-recovery]').count())
+    page.evaluate("""DBG("CLOUD.owner=true; CAMP.members[0].role='player'; campRender()")""")
+    check("campaign recovery: unavailable for archived and non-GM destinations",
+          not page.locator('[data-camp-recovery="dst"], [data-camp-recovery="archive"]').count()
+          and page.locator('[data-camp-recovery="dst2"]').count() == 1)
+    page.close()
+
+
 def check_online_campaigns(browser, url: str) -> None:
     """WEB-003 lot E: the owner's campaigns, invitation links, roles, and the online campaign of a character."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
@@ -1390,6 +1442,7 @@ def run(chrome: str | None) -> None:
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         check_online_campaigns(browser, url)
+        check_campaign_recovery(browser, url)
         check_player_journal(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")
         page = ctx.new_page()
