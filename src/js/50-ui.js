@@ -276,8 +276,7 @@ function kbRows() {
       $('savemap'),
     ];
   } else if (v === 'monde') {
-    r[1] = [...document.querySelectorAll('#w_layers input')];
-    r[2] = ['w_fit', 'w_zout', 'w_zin', 'w_goparty'].map(id => $(id)).filter(Boolean);
+    r[1] = [...document.querySelectorAll('#w_tools button')].filter(b => b.getClientRects().length);
   } else if (v === 'regles') {
     const b = [...document.querySelectorAll('#toc button')];
     r[1] = b.slice(0, 10);
