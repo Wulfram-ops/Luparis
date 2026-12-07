@@ -14772,6 +14772,72 @@ function atlasLoadPoint(sb, camp, city, point) {
     .maybeSingle();
 }
 const atlasB = (action, en, fr) => '<button type="button" data-atlas="' + action + '">' + L2(en, fr) + '</button>';
+// Saved tactical maps are local to the GM. Never send their names or IDs with atlas rows.
+const atlasSceneKey = 'luparis-atlas-local-scenes';
+const atlasLinkId = () => JSON.stringify([CLOUD.user?.id, ATLAS.camp, ATLAS.pin?.id]);
+const atlasCanPrepare = () =>
+  !TABLE_DISPLAY && !!ATLAS.pin && !ATLAS.edit && atlasGM() && sceneMine() && MP.role !== 'spec';
+function atlasSceneLinks() {
+  const links = lsGet(atlasSceneKey, {});
+  return links && typeof links === 'object' && !Array.isArray(links) ? links : {};
+}
+function atlasPrepareControls() {
+  if (!atlasCanPrepare()) return '';
+  const id = atlasSceneLinks()[atlasLinkId()],
+    maps = memList(),
+    found = maps.some(m => m.id === id);
+  if (!maps.length && !id)
+    return (
+      '<p class="small">' +
+      L2('Save a tactical map first to link it here.', 'Enregistre une carte tactique pour pouvoir la lier ici.') +
+      '</p>'
+    );
+  const none =
+    id && !found
+      ? L2('Map unavailable on this device', 'Carte indisponible sur cet appareil')
+      : L2('No linked map', 'Aucune carte liée');
+  return (
+    '<div class="row"><label>' +
+    L2('Saved tactical map', 'Carte tactique enregistrée') +
+    ' <select id="atlas_scene_map"><option value="">' +
+    none +
+    '</option>' +
+    maps
+      .map(m => '<option value="' + esc(m.id) + '"' + (m.id === id ? ' selected' : '') + '>' + esc(m.n) + '</option>')
+      .join('') +
+    '</select></label>' +
+    atlasB('scene-link', 'Save the link', 'Enregistrer le lien') +
+    (found ? atlasB('scene-prepare', 'Prepare this scene', 'Préparer cette scène') : '') +
+    '</div><p class="small">' +
+    L2(
+      'This link stays in this browser. In a session, preparation does not move the players.',
+      'Ce lien reste dans ce navigateur. En partie, la préparation ne déplace pas les joueurs.',
+    ) +
+    '</p>'
+  );
+}
+function atlasPrepare(action) {
+  if (!atlasCanPrepare()) return;
+  const links = atlasSceneLinks(),
+    key = atlasLinkId();
+  if (action === 'scene-link') {
+    const id = $('atlas_scene_map')?.value || '';
+    if (id && !memList().some(m => m.id === id)) return;
+    if (id) links[key] = id;
+    else delete links[key];
+    if (!lsSet(atlasSceneKey, links))
+      return atlasSay(L2('Could not save this link.', 'Impossible d’enregistrer ce lien.'));
+    atlasSay(id ? L2('Map linked.', 'Carte liée.') : L2('Link removed.', 'Lien retiré.'));
+    atlasRender();
+    return;
+  }
+  const id = links[key];
+  if (!memList().some(m => m.id === id))
+    return atlasSay(L2('This map is unavailable on this device.', 'Cette carte est indisponible sur cet appareil.'));
+  // Preserve the currently shared scene (and don't replace a freeze already in place).
+  if (MP.role === 'host' && !MP.backstage) mpBackstage(true);
+  openMem(id);
+}
 function atlasRender() {
   if (!ATLAS.burg || !atlasOpts().some(c => c.id === ATLAS.camp)) return atlasClose();
   const { burg, city, pins, pin, edit } = ATLAS,
@@ -14836,7 +14902,8 @@ function atlasRender() {
           (pin.revealed
             ? atlasB('point-hide', 'Hide place', 'Masquer le lieu')
             : atlasB('point-show', 'Reveal place', 'Révéler le lieu')) +
-          '</div>'
+          '</div>' +
+          atlasPrepareControls()
         : '') +
       '</article>'
     : '';
@@ -14980,6 +15047,7 @@ atlasPanel.addEventListener('click', async e => {
   if (action === 'back') return atlasClose();
   if (action === 'reload') return atlasOpen(ATLAS.burg, true);
   if (!action || !atlasGM()) return;
+  if (action === 'scene-link' || action === 'scene-prepare') return atlasPrepare(action);
   if (['town-edit', 'point-new', 'edit-point', 'cancel'].includes(action)) {
     ATLAS.edit = action === 'cancel' ? '' : action;
     atlasRender();

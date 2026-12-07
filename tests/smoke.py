@@ -1330,6 +1330,44 @@ def check_campaign_atlas(browser, url: str, viewport=None) -> None:
           page.locator("#w_atlas img, #w_atlas [data-atlas-pin]").count() == 0)
     page.locator("#w_atlas [data-atlas=back]").click()
     check("atlas: the back button returns to the world", page.locator("#w_stage").is_visible())
+    page.evaluate("""() => DBG(`{
+      CAMP.members[0].role='gm';
+      window.atlasTownPublic=true;
+      window.atlasPointPublic=true;
+      const st=memStateNow();
+      st.rot=(st.rot+1)%4;
+      memSave([{id:'atlas-test-map',n:'Tactical test map',st}]);
+    }`)""")
+    marker.click()
+    page.locator("#w_atlas .atlas-pin").click()
+    selector = page.locator("#atlas_scene_map")
+    selector.select_option("atlas-test-map")
+    page.locator("#w_atlas [data-atlas=scene-link]").click()
+    prepare = page.locator("#w_atlas [data-atlas=scene-prepare]")
+    check("atlas: linking a saved map leaves the GM in World", prepare.is_visible()
+          and page.evaluate("location.hash") == "#monde")
+    page.evaluate("""DBG("CAMP.members[0].role='player'; atlasRender()")""")
+    check("atlas: a player cannot see the saved map or preparation controls",
+          not selector.count() and "Tactical test map" not in page.locator("#w_atlas").inner_text())
+    page.evaluate("""DBG("CAMP.members[0].role='gm'; atlasRender()")""")
+    check("atlas: returning to the GM restores the local link", selector.input_value() == "atlas-test-map")
+    page.evaluate("""() => DBG(`{
+      MP.role='host';
+      window.atlasPreviousScene=JSON.stringify(memStateNow());
+    }`)""")
+    prepare.click()
+    page.wait_for_function("location.hash === '#carte' && !document.getElementById('v-carte').hidden")
+    check("atlas: preparing a linked map loads it while preserving the player's previous scene",
+          page.evaluate("""DBG("CTX==='mem:atlas-test-map' && MP.backstage && rot!==MP.frozen.rot && JSON.stringify(mpScene())===window.atlasPreviousScene")"""))
+    page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
+    prepare.wait_for(state="visible")
+    check("atlas: the GM returns to the same linked place", selector.input_value() == "atlas-test-map")
+    page.evaluate("""DBG("memSave([]); atlasRender()")""")
+    check("atlas: a removed map cannot be opened, but its stale link can be cleared",
+          not prepare.count() and selector.input_value() == "")
+    page.locator("#w_atlas [data-atlas=scene-link]").click()
+    check("atlas: clearing a stale link leaves the place intact",
+          page.locator("#w_atlas .atlas-point-img").is_visible() and not selector.count())
     page.close()
 
 
