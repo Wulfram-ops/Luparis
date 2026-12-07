@@ -73,6 +73,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - The floating **Chat** and **Rolls** panels at the bottom right, available from every tab; the newest roll at the bottom; your own rolls highlighted.
 
 ### Compendium Studio (WEB-016)
+- The owner toggle under Search changes mode without changing the route. Inline rule headings (by locale and fixed heading ID) and town previews are stored as private local drafts; Play restores the published content. The existing actual local map tools and atlas rights are not replaced. Nothing is published or sent by the new inline draft controls.
 - The owner opens Studio below Search. The left column groups .md pages by their folder; the editor is plain Markdown. A selected directory and its first-level categories are read on demand; saving replaces only the selected file after checking for an external edit. Export downloads an explicit copy. Built-in public Markdown examples are not writable in place.
 - Studio is guarded by the existing owners table and clears its UI when the account changes. It never uploads Markdown, opens private content on its own, changes the live compendium, or writes game rules. Avoid putting private content in the public examples. The native picker requires a compatible browser; opening a single file and downloading a copy is the fallback.
 

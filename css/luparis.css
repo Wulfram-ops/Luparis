@@ -835,3 +835,14 @@ header.rail #studio_open{width:100%;margin-top:0}
 #studio_page_name{overflow-wrap:anywhere}
 #studio_text{display:block;width:100%;box-sizing:border-box;min-height:clamp(170px,49dvh,520px);resize:vertical;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,monospace}
 @media(max-width:600px){#studio_md{padding:10px}#studio_md h2{font-size:1.15rem}.studio-head{flex-wrap:nowrap}#studio_help{margin:8px 0}.studio-workspace{grid-template-columns:minmax(0,1fr);gap:8px}#studio_list{max-height:22dvh;border-right:0;border-bottom:1px solid var(--line)}#studio_text{min-height:31dvh}}
+/* WEB-016: the owner gets the same screens in Play and Studio. */
+#studio_files[hidden],body:not(.studio-active) #studio_files{display:none!important}
+body.studio-owner:not(.studio-active) :is(#w_tools [data-w=edit],#w_tools [data-w=pin],#w_sel .studio-world-edit,#atlas_form,[data-atlas=town-edit],[data-atlas=point-new],[data-atlas=edit-point],[data-atlas=point-delete],#rules_draft){display:none!important}
+body.studio-owner.studio-active #rules_draft{display:none!important}
+.studio-inline-action{font:600 .85rem system-ui;vertical-align:middle}
+.studio-inline-form{display:grid;gap:8px;margin:.45rem 0}
+.studio-inline-form input{max-width:100%}
+.studio-town-image{max-width:100%;max-height:200px;object-fit:contain}
+body.studio-owner:not(.studio-active) #w_sel label:has(.studio-world-edit),body.studio-active #w_sel:has([data-studio-town]) .wimgadd{display:none!important}
+.studio-world-read{display:none;white-space:pre-wrap}body.studio-owner:not(.studio-active) .studio-world-read:not(:empty){display:block}body.mp-player #studio_files{display:none!important}
+.studio-inline-action[hidden]{display:none!important}

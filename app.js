@@ -14478,6 +14478,7 @@ function wShow(g, tryAtlas = false) {
     pop = b.d && b.d.pop ? ` · ${t('w_pop')} ${(+b.d.pop).toLocaleString(lang)}` : '';
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
+ ${studioTownFields(b)}
  <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
  ${atlasOpts().length ? `<button type="button" data-atlas-town="${esc(b.id)}">${L2('Town atlas', 'Atlas de la ville')}</button>` : ''}
  <p class="small w-gm">${t('w_citynote')}</p>`;
@@ -14489,10 +14490,11 @@ function wLoreHTML(id, name) {
   const L = WST.lore[id] || {},
     url = (L.u || '').trim(),
     safe = /^https:\/\//.test(url);
-  return `<figure class="wfig" data-lid="${esc(id)}" hidden><img alt="${esc(name)}" data-wzoom="${esc(id)}"><figcaption class="row"><button type="button" class="go" data-wshow="${esc(id)}">${L2('Show to the players', 'Montrer aux joueurs')}</button><button type="button" data-wimgdel="${esc(id)}">${L2('Remove the picture', "Retirer l'illustration")}</button></figcaption></figure>
- <label class="imgadd wimgadd"><input type="file" accept="image/*" data-wimg="${esc(id)}" data-wname="${esc(name)}" hidden><span>${L.img ? L2('Change the picture', "Changer l'illustration") : L2('Add a picture', 'Ajouter une illustration')}</span></label>
- <label><span>${t('w_lore')}</span><textarea id="w_lore" rows="6" data-id="${esc(id)}" placeholder="${esc(t('w_lore_ph'))}">${esc(L.t || '')}</textarea></label>
- <label><span>${t('w_link')}</span><input id="w_link" data-id="${esc(id)}" value="${esc(url)}" placeholder="https://…"></label>
+  return `<figure class="wfig" data-lid="${esc(id)}" hidden><img alt="${esc(name)}" data-wzoom="${esc(id)}"><figcaption class="row"><button type="button" class="go" data-wshow="${esc(id)}">${L2('Show to the players', 'Montrer aux joueurs')}</button><button type="button" class="studio-world-edit" data-wimgdel="${esc(id)}">${L2('Remove the picture', "Retirer l'illustration")}</button></figcaption></figure>
+ <label class="imgadd wimgadd studio-world-edit"><input type="file" accept="image/*" data-wimg="${esc(id)}" data-wname="${esc(name)}" hidden><span>${L.img ? L2('Change the picture', "Changer l'illustration") : L2('Add a picture', 'Ajouter une illustration')}</span></label>
+ <p class="studio-world-read">${esc(L.t || '')}</p>
+ <label><span>${t('w_lore')}</span><textarea id="w_lore" rows="6" class="studio-world-edit" data-id="${esc(id)}" placeholder="${esc(t('w_lore_ph'))}">${esc(L.t || '')}</textarea></label>
+ <label><span>${t('w_link')}</span><input id="w_link" class="studio-world-edit" data-id="${esc(id)}" value="${esc(url)}" placeholder="https://…"></label>
  ${safe ? `<div class="row"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${t('w_openlink')}</a></div>` : ''}`;
 }
 async function wLoreImg(id) {
@@ -14649,6 +14651,7 @@ $('w_sel').addEventListener('click', e => {
   }
 });
 function wSelectTool(mode) {
+  if ((mode === 'edit' || mode === 'pin') && studioOwner() && !studioIsActive()) return;
   WT = mode;
   wMeas = null;
   wNew = false;
@@ -15094,6 +15097,7 @@ function atlasRender() {
         '</ul></section>'
       : '<p>' + L2('No available map for this town.', 'Aucune carte disponible pour cette ville.') + '</p>') +
     point +
+    (gm ? studioTownFields(burg) : '') +
     controls +
     (gm && edit ? atlasForm(edit, city, pin) : '');
 }
@@ -15381,6 +15385,7 @@ function rules(force) {
           .map(h => `<button data-to="${esc(h.id)}">${esc(h.textContent)}</button>`)
           .join('');
       rulesShown = l;
+      studioRuleHeads();
     })
     .catch(e => {
       console.error('Luparis: rules', e);
@@ -16255,6 +16260,9 @@ async function studioAccess() {
   const request = ++STUDIO.request;
   STUDIO.uid = null;
   studioButton.hidden = true;
+  $('studio_files').hidden = true;
+  if (studioActive) studioModeSet(false);
+  else studioModeRender();
   if (studioDialog.open) studioDialog.close();
   studioClear();
   const uid = CLOUD.user?.id,
@@ -16266,6 +16274,8 @@ async function studioAccess() {
       return;
     STUDIO.uid = uid;
     studioButton.hidden = false;
+    $('studio_files').hidden = false;
+    studioModeRender();
   } catch {
     // Fail closed; a local flag does not establish ownership.
   }
@@ -16279,7 +16289,9 @@ function studioControls() {
   studioText.disabled = STUDIO.busy || !current;
 }
 function studioRender() {
-  studioLabel(studioButton, 'Studio', 'Studio');
+  studioModeRender();
+  studioLabel($('studio_files'), 'Markdown files…', 'Fichiers Markdown…');
+  $('studio_files').hidden = !studioOwner();
   studioLabel($('studio_title'), 'Compendium Studio', 'Studio du Compendium');
   studioLabel($('studio_folder'), 'Open Markdown folder', 'Ouvrir un dossier Markdown');
   studioLabel($('studio_import'), 'Open a .md file', 'Ouvrir un fichier .md');
@@ -16360,8 +16372,8 @@ async function studioPage(page, confirmed = false) {
     studioControls();
   }
 }
-studioButton.addEventListener('click', () => {
-  if (!studioOwner() || studioDialog.open) return;
+function studioOpenFiles() {
+  if (!studioIsActive() || studioDialog.open) return;
   STUDIO.pages = [
     { groupKey: ['Rules', 'Règles'], name: 'rules.fr.md', url: 'ai/rules.fr.md' },
     { groupKey: ['Rules', 'Règles'], name: 'rules.en.md', url: 'ai/rules.en.md' },
@@ -16369,7 +16381,157 @@ studioButton.addEventListener('click', () => {
   ];
   studioRender();
   studioDialog.showModal();
+}
+// In-place previews build on the public rendering; only local, owner-specific drafts are written.
+let studioActive = false;
+const studioPlayAllowed = () => studioOwner() && !document.body.classList.contains('mp-player');
+const studioIsActive = () => studioActive && studioPlayAllowed();
+function studioDraftKey(kind, id) {
+  return 'lp-private:studio-inline:' + STUDIO.uid + ':' + kind + ':' + id;
+}
+function studioDraftGet(kind, id) {
+  return studioIsActive() ? lsGet(studioDraftKey(kind, id), null) : null;
+}
+function studioModeRender() {
+  const active = studioIsActive();
+  document.body.classList.toggle('studio-owner', studioOwner());
+  document.body.classList.toggle('studio-active', active);
+  studioButton.setAttribute('aria-pressed', String(active));
+  studioLabel(studioButton, active ? 'Studio · Back to Play' : 'Studio', active ? 'Studio · Revenir au jeu' : 'Studio');
+}
+function studioModeSet(active) {
+  studioActive = active && studioPlayAllowed();
+  studioModeRender();
+  if (!studioActive && (WT === 'edit' || WT === 'pin') && WS) wSelectTool('pan');
+  if (!studioActive) ATLAS.edit = '';
+  if (ATLAS.burg) atlasRender();
+  studioRuleHeads();
+  const panel = $('w_sel');
+  const current = panel.querySelector('[data-town]');
+  if (!panel.hidden && current && typeof wShow === 'function') {
+    const burg = wBurgs.find(b => b.id === current.dataset.town);
+    if (burg) wShow(burg.g);
+  }
+}
+function studioRuleHeads() {
+  const book = $('rbody');
+  if (rulesShown !== lang) return;
+  for (const form of book.querySelectorAll('[data-studio-head-form]')) form.remove();
+  for (const h of book.querySelectorAll('h2[id]')) {
+    if (!h.dataset.studioBase) h.dataset.studioBase = h.textContent;
+    const base = h.dataset.studioBase;
+    const draft = studioDraftGet('heading-' + lang, h.id);
+    const title = draft?.base === base && typeof draft.value === 'string' ? draft.value : base;
+    h.textContent = title;
+    const toc = [...$('toc').querySelectorAll('[data-to]')].find(button => button.dataset.to === h.id);
+    if (toc) toc.textContent = title;
+    if (!studioIsActive()) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.studioHeading = h.id;
+    btn.className = 'studio-inline-action';
+    studioLabel(btn, 'Edit title', 'Modifier le titre');
+    h.append(' ', btn);
+  }
+}
+$('rbody').addEventListener('click', e => {
+  const button = e.target.closest('[data-studio-heading]');
+  if (!button || !studioIsActive()) return;
+  const h = button.closest('h2'),
+    base = h.dataset.studioBase,
+    draft = studioDraftGet('heading-' + lang, h.id),
+    existing = draft?.base === base && typeof draft.value === 'string' ? draft.value : base;
+  const form = document.createElement('form');
+  form.className = 'studio-inline-form studio-inline-action';
+  form.dataset.studioHeadForm = h.id;
+  const field = document.createElement('input');
+  field.value = existing;
+  field.required = true;
+  field.maxLength = 140;
+  field.setAttribute('aria-label', L2('Section title', 'Titre de la section'));
+  const save = document.createElement('button');
+  studioLabel(save, 'Save local draft', 'Enregistrer le brouillon local');
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  studioLabel(cancel, 'Cancel', 'Annuler');
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  form.append(field, save, cancel, status);
+  button.hidden = true;
+  h.after(form);
+  field.focus();
+  field.select();
+  cancel.addEventListener('click', studioRuleHeads);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const value = field.value.trim();
+    if (!studioIsActive() || !h.isConnected || rulesShown !== lang || !value || value.length > 140) return;
+    if (!lsSet(studioDraftKey('heading-' + lang, h.id), { base, value })) {
+      studioLabel(status, 'Not saved.', 'Non enregistré.');
+      return;
+    }
+    studioRuleHeads();
+    h.querySelector('button')?.focus();
+  });
 });
+function studioTownFields(burg) {
+  if (!studioIsActive()) return '';
+  const row = studioDraftGet('town', burg.id),
+    pop = row?.pop ?? burg.d?.pop ?? '';
+  const picture = row?.image && imgOk(row.image) ? row.image : '';
+  return `<form class="card studio-inline-form" data-studio-town="${esc(burg.id)}">
+    <h4>${L2('Town draft', 'Brouillon de la ville')}</h4>
+    <label>${L2('Population', 'Population')}<input name="population" type="number" min="0" max="1000000000" step="1" value="${esc(pop)}"></label>
+    <label>${L2('Town illustration (PNG, JPG, WebP)', 'Illustration de la ville (PNG, JPG, WebP)')}<input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    ${picture ? `<img class="studio-town-image" src="${esc(picture)}" alt="${esc(burg.n)}">` : ''}
+    <div class="row"><button type="submit">${L2('Save local draft', 'Enregistrer le brouillon local')}</button></div>
+    <p class="small" role="status">${L2('Preview in Studio only.', 'Aperçu en Studio uniquement.')}</p>
+  </form>`;
+}
+async function studioSaveTown(e) {
+  const form = e.target.closest('[data-studio-town]');
+  if (!form) return;
+  e.preventDefault();
+  const panel = e.currentTarget;
+  const uid = STUDIO.uid,
+    id = form.dataset.studioTown;
+  if (!studioIsActive() || !form.isConnected) return;
+  const pop = form.elements.population.value === '' ? null : form.elements.population.valueAsNumber;
+  const file = form.elements.image.files[0],
+    row = studioDraftGet('town', id);
+  const status = form.querySelector('[role=status]'),
+    submit = form.querySelector('[type=submit]');
+  if (pop !== null && (!Number.isInteger(pop) || pop < 0 || pop > 1000000000)) return;
+  submit.disabled = true;
+  try {
+    let image = row?.image || '';
+    if (file) {
+      if (file.size > 3 * 1024 * 1024 || !/^image\/(?:png|jpeg|webp)$/.test(file.type)) throw new Error('image');
+      image = await imgFit(file, 560);
+      if (!imgOk(image) || image.length > 500000) throw new Error('image');
+    }
+    if (!studioIsActive() || STUDIO.uid !== uid || !form.isConnected) return;
+    if (!lsSet(studioDraftKey('town', id), { pop, image })) throw new Error('storage');
+    const burg = wBurgs.find(b => b.id === id);
+    if (panel === atlasPanel) atlasRender();
+    else if (burg) wShow(burg.g);
+    const message = panel.querySelector('[data-studio-town] [role=status]');
+    if (message) studioLabel(message, 'Local draft saved.', 'Brouillon local enregistré.');
+  } catch {
+    studioLabel(
+      status,
+      'Not saved. Try a smaller supported image.',
+      'Non enregistré. Essaie une image compatible plus petite.',
+    );
+  } finally {
+    submit.disabled = false;
+  }
+}
+$('w_sel').addEventListener('submit', studioSaveTown);
+atlasPanel.addEventListener('submit', studioSaveTown);
+$('studio_files').addEventListener('click', studioOpenFiles);
+studioButton.addEventListener('click', () => studioModeSet(!studioIsActive()));
+
 studioList.addEventListener('click', e => {
   const index = e.target.closest('[data-studio-page]')?.dataset.studioPage;
   if (index !== undefined && STUDIO.pages[index]) studioPage(STUDIO.pages[index]);

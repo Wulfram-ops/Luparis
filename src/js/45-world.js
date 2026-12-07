@@ -996,6 +996,7 @@ function wShow(g, tryAtlas = false) {
     pop = b.d && b.d.pop ? ` · ${t('w_pop')} ${(+b.d.pop).toLocaleString(lang)}` : '';
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
+ ${studioTownFields(b)}
  <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
  ${atlasOpts().length ? `<button type="button" data-atlas-town="${esc(b.id)}">${L2('Town atlas', 'Atlas de la ville')}</button>` : ''}
  <p class="small w-gm">${t('w_citynote')}</p>`;
@@ -1007,10 +1008,11 @@ function wLoreHTML(id, name) {
   const L = WST.lore[id] || {},
     url = (L.u || '').trim(),
     safe = /^https:\/\//.test(url);
-  return `<figure class="wfig" data-lid="${esc(id)}" hidden><img alt="${esc(name)}" data-wzoom="${esc(id)}"><figcaption class="row"><button type="button" class="go" data-wshow="${esc(id)}">${L2('Show to the players', 'Montrer aux joueurs')}</button><button type="button" data-wimgdel="${esc(id)}">${L2('Remove the picture', "Retirer l'illustration")}</button></figcaption></figure>
- <label class="imgadd wimgadd"><input type="file" accept="image/*" data-wimg="${esc(id)}" data-wname="${esc(name)}" hidden><span>${L.img ? L2('Change the picture', "Changer l'illustration") : L2('Add a picture', 'Ajouter une illustration')}</span></label>
- <label><span>${t('w_lore')}</span><textarea id="w_lore" rows="6" data-id="${esc(id)}" placeholder="${esc(t('w_lore_ph'))}">${esc(L.t || '')}</textarea></label>
- <label><span>${t('w_link')}</span><input id="w_link" data-id="${esc(id)}" value="${esc(url)}" placeholder="https://…"></label>
+  return `<figure class="wfig" data-lid="${esc(id)}" hidden><img alt="${esc(name)}" data-wzoom="${esc(id)}"><figcaption class="row"><button type="button" class="go" data-wshow="${esc(id)}">${L2('Show to the players', 'Montrer aux joueurs')}</button><button type="button" class="studio-world-edit" data-wimgdel="${esc(id)}">${L2('Remove the picture', "Retirer l'illustration")}</button></figcaption></figure>
+ <label class="imgadd wimgadd studio-world-edit"><input type="file" accept="image/*" data-wimg="${esc(id)}" data-wname="${esc(name)}" hidden><span>${L.img ? L2('Change the picture', "Changer l'illustration") : L2('Add a picture', 'Ajouter une illustration')}</span></label>
+ <p class="studio-world-read">${esc(L.t || '')}</p>
+ <label><span>${t('w_lore')}</span><textarea id="w_lore" rows="6" class="studio-world-edit" data-id="${esc(id)}" placeholder="${esc(t('w_lore_ph'))}">${esc(L.t || '')}</textarea></label>
+ <label><span>${t('w_link')}</span><input id="w_link" class="studio-world-edit" data-id="${esc(id)}" value="${esc(url)}" placeholder="https://…"></label>
  ${safe ? `<div class="row"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${t('w_openlink')}</a></div>` : ''}`;
 }
 async function wLoreImg(id) {
@@ -1167,6 +1169,7 @@ $('w_sel').addEventListener('click', e => {
   }
 });
 function wSelectTool(mode) {
+  if ((mode === 'edit' || mode === 'pin') && studioOwner() && !studioIsActive()) return;
   WT = mode;
   wMeas = null;
   wNew = false;

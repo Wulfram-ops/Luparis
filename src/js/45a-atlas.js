@@ -271,6 +271,7 @@ function atlasRender() {
         '</ul></section>'
       : '<p>' + L2('No available map for this town.', 'Aucune carte disponible pour cette ville.') + '</p>') +
     point +
+    (gm ? studioTownFields(burg) : '') +
     controls +
     (gm && edit ? atlasForm(edit, city, pin) : '');
 }

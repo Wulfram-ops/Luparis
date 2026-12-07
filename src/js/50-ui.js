@@ -90,6 +90,7 @@ function rules(force) {
           .map(h => `<button data-to="${esc(h.id)}">${esc(h.textContent)}</button>`)
           .join('');
       rulesShown = l;
+      studioRuleHeads();
     })
     .catch(e => {
       console.error('Luparis: rules', e);
