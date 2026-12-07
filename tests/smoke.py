@@ -1474,13 +1474,33 @@ def check_rules_draft(browser, url, viewport=None) -> None:
       localStorage.setItem(k, JSON.stringify(p));
     }""")
     page.evaluate("window.rulesAs('rule-owner')")
-    check("rules draft: an old base is flagged, not exported", panel.get_by_role("alert").is_visible()
-          and panel.locator('[data-rd="export"]').is_disabled())
+    check("rules draft: an old base disables normal export, not recovery",
+          panel.get_by_role("alert").is_visible()
+          and panel.locator('[data-rd="export"]').is_disabled()
+          and panel.locator('[data-rd="recover"]').is_visible())
+    with page.expect_download() as dl:
+        panel.locator('[data-rd="recover"]').click()
+    archived = json.loads(dl.value.path().read_text(encoding="utf-8"))
+    check("rules draft: recovery is distinct, keeps the old dice and does not erase the draft",
+          dl.value.suggested_filename == "luparis-rules-recovery.json"
+          and archived["format"] == "luparis-rules-recovery" and archived["publishedBase"] == "0.0.0"
+          and archived["previousValues"]["afflux"] == 8 and archived["proposedValues"]["afflux"] == 10
+          and "spellDice" not in archived and D("localStorage.getItem(rulesDraftKey('rule-owner'))") is not None)
+    panel.locator('[data-rd="reset"]').click()
+    panel.get_by_role("button", name="Confirm deleting the old draft").wait_for()
+    check("rules draft: the first reset click preserves the old draft",
+          D("localStorage.getItem(rulesDraftKey('rule-owner'))") is not None)
     panel.locator('[data-rd="reset"]').click()
     panel.get_by_role("status").get_by_text("Published values restored", exact=False).wait_for()
     check("rules draft: explicit reset removes the local draft and restores d8",
           page.locator("#rd_afflux").input_value() == "8"
           and D("localStorage.getItem(rulesDraftKey('rule-owner'))") is None)
+    D("localStorage.setItem(rulesDraftKey('rule-owner'), 'invalid-json')")
+    page.evaluate("window.rulesAs('rule-owner')")
+    check("rules draft: unreadable storage is not exported and is not removed automatically",
+          panel.get_by_role("alert").is_visible()
+          and not panel.locator('[data-rd="recover"]').count()
+          and D("localStorage.getItem(rulesDraftKey('rule-owner'))") == "invalid-json")
     D("cloudSet(null)")
     check("rules draft: signing out removes the editor, with only read-only owner checks",
           not panel.is_visible() and panel.locator("select").count() == 0
