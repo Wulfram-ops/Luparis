@@ -80,6 +80,8 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 **WEB-015 — Discord.** Miroir du chat public en place. Recette : les chuchotements ne partent jamais ; l'adresse du webhook reste dans le navigateur ; le jeu marche sans Discord.
 
+**WEB-016 — Studio Markdown du Compendium.** Entrée Studio sous Rechercher, réservée au propriétaire. Ouvrir un dossier Markdown et ses catégories de premier niveau, choisir une page, écrire et enregistrer dans le fichier choisi (navigateurs compatibles) ou télécharger un .md. Exemples publics en copie ; le jeu, les flux Foundry et les contenus publics restent inchangés. Publication distincte à définir ; ce parcours ne transmet aucun fichier.
+
 **WEB-016 — Play / Studio.** Principe validé : un espace de jeu et un espace de création et d'administration **dans le même site**, données partagées, droits imposés par la base. Navigation directe, sans menus imbriqués (`15_DESIGN_PHILOSOPHY` côté Drive : créateur d'abord, sobre, flat). Périmètre et maquettes à arbitrer avec Fred ; réutiliser les écrans existants plutôt que d'en créer.
 
 **WEB-017 — Nomenclature magique.** Fait : l'école s'affiche Alchimie / Alchemy ; l'identifiant `creuset` reste dans les données. « Creuset » ne désigne plus que le plan physique. À valider par Fred : les termes anglais (the Web, the Crucible, the Dreams).

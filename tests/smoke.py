@@ -1583,6 +1583,87 @@ def check_rules_draft(browser, url, viewport=None) -> None:
     ctx.close()
 
 
+def check_compendium_studio(browser, url, viewport=None) -> None:
+    ctx = browser.new_context(viewport=viewport or {"width": 1440, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#regles")
+    page.wait_for_function("typeof DBG === 'function'")
+    studio = page.locator("#studio_open")
+    check("compendium studio: unauthenticated visitors have no editing entry", not studio.is_visible())
+    page.evaluate("""() => {
+      let body = '# Sanctoria\\r\\nOriginal';
+      let writes = 0;
+      const note = {
+        kind: 'file', name: 'Sanctoria.md',
+        async getFile() { return new File([body], this.name); },
+        async createWritable() {
+          let pending;
+          return { async write(value) { pending = value; }, async close() { body = pending; writes++; }, async abort() {} };
+        },
+      };
+      const category = { kind: 'directory', name: 'Lore', async *values() { yield note; } };
+      window.showDirectoryPicker = async () => ({ async *values() { yield category; } });
+      window.studioState = () => ({ body, writes });
+      window.studioExternal = () => { body = '# External edit'; };
+      DBG(`{
+        const fake = { from(table) {
+          if (table !== 'owners') throw Error('unapproved table');
+          return { select() { return this }, eq(col, uid) { this.uid = uid; return this },
+            maybeSingle() { return Promise.resolve({ data: this.uid === 'studio-owner' ? {user_id: this.uid} : null }); }};
+        }};
+        window.studioAs = id => { CLOUD.sb = fake; CLOUD.user = id ? {id} : null; return studioAccess(); };
+        CLOUD.owner = true;
+      }`);
+    }""")
+    page.evaluate("window.studioAs('player')")
+    check("compendium studio: another account has no edit entry even with a stale owner flag", not studio.is_visible())
+    page.evaluate("window.studioAs('studio-owner')")
+    check("compendium studio: owner entry is right below Search",
+          studio.is_visible() and page.locator("#us_open + #studio_open").count() == 1)
+    studio.click()
+    dialog = page.locator("#studio_md")
+    check("compendium studio: opens in site with left navigation and editor, not selects",
+          dialog.is_visible() and dialog.locator("nav").count() == 1 and not dialog.locator("select").count())
+    page.locator("#studio_list button").first.click()
+    page.wait_for_function("document.querySelector('#studio_text').value.startsWith('# Luparis')")
+    check("compendium studio: published templates cannot be overwritten",
+          page.locator("#studio_save").is_disabled() and page.locator("#studio_export").is_enabled())
+    page.locator("#studio_folder").click()
+    page.locator("#studio_list button").filter(has_text="Sanctoria").click()
+    editor = page.locator("#studio_text")
+    editor.fill("# Sanctoria\nTaverne de Lorna")
+    page.locator("#studio_save").click()
+    page.wait_for_function("window.studioState().writes === 1")
+    check("compendium studio: saving updates the selected file and preserves CRLF",
+          page.evaluate("window.studioState().body") == "# Sanctoria\r\nTaverne de Lorna")
+    page.locator("#studio_close").click()
+    studio.click()
+    page.locator("#studio_folder").click()
+    page.locator("#studio_list button").filter(has_text="Sanctoria").click()
+    page.wait_for_function("document.querySelector('#studio_text').value.includes('Taverne de Lorna')")
+    editor.fill("# Sanctoria\nAnother edit")
+    page.evaluate("window.studioExternal()")
+    page.locator("#studio_save").click()
+    page.wait_for_function("!document.querySelector('#studio_save').disabled")
+    check("compendium studio: external edits are not overwritten and user text remains",
+          page.evaluate("window.studioState()") == {"body": "# External edit", "writes": 1}
+          and editor.input_value() == "# Sanctoria\nAnother edit")
+    with page.expect_download() as downloaded:
+        page.locator("#studio_export").click()
+    check("compendium studio: Markdown export keeps the unsaved body and extension",
+          downloaded.value.suggested_filename == "Sanctoria.md"
+          and Path(downloaded.value.path()).read_text(encoding="utf-8") == "# Sanctoria\nAnother edit")
+    page.on("dialog", lambda prompt: prompt.dismiss())
+    page.locator("#studio_close").click()
+    check("compendium studio: declining a dirty close preserves the editor", dialog.is_visible())
+    page.evaluate("window.studioAs(null)")
+    check("compendium studio: signing out hides and clears selected content",
+          not dialog.is_visible() and not studio.is_visible() and editor.input_value() == "")
+    check("compendium studio: game rules stay unchanged", page.evaluate("DBG('SDIE.afflux')") == 8)
+    ctx.close()
+
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -1598,6 +1679,7 @@ def run(chrome: str | None) -> None:
         check_world_gestures(browser, url)
         check_campaign_atlas(browser, url)
         check_rules_draft(browser, url)
+        check_compendium_studio(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
         check_campaign_journal(browser, url)

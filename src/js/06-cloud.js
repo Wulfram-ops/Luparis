@@ -283,6 +283,7 @@ async function cloudSet(user) {
     queueMicrotask(() => {
       atlasClose();
       rulesDraftAccess();
+      studioAccess();
     });
   }
   CLOUD.err = '';
