@@ -1278,11 +1278,11 @@ def check_campaign_atlas(browser, url: str, viewport=None) -> None:
     }""")
     page.fill("#w_q", "Sanctoria")
     page.locator("#w_res button").first.click()
-    target = page.evaluate("""DBG(`(() => {
-      const b=wBurgs.find(x=>x.n==='Sanctoria');
-      const r=b.g.querySelector('circle').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
-    })()`)""")
-    page.mouse.click(*target)
+    town_id = page.evaluate("""DBG("wBurgs.find(b=>b.n==='Sanctoria').id")""")
+    # Resolve the actual SVG marker at each click: closing the atlas can move it.
+    marker = page.locator(f'#w_svg g.bg[data-id="{town_id}"] > text')
+    marker.click()
+    page.locator("#w_sel [data-atlas-town]").wait_for(state="visible")
     check("atlas: hidden Sanctoria stays on the world map for a player",
           page.locator("#w_stage").is_visible() and page.locator("#w_atlas img").count() == 0)
     page.evaluate("DBG(\"CAMP.members[0].role='gm'\")")
@@ -1294,7 +1294,7 @@ def check_campaign_atlas(browser, url: str, viewport=None) -> None:
     page.locator("#w_atlas [data-atlas=town-hide]").wait_for(state="visible")
     page.locator("#w_atlas [data-atlas=back]").click()
     page.evaluate("DBG(\"CAMP.members[0].role='player'\")")
-    page.mouse.click(*target)
+    marker.click()
     page.locator("#w_atlas .atlas-map img").wait_for(state="visible")
     check("atlas: revealing Sanctoria opens the city in World without giving away the tavern",
           page.evaluate("location.hash") == "#monde" and page.locator("#w_stage").is_hidden()
