@@ -8,3 +8,7 @@ Premier parcours : Monde → un bourg (Sanctoria pour la vérification) → un l
 - Le MJ peut remasquer une ville ou un lieu ; les nouvelles lectures n’obtiennent plus ses données. Une image déjà vue ou enregistrée par un joueur ne peut pas être reprise. Les notes privées du MJ ne vont pas dans le champ lore à révéler.
 - La première version affiche les images de battlemaps ; elle ne charge pas encore une scène tactique avec pions. Le journal de groupe reste séparé ; les notes par lieu, les aperçus au survol et le zoom continu ne sont pas requis pour ce premier parcours.
 - La lecture de la métadonnée et de l’image passe par la même restriction de lignes ; aucune URL publique d’image ni stockage local des cartes de campagne. Structure limitée à ville → lieux pour cette tranche. Rechercher une vraie recette avec deux comptes avant production. Déployer la migration dans l’environnement voulu avant de publier le site qui en dépend, uniquement après validation propriétaire.
+
+## Préparer une bataille depuis un lieu
+
+Dans le détail d’un lieu, le MJ choisit une carte tactique déjà enregistrée, enregistre le lien puis clique sur « Préparer cette scène ». L’association est propre à son compte, à sa campagne et à ce navigateur. Aucun nom, identifiant ni état de carte préparée n’est envoyé par l’atlas. Si la carte a été supprimée, il peut retirer le lien ou choisir une autre carte. En partie, l’ancienne scène reste affichée côté joueurs jusqu’à la commande existante « Montrer aux joueurs ». Révéler le repère ne révèle pas la scène tactique.
