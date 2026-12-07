@@ -352,6 +352,7 @@ document.getElementById('img_card').addEventListener('contextmenu', e => {
     el.append(h);
     let st = null;
     h.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       h.setPointerCapture(e.pointerId);

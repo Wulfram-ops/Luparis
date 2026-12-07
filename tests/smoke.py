@@ -801,8 +801,13 @@ def check_two_screens(browser, url: str) -> None:
           first.locator("#scene_pl").is_visible() and first.locator("#ctxbar").is_hidden() and host.locator("#scene_pl").is_hidden())
     first.evaluate("location.hash = '#monde'")
     first.wait_for_timeout(200)
+    first.wait_for_function("DBG('Boolean(WS)')")
+    first.locator("#w_stage").hover()
+    view_before = first.evaluate("DBG('WV.w')")
+    first.mouse.wheel(0, -160)
+    first.wait_for_function("w => DBG('WV.w') < w", arg=view_before)
     check("on the world map a player keeps zoom, pins and measure but not the GM's maps or editing",
-          first.locator("#w_zin").is_visible() and first.locator('#w_tools [data-w="pin"]').is_visible()
+          not first.locator("#w_zin").count() and first.locator('#w_tools [data-w="pin"]').is_visible()
           and first.locator('#w_tools [data-w="meas"]').is_visible() and first.locator("#w_memcard").is_hidden()
           and first.locator('#w_tools [data-w="edit"]').is_hidden())
     # a split party: the GM places several groups on the world map, every player sees them (brainstorm, 5 December)
@@ -1297,6 +1302,76 @@ def check_square_grid(browser, url: str) -> None:
     ctx.close()
 
 
+def check_world_gestures(browser, url) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "?debug=1#monde")
+    page.wait_for_function("typeof DBG === 'function' && DBG('Boolean(WS)')")
+    map_stage = page.locator("#w_stage")
+    box = map_stage.bounding_box()
+    x, y = box["x"] + box["width"] * .52, box["y"] + box["height"] * .45
+    def drag(button):
+        page.mouse.move(x, y)
+        page.mouse.down(button=button)
+        page.mouse.move(x + 56, y + 22, steps=4)
+        page.mouse.up(button=button)
+    read = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    start = read("JSON.stringify(WV)")
+    drag("left")
+    check("world gestures: left-drag does not pan the world map", read("JSON.stringify(WV)") == start)
+    measure = page.locator('#w_tools [data-w="meas"]')
+    measure.click()
+    drag("right")
+    check("world gestures: right-drag pans without measuring or changing tool",
+          read("JSON.stringify(WV)") != start and measure.get_attribute("aria-pressed") == "true"
+          and read("wMeas===null"))
+    drag("left")
+    check("world gestures: left-drag still measures distance", read("Boolean(wMeas && wMeas.a[0]!==wMeas.b[0])"))
+    place = page.locator('#w_tools [data-w="party"]')
+    place.click()
+    parties = read("JSON.stringify(WST.party)")
+    drag("right")
+    page.mouse.click(x, y, button="right")
+    check("world gestures: right-drag and right-click never place the party",
+          read("JSON.stringify(WST.party)") == parties)
+    page.mouse.click(x,y)
+    check("world gestures: left-click still places the party",
+          read("JSON.stringify(WST.party)") != parties and place.get_attribute("aria-pressed") == "true")
+    map_stage.focus()
+    page.keyboard.press("Escape")
+    page.keyboard.press("Home")
+    page.keyboard.press("+")
+    check("world gestures: keyboard can exit tools, reset and zoom",
+          place.get_attribute("aria-pressed") == "false" and read("WV.w") < 1920)
+    check("world gestures: redundant buttons are gone and towns and borders stay enabled",
+          not page.locator('#w_tools [data-w="pan"], #w_fit, #w_goparty, #w_zin, #w_zout, #w_layers').count()
+          and read("!WS.matches('.ly-off-states,.ly-off-burgs')"))
+    page.close()
+    mobile = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    touch = mobile.new_page()
+    touch.goto(url + "?debug=1#monde")
+    touch.wait_for_function("typeof DBG === 'function' && DBG('Boolean(WS)')")
+    box = touch.locator("#w_stage").bounding_box()
+    x, y = box["x"] + box["width"] * .5, box["y"] + box["height"] * .45
+    start = touch.evaluate("DBG('JSON.stringify(WV)')")
+    cdp = mobile.new_cdp_session(touch)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x+40, "y": y+10}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    check("world gestures: touch still pans", touch.evaluate("DBG('JSON.stringify(WV)')") != start)
+    width_before = touch.evaluate("DBG('WV.w')")
+    a, b = {"x": x-25, "y": y, "id": 0}, {"x": x+25, "y": y, "id": 1}
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [a, b]})
+    a["x"] -= 25
+    b["x"] += 25
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [a, b]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    check("world gestures: pinch still zooms", touch.evaluate("DBG('WV.w')") < width_before)
+    touch.evaluate("""DBG("lang='fr'; wRender()")""")
+    check("world gestures: French help names the touch gesture",
+          "Pince pour zoomer" in touch.locator("#w_info").inner_text())
+    mobile.close()
+
+
 def check_campaign_atlas(browser, url: str, viewport=None) -> None:
     page = browser.new_page(viewport=viewport or {"width": 1440, "height": 900}, reduced_motion="reduce")
     page.goto(url + "?debug=1#monde")
@@ -1520,6 +1595,7 @@ def run(chrome: str | None) -> None:
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
         check_square_grid(browser, url)
+        check_world_gestures(browser, url)
         check_campaign_atlas(browser, url)
         check_rules_draft(browser, url)
         check_theme(browser, url)
