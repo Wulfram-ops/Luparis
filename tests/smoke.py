@@ -1620,7 +1620,46 @@ def check_compendium_studio(browser, url, viewport=None) -> None:
     page.evaluate("window.studioAs('studio-owner')")
     check("compendium studio: owner entry is right below Search",
           studio.is_visible() and page.locator("#us_open + #studio_open").count() == 1)
+    chapter = page.locator("#rbody h2[id]").first
+    base = chapter.inner_text()
     studio.click()
+    check("studio mode: same Compendium route, inline edits and no file dialog",
+          page.url.endswith("#regles") and studio.get_attribute("aria-pressed") == "true"
+          and not page.locator("#studio_md").is_visible() and chapter.locator("button").is_visible())
+    chapter.locator("button").click()
+    head_form = page.locator("[data-studio-head-form]")
+    head_form.locator("input").fill("Test inline heading")
+    head_form.locator("button").first.click()
+    check("studio mode: a renamed heading changes only its preview and table of contents",
+          "Test inline heading" in chapter.inner_text() and "Test inline heading" in page.locator("#toc").inner_text())
+    studio.click()
+    check("studio mode: play restores the published heading and hides edit controls",
+          chapter.inner_text() == base and not chapter.locator("button").count())
+    studio.click()
+    check("studio mode: returning restores the private heading draft", "Test inline heading" in chapter.inner_text())
+    page.evaluate("location.hash = '#monde'")
+    page.wait_for_function("DBG('wBurgs.length > 0')")
+    page.evaluate("DBG('wShow(wBurgs.find(b => b.n === \\'Sanctoria\\').g)')")
+    city_form = page.locator("[data-studio-town]")
+    check("studio mode: World keeps its route and opens the town draft alongside the map",
+          page.url.endswith("#monde") and city_form.is_visible() and page.locator("#w_tools [data-w=edit]").is_visible())
+    city_form.locator("[name=population]").fill("12345")
+    png = base64.b64decode(page.evaluate("document.createElement('canvas').toDataURL().split(',')[1]"))
+    city_form.locator("[name=image]").set_input_files({"name":"test.png", "mimeType":"image/png", "buffer":png})
+    city_form.locator("[type=submit]").click()
+    page.wait_for_function("document.querySelector('[data-studio-town] img')?.complete")
+    check("studio mode: town population and illustration are kept as a draft, not in the world state",
+          city_form.locator("[name=population]").input_value() == "12345"
+          and page.evaluate("DBG('!JSON.stringify(WST).includes(12345)')"))
+    studio.click()
+    check("studio mode: Play hides town authoring but retains measurement",
+          not city_form.count() and not page.locator("#w_tools [data-w=edit]").is_visible()
+          and page.locator("#w_tools [data-w=meas]").is_visible())
+    studio.click()
+    check("studio mode: town draft survives the switch without publishing",
+          city_form.locator("[name=population]").input_value() == "12345")
+    page.evaluate("location.hash = '#regles'")
+    page.locator("#studio_files").click()
     dialog = page.locator("#studio_md")
     check("compendium studio: opens in site with left navigation and editor, not selects",
           dialog.is_visible() and dialog.locator("nav").count() == 1 and not dialog.locator("select").count())
@@ -1637,7 +1676,7 @@ def check_compendium_studio(browser, url, viewport=None) -> None:
     check("compendium studio: saving updates the selected file and preserves CRLF",
           page.evaluate("window.studioState().body") == "# Sanctoria\r\nTaverne de Lorna")
     page.locator("#studio_close").click()
-    studio.click()
+    page.locator("#studio_files").click()
     page.locator("#studio_folder").click()
     page.locator("#studio_list button").filter(has_text="Sanctoria").click()
     page.wait_for_function("document.querySelector('#studio_text').value.includes('Taverne de Lorna')")
