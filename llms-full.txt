@@ -518,7 +518,23 @@ Un échec signalé de bonne foi est examiné selon les conditions signées. La f
 
 - Pour l'**extermination (30 PO)**, débarrasser un moulin de ses rats géants et faire constater que le grain est de nouveau accessible.
 
-## 12. À venir
+## 12. Comptes et campagnes
+
+Jouer ne demande pas de compte : le site fonctionne en local, dans votre navigateur. Un compte sert à garder vos personnages en ligne et à les retrouver sur un autre ordinateur.
+
+Le propriétaire du site crée les campagnes. Chaque membre d'une campagne a un rôle, choisi par le propriétaire : **MJ** ou **joueur**.
+
+On rejoint une campagne par une **invitation** : un lien à usage unique, valable 14 jours. Une fois utilisé, le lien n'ouvre plus rien.
+
+Chaque personnage en ligne est dans **une seule campagne à la fois** (ou aucune). Le joueur choisit cette campagne sur la fiche complète de son personnage.
+
+L'XP d'un personnage est donnée par le MJ de la campagne.
+
+Si un même personnage est modifié sur deux appareils, **la version en ligne gagne** : votre version est gardée en « copie locale ». Rien n'est jamais effacé en silence.
+
+Le **journal des joueurs** (Compendium › Journal) est partagé par toute la campagne : chaque membre, joueur comme MJ, peut ajouter, modifier ou supprimer une note. Chaque note garde son historique, et une note supprimée part à la corbeille, d'où n'importe qui peut la restaurer.
+
+## 13. À venir
 
 - Équilibrage du barème d'XP après les premiers tests
 

@@ -2074,6 +2074,16 @@ def run(chrome: str | None) -> None:
                 f"attack rule ({lang}): the detailed chapter matches the Matrix-only attack roll",
                 page.locator("#r-jets + ul > li").first.inner_text().startswith(attack_rule),
             )
+        for lang, title in (("fr", "Comptes et campagnes"), ("en", "Accounts and campaigns")):
+            page.locator(f'#langs button[data-lang="{lang}"]').dispatch_event("click")
+            toc = page.locator('#toc [data-to="r-comptes"]').filter(has_text=title)
+            toc.click()
+            check(
+                f"accounts and campaigns ({lang}): chapter 12 is shown and offered in the contents",
+                page.locator("#r-comptes").is_visible()
+                and page.locator("#r-comptes").inner_text().startswith("12.")
+                and toc.count() == 1,
+            )
         viewport = page.viewport_size
         page.set_viewport_size({"width": 390, "height": 844})
         page.locator('#toc [data-to="r-guilde"]').click()
