@@ -457,13 +457,13 @@ def check_player_modules(browser, url: str) -> None:
     page.locator("#hand [data-favi='0']").click()
     check("favourites: one click plays the pinned weapon attack", D("RL.length") == min(40, n0 + 1) and w in D("RL[0].h"), D("RL[0] && RL[0].h"))
     # a pinned set of maneuvers is restored, then used (Breath spent)
-    D("(handSel[handChar().id + '_m'] = new Set([0]), renderHand(), 1)")
+    D("(handSel[handChar().id + '_m'] = new Set([1]), renderHand(), 1)")
     opt = D("favChoices(handChar()).findIndex(f => f.t === 'man')")
     page.locator("#hand [data-favadd]").select_option(value=str(opt))
     D("(handSel[handChar().id + '_m'] = new Set(), renderHand(), 1)")
     st0 = D("handChar().used.st || 0")
     page.locator("#hand [data-favi='1']").click()
-    check("favourites: a pinned maneuver set is restored and used", D("handChar().used.st || 0") > st0 and D("RL[0].h").find(D("tr(MAN[0][1])")) >= 0, D("RL[0].h"))
+    check("favourites: a pinned maneuver set is restored and used", D("handChar().used.st || 0") > st0 and D("RL[0].h").find(D("tr(MAN[1][1])")) >= 0, D("RL[0].h"))
     page.locator("#hand [data-favdel='0']").click()
     check("favourites: × removes a favourite (kept per character in this browser)",
           D("favOf(handChar()).length === 1 && favOf(handChar())[0].t === 'man' && !!lsGet('luparis-favs', {})[handChar().id]") is True)
@@ -1606,6 +1606,22 @@ def check_scene_layout(browser, url: str) -> None:
     boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
     check("the scene panels sit under the map, side by side",
           boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))
+    # the World tab on the same squares as Character › In play (Fred, 9 December)
+    aligned = ("(g => { const S = g.squareRows(), L = g.L, k = Object.keys(L), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];"
+               " return k.length > 2 && k.every(x => (L[x][1] - 1) % S === 0 && L[x][3] % S === 0) && k.every(x => k.every(y => x === y || !hit(L[x], L[y]))); })")
+    check("the scene panels sit on squares without overlapping", d(aligned + "(SQ_SCENE)"))
+    title = page.locator("#mo_card h3")
+    title.scroll_into_view_if_needed()
+    bb = title.bounding_box()
+    col0 = d("SQ_SCENE.L.mo[0]")
+    page.mouse.move(bb["x"] + 10, bb["y"] + 8)
+    page.mouse.down()
+    check("dragging a scene panel shows the square guides", page.locator("#play_aux .play-aux-body.gon").count() == 1)
+    page.mouse.move(bb["x"] + 10 - 4 * d("SQ_SCENE.squareRows()") * 8, bb["y"] + 8, steps=4)
+    page.mouse.up()
+    stored = json.loads(page.evaluate("localStorage.getItem('luparis-scene-grid-v1')") or "{}")
+    check("a scene panel moves by its title and its place is kept",
+          d("SQ_SCENE.L.mo[0]") != col0 and stored.get("table", {}).get("mo", [0])[0] == d("SQ_SCENE.L.mo[0]") and d(aligned + "(SQ_SCENE)"))
     check("the GM keeps the turn order buttons and values", page.locator("#in_gm").is_visible() and page.locator("#in_list .iv").count() == 3)
     before = d("JSON.stringify(INI)")
     d("(MP.role = 'player', document.body.classList.add('mp-player'), renderIni(), 1)")
@@ -1621,6 +1637,7 @@ def check_scene_layout(browser, url: str) -> None:
     cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
     check("the world map panels sit under the map",
           cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
+    check("the world map panels sit on the same squares", d(aligned.replace("k.length > 2", "k.length > 1") + "(SQ_WORLD)"))
     check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
     page.close()
 
@@ -2026,6 +2043,87 @@ def check_compendium_studio(browser, url, viewport=None) -> None:
 
 
 
+def check_char_owners(browser, url: str) -> None:
+    """WEB-005 (Fred, 9 December 2026): each character belongs to the player who takes it, checked by the host; a
+    player who reloads or comes back finds their own character without choosing it again; the GM can free it."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors: list[str] = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#multijoueur")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)  # noqa: E731
+    H("(() => { for (const [id, n] of [['ow-a', 'Aya'], ['ow-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); } saveC(); return 1; })()")
+    host.click("#mp_host")
+    host.wait_for_function("DBG('!!MP.code')")
+    code = H("MP.code")
+
+    def join(name):
+        # local mode shares one browser: forget the other tab's game so this one is a new player, not a second screen
+        host.evaluate("localStorage.removeItem('luparis-mp-last')")
+        pl = ctx.new_page()
+        pl.on("pageerror", lambda e: errors.append(str(e)))
+        pl.goto(url + "?debug=1&local=1#multijoueur")
+        pl.wait_for_function("typeof DBG === 'function'")
+        pl.fill("#mp_name", name)
+        pl.fill("#mp_code", code)
+        pl.click("#mp_jf button[type=submit]")
+        pl.wait_for_function("DBG('MP.got')")
+        return pl
+
+    lea = join("Léa")
+    lea.select_option("#mp_me", "ow-b")
+    host.wait_for_function("DBG(\"JSON.stringify(mpOwnerNames()) === JSON.stringify({ 'ow-b': 'Léa' })\")")
+    check("owners: the first player to take a character becomes its owner", True)
+    check("owners: the browser id never leaves the GM's computer",
+          "|" not in json.dumps(H("mpState().owners")) and "luparis-mp-owners" not in json.dumps(H("Object.keys(mpState())")))
+    tom = join("Tom")
+    tom.wait_for_function("DBG(\"(MP.owners || {})['ow-b'] === 'Léa'\")")
+    check("owners: another player sees the character as Léa's and cannot pick it",
+          tom.evaluate("document.querySelector('#mp_me option[value=\"ow-b\"]').disabled") is True
+          and "Léa" in tom.locator('#mp_me option[value="ow-b"]').inner_text())
+    lea.close()
+    host.wait_for_timeout(300)
+    tom.evaluate("DBG(\"mpSend({ type: 'claim', me: 'ow-b' })\")")
+    tom.wait_for_timeout(500)
+    check("owners: the host refuses someone else's character, even while its owner is away", tom.evaluate("DBG('MP.me')") is None
+          and "Léa" in tom.locator("#mp_box .mpmsg").inner_text())
+    tom.evaluate("DBG(`{ const c = CH.list.find(c => c.id === 'ow-b'); mpSend({ type: 'char', c: { ...c, name: 'Volé', notes: 'x' } }) }`)")
+    tom.wait_for_timeout(500)
+    check("owners: the host ignores changes sent for someone else's character", H("CH.list.find(c => c.id === 'ow-b').name") == "Bors")
+    tom.click('.tabs a[data-v="fiche"]')
+    tom.locator('[data-fv="sheet"]').click()
+    tom.locator('[data-open="ow-b"]').click()
+    tom.wait_for_timeout(200)
+    check("owners: a player sees another character's sheet read only",
+          tom.evaluate("document.getElementById('c_mods').inert && document.querySelector('#c_sheetv .shead').inert") is True
+          and "Léa" in tom.locator("#c_demo").inner_text())
+    # Léa comes back in a new tab (nothing kept in the tab): the GM gives her character back without a choice
+    lea = join("Léa")
+    lea.wait_for_function("DBG(\"MP.me === 'ow-b'\")")
+    check("owners: the owner coming back gets their character without choosing it", lea.evaluate("DBG('MP.me')") == "ow-b")
+    lea.reload()
+    lea.wait_for_function("typeof DBG === 'function' && DBG(\"MP.got && MP.me === 'ow-b'\")")
+    lea.wait_for_timeout(300)
+    lea.click('.tabs a[data-v="fiche"]')
+    lea.locator('[data-fv="sheet"]').click()
+    lea.wait_for_timeout(200)
+    check("owners: after a reload the full sheet opens on the player's own character, editable",
+          lea.evaluate("DBG(\"CH.active === 'ow-b'\")") is True and lea.locator("#c_name").input_value() == "Bors"
+          and lea.evaluate("document.getElementById('c_mods').inert") is False)
+    lea.fill("#c_name", "Bors le Brave")
+    host.wait_for_function("DBG(\"CH.list.find(c => c.id === 'ow-b').name === 'Bors le Brave'\")")
+    check("owners: the owner's changes still reach the GM", True)
+    host.locator('[data-mpfree="ow-b"]').click()
+    lea.wait_for_function("DBG('MP.me === null')")
+    check("owners: « Free » takes the character back from its player", H("JSON.stringify(mpOwnerNames())") == "{}")
+    tom.evaluate("DBG(\"mpSend({ type: 'claim', me: 'ow-b' })\")")
+    tom.wait_for_function("DBG(\"MP.me === 'ow-b'\")")
+    check("owners: once freed, another player may take it and becomes its owner", H("mpOwnerNames()['ow-b']") == "Tom")
+    check("owners: no page error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -2048,6 +2146,7 @@ def run(chrome: str | None) -> None:
         check_compendium_studio(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
+        check_char_owners(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         check_online_campaigns(browser, url)
@@ -2071,22 +2170,28 @@ def run(chrome: str | None) -> None:
             c.sf=[{n:'a',r:1}];const one=talCost(c);c.sf.push({n:'b',r:1});const two=talCost(c);
             c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
             return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
-        # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
-        # two thresholds only (Minor = armor, Major), boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
+        # thresholds and Vitality without hit dice (Fred, 9 December, after the playtest): Minor = 6 + Physical
+        # Resistance + armor, Major = 1.5 × Minor, boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
         check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
             c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
             const m=blankC(),e=derived(m);
-            return d.minor===8&&d.major===19&&d.severe===undefined&&d.hp===10&&e.major===6&&e.hp===2
-              &&spent(m)===0&&HERO.majorBase===6&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
+            return d.minor===19&&d.major===28&&d.severe===undefined&&d.hp===10&&e.minor===6&&e.major===9&&e.hp===2
+              &&spent(m)===0&&HERO.minorBase===6&&HERO.majorPct===150&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
         # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
         check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
             c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);
-            return a.eva===12&&a.av===0&&b.eva===10&&b.av===3&&b.minor===3&&b.major===9})()""") is True)
+            return a.eva===12&&a.av===0&&b.eva===10&&b.av===3&&b.minor===9&&b.major===13})()""") is True)
         # martial arts and natural weapons set no Matrix cell: they start on the better physical cell
         check("martial arts and natural weapons take the better physical cell", D("""(()=>{const c=blankC();
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
             const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
             c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
+        # Pressed hit removed after the 9 December playtest; old favourites are shifted once
+        check("Pressed hit is gone and old favourites are shifted", D("""(()=>{const has=l=>l.some(f=>f[1][1]==='Coup appuyé');
+            localStorage.removeItem('luparis-favs-v2');const old=localStorage.getItem('luparis-favs');
+            localStorage.setItem('luparis-favs',JSON.stringify({x:[{t:'man',fx:[0,2]},{t:'man',fx:[3]},{t:'cast',k:'afflux',fx:[2]},{t:'ini'}]}));
+            const r=favAll().x;if(old==null)localStorage.removeItem('luparis-favs');else localStorage.setItem('luparis-favs',old);
+            return !has(FX)&&!has(MAN)&&r.length===3&&r[0].fx[0]===2&&r[1].fx[0]===1&&r[2].t==='ini'})()""") is True)
         # no multiclass surcharge (Fred, 9 December): two Tier 2 disciplines cost twice a Tier 2
         check("disciplines have no multiclass surcharge", D("""(()=>{const c=blankC();c.fam.taille=2;c.fam.estoc=2;c.apex=1;
             return discCost(c)===2*COST.tier[2]+COST.tier[1]&&COST.mult===undefined})()""") is True)
@@ -3152,7 +3257,9 @@ def run(chrome: str | None) -> None:
         player = ctx.new_page()
         player.goto(url + "?debug=1&local=1")
         player.wait_for_timeout(800)
-        player.evaluate(f"DBG(\"mpJoin('{code}',{{me:'xp-test'}})\")")
+        # a name of her own: the newcomer below shares this browser, and the same browser with the same name is the
+        # same person (second screen, WEB-005), who would get her character back
+        player.evaluate(f"DBG(\"mpJoin('{code}',{{me:'xp-test',name:'Pia'}})\")")
         player.wait_for_timeout(1000)
         check("player joins the game", player.evaluate("DBG('MP.got')") is True)
         # WEB-006 G2: GM module "Monsters on the map"
@@ -3275,7 +3382,9 @@ def run(chrome: str | None) -> None:
               player.evaluate("x => DBG(x)", "(location.hash = '#carte', sceneApply(), !$('play_pane_in').hidden && $('play_pane_mo').hidden && $('play_pane_sn').hidden)") is True)
         player.click('.tabs a[data-v="fiche"]')
         player.locator('[data-fv="sheet"]').click()
-        player.locator('[data-open="xp-test"]').click()
+        # WEB-005 (9 December): the full sheet already shows the player's own character, no need to open it from the list
+        check("the player's full sheet opens on their own character", player.locator("#c_sheetv").is_visible()
+              and player.evaluate("DBG(\"CH.active === 'xp-test'\")") is True)
         host.evaluate("x => DBG(x)", "(WST.party = wGroups({ x: 512, y: 300 }), mpPush(), 1)")
         host.wait_for_timeout(700)
         check("the party flag on the world map reaches the players", player.evaluate("x => DBG(x)", "JSON.stringify(WST.party)") == '[{"id":"g1","n":"","x":512,"y":300}]')
@@ -3336,6 +3445,69 @@ def run(chrome: str | None) -> None:
         PD("(imgTx = window.__imgTx, 1)")
         HD("(leaveTown(), mpPushNow(), 1)")
         player.wait_for_function("() => DBG('!MIMG')", timeout=8000)
+        # Fred, 9 December: battle maps in JPEG and PNG can be imported, also from My maps (a new saved map; the open
+        # map, maybe the players' scene, is not touched); transparent parts lie on paper; the stored picture stays light
+        host.evaluate("""async () => {
+            const mk = async (type, name, alpha) => {
+                const c = document.createElement('canvas'); c.width = 1600; c.height = 1200;
+                const g = c.getContext('2d'); g.fillStyle = '#2050c0'; g.fillRect(0, 0, 1600, 1200);
+                if (alpha) g.clearRect(0, 0, 400, 400);
+                return new File([await new Promise(r => c.toBlob(r, type, 0.9))], name, { type });
+            };
+            window.__bmJpg = await mk('image/jpeg', 'Crypte des loups.jpg', false);
+            window.__bmPng = await mk('image/png', 'Gué.png', true);
+        }""")
+        bm0 = HD("JSON.stringify([N, MIMG, memList().length, CTX])")
+        imported = {}
+        for key, var in (("jpg", "__bmJpg"), ("png", "__bmPng")):
+            host.evaluate("v => { document.querySelector('#mem_bmi_list').click(); const dt = new DataTransfer(); dt.items.add(window[v]); const i = document.getElementById('bmi_file'); i.files = dt.files; i.dispatchEvent(new Event('change')); }", var)
+            host.wait_for_function("() => !document.getElementById('bmi_apply').disabled", timeout=15000)
+            px = HD("(() => { const c = document.createElement('canvas'); c.width = BMI.w; c.height = BMI.h; const g = c.getContext('2d'); g.drawImage(BMI.im, 0, 0); return JSON.stringify([...g.getImageData(50, 50, 1, 1).data.slice(0, 3), ...g.getImageData(BMI.w - 50, BMI.h - 50, 1, 1).data.slice(0, 3)]); })()")
+            cols = HD("document.getElementById('bmi_cols').value")
+            HD("bmiApply()")
+            host.wait_for_function("() => !document.getElementById('bmi_dialog').open", timeout=8000)
+            imported[key] = json.loads(HD("(async () => { const m = memList()[0], p = await imgTx('readonly', s => s.get(m.st.img.id)); return JSON.stringify({ n: m.n, c: m.st.img.c, r: m.st.img.r, N: m.st.N, pic: !!(p && p.k === 'bmap' && imgOk(p.d)), th: /^data:image\\/jpeg/.test(m.th) }); })()"))
+            imported[key]["px"] = json.loads(px)
+            imported[key]["cols"] = cols
+        check("a JPEG battle map is imported from My maps as a new saved map",
+              imported["jpg"]["n"] == "Crypte des loups" and imported["jpg"]["pic"] and imported["jpg"]["th"]
+              and imported["jpg"]["c"] == 16 and imported["jpg"]["r"] == 12 and imported["jpg"]["N"] == 16, str(imported["jpg"]))
+        check("a PNG battle map is imported from My maps as a new saved map",
+              imported["png"]["n"] == "Gué" and imported["png"]["pic"] and imported["png"]["c"] == 16 and imported["png"]["r"] == 12, str(imported["png"]))
+        tp = imported["png"]["px"]
+        check("the transparent part of a PNG lies on paper, not black", min(tp[:3]) > 200 and tp[5] > 150 and tp[3] < 80, str(tp))
+        check("importing from My maps leaves the open map (the players' scene) alone",
+              HD("JSON.stringify([N, MIMG, memList().length - 2, CTX])") == bm0, bm0)
+        check("a picture with no type but a .jpg name is accepted, other files are not",
+              HD("bmiIsPic(new File(['x'], 'carte.JPG', { type: '' })) && bmiIsPic(new File(['x'], 'c.png', { type: 'image/x-png' })) && !bmiIsPic(new File(['x'], 'carte.txt', { type: 'text/plain' })) && !bmiIsPic(new File(['x'], 'carte.json', { type: 'application/json' }))") is True)
+        # « Import a map file » and a drop on My maps also take a picture: the import dialog opens with it
+        host.evaluate("() => { const dt = new DataTransfer(); dt.items.add(window.__bmPng); const i = document.getElementById('mem_file'); i.files = dt.files; i.dispatchEvent(new Event('change')); }")
+        host.wait_for_function("() => document.getElementById('bmi_dialog').open && !document.getElementById('bmi_apply').disabled", timeout=15000)
+        check("a PNG picked in « Import a map file » opens the battle map import", HD("BMI_LIST && BMI.n === 'Gué'") is True)
+        HD("(document.getElementById('bmi_dialog').close(), BMI = null, 1)")
+        host.evaluate("() => { const dt = new DataTransfer(); dt.items.add(window.__bmJpg); document.getElementById('w_memcard').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }")
+        host.wait_for_function("() => document.getElementById('bmi_dialog').open && !document.getElementById('bmi_apply').disabled", timeout=15000)
+        check("a JPEG dropped on Saved maps opens the battle map import", HD("BMI_LIST && BMI.n === 'Crypte des loups'") is True)
+        HD("(document.getElementById('bmi_dialog').close(), BMI = null, 1)")
+        host.evaluate("location.hash = '#monde'")
+        host.wait_for_timeout(200)
+        host.locator("#w_bmi_list").click()
+        check("« Import a picture » of the World tab shows the import dialog, without the edit-mode options",
+              host.locator("#bmi_dialog").is_visible() and host.locator("#bmi_remove").is_hidden() and host.locator("#bmi_keep").is_hidden())
+        HD("(document.getElementById('bmi_dialog').close(), 1)")
+        host.evaluate("location.hash = '#carte'")
+        host.wait_for_timeout(200)
+        # a very detailed picture is made lighter until it fits what the players can receive
+        big = json.loads(host.evaluate("""async () => {
+            const c = document.createElement('canvas'); c.width = c.height = 3200;
+            const g = c.getContext('2d'), im = g.createImageData(3200, 3200), a = new Uint32Array(im.data.buffer);
+            let x = 7; for (let i = 0; i < a.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; a[i] = x | 0xff000000; }
+            g.putImageData(im, 0, 0);
+            const f = new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'bruit.png', { type: 'image/png' });
+            return DBG('bmiFit').call(null, f).then(r => JSON.stringify({ len: r.d.length, max: DBG('BMI_MAX'), ok: DBG('imgOk').call(null, r.d), w0: r.w0 }));
+        }"""))
+        check("a very detailed picture is stored under the size the players can receive",
+              big["len"] <= big["max"] and big["ok"] and big["w0"] == 3200, str(big))
         check(
             "the Play gallery leaves the place illustrations out",
             host.evaluate("x => DBG(x)", "(IMGS = [{ id: 'g1', n: 'a', d: '' }, { id: 'w1', k: 'lieu', n: 'b', d: '' }], imgGame().map(x => x.id).join())") == "g1",

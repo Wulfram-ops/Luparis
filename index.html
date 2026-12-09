@@ -27,7 +27,7 @@
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=13cce17eb2">
+<link rel="stylesheet" href="css/luparis.css?v=43f11821c3">
 </head>
 <body>
 <header class="rail">
@@ -48,11 +48,11 @@
 <div class="mapwrap"><div class="wstage" id="w_stage" tabindex="0" aria-describedby="w_info"><div id="w_svg"><img id="w_lo" alt="" decoding="async" draggable="false"><img id="w_hi" alt="" decoding="async" draggable="false" hidden></div><div class="wframe" aria-hidden="true"></div>
 
 <div class="wscale" id="w_scale"></div><div id="w_info" class="winfo"></div></div>
-<aside class="side">
-  <section class="card"><h3 data-i18n="w_find"></h3><label><span class="small" data-i18n="w_find_hint"></span><input id="w_q" type="search" autocomplete="off" data-i18n-ph="w_find_ph"></label><div class="pres" id="w_res"></div></section>
-  <section class="card" id="w_sel" hidden></section>
-  <section class="card" id="w_memcard"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
-  <section class="card"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
+<aside class="side" id="w_side">
+  <section class="card" data-sq="find"><h3 data-i18n="w_find"></h3><label><span class="small" data-i18n="w_find_hint"></span><input id="w_q" type="search" autocomplete="off" data-i18n-ph="w_find_ph"></label><div class="pres" id="w_res"></div></section>
+  <section class="card" id="w_sel" data-sq="sel" hidden></section>
+  <section class="card" id="w_memcard" data-sq="mem"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button><button type="button" data-bmi-list id="w_bmi_list"></button></div></section>
+  <section class="card" data-sq="pins"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
 </aside></div>
 <p class="small band w-world-note" style="padding-top:8px" data-i18n="w_note"></p>
 <section id="w_atlas" hidden></section>
@@ -134,7 +134,7 @@
   <div class="bmi-body">
     <canvas width="420" height="320" id="bmi_canvas" class="bmi-canvas"></canvas>
     <div class="bmi-opts">
-      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.jfif,.webp,.gif"></label>
       <label><span id="bmi_cols_l"></span><input type="number" id="bmi_cols" min="1" max="128" step="1"></label>
       <label class="row"><input type="checkbox" id="bmi_grid" checked><span id="bmi_grid_l"></span></label>
       <label class="row"><input type="checkbox" id="bmi_keep" checked><span id="bmi_keep_l"></span></label>
@@ -144,11 +144,11 @@
     </div>
   </div>
 </dialog>
-<input type="file" id="mem_file" accept=".json,application/json" hidden>
+<input type="file" id="mem_file" accept=".json,application/json,image/png,image/jpeg,.png,.jpg,.jpeg,.jfif" hidden>
 <dialog class="map-editor-dialog" id="mem_dialog" aria-labelledby="mem_title">
   <form method="dialog" class="map-dialog-head"><h2 id="mem_title"></h2><button type="submit" id="mem_close"></button></form>
   <ul class="pins mem" id="mem_list"></ul>
-  <div class="row"><button type="button" data-mem-import id="mem_import"></button></div><p class="small" id="mem_msg" role="status"></p>
+  <div class="row"><button type="button" data-mem-import id="mem_import"></button><button type="button" data-bmi-list id="mem_bmi_list"></button></div><p class="small" id="mem_msg" role="status"></p>
 </dialog>
 <dialog class="map-editor-dialog" id="map_ai_dialog" aria-labelledby="map_ai_title">
   <form method="dialog" class="map-dialog-head"><h2 id="map_ai_title" data-i18n="map_ai"></h2><button type="submit" data-i18n="map_dialog_close"></button></form>
@@ -202,16 +202,16 @@
 <form class="ctxbar" id="savebox" hidden><label class="scn"><span data-i18n="save_name"></span> <input id="save_n" maxlength="80" size="40"></label><button type="submit" class="go" id="save_upd" hidden></button><button type="submit" class="go" id="save_new" data-i18n="save"></button><button type="submit" id="save_copy" hidden></button><button type="button" id="save_cancel" data-i18n="cancel"></button></form>
 <div class="grp" id="biomes" hidden></div>
 <div id="scene_wrap" class="scene-wrap">
+  <div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
+    <div class="row" id="in_gm"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
+    <p class="small" id="in_round"></p><div id="in_xp" hidden></div><ol class="ini" id="in_list"></ol></section>
+</div>
   <div class="play-map-column">
     <div class="stage" id="stage" tabindex="-1" aria-labelledby="play_map_label"><canvas id="cv"></canvas><div id="info"></div></div>
     <h2 id="play_map_label" class="vh" data-play-i18n="play_map"></h2>
   </div>
     <aside id="play_aux" class="play-aux scene-side">
-      <div class="play-aux-body"><div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
-    <div class="row" id="in_gm"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
-    <p class="small" id="in_round"></p><div id="in_xp" hidden></div><ol class="ini" id="in_list"></ol></section>
-</div>
-<div class="play-aux-pane" id="play_pane_pa" data-play-pane="pa"><section class="card" id="pa_card"><h3 data-play-i18n="pa_title"></h3><ol class="mos pas" id="pa_list"></ol></section></div>
+      <div class="play-aux-body"><div class="play-aux-pane" id="play_pane_pa" data-play-pane="pa"><section class="card" id="pa_card"><h3 data-play-i18n="pa_title"></h3><ol class="mos pas" id="pa_list"></ol></section></div>
 <div class="play-aux-pane" id="play_pane_mo" data-play-pane="mo"><section class="card" id="mo_card"><h3 data-play-i18n="mo_title"></h3><ol class="mos" id="mo_list"></ol></section></div>
 <div class="play-aux-pane" id="play_pane_tk" data-play-pane="tk"><section class="card" id="tk_panel" hidden></section><section class="card play-tk-empty"><h3 data-play-i18n="play_tk_title"></h3><p class="small" data-play-i18n="play_tk_empty"></p></section></div>
 <div class="play-aux-pane" id="play_pane_mk" data-play-pane="mk"><section class="card" id="mk_card"><h3 data-i18n="mk_title"></h3><ol class="mks" id="mk_list"></ol><p class="small" data-i18n="mk_hint"></p><h4 class="tplh" data-i18n="tpl_zones"></h4><ul class="tpls" id="tpl_list"></ul></section></div>
@@ -454,6 +454,6 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="module" src="app.js?v=07243f57b6"></script>
+<script type="module" src="app.js?v=8804795a43"></script>
 </body>
 </html>

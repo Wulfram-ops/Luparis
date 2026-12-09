@@ -597,9 +597,11 @@ function derived(c = C) {
     nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
     av = Math.max(armOk ? a[1] : 0, nat) + (sh[3] || 0);
   const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
-    // Fred, 9 December, for play on paper: two thresholds only, Minor = armor, Major = 6 + Physical Resistance
-    // + armor; boxes = 2 + Physical Resistance + level / 3; numbers from rules.json (HERO)
-    major = Math.max(1, HERO.majorBase + cl.R_phy + av),
+    // Fred, 9 December (after the playtest), for play on paper: two thresholds, Minor = 6 + Physical
+    // Resistance + armor, Major = 1.5 × Minor (rounded down); boxes = 2 + Physical Resistance + level / 3;
+    // numbers from rules.json (HERO)
+    minor = Math.max(1, HERO.minorBase + cl.R_phy + av),
+    major = Math.max(minor + 1, Math.floor((minor * HERO.majorPct) / 100)),
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
   return {
@@ -608,7 +610,7 @@ function derived(c = C) {
     av,
     armOk,
     shdOk,
-    minor: av,
+    minor,
     major,
     hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / HERO.boxesLevelDiv)),
     mana: ts.reduce((s, x) => s + MANA[x], 0) + cl.R_men * Math.floor(maxT / 2),
@@ -830,7 +832,7 @@ function renderList() {
           members
             .map(c => {
               const D = derived(c);
-              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
+              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${charOwner(c.id) ? ` <span class="small cown" title="${L2('Player', 'Joueur')}">· ${esc(charOwner(c.id))}</span>` : ''}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
             })
             .join('') +
           (members.length ? '' : `<p class="small">${L2('Empty folder', 'Dossier vide')}</p>`) +
@@ -868,7 +870,20 @@ function renderSheet() {
     const e = $(id);
     if (document.activeElement !== e) e.value = v;
   }
-  $('c_demo').textContent = C.demo ? t('sk_demo') : '';
+  // a player sees the other characters' sheets read-only: only the host's copy counts, and it refuses their changes
+  const ro = MP.role === 'player' && (MP.prole === 'spec' || MP.me !== C.id);
+  for (const e of document.querySelectorAll('#c_sheetv .shead, #c_xplog, #c_mods')) e.inert = ro;
+  $('c_sheetv').classList.toggle('c-ro', ro);
+  $('c_demo').textContent = ro
+    ? charOwner(C.id)
+      ? L2(`Sheet of ${charOwner(C.id)}, read only.`, `Fiche de ${charOwner(C.id)}, en lecture seule.`)
+      : L2(
+          'Read only: choose this character in Options to play it.',
+          'Lecture seule : choisis ce personnage dans Options pour le jouer.',
+        )
+    : C.demo
+      ? t('sk_demo')
+      : '';
   {
     const cr = C.camp && campsGet()[C.camp],
       e = $('c_xp');

@@ -31,10 +31,16 @@ RULES = ROOT / "foundry" / "luparis-playtest" / "rules.json"
 SHARED_SCHOOLS = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", "harmonie"}
 
 
-# hero.*: free Expertise fields, Major = majorBase + Physical Resistance + armor (two thresholds only: Minor and
-# Major), Vitality boxes = boxesBase + Physical Resistance + level / boxesLevelDiv (Fred, 9 December 2026)
-HERO_LIMITS = {"freeExpertise": (0, 4), "majorBase": (0, 20), "boxesBase": (1, 10), "boxesLevelDiv": (1, 10)}
-HERO_DEFAULT = {"freeExpertise": 0, "majorBase": 6, "boxesBase": 2, "boxesLevelDiv": 3}
+# hero.*: free Expertise fields, Minor = minorBase + Physical Resistance + armor, Major = Minor × majorPct / 100
+# (two thresholds only), Vitality boxes = boxesBase + Physical Resistance + level / boxesLevelDiv (Fred, 9 December 2026)
+HERO_LIMITS = {
+    "freeExpertise": (0, 4),
+    "minorBase": (0, 20),
+    "majorPct": (110, 300),
+    "boxesBase": (1, 10),
+    "boxesLevelDiv": (1, 10),
+}
+HERO_DEFAULT = {"freeExpertise": 0, "minorBase": 6, "majorPct": 150, "boxesBase": 2, "boxesLevelDiv": 3}
 
 
 def valid_hero(hero) -> bool:
