@@ -48,7 +48,7 @@ La v0.1.2 a déjà été publiée. Pour remplacer cette version de distribution 
 Ne pas publier le lien d’installation comme fonctionnel tant que les deux assets ne sont pas réellement accessibles.
 
 
-## Aperçu 0.1.4 : dépenses d’XP (ne pas installer par-dessus un monde habituel)
+## 0.1.5 : dépenses d’XP (issu de l’aperçu 0.1.4 local) (ne pas installer par-dessus un monde habituel)
 
 Dans un monde de test Foundry 14, créer un acteur « Héros ». Le MJ ouvre « Construire le héros (XP) » pour lui allouer un budget et activer le mode XP, puis attribue les droits du héros à son joueur. Préférer un nouveau héros ou un duplicata : l’activation explicite remplace les valeurs de test de cet acteur ; aucune conversion globale n’est lancée. Les héros non activés gardent leur fonctionnement 0.1.3.
 
