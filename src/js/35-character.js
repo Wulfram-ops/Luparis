@@ -198,7 +198,11 @@ function talCost(c) {
     if (T) for (let i = 0; i < Math.min(c.tal[k], T.c.length); i++) s += T.c[i];
   }
   for (const f of c.sf || []) for (let i = 0; i < Math.min(f.r || 0, 3); i++) s += SFC[i];
-  return s;
+  // rank 1 of the first Expertise fields is free at creation (Fred, 9 December; HERO from rules.json)
+  return s - sfFree(c) * SFC[0];
+}
+function sfFree(c) {
+  return Math.min(HERO.freeExpertise || 0, (c.sf || []).filter(f => (f.r || 0) > 0).length);
 }
 const stCap = (c = C) => {
   const L = lvl(c);
@@ -235,14 +239,15 @@ const FAM = {
   cont: { n: ['Blunt', 'Contondantes'], c: 'P_phy' },
   hast: { n: ['Polearms', 'Hast'], c: 'P_phy' },
   tir: { n: ['Ranged and thrown', 'Tir et jet'], c: 'F_phy' },
+  // Martial arts and natural weapons set no Matrix cell (Fred, 9 December): the gesture chooses it
   martial: {
     n: ['Martial arts', 'Arts martiaux'],
-    c: 'F_phy',
+    c: null,
     sz: { one: ['One hand busy', 'Une main occupée'], poly1: ['Both hands free', 'Mains libres'] },
   },
   nat: {
     n: ['Natural weapons', 'Armes naturelles'],
-    c: 'P_phy',
+    c: null,
     sz: {
       one: ['Small (claws, beak)', 'Petite (griffes, bec)'],
       poly1: ['Medium (fangs, horns)', 'Moyenne (crocs, cornes)'],
@@ -263,10 +268,17 @@ const weaponInputs = new Map(),
 const weaponKey = (c, i) => JSON.stringify([c.id, i]);
 // the Matrix cell used to attack depends on the situation; by default the family's own
 const CELLS = ['P_phy', 'F_phy', 'R_phy', 'P_men', 'F_men', 'R_men', 'P_soc', 'F_soc', 'R_soc'];
+// a family without a cell of its own starts on the better of Physical Power and Physical Finesse
+function famCell(c, f) {
+  const k = FAM[f] && FAM[f].c;
+  if (k) return k;
+  const cl = c.cells || {};
+  return (cl.F_phy || 0) > (cl.P_phy || 0) ? 'F_phy' : 'P_phy';
+}
 function weaponCell(c, i) {
   const w = c.weapons[i],
     k = typeof handSel !== 'undefined' && handSel[c.id + '_cell' + i];
-  return CELLS.includes(k) ? k : FAM[w.f] ? FAM[w.f].c : 'P_phy';
+  return CELLS.includes(k) ? k : famCell(c, w.f);
 }
 function weaponInput(c, i) {
   const key = weaponKey(c, i);
@@ -286,8 +298,8 @@ function weaponPassiveText(f) {
     );
   if (f === 'estoc')
     return L2(
-      '+1 weapon die when your attack exceeds the target’s Evasion by at least 5.',
-      '+1 dé de l’arme si ton jet dépasse l’Esquive de la cible d’au moins 5.',
+      '+Tier damage when your attack exceeds the target’s Evasion by at least 5.',
+      '+Tier aux dégâts si ton jet dépasse l’Esquive de la cible d’au moins 5.',
     );
   if (f === 'cont')
     return L2(
@@ -348,7 +360,7 @@ function weaponAttack(c, i, target) {
         ? ` · ${t('sk_hit')}`
         : '';
   const bonus = result.weak
-    ? ` · ${tr(WP.estoc)} +1d${SZ[w.s]}`
+    ? ` · ${tr(WP.estoc)} +${tier}`
     : result.sweep && sweepUsed.get(c.id) !== sweepTurn()
       ? ` · ${tr(WP.taille)}`
       : '';
@@ -367,17 +379,16 @@ function weaponDamage(c, i) {
   // damage = Mastery dice + the Matrix cell rolled for the attack (WEB-R-001, Fred, 30 November)
   const d = SZ[w.s] || 6,
     mod = c.cells[strike && strike.cell ? strike.cell : weaponCell(c, i)] || 0,
-    // Only the normal mastery dice double on a critical; Point faible is one additional die.
-    n = Math.max(1, tier) * (strike && strike.crit ? 2 : 1) + (strike && strike.weak && tier ? 1 : 0),
+    n = Math.max(1, tier) * (strike && strike.crit ? 2 : 1),
     rs = Array.from({ length: n }, () => dRoll(d)),
-    total = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
-  let h = `${esc(w.n)} · ${n}d${d}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${total}</b>`;
+    // Point faible adds a flat bonus equal to the Tier, never doubled (Fred, 9 December: was one more die)
+    weak = tier && strike && strike.weak ? tier : 0,
+    total = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod + weak);
+  let h = `${esc(w.n)} · ${n}d${d}${mod ? sgn(mod) : ''}${weak ? '+' + weak : ''} [${rs.join(', ')}] = <b>${total}</b>`;
   if (strike && strike.missed) return h + ` · ${t('sk_miss')}`;
-  if (tier && strike && strike.weak) h += ` · ${tr(WP.estoc)} (+1d${d})`;
-  else if (tier && w.f === 'estoc' && !(strike && strike.missed)) {
-    const x = dRoll(d);
-    h += ` · ${tr(WP.estoc)} ${L2('if the roll beat Evasion by 5', "si le jet dépassait l'Esquive de 5")} : +${x}`;
-  }
+  if (weak) h += ` · ${tr(WP.estoc)} (+${weak})`;
+  else if (tier && w.f === 'estoc')
+    h += ` · ${tr(WP.estoc)} ${L2('if the roll beat Evasion by 5', "si le jet dépassait l'Esquive de 5")} : +${tier}`;
   if (tier && w.f === 'taille' && !(strike && strike.sweep))
     h += ` · ${tr(WP.taille)} : <b>${Math.max(0, Math.floor(total / 2))}</b> ${L2('to a second adjacent enemy the roll reaches', 'à un second ennemi adjacent que le jet atteint')}`;
   if (tier && strike && strike.sweep && strike.turn === sweepTurn() && sweepUsed.get(c.id) !== strike.turn) {
@@ -979,7 +990,7 @@ function renderSheet() {
       }
     }
     h +=
-      `<h4 class="tg">${L2('Expertise', 'Savoir-faire')}</h4><p class="small">${L2('A precise field (lockpicking, tracking, history…): +2, +4, +6 to its checks, for 20, 40, 80 XP.', 'Un domaine précis (crochetage, pistage, histoire…) : +2, +4, +6 à ses tests, pour 20, 40, 80 XP.')}</p>` +
+      `<h4 class="tg">${L2('Expertise', 'Savoir-faire')}</h4><p class="small">${L2('A precise field (lockpicking, tracking, history…): +2, +4, +6 to its checks, for 20, 40, 80 XP.', 'Un domaine précis (crochetage, pistage, histoire…) : +2, +4, +6 à ses tests, pour 20, 40, 80 XP.')}${HERO.freeExpertise ? ' ' + L2(`Rank 1 of your first ${HERO.freeExpertise} fields is free.`, `Le rang 1 de tes ${HERO.freeExpertise} premiers domaines est offert.`) : ''}</p>` +
       (C.sf || [])
         .map(
           (f, i) =>

@@ -1507,9 +1507,9 @@ function renderTok() {
         if (mx)
           h += `<div class="trk"><div><b>${lab}</b></div><div class="ctl"><button type="button" data-tkres="${key}" data-d="-1" aria-label="${lab} −">−</button><span class="num">${mx - (ch.used[key] || 0)} / ${mx}</span><button type="button" data-tkres="${key}" data-d="1" aria-label="${lab} +">+</button></div></div>`;
       h += ch.weapons
-        .map(w => {
+        .map((w, i) => {
           const tier = ch.fam[w.f] || 0,
-            mod = ch.cells[FAM[w.f].c];
+            mod = ch.cells[weaponCell(ch, i)] || 0;
           return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${Math.max(1, tier)}d${SZ[w.s]}${sgn(mod)}</p>`;
         })
         .join('');

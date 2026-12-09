@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "base": "0769d7d",
   "critMultiplier": 2,
   "wearStamina": 1,
@@ -13,5 +13,8 @@
     "eidolon": 8,
     "egide": 8,
     "harmonie": 8
+  },
+  "hero": {
+    "freeExpertise": 2
   }
 }

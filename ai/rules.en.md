@@ -188,12 +188,12 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 | Family | Examples | Special |
 |---|---|---|
 | Cutting weapons | Sword, axe, sabre, scimitar | **Sweep:** once per turn on a hit, a second enemy adjacent to the target and within reach may take half the weapon damage (rounded down), if the same attack also meets its Evasion. Infusions and maneuvers are not duplicated. |
-| Thrusting weapons | Rapier, dagger, shortsword, estoc | **Weak point:** if your attack exceeds the target’s Evasion by at least 5, add one weapon die to damage. This additional die is not doubled on a critical hit. |
+| Thrusting weapons | Rapier, dagger, shortsword, estoc | **Weak point:** if your attack exceeds the target’s Evasion by at least 5, add your Tier in the family to damage (+1 at Tier 1, +5 at Tier 5). This bonus is not doubled on a critical hit. |
 | Blunt weapons | Mace, hammer, flail, staff | **Armor break:** ignore up to 2 armor value, to a minimum of 0. Reduce the Minor, Major and Severe thresholds by that amount for this strike only. |
 | Polearms | Spear, halberd, glaive, pike | Proposal: reach, strikes at 10 ft (3 m) |
 | Ranged and thrown weapons | Bow, crossbow, javelin, sling | Ranged attacks |
-| Martial arts | Fists, feet, knees, elbows | Uses Physical Finesse. d6 with one hand busy, d8 with both hands free. Proposal: cannot be disarmed, and grabbing or tripping needs no weapon |
-| Natural weapons | Claws, fangs, horns, tail | Uses Physical Power. The die depends on the natural weapon's size, not on hands: small d6, medium d8, large d10, huge d12. Cannot be disarmed; tied to the people or a transformation |
+| Martial arts | Fists, feet, knees, elbows | No set cell: the gesture picks it (Physical Power to hit hard, Physical Finesse to aim). d6 with one hand busy, d8 with both hands free. Proposal: cannot be disarmed, and grabbing or tripping needs no weapon |
+| Natural weapons | Claws, fangs, horns, tail | No set cell: the gesture picks it, as for martial arts. The die depends on the natural weapon's size, not on hands: small d6, medium d8, large d10, huge d12. Cannot be disarmed; tied to the people or a transformation |
 
 | Size | Die |
 |---|---|
@@ -317,11 +317,11 @@ The entity is yours to name: Asmodeus, the Queen of Thorns, a drowned god of Lup
 
 ### Expertise
 
-Pick a precise field: lockpicking, tracking, herbalism, the history of Luparis, sailing… Your checks in that field add +2, +4 then +6 (ranks 1 to 3, for 20, 40 then 80 XP). Buy it for as many fields as you like. It is the answer to "how good is my character at this", outside combat.
+Pick a precise field: lockpicking, tracking, herbalism, the history of Luparis, sailing… Your checks in that field add +2, +4 then +6 (ranks 1 to 3, for 20, 40 then 80 XP). Buy it for as many fields as you like. It is the answer to "how good is my character at this", outside combat. **At creation, two Expertise fields at rank 1 are free** (like the two skills of a D&D background): their 40 XP are not counted.
 
 ## 8. Rolls, DCs and conditions
 
-- **Attack roll** = d20 + cell modifier, against Evasion. **Damage** = Mastery dice + the modifier of that same cell. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.
+- **Attack roll** = d20 + cell modifier, against Evasion. **Damage** = Mastery dice + the modifier of that same cell. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting; martial arts and natural weapons suggest none. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.
 
 - **Spell or maneuver DC** = 8 + modifier of the cell used + Tier.
 

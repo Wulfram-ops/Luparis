@@ -1815,6 +1815,18 @@ def run(chrome: str | None) -> None:
         rules = json.loads((Path(__file__).resolve().parents[1] / "foundry/luparis-playtest/rules.json").read_text(encoding="utf-8"))
         check("site spell dice match the feed Foundry reads",
               json.loads(D("JSON.stringify(SDIE)")) == rules["spellDice"])
+        check("site character rules match the feed Foundry reads",
+              D("HERO.freeExpertise") == (rules.get("hero") or {}).get("freeExpertise", 0))
+        # two Expertise fields at rank 1 are free at creation (Fred, 9 December); a third and rank 2 are paid
+        check("two Expertise fields at rank 1 are free", D("""(()=>{const c=blankC(),z=talCost(c);
+            c.sf=[{n:'a',r:1}];const one=talCost(c);c.sf.push({n:'b',r:1});const two=talCost(c);
+            c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
+            return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
+        # martial arts and natural weapons set no Matrix cell: they start on the better physical cell
+        check("martial arts and natural weapons take the better physical cell", D("""(()=>{const c=blankC();
+            c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
+            const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
+            c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
 
         check("the World side panel cards can be reordered",
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
@@ -2716,6 +2728,14 @@ def run(chrome: str | None) -> None:
         check("weak point does not trigger at margin four", D("weaponOutcome('estoc',1,13,17,13,null).weak") is False)
         check("sweep requires both targets to be hit", D("weaponOutcome('taille',1,14,17,15,17).sweep && !weaponOutcome('taille',1,14,17,15,18).sweep"))
         check("sweep needs mastery and a primary hit", D("!weaponOutcome('taille',0,14,17,15,17).sweep && !weaponOutcome('taille',1,14,17,18,15).sweep"))
+        # Point faible = +Tier flat, not doubled on a critical (Fred, 9 December)
+        check("weak point adds the Tier, not a die", D("""(()=>{
+            const c=blankC();c.id='weak-test';c.fam.estoc=3;c.weapons=[{n:'Rapière',f:'estoc',s:'one'}];syncCells(c);
+            const original=Math.random;
+            const seq=[0.9,0,0,0];let n=0;
+            try { Math.random=()=>seq[n++]??0;weaponAttack(c,0,10);const h=weaponDamage(c,0);
+              return h.includes('3d6+3 [1, 1, 1] = <b>6</b>') }
+            finally { Math.random=original } })()""") is True)
         check("natural one never triggers passives", D("!weaponOutcome('estoc',1,1,25,13,null).weak && !weaponOutcome('taille',1,1,25,13,13).sweep"))
         check("armor break respects armor floor", D("weaponArmorReduction(0)===0 && weaponArmorReduction(1)===1 && weaponArmorReduction(6)===2"))
         check("sweep damage is rolled once and limited per turn", D("""(()=>{

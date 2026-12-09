@@ -31,6 +31,18 @@ RULES = ROOT / "foundry" / "luparis-playtest" / "rules.json"
 SHARED_SCHOOLS = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", "harmonie"}
 
 
+def valid_hero(hero) -> bool:
+    """Character-creation rules shared with Foundry (rules 0.1.3); older feeds have none."""
+    if hero is None:
+        return True
+    return (
+        isinstance(hero, dict)
+        and set(hero) <= {"freeExpertise"}
+        and type(hero.get("freeExpertise", 0)) is int
+        and 0 <= hero.get("freeExpertise", 0) <= 4
+    )
+
+
 def site_rules() -> dict:
     """Read the same wire format accepted by the installed Foundry playtest."""
     rules = json.loads(RULES.read_text(encoding="utf-8"))
@@ -45,6 +57,7 @@ def site_rules() -> dict:
         or type(rules.get("feetPerCell")) is not int or rules["feetPerCell"] != 5
         or not isinstance(dice, dict) or set(dice) != SHARED_SCHOOLS
         or any(type(n) is not int or n not in (4, 6, 8, 10, 12) for n in dice.values())
+        or not valid_hero(rules.get("hero"))
     ):
         sys.exit("Invalid Luparis rules feed")
     return rules
@@ -62,9 +75,10 @@ def build_app() -> str:
     rules = site_rules()
     meta = json.dumps({k: rules[k] for k in ("version", "base")}, separators=(",", ":"), sort_keys=True)
     dice = json.dumps(rules["spellDice"], separators=(",", ":"), sort_keys=True)
+    hero = json.dumps({"freeExpertise": 0, **(rules.get("hero") or {})}, separators=(",", ":"), sort_keys=True)
     return (
         f"{HEADER}{import_line}const RULES_META = Object.freeze({meta});\n"
-        f"const SDIE = Object.freeze({dice});\n{prelude}{{\n{body}}}\n"
+        f"const SDIE = Object.freeze({dice});\nconst HERO = Object.freeze({hero});\n{prelude}{{\n{body}}}\n"
     )
 
 

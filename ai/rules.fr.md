@@ -188,12 +188,12 @@ On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes d
 | Famille | Exemples | Particularité |
 |---|---|---|
 | Armes de taille | Épée, hache, sabre, cimeterre | **Balayage :** une fois par tour, si tu touches, un second ennemi adjacent à la cible et à portée peut subir la moitié des dégâts de l’arme (arrondie à l’inférieur), si le même jet atteint aussi son Esquive. Les infusions et manœuvres ne sont pas dupliquées. |
-| Armes d'estoc | Rapière, dague, épée courte, estoc | **Point faible :** si ton jet d’attaque dépasse l’Esquive de la cible d’au moins 5, ajoute un dé de l’arme aux dégâts. Ce dé supplémentaire n’est pas doublé sur un critique. |
+| Armes d'estoc | Rapière, dague, épée courte, estoc | **Point faible :** si ton jet d’attaque dépasse l’Esquive de la cible d’au moins 5, ajoute ton Tier dans la famille aux dégâts (+1 au Tier 1, +5 au Tier 5). Ce bonus n’est pas doublé sur un critique. |
 | Armes contondantes | Masse, marteau, fléau, bâton | **Fracassement :** ignore jusqu’à 2 points de valeur d’armure, sans descendre sous 0. Les seuils Mineur, Majeur et Sévère sont réduits de cette même valeur pour ce coup uniquement. |
 | Armes d'hast | Lance, hallebarde, glaive, pique | Proposition : allonge, frappe à 10 pieds (3 m) |
 | Armes de tir et de jet | Arc, arbalète, javelot, fronde | Frappe à distance |
-| Arts martiaux | Poings, pieds, genoux, coudes | Utilise la Finesse physique. d6 avec une main occupée, d8 mains libres. Proposition : impossible à désarmer, et saisir ou renverser ne demande pas d'arme |
-| Armes naturelles | Griffes, crocs, cornes, queue | Utilise la Puissance physique. Le dé dépend de la taille de l'arme naturelle, pas des mains : petite d6, moyenne d8, grande d10, énorme d12. Impossible à désarmer ; liée au peuple ou à une transformation |
+| Arts martiaux | Poings, pieds, genoux, coudes | Aucune case imposée : le geste choisit la case (Puissance physique pour frapper fort, Finesse physique pour viser). d6 avec une main occupée, d8 mains libres. Proposition : impossible à désarmer, et saisir ou renverser ne demande pas d'arme |
+| Armes naturelles | Griffes, crocs, cornes, queue | Aucune case imposée : le geste choisit la case, comme pour les arts martiaux. Le dé dépend de la taille de l'arme naturelle, pas des mains : petite d6, moyenne d8, grande d10, énorme d12. Impossible à désarmer ; liée au peuple ou à une transformation |
 
 | Gabarit | Dé |
 |---|---|
@@ -317,11 +317,11 @@ Le nom de l'entité est à toi : Asmodée, la Reine des ronces, un dieu noyé de
 
 ### Savoir-faire
 
-Choisis un domaine précis : crochetage, pistage, herboristerie, histoire de Luparis, navigation… Tes tests dans ce domaine ajoutent +2, +4 puis +6 (rangs 1 à 3, pour 20, 40 puis 80 XP). Achetable pour autant de domaines que tu veux. C'est la réponse à « mon personnage sait-il faire ça ? » hors combat.
+Choisis un domaine précis : crochetage, pistage, herboristerie, histoire de Luparis, navigation… Tes tests dans ce domaine ajoutent +2, +4 puis +6 (rangs 1 à 3, pour 20, 40 puis 80 XP). Achetable pour autant de domaines que tu veux. C'est la réponse à « mon personnage sait-il faire ça ? » hors combat. **À la création, deux Savoir-faire au rang 1 sont offerts** (comme les deux compétences d'un historique de D&D) : leurs 40 XP ne sont pas décomptés.
 
 ## 8. Jets, DD et états
 
-- **Jet d'attaque** = d20 + modificateur de la case, contre l'Esquive. **Dégâts** = dés de Maîtrise + modificateur de cette même case. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.
+- **Jet d'attaque** = d20 + modificateur de la case, contre l'Esquive. **Dégâts** = dés de Maîtrise + modificateur de cette même case. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc ; les arts martiaux et les armes naturelles n'en proposent pas. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.
 
 - **DD d'un sort ou d'une manœuvre** = 8 + modificateur de la case utilisée + Tier.
 
