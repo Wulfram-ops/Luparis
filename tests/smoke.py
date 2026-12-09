@@ -664,9 +664,10 @@ def check_two_screens(browser, url: str) -> None:
     page.wait_for_timeout(200)
     st = json.loads(D("JSON.stringify({h: location.hash, w: Math.round(stage.getBoundingClientRect().width), cur: document.querySelector('.tabs a[aria-current]')?.dataset.v})"))
     check("the World tab's « Scene » shows the battle map, the World tab stays lit", st["h"] == "#carte" and st["w"] > 600 and st["cur"] == "monde", str(st))
-    check("the table panels sit beside the map in the scene",
+    # Fred, 9 December: the panels line up under the map instead of one long column beside it
+    check("the table panels sit under the map in the scene",
           page.locator("#play_pane_in").is_visible() and page.locator("#play_pane_mo").is_visible()
-          and page.locator("#play_aux").bounding_box()["x"] > page.locator("#stage").bounding_box()["x"] + 600)
+          and page.locator("#play_pane_mo").bounding_box()["y"] >= page.locator("#stage").bounding_box()["y"] + page.locator("#stage").bounding_box()["height"])
     check("the scene has no character module", page.locator("#v-carte #hand").count() == 0)
     page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
     page.wait_for_timeout(200)
@@ -1350,7 +1351,11 @@ def check_square_grid(browser, url: str) -> None:
     page.mouse.down()
     pitch = d("gAct?.p0.pitch || 0")
     background = page.locator("#play_workspace").evaluate("e => getComputedStyle(e).backgroundSize")
-    check("drag guides are square and large", pitch >= 24 and all(len(set(layer.split())) == 1 for layer in background.split(",")))
+    sizes = [[float(v.rstrip("px")) for v in layer.split()] for layer in background.split(",")]
+    sq = d("gSq()") * 8
+    check("drag guides are square and large", pitch >= 24 and all(abs(w - h) <= 4 for w, h in sizes) and all(h == sq for _, h in sizes))
+    check("every module starts on a square and is a whole number of squares tall (one grid for all)",
+          d("Object.keys(GL).filter(gShown).every(k => (GL[k][1] - 1) % gSq() === 0 && GL[k][3] % gSq() === 0)"))
     page.mouse.move(x, y + pitch / 4)
     check("tiny vertical movements do not jump a square", d("JSON.stringify(GL.hero)") == before)
     page.mouse.move(x, y + pitch)
@@ -1378,6 +1383,43 @@ def check_square_grid(browser, url: str) -> None:
     check("phone shows the compact layout without rewriting the desktop preset", not d("gWide()")
           and d("JSON.stringify(GL.hero)") == resized)
     ctx.close()
+
+
+def check_scene_layout(browser, url: str) -> None:
+    """Fred, 9 December: the turn order runs across above the map and belongs to the GM; the scene and world map
+    panels line up under their map; the four tabs carry runes."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "?debug=1#carte")
+    page.locator("#stage").wait_for(state="visible")
+    d = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    d("(tokens.push({id:'sl1',x:2,y:2,t:'pj',n:'A',nm:'A',hp:3,hpMax:3,init:2},{id:'sl2',x:5,y:5,t:'foe',n:'B',nm:'B',hp:2,hpMax:2,init:0},"
+      "{id:'sl3',x:6,y:5,t:'foe',n:'C',nm:'C',hp:2,hpMax:2,init:1}), save(), draw(), 1)")
+    page.locator("#in_roll").click()
+    stage = page.locator("#stage").bounding_box()
+    tops = page.locator("#in_list li").evaluate_all("l => l.map(e => Math.round(e.getBoundingClientRect().top))")
+    check("the turn order is one horizontal strip above the map",
+          len(tops) == 3 and len(set(tops)) == 1 and page.locator("#play_pane_in").bounding_box()["y"] < stage["y"])
+    panes = page.locator("#play_aux .play-aux-pane:not([hidden]):not(#play_pane_in)")
+    boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
+    check("the scene panels sit under the map, side by side",
+          boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))
+    check("the GM keeps the turn order buttons and values", page.locator("#in_gm").is_visible() and page.locator("#in_list .iv").count() == 3)
+    before = d("JSON.stringify(INI)")
+    d("(MP.role = 'player', document.body.classList.add('mp-player'), renderIni(), 1)")
+    check("a player sees the order without buttons nor values",
+          page.locator("#in_gm").is_hidden() and page.locator("#in_list .iv").count() == 0
+          and page.locator("#in_list button").count() == 0 and page.locator("#in_list li").count() == 3)
+    page.evaluate("() => { for (const id of ['in_roll', 'in_next', 'in_end']) document.getElementById(id).click(); }")
+    check("a player cannot roll, advance or end the turn order", d("JSON.stringify(INI)") == before)
+    d("(MP.role = '', document.body.classList.remove('mp-player'), renderIni(), 1)")
+    page.goto(url + "?debug=1#monde")
+    page.locator("#w_stage").wait_for(state="visible")
+    w = page.locator("#w_stage").bounding_box()
+    cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
+    check("the world map panels sit under the map",
+          cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
+    check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
+    page.close()
 
 
 def check_world_gestures(browser, url) -> None:
@@ -1793,6 +1835,7 @@ def run(chrome: str | None) -> None:
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
         check_square_grid(browser, url)
+        check_scene_layout(browser, url)
         check_world_gestures(browser, url)
         check_campaign_atlas(browser, url)
         check_rules_draft(browser, url)
@@ -2493,16 +2536,16 @@ def run(chrome: str | None) -> None:
         check("tokens caught in a template get a ring at their centre", D("""(()=>{const old=tokens;try{tokens=[{id:'r1',t:'mon',x:5,y:6,hp:3,hpMax:3},{id:'r2',t:'pj',x:12,y:12,hp:3,hpMax:3}];const T={k:'circle',x:5,y:5,s:10,a:0};const seen=[],arc=ctx.arc;ctx.arc=function(x,y,r,...a){seen.push([x,y,r]);return arc.call(this,x,y,r,...a)};try{tplRings(T,'255,140,40')}finally{ctx.arc=arc}const [cx,cy,r]=tokDisc(tokens[0]),[sx,sy]=scr(...view(5,6).map(v=>v+0.5),Math.max(H[5][6],0));return tplTokens(T).length===1&&seen.length===1&&Math.abs(seen[0][0]-cx)<1e-6&&Math.abs(seen[0][1]-cy)<1e-6&&Math.abs(cx-sx)<1e-6&&Math.abs(cy-sy)<1e-6&&seen[0][2]>r}finally{tokens=old}})()"""))
         check("four rotations round trip", D("(()=>{const old=rot;try{for(rot=0;rot<4;rot++){const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{rot=old}})()"))
         check("hex-era saves retain cells and entities", D("""(()=>{const original=JSON.parse(JSON.stringify(memStateNow()));try{for(const grid of ['hex','hex-offset']){const d={...original,grid,rot:5};if(!applyState(d))return false;const s=memStateNow();if(s.grid!=='square'||rot<0||rot>3)return false;for(const k of ['N','H','F','tokens','marks','objs','env','ini'])if(JSON.stringify(s[k])!==JSON.stringify(original[k]))return false;}return true;}finally{applyState(original);layout();}})()"""))
-        # The scene keeps the map and the table panels side by side (one under the other on narrow screens).
+        # The scene shows the map, then the table panels under it (Fred, 9 December), at every width.
         page.evaluate("location.hash = '#carte'")
         page.wait_for_timeout(150)
         D("fitMap()")
         for width, height in ((1400, 900), (1280, 720), (2560, 1080), (800, 900)):
             page.set_viewport_size({"width": width, "height": height})
             page.wait_for_timeout(150)
-            m, h = page.locator("#stage").bounding_box(), page.locator("#play_aux").bounding_box()
+            m, h = page.locator("#stage").bounding_box(), page.locator("#play_pane_mo").bounding_box()
             check(f"map and table panels visible {width}x{height}", bool(m and h and m["width"]>0 and h["width"]>0))
-            check(f"responsive scene {width}x{height}", bool(m and h and (m["x"]+m["width"]<=h["x"]+1 if width>900 else m["y"]+m["height"]<=h["y"]+1)))
+            check(f"responsive scene {width}x{height}", bool(m and h and m["y"]+m["height"]<=h["y"]+1))
             check("board corners visible", D("""[[0,0],[0,N-1],[N-1,0],[N-1,N-1]].flatMap(p=>tileCorners(...view(...p),0)).every(([x,y])=>x>=0&&x<=W&&y>=0&&y<=Hc)"""))
         page.set_viewport_size({"width":1400,"height":900})
         check("map quality selector removed", page.locator("#perfq").count() == 0)

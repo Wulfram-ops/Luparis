@@ -241,7 +241,9 @@ summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:
 .log .ok{color:#2e7d32}.log .ko{color:#c0392b}.log .cr{color:var(--acc2)}
 .mapwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:6px max(2vw,8px) 0}
 .mapwrap .stage{margin:0}
-@media(min-width:1000px){.mapwrap{grid-template-columns:minmax(0,1fr) 290px}}
+/* world map (Fred, 9 December): its panels line up under the map, side by side, instead of a column beside it */
+#v-monde .mapwrap>.side{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));align-items:start}
+#v-monde .mapwrap>.side>.card{margin:0}
 .side{display:flex;flex-direction:column;gap:12px}
 .side .card{padding:12px 14px}.side label{margin-bottom:8px}
 .ini{list-style:none;margin:8px 0 0;padding:0}
@@ -450,7 +452,7 @@ body.table-display.table-ready .stage{visibility:visible}
 #play_layout_dialog .row{justify-content:space-between}
 /* Play tab: a 12-column grid of modules (rows of 8 px), each module as tall as its content */
 .play-workspace{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:8px;column-gap:8px;row-gap:0;margin:6px max(1vw,8px) 0;position:relative;overflow-anchor:none}
-.play-workspace.gon{background-image:linear-gradient(to right,color-mix(in srgb,var(--acc) 20%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--acc) 12%,transparent) 1px,transparent 1px);background-size:var(--gcw,80px) var(--gcw,80px);background-position:-4px var(--gcy,0px)}
+.play-workspace.gon{background-image:linear-gradient(to right,color-mix(in srgb,var(--acc) 20%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--acc) 12%,transparent) 1px,transparent 1px);background-size:var(--gcw,80px) var(--gch,80px);background-position:-4px -4px}
 .play-workspace>#play_aux,.play-workspace>#play_aux>.play-aux-body,.play-workspace>#hand{display:contents}
 .play-workspace [data-gk]{position:relative;min-width:0;min-height:0;margin:0 0 8px;box-sizing:border-box;overflow:auto;scrollbar-width:thin;overflow-anchor:none}
 .play-workspace [data-gk][hidden]{display:none!important}
@@ -469,12 +471,20 @@ body.table-display.table-ready .stage{visibility:visible}
 #play_pane_tk #tk_panel:not([hidden])~.play-tk-empty{display:none}
 #play_pane_in>.card{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
 #play_pane_in>.card>h3{margin:0}
+#play_pane_in>.card>.row{margin:0}
+#play_pane_in>.card>.row[hidden]{display:none}
 #play_pane_in>.card>.row button{min-height:34px}
-#play_pane_in #in_round{flex:1 0 13em;margin:0}
-#play_pane_in :is(#in_list,#in_xp){flex:1 0 100%}
+#play_pane_in #in_round{flex:none;margin:0}
+#play_pane_in #in_xp{flex:1 0 100%}
+/* the turn order: one horizontal strip, read left to right, that scrolls sideways when the fight is large */
 .play-aux-pane #in_list:empty{display:none}
-.play-aux-pane #in_list{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0;list-style:none;margin:4px 0}
-.play-aux-pane #in_list li{min-width:130px;flex:1 1 140px}
+.play-aux-pane #in_list{position:relative;display:flex;flex-wrap:nowrap;gap:6px;padding:2px 2px 6px;list-style:none;margin:0;flex:1 1 320px;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.play-aux-pane #in_list li{flex:none;display:flex;grid-template-columns:none;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--line);border-radius:999px;background:var(--bg);max-width:220px}
+.play-aux-pane #in_list li.cur{border-color:var(--acc);background:color-mix(in oklab,var(--acc) 18%,var(--bg));box-shadow:0 0 0 1px var(--acc)}
+.play-aux-pane #in_list .iv{width:40px;min-height:28px;padding:2px;border-radius:999px}
+.play-aux-pane #in_list button{min-height:26px;min-width:26px;border-radius:999px}
+.play-aux-pane #in_list .ipos{font:600 12px/1 'Alegreya Sans',sans-serif;color:var(--muted);min-width:1.2em;text-align:center}
+.play-aux-pane #in_list .inm{max-width:130px}
 .play-modules{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px}
 .play-modules label{justify-content:flex-start!important;gap:6px!important}
 .map-preset-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:5px;margin-bottom:8px}
@@ -618,6 +628,7 @@ header.rail{grid-column:1;grid-row:1/span 40;position:sticky;top:0;height:100dvh
 .rail-top h1{margin:0 auto 0 6px;font-size:24px}
 .rail-btn{min-height:32px;width:32px;padding:0;justify-content:center;border:1px solid var(--line);border-radius:8px;background:transparent}
 .rail-btn svg,.tabs a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tabs a svg.rune{stroke-width:2.2;stroke-linecap:square;stroke-linejoin:miter}
 .rail-btn circle{fill:currentColor;stroke:none}
 header.rail .tabs{flex-direction:column;gap:3px;padding:0}
 header.rail .tabs a{gap:11px;padding:8px 10px;border:0;border-radius:9px;background:transparent;min-height:40px;font-size:15.5px}
@@ -766,13 +777,17 @@ body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!impo
    battle map with the table panels on its right; the Character tab switches between « In play » and the full sheet */
 .wswitch a,.cswitch a,.fswitch button{padding:6px 14px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);font-weight:600}
 .wswitch a.on,.cswitch a.on,.fswitch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.scene-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;align-items:start;margin:6px max(1vw,8px) 0}
-.scene-wrap .play-map-column{position:sticky;top:6px}
-#scene_wrap #stage{flex:none;height:calc(100vh - 120px)!important;min-height:360px}
-.scene-side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.scene-side .play-aux-body{display:flex;flex-direction:column;gap:8px}
+/* Scene (Fred, 9 December): the turn order runs across above the map, the table panels line up under the map in
+   columns of the same width (never one long column beside it) */
+.scene-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));grid-auto-flow:row dense;gap:8px;align-items:start;margin:6px max(1vw,8px) 0}
+.scene-wrap>.play-map-column,#scene_wrap #play_pane_in{grid-column:1/-1}
+#scene_wrap #play_pane_in{order:-1;padding-block:6px}#scene_wrap #play_pane_in::before{display:none}
+#scene_wrap #play_pane_sn{grid-row:span 2}
+.scene-side,.scene-side .play-aux-body{display:contents}
+#scene_wrap #stage{flex:none;height:calc(100vh - 170px)!important;min-height:360px}
 .scene-side .play-aux-pane[hidden]{display:none}
-@media(max-width:900px){.scene-wrap{grid-template-columns:minmax(0,1fr)}.scene-wrap .play-map-column{position:static}#scene_wrap #stage{height:62vh!important}}
+@media(max-width:900px){#scene_wrap #stage{height:62vh!important}}
+@media(max-width:700px){.scene-wrap{grid-template-columns:minmax(0,1fr)}#scene_wrap #play_pane_sn{grid-row:auto}}
 #v-fiche.f-play>.band.sheet,#v-fiche.f-sheet>#play_workspace,#v-fiche.f-sheet .play-layout-bar{display:none}
 #scene_gm{display:none}body.mp-host #scene_gm{display:flex;align-items:center}
 /* the scene is the GM's: a player sees it, the world map stays theirs to look around (pins, measure, zoom) */
