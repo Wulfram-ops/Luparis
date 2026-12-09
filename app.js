@@ -9592,7 +9592,7 @@ function renderList() {
           members
             .map(c => {
               const D = derived(c);
-              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
+              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${charOwner(c.id) ? ` <span class="small cown" title="${L2('Player', 'Joueur')}">· ${esc(charOwner(c.id))}</span>` : ''}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
             })
             .join('') +
           (members.length ? '' : `<p class="small">${L2('Empty folder', 'Dossier vide')}</p>`) +
@@ -9630,7 +9630,20 @@ function renderSheet() {
     const e = $(id);
     if (document.activeElement !== e) e.value = v;
   }
-  $('c_demo').textContent = C.demo ? t('sk_demo') : '';
+  // a player sees the other characters' sheets read-only: only the host's copy counts, and it refuses their changes
+  const ro = MP.role === 'player' && (MP.prole === 'spec' || MP.me !== C.id);
+  for (const e of document.querySelectorAll('#c_sheetv .shead, #c_xplog, #c_mods')) e.inert = ro;
+  $('c_sheetv').classList.toggle('c-ro', ro);
+  $('c_demo').textContent = ro
+    ? charOwner(C.id)
+      ? L2(`Sheet of ${charOwner(C.id)}, read only.`, `Fiche de ${charOwner(C.id)}, en lecture seule.`)
+      : L2(
+          'Read only: choose this character in Options to play it.',
+          'Lecture seule : choisis ce personnage dans Options pour le jouer.',
+        )
+    : C.demo
+      ? t('sk_demo')
+      : '';
   {
     const cr = C.camp && campsGet()[C.camp],
       e = $('c_xp');
@@ -18392,7 +18405,7 @@ function sceneApply() {
     bt: !spec && (!player || !!LOOTV),
     sn: !player,
   };
-  for (const p of playAux.querySelectorAll('.play-aux-pane')) p.hidden = !show[p.dataset.playPane];
+  for (const p of document.querySelectorAll('#scene_wrap .play-aux-pane')) p.hidden = !show[p.dataset.playPane];
 }
 const gShown = k => gAllowed(k) && !GHIDE.has(k) && !!gEl(k);
 function gLabel(k, e) {
@@ -18752,7 +18765,7 @@ function playLabels() {
     ...Object.entries(PLAY_PRESETS).map(([key, p]) => new Option(tr(p.label), key)),
   );
   // table modules carry the same small family line as the character cards
-  for (const p of playAux.querySelectorAll('.play-aux-pane')) p.dataset.fam = L2('Table', 'Table');
+  for (const p of document.querySelectorAll('#scene_wrap .play-aux-pane')) p.dataset.fam = L2('Table', 'Table');
   $('mode_play').textContent = L2('Play', 'Partie');
   $('mode_edit').textContent = L2('Edit', 'Édition');
   for (const [, e] of gMods()) {
@@ -21041,6 +21054,240 @@ function shopRecv(v) {
   if (was !== !!SHOPV && typeof sceneApply === 'function') sceneApply();
 }
 renderShop();
+// ---- 57j-square-grids.js
+// ---- The World tab on the grid of squares (Fred, 9 December: « put the squares in the World tab too »). The scene's
+// table panels (under the map) and the world map's panels (under the map) use the same squares as Character › In
+// play: one column wide, a whole number of 8 px rows tall. A panel moves by its title and resizes by its corner;
+// the others make room, and every panel rises as far as it can, so no hole is left when one is hidden or shrinks.
+// Never shorter than its content, so nothing scrolls inside. Layouts are kept per role in the browser only.
+function sqGrid(o) {
+  const box = o.box;
+  let L = {},
+    act = null,
+    q = 0,
+    seen = '';
+  const wide = () => window.innerWidth > 900 && !!box.offsetParent && !TABLE_DISPLAY;
+  const pitch = () => (box.getBoundingClientRect().width - GGAP * (GCOLS - 1)) / GCOLS + GGAP;
+  const squareRows = () => Math.max(2, Math.round(pitch() / GROW));
+  const up = (h, S) => Math.max(S, Math.ceil(h / S) * S);
+  const mods = () => [...box.querySelectorAll(':scope > [data-sq]')].filter(e => !e.hidden);
+  const load = () => {
+    const s = (lsGet(o.key, {}) || {})[o.role()];
+    L = {};
+    if (s && typeof s === 'object')
+      for (const k in s) {
+        const r = s[k];
+        if (Array.isArray(r) && r.length === 4 && r.every(n => Number.isInteger(n) && n > 0))
+          L[k] = [Math.min(r[0], GCOLS), r[1], Math.min(r[2], GCOLS), r[3]];
+      }
+  };
+  const store = () => {
+    const all = lsGet(o.key, {}) || {};
+    all[o.role()] = L;
+    lsSet(o.key, all);
+  };
+  // every panel rises as high as it can; the held one (pin) keeps the spot it is dragged to
+  function settle(keys, pin) {
+    const S = squareRows(),
+      placed = [];
+    if (pin) placed.push(pin);
+    for (const k of keys.filter(k => k !== pin).sort((a, b) => L[a][1] - L[b][1] || L[a][0] - L[b][0])) {
+      const r = L[k];
+      while (placed.some(d => gHit(r, L[d]))) r[1] += S;
+      while (r[1] > S && !placed.some(d => gHit([r[0], r[1] - S, r[2], r[3]], L[d]))) r[1] -= S;
+      placed.push(k);
+    }
+  }
+  function apply() {
+    const list = mods();
+    for (const e of list) if (!e.querySelector(':scope > .gsz')) gHandles(e);
+    if (!wide()) {
+      box.classList.remove('sq-on');
+      for (const e of list) e.style.gridColumn = e.style.gridRow = '';
+      return;
+    }
+    if (seen !== o.role()) {
+      seen = o.role();
+      load();
+    }
+    box.classList.add('sq-on');
+    const S = squareRows(),
+      keys = list.map(e => e.dataset.sq),
+      need = {};
+    const w = Math.max(2, Math.floor(GCOLS / o.cols));
+    // measured at the width each panel will have, not squeezed into one column
+    box.classList.add('g-measure');
+    for (const e of list) {
+      const r = L[e.dataset.sq];
+      e.style.gridColumn = r ? `${r[0]} / span ${r[2]}` : `1 / span ${w}`;
+      e.style.gridRow = 'auto';
+    }
+    for (const e of list) need[e.dataset.sq] = up(Math.ceil((e.offsetHeight + GGAP) / GROW), S);
+    box.classList.remove('g-measure');
+    // a panel not laid out yet goes under the shortest column
+    for (const k of keys) {
+      if (!L[k]) {
+        let best = null;
+        for (let c = 1; c + w <= GCOLS + 1; c += w) {
+          const y = Math.max(
+            1,
+            ...keys.filter(x => L[x] && L[x][0] < c + w && c < L[x][0] + L[x][2]).map(x => L[x][1] + L[x][3]),
+          );
+          if (!best || y < best[1]) best = [c, y];
+        }
+        L[k] = [best[0], best[1], w, need[k]];
+      }
+      const r = L[k];
+      r[1] = Math.max(0, Math.round((r[1] - 1) / S)) * S + 1;
+      r[3] = Math.max(up(r[3], S), need[k]);
+    }
+    if (!act) settle(keys);
+    for (const e of list) {
+      const [c, r, cw, h] = L[e.dataset.sq];
+      e.style.gridColumn = `${c} / span ${cw}`;
+      e.style.gridRow = `${r} / span ${h}`;
+    }
+  }
+  const soon = () => {
+    if (q || act) return;
+    q = requestAnimationFrame(() => {
+      q = 0;
+      apply();
+    });
+  };
+  // ---- move by the title, resize by the corner (same gestures as Character › In play)
+  box.addEventListener(
+    'pointerdown',
+    e => {
+      if (e.button || !wide()) return;
+      const g = e.target.closest('.gsz') || e.target.closest('h3');
+      const m = g && g.closest('[data-sq]');
+      if (!m || m.parentElement !== box || (g.tagName === 'H3' && m.querySelector('h3') !== g)) return;
+      if (e.target.closest('button, input, select, textarea, a, label, summary')) return;
+      const k = m.dataset.sq;
+      if (!L[k]) return;
+      e.preventDefault();
+      g.setPointerCapture(e.pointerId);
+      const r = box.getBoundingClientRect();
+      act = {
+        k,
+        m,
+        size: g.classList.contains('gsz'),
+        x: e.clientX,
+        y: e.clientY,
+        p: pitch(),
+        S: squareRows(),
+        r0: [...L[k]],
+        snap: JSON.stringify(L),
+      };
+      act.top = r.top;
+      m.classList.add('gdrag');
+      box.style.setProperty('--gcw', act.p + 'px');
+      box.style.setProperty('--gch', act.S * GROW + 'px');
+      box.classList.add('gon');
+    },
+    true,
+  );
+  box.addEventListener('pointermove', e => {
+    if (!act) return;
+    const { S, p, r0 } = act,
+      sq = S * GROW,
+      dc = Math.round((e.clientX - act.x) / p),
+      dy = e.clientY - act.y,
+      [c0, y0, w0, h0] = r0;
+    L = JSON.parse(act.snap);
+    L[act.k] = act.size
+      ? [c0, y0, Math.max(2, Math.min(GCOLS - c0 + 1, w0 + dc)), Math.max(S, Math.round((h0 * GROW + dy) / sq) * S)]
+      : [
+          Math.max(1, Math.min(GCOLS - w0 + 1, c0 + dc)),
+          Math.max(0, Math.round(((y0 - 1) * GROW + dy) / sq)) * S + 1,
+          w0,
+          h0,
+        ];
+    settle(
+      mods().map(x => x.dataset.sq),
+      act.k,
+    );
+    for (const m of mods()) {
+      const [c, r, cw, h] = L[m.dataset.sq];
+      m.style.gridColumn = `${c} / span ${cw}`;
+      m.style.gridRow = `${r} / span ${h}`;
+    }
+  });
+  const end = keep => {
+    if (!act) return;
+    if (!keep) L = JSON.parse(act.snap);
+    act.m.classList.remove('gdrag');
+    act = null;
+    box.classList.remove('gon');
+    box.style.removeProperty('--gcw');
+    box.style.removeProperty('--gch');
+    apply();
+    if (keep) store();
+  };
+  box.addEventListener('pointerup', () => end(true));
+  box.addEventListener('pointercancel', () => end(false));
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (act && e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        end(false);
+      }
+    },
+    true,
+  );
+  // double-click the corner: back to the height of the content
+  box.addEventListener('dblclick', e => {
+    const m = e.target.closest('.gsz')?.closest('[data-sq]');
+    if (!m || !L[m.dataset.sq] || !wide()) return;
+    L[m.dataset.sq][3] = 1;
+    apply();
+    store();
+  });
+  new MutationObserver(soon).observe(box, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['hidden', 'open'],
+  });
+  box.addEventListener('load', soon, true);
+  window.addEventListener('resize', soon);
+  window.addEventListener('hashchange', () => setTimeout(soon, 0));
+  // a role changes during a game (player, spectator, GM): each keeps its own layout
+  document.addEventListener('play-labels', soon);
+  soon();
+  return {
+    apply,
+    reset() {
+      L = {};
+      store();
+      apply();
+    },
+    get L() {
+      return L;
+    },
+    squareRows,
+  };
+}
+const sqRole = () => (MP.role === 'player' ? (MP.prole === 'spec' ? 'spectator' : 'player') : 'table');
+var SQ_SCENE = null,
+  SQ_WORLD = null;
+{
+  const body = document.querySelector('#play_aux > .play-aux-body');
+  for (const p of body.querySelectorAll(':scope > .play-aux-pane')) p.dataset.sq = p.dataset.playPane;
+  SQ_SCENE = sqGrid({ box: body, key: 'luparis-scene-grid-v1', role: sqRole, cols: 3 });
+  SQ_WORLD = sqGrid({ box: $('w_side'), key: 'luparis-world-grid-v1', role: sqRole, cols: 3 });
+  // sceneApply shows or hides panels by role: the grid follows
+  const sceneApply0 = sceneApply;
+  sceneApply = function () {
+    const r = sceneApply0.apply(this, arguments);
+    if (SQ_SCENE) SQ_SCENE.apply();
+    return r;
+  };
+}
 // ---- 57k-loot.js
 // ---- Loot (WEB-020, Fred 9 December 2026): the GM lays a loot of catalogue items and coins, by hand or drawn from
 // weighted loot tables, then shows it to the players. Each player takes what they want from the Scene's « Loot »
@@ -24603,6 +24850,7 @@ function mpState() {
     best: revList(),
     map: { ...v, rolls: undefined },
     chars: CH.list,
+    owners: mpOwnerNames(),
     folders: campaignFolders(),
     rolls: v.rolls,
     party: WST.party,
@@ -24922,6 +25170,73 @@ function mpTwin(a, b) {
 function mpTaken(id, conn) {
   return MP.conns.some(c => c !== conn && (c.open || MP.local) && c.me === id && !mpTwin(c, conn));
 }
+// ---- each character belongs to the player who first takes it (Fred, 9 December 2026): same browser, same name.
+// The host keeps the bindings in luparis-mp-owners and never sends them (the browser id stays secret): players
+// only receive the names (mpOwnerNames). Nobody else can claim a bound character until the GM frees it.
+const MPOWN = 'luparis-mp-owners';
+function mpOwners() {
+  const o = lsGet(MPOWN, {});
+  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+}
+function mpKey(conn) {
+  return conn && conn.dev
+    ? conn.dev +
+        '|' +
+        String(conn.pname || '')
+          .trim()
+          .toLowerCase()
+    : '';
+}
+function mpOwnerOk(id, conn) {
+  const b = mpOwners()[id];
+  return !b || (!!mpKey(conn) && b.k === mpKey(conn));
+}
+function mpBind(id, conn) {
+  const k = mpKey(conn),
+    o = mpOwners();
+  if (!k || (o[id] && o[id].k === k && o[id].n === conn.pname)) return;
+  o[id] = { k, n: String(conn.pname || '').slice(0, 30) };
+  lsSet(MPOWN, o);
+  mpPush();
+}
+// the GM frees a character: whoever plays it loses it, the next player who takes it becomes its owner
+function mpUnbind(id) {
+  const o = mpOwners();
+  delete o[id];
+  lsSet(MPOWN, o);
+  for (const c of MP.conns)
+    if (c.me === id) {
+      c.me = null;
+      mpYou(c, L2('The GM freed your character.', 'Le MJ a libéré ton personnage.'));
+    }
+  mpPushNow();
+  mpRender();
+}
+// the character this player already owns, given back when they come back without it (reload, new tab)
+function mpBound(conn) {
+  const k = mpKey(conn),
+    o = mpOwners();
+  if (!k) return null;
+  const c = CH.list.find(x => o[x.id] && o[x.id].k === k && !mpTaken(x.id, conn));
+  return c ? c.id : null;
+}
+function mpOwnerNames() {
+  const o = mpOwners(),
+    r = {};
+  for (const c of CH.list) if (o[c.id]) r[c.id] = String(o[c.id].n || '');
+  return r;
+}
+// who plays a character, seen from the host or from a player ('' if nobody owns it)
+function charOwner(id) {
+  return (MP.role === 'host' ? mpOwnerNames() : MP.owners || {})[id] || '';
+}
+function mpNotYours(id) {
+  const n = charOwner(id) || '?';
+  return L2(
+    `This character belongs to ${n}. The GM can free it.`,
+    `Ce personnage appartient à ${n}. Le MJ peut le libérer.`,
+  );
+}
 function mpYou(conn, msg) {
   mpSend({ type: 'you', role: conn.prole, me: conn.me || null, msg: msg || '' }, conn);
 }
@@ -24947,16 +25262,20 @@ function mpHostMsg(m, conn) {
     // the same person coming back (reload, lost network) takes their character back from the dead connection;
     // a second tab of the same browser shares it instead (second screen, WEB-007)
     for (const c of MP.conns)
-      if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn)) {
+      if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn) && mpOwnerOk(id, conn)) {
         c.me = null;
         if (!MP.local)
           try {
             c.close();
           } catch (e) {}
       }
-    conn.me = conn.prole === 'player' && id && CH.list.some(c => c.id === id) && !mpTaken(id, conn) ? id : null;
+    const want = id && CH.list.some(c => c.id === id) && !mpTaken(id, conn),
+      mine = want && mpOwnerOk(id, conn);
+    // the character asked for, if it is theirs or free; else the one they already own (a reload that lost it)
+    conn.me = conn.prole === 'player' ? (mine ? id : mpBound(conn)) : null;
+    if (conn.me) mpBind(conn.me, conn);
     mpPushNow(conn);
-    mpYou(conn);
+    mpYou(conn, want && !mine && !conn.me ? mpNotYours(id) : '');
     if (IMGSHOW) mpSend({ type: 'img', n: IMGSHOW.n, d: IMGSHOW.d }, conn);
     mpRender();
     return;
@@ -24976,6 +25295,7 @@ function mpHostMsg(m, conn) {
     if (known && CH.list.some(c => c.id === known)) {
       if (mpTaken(known, conn)) return reply(null, L2('Character already claimed.', 'Personnage déjà attribué.'));
       conn.me = known;
+      mpBind(known, conn);
       mpSendRev(mpState(), conn);
       reply(known);
       mpRender();
@@ -25009,6 +25329,7 @@ function mpHostMsg(m, conn) {
     rememberCampaignFolder(c.camp);
     CH.list.push(c);
     conn.me = c.id;
+    mpBind(c.id, conn);
     requests.set(m.request, c.id);
     saveCNow(); // durable on the GM before the client receives confirmation
     saveC();
@@ -25023,9 +25344,14 @@ function mpHostMsg(m, conn) {
     const id = String(m.me || '');
     if (!id) conn.me = null;
     else if (!CH.list.some(c => c.id === id)) return;
+    else if (conn.prole !== 'player') return mpYou(conn);
+    else if (!mpOwnerOk(id, conn)) return mpYou(conn, mpNotYours(id));
     else if (mpTaken(id, conn))
       return mpYou(conn, L2('Someone already plays this character.', 'Quelqu’un joue déjà ce personnage.'));
-    else conn.me = id;
+    else {
+      conn.me = id;
+      mpBind(id, conn);
+    }
     mpYou(conn);
     mpRender();
     return;
@@ -25217,6 +25543,12 @@ function mpClientMsg(m) {
     mpSetRole(m.role);
     MP.me = MP.prole === 'spec' ? null : m.me || null;
     handId = MP.me;
+    // a player back after a reload finds their own sheet open, not the list or someone else's
+    if (MP.me && !CH.active && CH.list.some(c => c.id === MP.me)) {
+      CH.active = MP.me;
+      C = CH.list.find(c => c.id === MP.me);
+      renderSheet();
+    } else if (CH.active) renderSheet();
     if (MP.createPending && MP.prole === 'player') mpSend({ type: 'create-char', ...MP.createPending });
     mpRemember();
     renderHand();
@@ -25326,6 +25658,7 @@ function mpClientMsg(m) {
   wRender();
   if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
+  MP.owners = m.owners && typeof m.owners === 'object' ? m.owners : {};
   shopRecv(m.shop);
   lootRecv(m.loot);
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
@@ -25627,6 +25960,7 @@ function mpRender(msg) {
           }).join('')
         : `<li class="small">${L2('Nobody yet.', 'Personne pour l’instant.')}</li>`
     }</ul>
+${mpOwnedHTML()}
 <p class="small">${L2('Players never see what you hide (eye tool), nor monster numbers. They see whether a monster is hurt.', 'Les joueurs ne voient jamais ce que tu caches (outil œil), ni les chiffres des monstres. Ils voient seulement si un monstre est blessé.')}</p>
 <div class="row"><button type="button" id="mp_link">${L2('Copy the invitation link', "Copier le lien d'invitation")}</button><button type="button" id="mp_stop">${L2('Close the game', 'Fermer la partie')}</button></div>`;
   } else {
@@ -25634,11 +25968,37 @@ function mpRender(msg) {
     B.innerHTML = `<p>${L2('Connected to game', 'Connecté à la partie')} <b class="mpcode">${MP.code}</b>${MP.got ? '' : ' …'} · ${L2(...ROLE_N[MP.prole])}</p>${
       spec
         ? `<p class="small">${L2('You follow the game without acting on it.', 'Tu suis la partie sans y agir.')}</p>`
-        : `${MP.me ? '' : `<p class="mppick">${L2('Choose your character to play:', 'Choisis ton personnage pour jouer :')}</p>`}<label class="small${MP.me ? '' : ' mpwant'}">${L2('My character', 'Mon personnage')} <select id="mp_me"><option value="">—</option>${CH.list.map(c => `<option value="${esc(c.id)}"${c.id === MP.me ? ' selected' : ''}>${esc(c.name || '?')}</option>`).join('')}</select></label>${MP.me && MP.got ? `<div class="row"><button type="button" id="mp_place" class="go">${tokens.some(k => k.cid === MP.me) ? L2('Place my token elsewhere', 'Reposer mon pion ailleurs') : L2('Place my token on the map', 'Poser mon pion sur la carte')}</button></div>` : ''}<p class="small">${L2('You can place and move your own token, roll, use your cards and spend your earned XP. The game master awards XP.', 'Tu peux poser et déplacer ton pion, lancer les dés, utiliser tes cartes et dépenser ton XP. Le MJ attribue l’XP.')}</p>`
+        : `${MP.me ? '' : `<p class="mppick">${L2('Choose your character to play:', 'Choisis ton personnage pour jouer :')}</p>`}<label class="small${MP.me ? '' : ' mpwant'}">${L2('My character', 'Mon personnage')} <select id="mp_me"><option value="">—</option>${CH.list
+            .map(c => {
+              const o = charOwner(c.id),
+                other =
+                  o &&
+                  c.id !== MP.me &&
+                  o.trim().toLowerCase() !==
+                    String(MP.name || '')
+                      .trim()
+                      .toLowerCase();
+              return `<option value="${esc(c.id)}"${c.id === MP.me ? ' selected' : ''}${other ? ' disabled' : ''}>${esc(c.name || '?')}${o ? ` (${esc(o)})` : ''}</option>`;
+            })
+            .join(
+              '',
+            )}</select></label>${MP.me && MP.got ? `<div class="row"><button type="button" id="mp_place" class="go">${tokens.some(k => k.cid === MP.me) ? L2('Place my token elsewhere', 'Reposer mon pion ailleurs') : L2('Place my token on the map', 'Poser mon pion sur la carte')}</button></div>` : ''}<p class="small">${L2('You can place and move your own token, roll, use your cards and spend your earned XP. The game master awards XP.', 'Tu peux poser et déplacer ton pion, lancer les dés, utiliser tes cartes et dépenser ton XP. Le MJ attribue l’XP.')}</p>`
     }<div class="row"><button type="button" id="mp_leave">${L2('Leave', 'Quitter')}</button></div>`;
   }
   if (MP.msg) B.insertAdjacentHTML('beforeend', `<p class="small mpmsg" aria-live="polite">${esc(MP.msg)}</p>`);
   if ($('play_workspace')?.dataset.ready) playSync();
+}
+// the GM's list of characters bound to a player, each with « Free » (WEB-005, Fred 9 December)
+function mpOwnedHTML() {
+  const o = mpOwnerNames(),
+    ids = Object.keys(o);
+  if (!ids.length) return '';
+  return `<p class="small mpown-h">${L2('Characters and their players', 'Personnages et leurs joueurs')}</p><ul class="mpown">${ids
+    .map(id => {
+      const c = CH.list.find(x => x.id === id);
+      return `<li><b>${esc((c && c.name) || '?')}</b> <span class="small">${esc(o[id] || '?')}</span><button type="button" data-mpfree="${esc(id)}" title="${L2('Another player may then take this character', 'Un autre joueur pourra alors prendre ce personnage')}">${L2('Free', 'Libérer')}</button></li>`;
+    })
+    .join('')}</ul>`;
 }
 function mpHostPeople() {
   return MP.conns.filter(c => c.open || MP.local);
@@ -25649,6 +26009,7 @@ document.getElementById('mp_card').addEventListener('click', e => {
   if (b.id === 'mp_host') mpHost();
   else if (b.id === 'mp_stop') mpStop();
   else if (b.id === 'mp_leave') mpLeave();
+  else if (b.dataset.mpfree != null && MP.role === 'host') mpUnbind(b.dataset.mpfree);
   else if (b.id === 'mp_place' && MP.me) {
     const ch = CH.list.find(c => c.id === MP.me);
     if (!ch) return;

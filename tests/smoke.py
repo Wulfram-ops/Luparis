@@ -1606,6 +1606,22 @@ def check_scene_layout(browser, url: str) -> None:
     boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
     check("the scene panels sit under the map, side by side",
           boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))
+    # the World tab on the same squares as Character › In play (Fred, 9 December)
+    aligned = ("(g => { const S = g.squareRows(), L = g.L, k = Object.keys(L), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];"
+               " return k.length > 2 && k.every(x => (L[x][1] - 1) % S === 0 && L[x][3] % S === 0) && k.every(x => k.every(y => x === y || !hit(L[x], L[y]))); })")
+    check("the scene panels sit on squares without overlapping", d(aligned + "(SQ_SCENE)"))
+    title = page.locator("#mo_card h3")
+    title.scroll_into_view_if_needed()
+    bb = title.bounding_box()
+    col0 = d("SQ_SCENE.L.mo[0]")
+    page.mouse.move(bb["x"] + 10, bb["y"] + 8)
+    page.mouse.down()
+    check("dragging a scene panel shows the square guides", page.locator("#play_aux .play-aux-body.gon").count() == 1)
+    page.mouse.move(bb["x"] + 10 - 4 * d("SQ_SCENE.squareRows()") * 8, bb["y"] + 8, steps=4)
+    page.mouse.up()
+    stored = json.loads(page.evaluate("localStorage.getItem('luparis-scene-grid-v1')") or "{}")
+    check("a scene panel moves by its title and its place is kept",
+          d("SQ_SCENE.L.mo[0]") != col0 and stored.get("table", {}).get("mo", [0])[0] == d("SQ_SCENE.L.mo[0]") and d(aligned + "(SQ_SCENE)"))
     check("the GM keeps the turn order buttons and values", page.locator("#in_gm").is_visible() and page.locator("#in_list .iv").count() == 3)
     before = d("JSON.stringify(INI)")
     d("(MP.role = 'player', document.body.classList.add('mp-player'), renderIni(), 1)")
@@ -1621,6 +1637,7 @@ def check_scene_layout(browser, url: str) -> None:
     cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
     check("the world map panels sit under the map",
           cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
+    check("the world map panels sit on the same squares", d(aligned.replace("k.length > 2", "k.length > 1") + "(SQ_WORLD)"))
     check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
     page.close()
 
@@ -2026,6 +2043,87 @@ def check_compendium_studio(browser, url, viewport=None) -> None:
 
 
 
+def check_char_owners(browser, url: str) -> None:
+    """WEB-005 (Fred, 9 December 2026): each character belongs to the player who takes it, checked by the host; a
+    player who reloads or comes back finds their own character without choosing it again; the GM can free it."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors: list[str] = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#multijoueur")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)  # noqa: E731
+    H("(() => { for (const [id, n] of [['ow-a', 'Aya'], ['ow-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); } saveC(); return 1; })()")
+    host.click("#mp_host")
+    host.wait_for_function("DBG('!!MP.code')")
+    code = H("MP.code")
+
+    def join(name):
+        # local mode shares one browser: forget the other tab's game so this one is a new player, not a second screen
+        host.evaluate("localStorage.removeItem('luparis-mp-last')")
+        pl = ctx.new_page()
+        pl.on("pageerror", lambda e: errors.append(str(e)))
+        pl.goto(url + "?debug=1&local=1#multijoueur")
+        pl.wait_for_function("typeof DBG === 'function'")
+        pl.fill("#mp_name", name)
+        pl.fill("#mp_code", code)
+        pl.click("#mp_jf button[type=submit]")
+        pl.wait_for_function("DBG('MP.got')")
+        return pl
+
+    lea = join("Léa")
+    lea.select_option("#mp_me", "ow-b")
+    host.wait_for_function("DBG(\"JSON.stringify(mpOwnerNames()) === JSON.stringify({ 'ow-b': 'Léa' })\")")
+    check("owners: the first player to take a character becomes its owner", True)
+    check("owners: the browser id never leaves the GM's computer",
+          "|" not in json.dumps(H("mpState().owners")) and "luparis-mp-owners" not in json.dumps(H("Object.keys(mpState())")))
+    tom = join("Tom")
+    tom.wait_for_function("DBG(\"(MP.owners || {})['ow-b'] === 'Léa'\")")
+    check("owners: another player sees the character as Léa's and cannot pick it",
+          tom.evaluate("document.querySelector('#mp_me option[value=\"ow-b\"]').disabled") is True
+          and "Léa" in tom.locator('#mp_me option[value="ow-b"]').inner_text())
+    lea.close()
+    host.wait_for_timeout(300)
+    tom.evaluate("DBG(\"mpSend({ type: 'claim', me: 'ow-b' })\")")
+    tom.wait_for_timeout(500)
+    check("owners: the host refuses someone else's character, even while its owner is away", tom.evaluate("DBG('MP.me')") is None
+          and "Léa" in tom.locator("#mp_box .mpmsg").inner_text())
+    tom.evaluate("DBG(`{ const c = CH.list.find(c => c.id === 'ow-b'); mpSend({ type: 'char', c: { ...c, name: 'Volé', notes: 'x' } }) }`)")
+    tom.wait_for_timeout(500)
+    check("owners: the host ignores changes sent for someone else's character", H("CH.list.find(c => c.id === 'ow-b').name") == "Bors")
+    tom.click('.tabs a[data-v="fiche"]')
+    tom.locator('[data-fv="sheet"]').click()
+    tom.locator('[data-open="ow-b"]').click()
+    tom.wait_for_timeout(200)
+    check("owners: a player sees another character's sheet read only",
+          tom.evaluate("document.getElementById('c_mods').inert && document.querySelector('#c_sheetv .shead').inert") is True
+          and "Léa" in tom.locator("#c_demo").inner_text())
+    # Léa comes back in a new tab (nothing kept in the tab): the GM gives her character back without a choice
+    lea = join("Léa")
+    lea.wait_for_function("DBG(\"MP.me === 'ow-b'\")")
+    check("owners: the owner coming back gets their character without choosing it", lea.evaluate("DBG('MP.me')") == "ow-b")
+    lea.reload()
+    lea.wait_for_function("typeof DBG === 'function' && DBG(\"MP.got && MP.me === 'ow-b'\")")
+    lea.wait_for_timeout(300)
+    lea.click('.tabs a[data-v="fiche"]')
+    lea.locator('[data-fv="sheet"]').click()
+    lea.wait_for_timeout(200)
+    check("owners: after a reload the full sheet opens on the player's own character, editable",
+          lea.evaluate("DBG(\"CH.active === 'ow-b'\")") is True and lea.locator("#c_name").input_value() == "Bors"
+          and lea.evaluate("document.getElementById('c_mods').inert") is False)
+    lea.fill("#c_name", "Bors le Brave")
+    host.wait_for_function("DBG(\"CH.list.find(c => c.id === 'ow-b').name === 'Bors le Brave'\")")
+    check("owners: the owner's changes still reach the GM", True)
+    host.locator('[data-mpfree="ow-b"]').click()
+    lea.wait_for_function("DBG('MP.me === null')")
+    check("owners: « Free » takes the character back from its player", H("JSON.stringify(mpOwnerNames())") == "{}")
+    tom.evaluate("DBG(\"mpSend({ type: 'claim', me: 'ow-b' })\")")
+    tom.wait_for_function("DBG(\"MP.me === 'ow-b'\")")
+    check("owners: once freed, another player may take it and becomes its owner", H("mpOwnerNames()['ow-b']") == "Tom")
+    check("owners: no page error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def run(chrome: str | None) -> None:
     srv, url = serve()
     with sync_playwright() as p:
@@ -2048,6 +2146,7 @@ def run(chrome: str | None) -> None:
         check_compendium_studio(browser, url)
         check_theme(browser, url)
         check_two_screens(browser, url)
+        check_char_owners(browser, url)
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         check_online_campaigns(browser, url)
@@ -3152,7 +3251,9 @@ def run(chrome: str | None) -> None:
         player = ctx.new_page()
         player.goto(url + "?debug=1&local=1")
         player.wait_for_timeout(800)
-        player.evaluate(f"DBG(\"mpJoin('{code}',{{me:'xp-test'}})\")")
+        # a name of her own: the newcomer below shares this browser, and the same browser with the same name is the
+        # same person (second screen, WEB-005), who would get her character back
+        player.evaluate(f"DBG(\"mpJoin('{code}',{{me:'xp-test',name:'Pia'}})\")")
         player.wait_for_timeout(1000)
         check("player joins the game", player.evaluate("DBG('MP.got')") is True)
         # WEB-006 G2: GM module "Monsters on the map"
@@ -3275,7 +3376,9 @@ def run(chrome: str | None) -> None:
               player.evaluate("x => DBG(x)", "(location.hash = '#carte', sceneApply(), !$('play_pane_in').hidden && $('play_pane_mo').hidden && $('play_pane_sn').hidden)") is True)
         player.click('.tabs a[data-v="fiche"]')
         player.locator('[data-fv="sheet"]').click()
-        player.locator('[data-open="xp-test"]').click()
+        # WEB-005 (9 December): the full sheet already shows the player's own character, no need to open it from the list
+        check("the player's full sheet opens on their own character", player.locator("#c_sheetv").is_visible()
+              and player.evaluate("DBG(\"CH.active === 'xp-test'\")") is True)
         host.evaluate("x => DBG(x)", "(WST.party = wGroups({ x: 512, y: 300 }), mpPush(), 1)")
         host.wait_for_timeout(700)
         check("the party flag on the world map reaches the players", player.evaluate("x => DBG(x)", "JSON.stringify(WST.party)") == '[{"id":"g1","n":"","x":512,"y":300}]')
