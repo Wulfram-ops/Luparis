@@ -266,6 +266,7 @@ function mpShowScene() {
   MP.frozen = null;
   MP.sceneN = CTXN || '';
   mpPushNow();
+  inkBroadcast();
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
@@ -280,6 +281,7 @@ function mpState() {
     rolls: v.rolls,
     party: WST.party,
     code: MP.code,
+    ...(MP.backstage ? {} : { ink: inkPublic() }),
   };
 }
 // WebRTC drops messages that are too big (large maps, many characters): cut them into pieces
@@ -619,7 +621,7 @@ function mpHostMsg(m, conn) {
   if (conn.prole === 'spec') return;
   // backstage: the map the GM has open is not the players' scene; their map actions are refused and their
   // view is put back to the scene they see
-  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env'].includes(m.type)) {
+  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env', 'ink', 'inkdel'].includes(m.type)) {
     return mpSendRev(mpState(), conn);
   }
   if (m.type === 'create-char') {
@@ -689,6 +691,9 @@ function mpHostMsg(m, conn) {
     const id = m.type === 'char' ? m.c && m.c.id : m.me;
     if (!id || conn.me !== id) return;
   }
+  if (m.type === 'hold') return holdHost(m, conn);
+  if (m.type === 'ink' || m.type === 'inkdel') return inkHost(m, conn);
+  if (m.type === 'cur') return curHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
   if (m.type === 'tpl' && m.T && TPLC[m.T.k] && conn.me) {
     const T = m.T,
@@ -764,7 +769,7 @@ function mpHostMsg(m, conn) {
   if (m.type === 'tokens') {
     for (const u of m.t || []) {
       const k = tokens.find(x => x.id === u.id && x.cid === m.me);
-      if (!k) continue;
+      if (!k || holdBlocks(k, conn)) continue;
       const n = tfp(k);
       if (fits(u.x, u.y, n, k.id)) {
         k.x = u.x;
@@ -844,6 +849,9 @@ function mpClientMsg(m) {
     setTimeout(mpLeave, 1500);
     return;
   }
+  if (m.type === 'hold') return holdRecv(m);
+  if (m.type === 'ink') return inkRecv(m.s);
+  if (m.type === 'cur') return curRecv(m);
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -959,6 +967,7 @@ function mpClientMsg(m) {
   // the party's position on the world map is the GM's: every player sees the same flag
   WST.party = wGroups(m.party);
   wRender();
+  if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
   if (CH.active && !CH.list.some(c => c.id === CH.active)) CH.active = null;
@@ -992,6 +1001,10 @@ function mpStop() {
   if (MP.role !== 'host') return;
   clearTimeout(mpT);
   MP_SENT = null;
+  HOLD.clear();
+  clearTimeout(holdTimer);
+  INK = [];
+  CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
   setTimeout(() => {
@@ -1120,6 +1133,7 @@ async function mpHost(code) {
         mpRender();
       });
       conn.on('close', () => {
+        holdDrop(conn);
         MP.conns = MP.conns.filter(c => c !== conn);
         MP.n = MP.conns.filter(c => c.open).length;
         mpRender();

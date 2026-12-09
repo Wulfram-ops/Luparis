@@ -500,6 +500,10 @@ let N = 16,
   OBJS = [],
   TPLS = [],
   TPLA = null,
+  HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
+  INK = [], // WEB-008: shared annotations (57h-ink.js)
+  inkLive = null,
+  CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
   ENV = {},
   CTX = null,
   CTXN = '',
@@ -1947,6 +1951,8 @@ function drawOverlay() {
     poly(tileCorners(vx, vy, Math.max(H[hover.x][hover.y], 0)), 'rgba(192,112,58,.32)', '#c0703a', 2);
   }
   if (typeof drawTplGhost === 'function') drawTplGhost();
+  drawInkLive();
+  drawCursors();
   if (typeof drawPlacePreview === 'function') drawPlacePreview();
   if (meas) drawMeas();
 }
@@ -2976,6 +2982,7 @@ function drawNow(partOk) {
   ctx.globalAlpha = 1;
   drawFloat();
   if (typeof drawTpls === 'function') drawTpls();
+  drawInks();
   drawMarks();
   drawFog();
   if (part) {
@@ -5347,6 +5354,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
     ctx.arc(cx, cy0, r + 4, 0, 7);
     ctx.stroke();
   }
+  holdLabel(k, cx, cy0, r);
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -5667,7 +5675,8 @@ function tokCell(k, c) {
     }
   return bx === c.x && by === c.y;
 }
-function drawTokAt(k) {
+// where a token stands in view coordinates: centre of its footprint, height and scale
+function tokPlace(k) {
   const n = tfp(k);
   let sx = 0,
     sy = 0,
@@ -5680,7 +5689,10 @@ function drawTokAt(k) {
       hm = Math.max(hm, H[i][j]);
     }
   const hh = n === 1 && H[k.x][k.y] < 0 ? -0.5 : Math.max(hm, 0);
-  drawTok(k, sx / (n * n), sy / (n * n), hh, n === 1 && k.sz === 'T' ? 0.62 : n);
+  return [sx / (n * n), sy / (n * n), hh, n === 1 && k.sz === 'T' ? 0.62 : n];
+}
+function drawTokAt(k) {
+  drawTok(k, ...tokPlace(k));
 }
 function nextName(t) {
   const n = tokens.filter(k => k.t === t).length + 1;
@@ -5965,6 +5977,10 @@ cv.addEventListener('pointerdown', e => {
     tplClick(c);
     return;
   }
+  if (tool === 'ink' && e.button === 0 && c) {
+    if (inkDown(mx, my)) cv.setPointerCapture(e.pointerId);
+    return;
+  }
   // a player opens or closes a door, pulls a lever
   if (tool === 'move' && e.button === 0 && c && MP.role === 'player' && MP.prole !== 'spec' && tokAt(c) < 0) {
     const oi = objAt(c.x, c.y);
@@ -6014,6 +6030,7 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'move' && !inv) {
     const i = tokAt(c);
     if (i >= 0) {
+      if (!holdStart(tokens[i])) return;
       drag = i;
       meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
       draw();
@@ -6056,6 +6073,8 @@ cv.addEventListener('pointermove', e => {
   const [mx, my] = pos(e),
     c = pick(mx, my);
   hover = c;
+  curMove(c ? inkPt(mx, my) : null);
+  if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
     const k = [...held].pop();
     setH(c, KH[k]);
@@ -6091,6 +6110,7 @@ cv.addEventListener('pointermove', e => {
   else draw();
 });
 const end = () => {
+  if (inkUp()) return;
   if (drag !== null) setTimeout(draw, 0);
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
@@ -6115,6 +6135,7 @@ const end = () => {
     selTok = tokens[drag].id;
     renderTok();
   }
+  if (drag !== null) holdEnd(tokens[drag]);
   if (painting || drag !== null) save();
   painting = null;
   drag = null;
@@ -6130,6 +6151,7 @@ cv.addEventListener('pointerup', end);
 cv.addEventListener('pointercancel', end);
 cv.addEventListener('pointerleave', () => {
   hover = null;
+  curMove(null);
   drawLite();
 });
 cv.addEventListener('dblclick', e => {
@@ -11451,6 +11473,8 @@ setTimeout(jrWake);
 // ---- 40-table.js
 Object.assign(T.en, {
   t_tpl: 'Zone',
+  t_ink: '✏ Pencil',
+  ink_clear: 'Erase',
   tpl_zones: 'Effect zones',
   mp_title: 'Multiplayer',
   map_templates: 'Map templates',
@@ -11549,6 +11573,8 @@ Object.assign(T.en, {
 });
 Object.assign(T.fr, {
   t_tpl: 'Zone',
+  t_ink: '✏ Crayon',
+  ink_clear: 'Effacer',
   tpl_zones: "Zones d'effet",
   mp_title: 'Multijoueur',
   map_templates: 'Modèles de cartes',
@@ -17227,6 +17253,10 @@ function toolHint() {
       'Glisse un rectangle ou peins au pinceau pour révéler ou cacher. Les joueurs ne reçoivent rien de ce qui est sous le brouillard.',
     ],
     env: ['Paint a hazard with its DC.', 'Peins un danger avec son DD.'],
+    ink: [
+      'Draw on the scene: everyone sees it. Erase removes your strokes (the GM erases them all).',
+      'Dessine sur la scène : tout le monde le voit. Effacer retire tes traits (le MJ les efface tous).',
+    ],
     tpl: [
       'Circle, sphere, cube: one click. Cone, line: origin, then direction.',
       'Cercle, sphère, cube : un clic. Cône, ligne : origine, puis direction.',
@@ -17409,6 +17439,30 @@ function tplTokens(T) {
     return false;
   });
 }
+// centre and radius of a token on screen, as drawTok0 draws it
+function tokDisc(k) {
+  const [vx, vy, hh, sc] = tokPlace(k),
+    [cx, cy] = scr(vx + 0.5, vy + 0.5, hh);
+  return [cx, cy, TW * 0.38 * (sc > 1 ? sc * 0.82 : sc)];
+}
+// WEB-008: every token caught in the template gets a ring of its colour (placed or still aimed)
+function tplRings(T, col) {
+  ctx.save();
+  ctx.lineWidth = Math.max(2, TW * 0.07);
+  ctx.setLineDash([Math.max(3, TW * 0.12), Math.max(2, TW * 0.08)]);
+  for (const k of tplTokens(T)) {
+    const [cx, cy, r] = tokDisc(k);
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 3, 0, 7);
+    ctx.stroke();
+    ctx.lineDashOffset = Math.max(2, TW * 0.08);
+    ctx.strokeStyle = `rgb(${col})`;
+    ctx.stroke();
+    ctx.lineDashOffset = 0;
+  }
+  ctx.restore();
+}
 function tplLabel(T) {
   const n = tplTokens(T).length;
   return `${tr(TPLK[T.k])} ${T.s} ft · ${n} ${L2(n === 1 ? 'target' : 'targets', n > 1 ? 'cibles' : 'cible')}`;
@@ -17430,6 +17484,7 @@ function drawTpl0(T, ghost) {
     poly(tileCorners(vx, vy, h), `rgba(${col},${ghost ? 0.2 : 0.3})`, `rgba(${col},.85)`, ghost ? 1 : 1.4);
   }
   if (T.x < 0 || T.y < 0 || T.x >= N || T.y >= N) return;
+  tplRings(T, col);
   const [cx, cy] = ctr(T);
   if (T.k === 'sphere') {
     const r = (T.s / 5) * TW * 0.72;
@@ -17933,7 +17988,7 @@ document.getElementById('img_card').addEventListener('contextmenu', e => {
 
 // ---- two modes on the map: Play (tokens, combat, zones) and Edit (terrain, objects, buildings)
 const MODE_T = {
-  play: ['move', 'measure', 'tpl', 'env'],
+  play: ['move', 'measure', 'tpl', 'ink', 'env'],
   edit: ['shift', 'up', 'down', 'flat', 'surf', 'env', 'obj', 'pref', 'mark', 'hide'],
 };
 function setMode(m, savePreference = true) {
@@ -19775,6 +19830,372 @@ function partySoon() {
     renderTok();
     draw();
   });
+}
+// ---- 57g-hold.js
+// ---- WEB-005: light lock on a token being dragged (ROADMAP §1.2 « verrou léger pendant qu'un token est tenu »)
+// The host is the authority. Whoever starts dragging a token holds it until they let go: nobody else can grab it
+// meanwhile, and everyone else sees who holds it. A hold ends on release, when its tab leaves, or after HOLD_TTL.
+// Only token ids and the holder's name travel; hidden tokens are never announced to players.
+const HOLD_TTL = 20000;
+// HOLD (05-state.js): token id → { n: name shown, me: holder's character id ('' for the GM), c: conn or 'gm', t }
+let holdTimer = null;
+
+function holdMine(h) {
+  if (!h) return true;
+  if (MP.role === 'host') return h.c === 'gm';
+  return !!MP.me && h.me === MP.me;
+}
+function holdFresh(h) {
+  return !!h && (MP.role !== 'host' || Date.now() - h.t < HOLD_TTL);
+}
+// may this browser start dragging token k? false = someone else holds it
+function holdFree(k) {
+  const h = k && HOLD.get(k.id);
+  return !holdFresh(h) || holdMine(h);
+}
+function holdName(conn) {
+  const ch = conn && conn.me && CH.list.find(c => c.id === conn.me);
+  return ch ? ch.name : L2('A player', 'Un joueur');
+}
+// host: share the current holds with everyone (names only, never a hidden token)
+function holdBroadcast() {
+  if (MP.role !== 'host') return;
+  const now = Date.now();
+  for (const [id, h] of HOLD) if (now - h.t >= HOLD_TTL) HOLD.delete(id);
+  const hid = new Set(tokens.filter(k => k.hid).map(k => k.id)),
+    h = [...HOLD].filter(([id]) => !hid.has(id)).map(([id, x]) => [id, x.n, x.me]);
+  mpSend({ type: 'hold', h });
+  clearTimeout(holdTimer);
+  if (HOLD.size) holdTimer = setTimeout(() => (holdBroadcast(), draw()), HOLD_TTL);
+}
+// called when a drag starts (true = go on) and when it ends
+function holdStart(k) {
+  if (!MP.role || !k) return true;
+  if (!holdFree(k)) {
+    const h = HOLD.get(k.id);
+    info.textContent = L2(`${h.n} is moving this token.`, `${h.n} déplace ce pion.`);
+    return false;
+  }
+  if (MP.role === 'host') {
+    HOLD.set(k.id, { n: L2('GM', 'MJ'), me: '', c: 'gm', t: Date.now() });
+    holdBroadcast();
+  } else mpSend({ type: 'hold', id: k.id, on: 1 });
+  return true;
+}
+function holdEnd(k) {
+  if (!MP.role || !k) return;
+  if (MP.role === 'host') {
+    const h = HOLD.get(k.id);
+    if (h && h.c === 'gm') {
+      HOLD.delete(k.id);
+      holdBroadcast();
+    }
+  } else mpSend({ type: 'hold', id: k.id, on: 0 });
+}
+// host: a player takes or lets go of one of their own tokens
+function holdHost(m, conn) {
+  const k = tokens.find(x => x.id === m.id);
+  if (!k || !conn.me || k.cid !== conn.me || conn.prole === 'spec') return;
+  const h = HOLD.get(k.id);
+  if (m.on) {
+    if (holdFresh(h) && h.c !== conn) return holdBroadcast(); // already held: the player gets the current holds
+    HOLD.set(k.id, { n: holdName(conn), me: conn.me, c: conn, t: Date.now() });
+  } else if (h && h.c === conn) HOLD.delete(k.id);
+  else return;
+  holdBroadcast();
+  draw();
+}
+// host: is a move of token k by conn refused because someone else holds it?
+function holdBlocks(k, conn) {
+  const h = k && HOLD.get(k.id);
+  return holdFresh(h) && h.c !== conn;
+}
+// host: a tab left, its holds go with it
+function holdDrop(conn) {
+  let any = false;
+  for (const [id, h] of HOLD)
+    if (h.c === conn) {
+      HOLD.delete(id);
+      any = true;
+    }
+  if (any) {
+    holdBroadcast();
+    draw();
+  }
+}
+// player: the host's list of holds
+function holdRecv(m) {
+  HOLD = new Map(
+    (Array.isArray(m.h) ? m.h : [])
+      .filter(e => Array.isArray(e) && typeof e[0] === 'string')
+      .map(([id, n, me]) => [id, { n: String(n || '').slice(0, 60), me: String(me || '') }]),
+  );
+  draw();
+}
+// drawn over a held token for everyone but the holder: a hand-written name tag
+function holdLabel(k, cx, cy, r) {
+  const h = HOLD.get(k.id);
+  if (!holdFresh(h) || holdMine(h)) return;
+  ctx.save();
+  ctx.font = `700 ${Math.max(10, Math.min(14, TW * 0.28))}px "Alegreya Sans",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  const tx = '✋ ' + h.n,
+    y = cy - r - Math.max(10, TW * 0.3); // above the health bar
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255,255,255,.9)';
+  ctx.strokeText(tx, cx, y);
+  ctx.fillStyle = '#1d1a17';
+  ctx.fillText(tx, cx, y);
+  ctx.restore();
+}
+// ---- 57h-ink.js
+// ---- WEB-008: shared annotations (« crayon d'annotation partagé », ROADMAP §2 « Carte de bataille »)
+// The ✏ Pencil tool draws freehand strokes on the scene; everyone at the table sees them. They belong to the
+// open map on the GM's side, live only for the game (never saved, never in undo) and go through the host, which
+// keeps the list and sends it whole. Erase removes your own strokes; the GM's Erase removes every stroke.
+// INK and inkLive live in 05-state.js: INK = [{ id, by: character id ('' = GM), m: map context (host only), p }].
+const INK_MAX = 200, // strokes on one map
+  INK_PER = 40, // strokes per player
+  INK_PTS = 400; // points per stroke
+const INK_COLS = ['#2b5c9c', '#3f7d3a', '#8a4fb0', '#b0662a', '#1f7f86', '#9c2f6b'];
+
+// screen position → point on the board, in squares (the same for every rotation)
+function inkPt(mx, my) {
+  const vx = (mx - ox) / TW,
+    vy = (my - oy) / TW,
+    p = [
+      [vx, vy],
+      [vy, N - vx],
+      [N - vx, N - vy],
+      [N - vy, vx],
+    ][rot] || [vx, vy];
+  return p.map(v => Math.round(Math.max(0, Math.min(N, v)) * 100) / 100);
+}
+function inkScr([x, y]) {
+  const v = [
+    [x, y],
+    [N - y, x],
+    [N - x, N - y],
+    [y, N - x],
+  ][rot] || [x, y];
+  return scr(v[0], v[1], 0);
+}
+function inkCol(by) {
+  if (!by) return '#8b1e12';
+  let h = 0;
+  for (const ch of String(by)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return INK_COLS[h % INK_COLS.length];
+}
+function inkKey() {
+  return CTX || '';
+}
+// a stroke as it may be kept: 2 to INK_PTS points inside the board
+function inkPts(p) {
+  if (!Array.isArray(p) || p.length < 2) return null;
+  const out = [];
+  for (const q of p.slice(0, INK_PTS)) {
+    if (!Array.isArray(q) || !Number.isFinite(+q[0]) || !Number.isFinite(+q[1])) return null;
+    out.push([
+      Math.max(0, Math.min(N, Math.round(+q[0] * 100) / 100)),
+      Math.max(0, Math.min(N, Math.round(+q[1] * 100) / 100)),
+    ]);
+  }
+  return out;
+}
+// the strokes everyone sees: those of the open map (the host's) or the list received from the host
+function inkShown() {
+  return MP.role === 'player' ? INK : INK.filter(s => s.m === inkKey());
+}
+function inkPublic() {
+  return inkShown().map(({ id, by, p }) => ({ id, by, p }));
+}
+function inkBroadcast() {
+  if (MP.role !== 'host' || MP.backstage) return;
+  mpSend({ type: 'ink', s: inkPublic() });
+}
+function inkKeep(by, p) {
+  const here = inkShown();
+  if (here.length >= INK_MAX || (by && here.filter(s => s.by === by).length >= INK_PER)) return false;
+  INK.push({ id: tid(), by, m: inkKey(), p });
+  return true;
+}
+function inkStroke(s, live) {
+  if (!s.p || s.p.length < 2) return;
+  const pts = s.p.map(inkScr);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2,
+      my = (pts[i][1] + pts[i + 1][1]) / 2;
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  ctx.lineTo(pts.at(-1)[0], pts.at(-1)[1]);
+  const w = Math.max(2, TW * 0.07);
+  ctx.strokeStyle = 'rgba(255,255,255,.8)';
+  ctx.lineWidth = w + 3;
+  ctx.stroke();
+  ctx.strokeStyle = inkCol(s.by);
+  ctx.globalAlpha = live ? 0.7 : 0.92;
+  ctx.lineWidth = w;
+  ctx.stroke();
+  ctx.restore();
+}
+function drawInks() {
+  for (const s of inkShown()) inkStroke(s);
+}
+function drawInkLive() {
+  if (inkLive) inkStroke({ by: MP.role === 'player' ? MP.me : '', p: inkLive.p }, true);
+}
+// pointer: start, extend and finish a stroke
+function inkDown(mx, my) {
+  if (MP.role === 'player' && (MP.prole === 'spec' || !MP.me)) return false;
+  inkLive = { p: [inkPt(mx, my)] };
+  return true;
+}
+function inkMove(mx, my) {
+  if (!inkLive) return false;
+  const q = inkPt(mx, my),
+    l = inkLive.p.at(-1);
+  if (Math.hypot(q[0] - l[0], q[1] - l[1]) >= 0.12 && inkLive.p.length < INK_PTS) inkLive.p.push(q);
+  return true;
+}
+function inkUp() {
+  if (!inkLive) return false;
+  const p = inkPts(inkLive.p);
+  inkLive = null;
+  if (p) {
+    if (MP.role === 'player') mpSend({ type: 'ink', p });
+    else if (inkKeep('', p)) inkBroadcast();
+  }
+  draw();
+  return true;
+}
+function inkClear() {
+  if (MP.role === 'player') {
+    if (MP.prole === 'spec') return;
+    INK = INK.filter(s => s.by !== MP.me);
+    mpSend({ type: 'inkdel' });
+  } else {
+    INK = INK.filter(s => s.m !== inkKey());
+    inkBroadcast();
+  }
+  draw();
+}
+// host: a player's stroke, or their « Erase »
+function inkHost(m, conn) {
+  if (!conn.me || conn.prole === 'spec') return;
+  if (m.type === 'inkdel') INK = INK.filter(s => !(s.by === conn.me && s.m === inkKey()));
+  else {
+    const p = inkPts(m.p);
+    if (!p || !inkKeep(conn.me, p)) return inkBroadcast();
+  }
+  inkBroadcast();
+  draw();
+}
+// player: the host's list
+function inkRecv(list) {
+  INK = (Array.isArray(list) ? list : [])
+    .slice(0, INK_MAX)
+    .map(s => s && { id: String(s.id || ''), by: String(s.by || ''), p: inkPts(s.p) })
+    .filter(s => s && s.p);
+  draw();
+}
+document.getElementById('ink_clear').addEventListener('click', inkClear);
+// ---- 57i-cursors.js
+// ---- WEB-005: the others' cursors on the scene (ROADMAP §1.2 « curseurs et sélections des autres participants »)
+// While a game runs, each player and the GM see where the others point on the battle map: a small arrow with
+// the name, in the colour of that player's pencil (57h-ink.js). Positions are in squares (inkPt), sent at most
+// ~12 times a second through the host, which relays them. The GM's cursor is never sent over the fog, nor
+// while the GM prepares another map backstage. Spectators watch without a cursor of their own.
+// CURS (05-state.js): id → { n: name, by: character id ('' = GM), p: [x, y], t }
+const CUR_EVERY = 80, // ms between two sends
+  CUR_TTL = 4000; // a cursor that stops moving disappears
+let curLast = 0,
+  curNext = null,
+  curT = null;
+
+function curSendable() {
+  return (MP.role === 'host' && !MP.backstage) || (MP.role === 'player' && MP.prole !== 'spec' && !!MP.me);
+}
+// the local pointer moved (p = point in squares) or left the map (null)
+function curMove(p) {
+  if (!curSendable()) return;
+  if (p && MP.role === 'host' && fogAt(Math.floor(p[0]), Math.floor(p[1]))) p = null;
+  curNext = { p };
+  const wait = CUR_EVERY - (Date.now() - curLast);
+  if (wait <= 0) return curFlush();
+  clearTimeout(curT);
+  curT = setTimeout(curFlush, wait);
+}
+function curFlush() {
+  if (!curNext) return;
+  const { p } = curNext;
+  curNext = null;
+  curLast = Date.now();
+  if (MP.role === 'host') mpSend({ type: 'cur', id: 'gm', n: L2('GM', 'MJ'), by: '', p });
+  else mpSend({ type: 'cur', p });
+}
+function curPt(p) {
+  return Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1])
+    ? [Math.max(0, Math.min(N, +p[0])), Math.max(0, Math.min(N, +p[1]))]
+    : null;
+}
+// host: a player's cursor, relayed to everyone else under their character's name
+function curHost(m, conn) {
+  if (!conn.me || conn.prole === 'spec' || MP.backstage) return;
+  const id = String(conn.uid || conn.peer || conn.connectionId || conn.me),
+    p = curPt(m.p),
+    o = { type: 'cur', id, n: holdName(conn), by: conn.me, p };
+  for (const c of MP.conns) if (c !== conn) mpSend(o, c);
+  curRecv(o);
+}
+function curRecv(m) {
+  const id = String(m.id || '');
+  if (!id) return;
+  const p = curPt(m.p);
+  if (!p) CURS.delete(id);
+  else CURS.set(id, { n: String(m.n || '').slice(0, 60), by: String(m.by || ''), p, t: Date.now() });
+  drawLite();
+}
+function drawCursors() {
+  if (!CURS.size) return;
+  const now = Date.now();
+  ctx.save();
+  ctx.font = `700 ${Math.max(10, Math.min(13, TW * 0.26))}px "Alegreya Sans",sans-serif`;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  for (const [id, c] of CURS) {
+    if (now - c.t > CUR_TTL) {
+      CURS.delete(id);
+      continue;
+    }
+    const [x, y] = inkScr(c.p),
+      col = inkCol(c.by),
+      s = Math.max(10, Math.min(16, TW * 0.32));
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y + s);
+    ctx.lineTo(x + s * 0.3, y + s * 0.72);
+    ctx.lineTo(x + s * 0.72, y + s * 0.72);
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeText(c.n, x + s * 0.6, y + s * 0.75);
+    ctx.fillText(c.n, x + s * 0.6, y + s * 0.75);
+  }
+  ctx.restore();
+  if (CURS.size) {
+    clearTimeout(drawCursors.t);
+    drawCursors.t = setTimeout(drawLite, CUR_TTL);
+  }
 }
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
@@ -23049,6 +23470,7 @@ function mpShowScene() {
   MP.frozen = null;
   MP.sceneN = CTXN || '';
   mpPushNow();
+  inkBroadcast();
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
@@ -23063,6 +23485,7 @@ function mpState() {
     rolls: v.rolls,
     party: WST.party,
     code: MP.code,
+    ...(MP.backstage ? {} : { ink: inkPublic() }),
   };
 }
 // WebRTC drops messages that are too big (large maps, many characters): cut them into pieces
@@ -23402,7 +23825,7 @@ function mpHostMsg(m, conn) {
   if (conn.prole === 'spec') return;
   // backstage: the map the GM has open is not the players' scene; their map actions are refused and their
   // view is put back to the scene they see
-  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env'].includes(m.type)) {
+  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env', 'ink', 'inkdel'].includes(m.type)) {
     return mpSendRev(mpState(), conn);
   }
   if (m.type === 'create-char') {
@@ -23472,6 +23895,9 @@ function mpHostMsg(m, conn) {
     const id = m.type === 'char' ? m.c && m.c.id : m.me;
     if (!id || conn.me !== id) return;
   }
+  if (m.type === 'hold') return holdHost(m, conn);
+  if (m.type === 'ink' || m.type === 'inkdel') return inkHost(m, conn);
+  if (m.type === 'cur') return curHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
   if (m.type === 'tpl' && m.T && TPLC[m.T.k] && conn.me) {
     const T = m.T,
@@ -23547,7 +23973,7 @@ function mpHostMsg(m, conn) {
   if (m.type === 'tokens') {
     for (const u of m.t || []) {
       const k = tokens.find(x => x.id === u.id && x.cid === m.me);
-      if (!k) continue;
+      if (!k || holdBlocks(k, conn)) continue;
       const n = tfp(k);
       if (fits(u.x, u.y, n, k.id)) {
         k.x = u.x;
@@ -23627,6 +24053,9 @@ function mpClientMsg(m) {
     setTimeout(mpLeave, 1500);
     return;
   }
+  if (m.type === 'hold') return holdRecv(m);
+  if (m.type === 'ink') return inkRecv(m.s);
+  if (m.type === 'cur') return curRecv(m);
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -23742,6 +24171,7 @@ function mpClientMsg(m) {
   // the party's position on the world map is the GM's: every player sees the same flag
   WST.party = wGroups(m.party);
   wRender();
+  if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
   if (CH.active && !CH.list.some(c => c.id === CH.active)) CH.active = null;
@@ -23775,6 +24205,10 @@ function mpStop() {
   if (MP.role !== 'host') return;
   clearTimeout(mpT);
   MP_SENT = null;
+  HOLD.clear();
+  clearTimeout(holdTimer);
+  INK = [];
+  CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
   setTimeout(() => {
@@ -23903,6 +24337,7 @@ async function mpHost(code) {
         mpRender();
       });
       conn.on('close', () => {
+        holdDrop(conn);
         MP.conns = MP.conns.filter(c => c !== conn);
         MP.n = MP.conns.filter(c => c.open).length;
         mpRender();

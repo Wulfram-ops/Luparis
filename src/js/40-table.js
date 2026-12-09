@@ -1,5 +1,7 @@
 Object.assign(T.en, {
   t_tpl: 'Zone',
+  t_ink: '✏ Pencil',
+  ink_clear: 'Erase',
   tpl_zones: 'Effect zones',
   mp_title: 'Multiplayer',
   map_templates: 'Map templates',
@@ -98,6 +100,8 @@ Object.assign(T.en, {
 });
 Object.assign(T.fr, {
   t_tpl: 'Zone',
+  t_ink: '✏ Crayon',
+  ink_clear: 'Effacer',
   tpl_zones: "Zones d'effet",
   mp_title: 'Multijoueur',
   map_templates: 'Modèles de cartes',

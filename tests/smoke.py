@@ -771,6 +771,84 @@ def check_two_screens(browser, url: str) -> None:
           dup.evaluate("DBG('MP.uid')") != uid and dup.evaluate("DBG('MP.me')") == "two-scr"
           and first.evaluate("DBG('MP.me')") == "two-scr"
           and host.evaluate("DBG(`MP.conns.filter(c => c.me === 'two-scr').length`)") == 3)
+    # WEB-005: a light lock on a token being dragged; the host decides, everyone sees who holds it
+    host.evaluate("DBG(`tokens.push({id:'hk1',x:2,y:2,t:'pj',cid:'two-scr',n:'1',hp:3,hpMax:3,init:0}), save()`)")
+    first.wait_for_timeout(600)
+    tok = "tokens.find(k => k.id === 'hk1')"
+    check("lock: the player starts dragging their token", first.evaluate(f"DBG(`holdStart({tok})`)") is True)
+    host.wait_for_timeout(400)
+    check("lock: the GM cannot grab a token a player is moving",
+          host.evaluate(f"DBG(`holdFree({tok})`)") is False and host.evaluate(f"DBG(`holdStart({tok})`)") is False
+          and "Iris" in host.evaluate("DBG(`HOLD.get('hk1').n`)"))
+    check("lock: the player's second screen is not locked out of their own token", second.evaluate(f"DBG(`holdFree({tok})`)") is True)
+    first.evaluate(f"DBG(`holdEnd({tok})`)")
+    host.wait_for_timeout(400)
+    check("lock: letting go frees the token", host.evaluate(f"DBG(`holdFree({tok})`)") is True)
+    check("lock: the GM takes it once it is free", host.evaluate(f"DBG(`holdStart({tok})`)") is True)
+    first.wait_for_timeout(400)
+    check("lock: the player's tab shows the GM holding the token and refuses to drag it",
+          first.evaluate("DBG(`HOLD.get('hk1') && HOLD.get('hk1').me === ''`)") is True and first.evaluate(f"DBG(`holdFree({tok})`)") is False)
+    first.evaluate(f"DBG(`({tok}).x = 6, mpPlayerSave()`)")
+    host.wait_for_timeout(400)
+    check("lock: the host refuses a player's move of a token the GM holds", host.evaluate(f"DBG(`({tok}).x`)") == 2)
+    host.evaluate(f"DBG(`holdEnd({tok})`)")
+    first.wait_for_timeout(400)
+    check("lock: once the GM lets go, the player can drag it again", first.evaluate(f"DBG(`holdFree({tok})`)") is True)
+    host.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'hk1'), save()`)")
+    # WEB-008: shared annotations. The GM draws with the mouse, a player draws too; everyone sees both
+    host.evaluate("location.hash = '#carte'")
+    host.wait_for_timeout(300)
+    host.evaluate("DBG(`setMode('play'), setTool('ink')`)")
+    check("pencil: the tool and its Erase button show in Play", host.locator('#tools [data-t="ink"]').is_visible() and host.locator("#ink_clear").is_visible())
+    box = host.locator("#stage canvas").first.bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    host.mouse.move(cx - 60, cy)
+    host.mouse.down()
+    for i in range(1, 7):
+        host.mouse.move(cx - 60 + i * 20, cy + (i % 2) * 15)
+    host.mouse.up()
+    host.wait_for_timeout(300)
+    check("pencil: a mouse stroke becomes one GM stroke", host.evaluate("DBG(`inkShown().length === 1 && INK[0].by === '' && INK[0].p.length >= 4`)") is True)
+    first.wait_for_timeout(300)
+    check("pencil: the players receive the GM's stroke", first.evaluate("DBG(`INK.length === 1 && INK[0].by === ''`)") is True)
+    first.evaluate("location.hash = '#carte'")
+    first.wait_for_timeout(300)
+    first.evaluate("DBG(`inkDown(...scr(2, 2, 0)), inkMove(...scr(3, 2, 0)), inkMove(...scr(4, 3, 0)), inkUp()`)")
+    host.wait_for_timeout(400)
+    check("pencil: a player's stroke goes through the host, tagged with their character",
+          host.evaluate("DBG(`inkShown().filter(s => s.by === 'two-scr').length`)") == 1
+          and second.evaluate("DBG(`INK.length`)") == 2)
+    check("pencil: a stroke is kept in squares, whatever the rotation",
+          host.evaluate("DBG(`(()=>{const o=rot;try{const p=[2.5,3.25];return [0,1,2,3].every(r=>{rot=r;const q=inkPt(...inkScr(p));return Math.abs(q[0]-p[0])<0.02&&Math.abs(q[1]-p[1])<0.02})}finally{rot=o}})()`)") is True)
+    check("pencil: a broken stroke from a player is refused", host.evaluate("DBG(`inkPts([[1,1]]) === null && inkPts([[1,'x'],[2,2]]) === null`)") is True)
+    first.evaluate("DBG(`inkClear()`)")
+    host.wait_for_timeout(400)
+    check("pencil: a player's Erase removes only their strokes", host.evaluate("DBG(`inkShown().length === 1 && INK[0].by === ''`)") is True)
+    host.locator("#ink_clear").click()
+    first.wait_for_timeout(400)
+    check("pencil: the GM's Erase removes every stroke for everyone",
+          host.evaluate("DBG(`inkShown().length`)") == 0 and first.evaluate("DBG(`INK.length`)") == 0)
+    host.evaluate("DBG(`setTool('move')`)")
+    # WEB-005: the others' cursors, relayed by the host; the GM's never over the fog
+    first.evaluate("DBG(`curMove([3.5, 4.5])`)")
+    host.wait_for_timeout(400)
+    check("cursors: the GM sees a player's cursor with their name",
+          host.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr' && c.n === 'Iris' && c.p[0] === 3.5)`)") is True)
+    check("cursors: the host relays it to the others, not back to its author",
+          second.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr')`)") is True
+          and first.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr')`)") is False)
+    host.evaluate("DBG(`curMove([2.2, 2.2])`)")
+    first.wait_for_timeout(400)
+    check("cursors: the players see the GM's cursor", first.evaluate("DBG(`CURS.has('gm') && CURS.get('gm').by === ''`)") is True)
+    host.evaluate("DBG(`fogAll(1)`)")
+    host.wait_for_timeout(200)
+    host.evaluate("DBG(`curMove([5.5, 5.5])`)")
+    first.wait_for_timeout(400)
+    check("cursors: the GM's cursor over the fog is not sent", first.evaluate("DBG(`CURS.has('gm')`)") is False)
+    host.evaluate("DBG(`fogAll(0)`)")
+    first.evaluate("DBG(`curMove(null)`)")
+    host.wait_for_timeout(300)
+    check("cursors: leaving the map removes the cursor", host.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr')`)") is False)
     # the active scene: backstage keeps the players on their scene while the GM prepares another one;
     # « Show the players » sends the open map and calls them to it
     HD = lambda js: host.evaluate("x => DBG(x)", js)  # noqa: E731
@@ -2405,6 +2483,7 @@ def run(chrome: str | None) -> None:
             } finally { H = oldH; rot = oldRot; }
         })()"""))
         check("square radius two has 13 cells", D("tplCells({k:'circle',x:5,y:5,s:10,a:0}).length===13"))
+        check("tokens caught in a template get a ring at their centre", D("""(()=>{const old=tokens;try{tokens=[{id:'r1',t:'mon',x:5,y:6,hp:3,hpMax:3},{id:'r2',t:'pj',x:12,y:12,hp:3,hpMax:3}];const T={k:'circle',x:5,y:5,s:10,a:0};const seen=[],arc=ctx.arc;ctx.arc=function(x,y,r,...a){seen.push([x,y,r]);return arc.call(this,x,y,r,...a)};try{tplRings(T,'255,140,40')}finally{ctx.arc=arc}const [cx,cy,r]=tokDisc(tokens[0]),[sx,sy]=scr(...view(5,6).map(v=>v+0.5),Math.max(H[5][6],0));return tplTokens(T).length===1&&seen.length===1&&Math.abs(seen[0][0]-cx)<1e-6&&Math.abs(seen[0][1]-cy)<1e-6&&Math.abs(cx-sx)<1e-6&&Math.abs(cy-sy)<1e-6&&seen[0][2]>r}finally{tokens=old}})()"""))
         check("four rotations round trip", D("(()=>{const old=rot;try{for(rot=0;rot<4;rot++){const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{rot=old}})()"))
         check("hex-era saves retain cells and entities", D("""(()=>{const original=JSON.parse(JSON.stringify(memStateNow()));try{for(const grid of ['hex','hex-offset']){const d={...original,grid,rot:5};if(!applyState(d))return false;const s=memStateNow();if(s.grid!=='square'||rot<0||rot>3)return false;for(const k of ['N','H','F','tokens','marks','objs','env','ini'])if(JSON.stringify(s[k])!==JSON.stringify(original[k]))return false;}return true;}finally{applyState(original);layout();}})()"""))
         # The scene keeps the map and the table panels side by side (one under the other on narrow screens).
