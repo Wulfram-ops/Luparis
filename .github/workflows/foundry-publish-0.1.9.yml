@@ -1,0 +1,84 @@
+name: Publish Foundry playtest 0.1.9
+on:
+  push:
+    branches: [playtest/foundry-v0]
+    paths: [.github/workflows/foundry-publish-0.1.9.yml]
+
+permissions:
+  contents: read
+
+concurrency: foundry-distribution
+
+jobs:
+  publish:
+    if: github.repository == 'Wulfram-ops/Luparis'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fddf0316fab0e8878b0e9027c446ee545744b7d3
+          persist-credentials: false
+      - run: node --test foundry/tests/*.test.mjs
+      - name: Verify the exact approved assets
+        run: |
+          set -euo pipefail
+          python3 tools/build_site.py --check
+          python3 foundry/build_release.py --out foundry-release
+          printf '%s  %s\n' fcf1bd1f168cbac73093a357f813504de3024413bb1f1ad149820be94c75fa34 foundry-release/system.json | sha256sum --check
+          # Windows and Linux may compress the same bytes differently.
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          with zipfile.ZipFile("foundry-release/luparis-playtest-0.1.9.zip") as archive:
+              assert archive.testzip() is None
+              names = sorted(archive.namelist())
+              assert len(set(names)) == len(names)
+              members = [(name, hashlib.sha256(archive.read(name)).hexdigest()) for name in names]
+          digest = hashlib.sha256(json.dumps(members, separators=(",", ":")).encode()).hexdigest()
+          assert digest == "4e72ce0db9d4bab91a94100428310e4c458136620062929f3830ff7daa9fb7aa", digest
+          print("Verified identical decompressed archive contents")
+          PY
+      - name: Publish the archive, then replace the stable manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Wulfram-ops/Luparis
+          commit=fddf0316fab0e8878b0e9027c446ee545744b7d3
+          tag=foundry-v0.1.9
+          file=luparis-playtest-0.1.9.zip
+          base=https://github.com/$repo/releases/download
+          tmp=$(mktemp -d)
+          verify () {
+            local url=$1 path=$2
+            for i in 1 2 3 4 5; do
+              if curl --fail --silent --show-error --location -H 'Cache-Control: no-cache' "$url" -o "$tmp/live" && cmp -s "$path" "$tmp/live"; then
+                return 0
+              fi
+              sleep $((i * 2))
+            done
+            return 1
+          }
+          gh release download foundry-manifest -R "$repo" -p system.json -D "$tmp"
+          if ! cmp -s "$tmp/system.json" foundry-release/system.json; then
+            printf '%s  %s\n' 60afe450fbf8b01870d13709d99bdb786a11ddcf149222c488fc352f7dea7554 "$tmp/system.json" | sha256sum --check
+          fi
+          if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+            gh release create "$tag" "foundry-release/$file" -R "$repo" --target "$commit" --prerelease --latest=false --title 'Luparis pour Foundry VTT | Playtest 0.1.9' --notes 'Retour du playtest du 9 décembre : seuils des héros Mineur = 6 + Résistance physique + armure, Majeur = 1,5 × Mineur (arrondi à l’inférieur). Usure et coût des coups inchangés (sous le Mineur : usure, du Mineur au Majeur : 1 case, au Majeur ou plus : 2 cases). Contient tout le contenu de la 0.1.9. Adapté du SRD 5.1 de Wizards of the Coast LLC, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Manifeste stable](https://github.com/Wulfram-ops/Luparis/releases/download/foundry-manifest/system.json).''
+          fi
+          verify "$base/$tag/$file" "foundry-release/$file"
+          if ! cmp -s "$tmp/system.json" foundry-release/system.json; then
+            rollback () {
+              local code=$?
+              if (( code != 0 )); then
+                gh release upload foundry-manifest "$tmp/system.json" -R "$repo" --clobber
+              fi
+            }
+            trap rollback EXIT
+            gh release upload foundry-manifest foundry-release/system.json -R "$repo" --clobber
+            verify "$base/foundry-manifest/system.json" foundry-release/system.json
+            trap - EXIT
+          else
+            verify "$base/foundry-manifest/system.json" foundry-release/system.json
+          fi
