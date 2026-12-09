@@ -493,10 +493,9 @@ function cleanCharPatch(c) {
     for (const k of Object.keys(c.used).slice(0, 20)) if (/^\w{1,12}$/.test(k)) o.used[k] = N(c.used[k], 0, 999);
   }
   if (c.inv && typeof c.inv === 'object') {
-    const g = c.inv.gold || {},
-      p = c.inv.pot || {};
+    const p = c.inv.pot || {};
     o.inv = {
-      gold: { h: N(g.h, 0, 1e6), b: N(g.b, 0, 1e6), c: N(g.c, 0, 1e6) },
+      cu: Math.floor(N(c.inv.cu, 0, MONEY_MAX)),
       pot: {},
       items: (Array.isArray(c.inv.items) ? c.inv.items : [])
         .slice(0, 200)

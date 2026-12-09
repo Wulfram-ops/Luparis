@@ -491,6 +491,41 @@ def check_player_modules(browser, url: str) -> None:
     ctx.close()
 
 
+def check_money(browser, url: str) -> None:
+    """Fred, 9 December 2026: copper, silver, gold, luparium (100 for 1, as in WoW); the old gold starts again at zero."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#fiche")
+    page.wait_for_function("typeof DBG === 'function'")
+    D = lambda x: page.evaluate("x => DBG(x)", x)
+    check("money: coins and rate come from the shared rules feed",
+          D("CUR.rate === 100 && CUR.coins.map(c => c.id).join() === 'cu,ag,or,lu'") is True)
+    check("money: amounts are read in French and English, a bare number in gold",
+          D("[moneyParse('2 po 50 pa'), moneyParse('3gp 5sp 7cp'), moneyParse('1 L'), moneyParse('12'), moneyParse('2 cuivres'), moneyParse('abc')].join()")
+          == "25000,30507,1000000,120000,2,")
+    D("(lang = 'fr', applyLang(), 1)")
+    check("money: shown highest coin first, empty coins left out", D("moneyText(1023004567)") == "1023 L 45 pa 67 pc", D("moneyText(1023004567)"))
+    check("money: the old handfuls, bags and chests start again at zero",
+          D("(() => { const c = {inv: {gold: {h: 3, b: 2, c: 1}}}; const v = invOf(c); return v.cu === 0 && !('gold' in v); })()") is True)
+    D("(fSetView('play'), handId = CH.list[0].id, invOf(handChar()).cu = 0, renderHand(), playUsePreset('exploration'), 1)")
+    page.wait_for_timeout(300)
+    f = page.locator("#hand .k-inv form.madd")
+    f.locator("input").fill("2 po 50 pa")
+    f.locator("button[value='1']").click()
+    check("money: + adds the amount typed to the purse", D("invOf(handChar()).cu") == 25000 and "2 po" in page.locator("#hand .k-inv .money").inner_text(),
+          page.locator("#hand .k-inv .igold").inner_text())
+    f = page.locator("#hand .k-inv form.madd")
+    f.locator("input").fill("3 po")
+    f.locator("button[value='-1']").click()
+    check("money: − refuses to go below zero", D("invOf(handChar()).cu") == 25000 and "Pas assez" in page.locator("#hand .k-inv .mmsg").inner_text())
+    f.locator("input").fill("75 pa")
+    f.locator("button[value='-1']").click()
+    check("money: − takes the amount from the purse", D("invOf(handChar()).cu") == 17500)
+    check("money: a player's sheet sends one whole number of copper",
+          D("JSON.stringify(cleanCharPatch({inv: {cu: 12.4, gold: {h: 9}}}).inv)").startswith('{"cu":12,'))
+    ctx.close()
+
+
 def check_saved_maps(browser, url: str) -> None:
     """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -1788,6 +1823,7 @@ def run(chrome: str | None) -> None:
         check_backup_import(browser, url)
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
+        check_money(browser, url)
         check_map_files(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)

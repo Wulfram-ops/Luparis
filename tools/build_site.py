@@ -47,6 +47,21 @@ def site_rules() -> dict:
         or any(type(n) is not int or n not in (4, 6, 8, 10, 12) for n in dice.values())
     ):
         sys.exit("Invalid Luparis rules feed")
+    cur = rules.get("currency")
+    coins = cur.get("coins") if isinstance(cur, dict) else None
+    label = re.compile(r"[^<>&\"']{1,20}")
+    if (
+        not isinstance(coins, list) or not 2 <= len(coins) <= 6
+        or type(cur.get("rate")) is not int or not 2 <= cur["rate"] <= 1000
+        or len({c.get("id") for c in coins if isinstance(c, dict)}) != len(coins)
+        or any(
+            not re.fullmatch(r"[a-z]{2}", str(c.get("id")))
+            or any(not isinstance(c.get(k), list) or len(c[k]) != 2
+                   or not all(isinstance(x, str) and label.fullmatch(x) for x in c[k]) for k in ("en", "fr"))
+            for c in coins
+        )
+    ):
+        sys.exit("Invalid Luparis currency in the rules feed")
     return rules
 
 
@@ -62,9 +77,10 @@ def build_app() -> str:
     rules = site_rules()
     meta = json.dumps({k: rules[k] for k in ("version", "base")}, separators=(",", ":"), sort_keys=True)
     dice = json.dumps(rules["spellDice"], separators=(",", ":"), sort_keys=True)
+    cur = json.dumps(rules["currency"], separators=(",", ":"), sort_keys=True, ensure_ascii=False)
     return (
         f"{HEADER}{import_line}const RULES_META = Object.freeze({meta});\n"
-        f"const SDIE = Object.freeze({dice});\n{prelude}{{\n{body}}}\n"
+        f"const SDIE = Object.freeze({dice});\nconst CUR = Object.freeze({cur});\n{prelude}{{\n{body}}}\n"
     )
 
 

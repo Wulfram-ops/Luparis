@@ -464,6 +464,10 @@ Cherche le sort de D&D qui ressemble le plus à l'idée du joueur. Son niveau do
 
 Sur la carte tactique : +1 couvert partiel, +2 couvert, +3 obstacle infranchissable ; −1 terrain difficile, −2 infranchissable.
 
+### Monnaie
+
+Quatre pièces, chacune vaut **100 de la précédente** : 100 pièces de cuivre (pc) = 1 pièce d'argent (pa), 100 pa = 1 pièce d'or (po), 100 po = 1 luparium (L). Les prix des règles et du monde sont donnés en po. La bourse d'un personnage se tient sur sa fiche ; il n'y a ni poids ni encombrement.
+
 ## 11. Guilde des Aventuriers
 
 ### Contrat d'affiliation
