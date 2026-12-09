@@ -464,6 +464,10 @@ Find the D&D spell closest to the player's idea. Its level gives the value: leve
 
 On the tactical map: +1 half cover, +2 cover, +3 impassable obstacle; −1 difficult terrain, −2 impassable.
 
+### Money
+
+Four coins, each worth **100 of the previous one**: 100 copper pieces (cp) = 1 silver piece (sp), 100 sp = 1 gold piece (gp), 100 gp = 1 luparium (L). Prices in the rules and the world are given in gp. Suggested merchant prices follow the official rules (SRD): 1 Luparis gp = 1 SRD gp, so 1 SRD sp = 10 sp and 1 SRD cp = 1 sp; armours, more finely graded in Luparis, are priced in order of protection. A character's purse is kept on their sheet; there is no weight or encumbrance.
+
 ## 11. Adventurers' Guild
 
 ### Affiliation agreement

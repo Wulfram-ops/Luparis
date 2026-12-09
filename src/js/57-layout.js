@@ -10,6 +10,8 @@ const PLAY_AUX = {
   tk: ['Token', 'Pion'],
   mk: ['Markers / zones', 'Repères / zones'],
   img: ['Illustrations', 'Illustrations'],
+  mc: ['Merchant', 'Marchand'],
+  bt: ['Loot', 'Butin'],
   sn: ['GM notes', 'Notes MJ'],
 };
 const PLAY_LAYOUT_LABELS = {
@@ -27,6 +29,8 @@ const PLAY_LAYOUT_LABELS = {
   play_tk_title: ['Token', 'Pion'],
   play_tk_empty: ['Select a token on the map to see it here.', 'Sélectionne un pion sur la carte pour le voir ici.'],
   pa_title: ['The party', 'Le groupe'],
+  mc_title: ['Merchant', 'Marchand'],
+  bt_title: ['Loot', 'Butin'],
   mo_title: ['Monsters on the map', 'Monstres sur la carte'],
   mo_empty: ['No monster on the map.', 'Aucun monstre sur la carte.'],
   play_grid_hint: [
@@ -155,6 +159,8 @@ function sceneApply() {
     tk: !spec && (!player || !$('tk_panel').hidden),
     mk: !spec,
     img: true,
+    mc: !spec && (!player || !!SHOPV),
+    bt: !spec && (!player || !!LOOTV),
     sn: !player,
   };
   for (const p of playAux.querySelectorAll('.play-aux-pane')) p.hidden = !show[p.dataset.playPane];

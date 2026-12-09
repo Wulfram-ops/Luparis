@@ -491,6 +491,205 @@ def check_player_modules(browser, url: str) -> None:
     ctx.close()
 
 
+def check_money(browser, url: str) -> None:
+    """Fred, 9 December 2026: copper, silver, gold, luparium (100 for 1, as in WoW); the old gold starts again at zero."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#fiche")
+    page.wait_for_function("typeof DBG === 'function'")
+    D = lambda x: page.evaluate("x => DBG(x)", x)
+    check("money: coins and rate come from the shared rules feed",
+          D("CUR.rate === 100 && CUR.coins.map(c => c.id).join() === 'cu,ag,or,lu'") is True)
+    check("money: amounts are read in French and English, a bare number in gold",
+          D("[moneyParse('2 po 50 pa'), moneyParse('3gp 5sp 7cp'), moneyParse('1 L'), moneyParse('12'), moneyParse('2 cuivres'), moneyParse('abc')].join()")
+          == "25000,30507,1000000,120000,2,")
+    D("(lang = 'fr', applyLang(), 1)")
+    check("money: shown highest coin first, empty coins left out", D("moneyText(1023004567)") == "1023 L 45 pa 67 pc", D("moneyText(1023004567)"))
+    check("money: the old handfuls, bags and chests start again at zero",
+          D("(() => { const c = {inv: {gold: {h: 3, b: 2, c: 1}}}; const v = invOf(c); return v.cu === 0 && !('gold' in v); })()") is True)
+    D("(fSetView('play'), handId = CH.list[0].id, invOf(handChar()).cu = 0, renderHand(), playUsePreset('exploration'), 1)")
+    page.wait_for_timeout(300)
+    f = page.locator("#hand .k-inv form.madd")
+    f.locator("input").fill("2 po 50 pa")
+    f.locator("button[value='1']").click()
+    check("money: + adds the amount typed to the purse", D("invOf(handChar()).cu") == 25000 and "2 po" in page.locator("#hand .k-inv .money").inner_text(),
+          page.locator("#hand .k-inv .igold").inner_text())
+    f = page.locator("#hand .k-inv form.madd")
+    f.locator("input").fill("3 po")
+    f.locator("button[value='-1']").click()
+    check("money: − refuses to go below zero", D("invOf(handChar()).cu") == 25000 and "Pas assez" in page.locator("#hand .k-inv .mmsg").inner_text())
+    f.locator("input").fill("75 pa")
+    f.locator("button[value='-1']").click()
+    check("money: − takes the amount from the purse", D("invOf(handChar()).cu") == 17500)
+    check("money: a player's sheet sends one whole number of copper",
+          D("JSON.stringify(cleanCharPatch({inv: {cu: 12.4, gold: {h: 9}}}).inv)").startswith('{"cu":12,'))
+    ctx.close()
+
+
+def check_shops(browser, url: str) -> None:
+    """WEB-020 (Fred, 9 December 2026): the GM's catalogue and shops; players buy and sell, the host decides every deal."""
+    # the panels sit under the map since PR 59, where the floating Chat and Rolls can cover them
+    def tap(loc):
+        loc.page.add_style_tag(content=".floats{visibility:hidden}")  # the Chat and Rolls panels are checked elsewhere
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
+        loc.click()
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)
+    H("(lang = 'fr', applyLang(), 1)")
+    H("(() => { const c = blankC(); c.id = 'shop-pj'; c.name = 'Brann'; invOf(c).cu = 30000; CH.list.push(c); saveC(); return 1; })()")
+    check("shops: the catalogue starts with the potions, armours, shields and everyday gear at the suggested prices (1 po = 1 SRD gp)",
+          H("[SHOPS.cat.find(x => x.ref === 'pot:soin').p, SHOPS.cat.find(x => x.ref === 'arm:harn').p, SHOPS.cat.find(x => x.ref === 'gear:torch').p, SHOPS.cat.find(x => x.ref === 'gear:ration').p].join()") == "500000,15000000,100,5000")
+    check("shops: armour prices rise with the protection (Luparis ladder)",
+          H("(() => { const p = Object.keys(ARM).filter(k => k !== 'none').map(k => SHOPS.cat.find(x => x.ref === 'arm:' + k).p); return p.every((v, i) => !i || v > p[i - 1]); })()") is True)
+    check("shops: a catalogue saved without prices gets them once, a price emptied later stays empty",
+          H("(() => { lsSet(SHOP_KEY, {cat: [{id: 'pot-soin', ref: 'pot:soin', n: '', p: 0, d: ''}], list: [], log: []}); const a = shopLoad(); const ok1 = a.cat.find(x => x.id === 'pot-soin').p === 500000 && a.cat.length > 20; a.cat[0].p = 0; lsSet(SHOP_KEY, a); const b = shopLoad(); lsSet(SHOP_KEY, SHOPS); return ok1 && b.cat[0].p === 0; })()") is True)
+    box = host.locator("#mc_box")
+    check("shops: the GM sees the Merchant panel of the scene", host.locator("#play_pane_mc").is_visible())
+    tap(box.locator("[data-mc='new']"))
+    box.locator("#mc_name").fill("Échoppe de Lorna")
+    box.locator("#mc_name").dispatch_event("change")
+    tap(box.locator("summary"))
+    price = box.locator("[data-mccat='0'][data-f='p']")
+    price.fill("1 po 50 pa")
+    price.dispatch_event("change")
+    check("shops: a catalogue price is typed like the purse", H("SHOPS.cat[0].p") == 15000)
+    box.locator("#mc_add").select_option("pot-soin")
+    tap(box.locator("[data-mc='add']"))
+    box.locator("[data-mcst='0']").fill("2")
+    box.locator("[data-mcst='0']").dispatch_event("change")
+    box.locator("#mc_who").select_option("shop-pj")
+    box.locator("[data-mcq='bpot-soin']").fill("3")
+    tap(box.locator("[data-mcbuy='pot-soin']"))
+    check("shops: never more than the stock", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 30000 and "Stock" in box.locator(".mc-msg").inner_text())
+    box.locator("[data-mcq='bpot-soin']").fill("1")
+    tap(box.locator("[data-mcbuy='pot-soin']"))
+    check("shops: the GM sells to a hero: money out, potion in, stock down, noted in the Rolls",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 15000 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True
+          and "Brann achète 1 × Potion de soins" in H("RL[0].h"))
+    tap(box.locator("[data-mc='undo']"))
+    check("shops: the last deal can be cancelled",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 30000 && !v.pot.soin && SHOPS.list[0].stock[0].q === 2; })()") is True)
+    # a player buys and sells through the host
+    host.click('.tabs a[data-v="multijoueur"]')
+    tap(host.locator("#mp_host"))
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)
+    P(f"(lang = 'fr', applyLang(), mpJoin('{code}', {{me: 'shop-pj', name: 'Brann'}}), 1)")
+    pl.wait_for_timeout(900)
+    check("shops: a player sees no Merchant panel while no shop is open", not pl.locator("#play_pane_mc").is_visible())
+    host.click('.tabs a[data-v="monde"]')
+    H("(usGo('carte'), 1)")
+    tap(host.locator("#mc_box [data-mc='open']"))
+    pl.wait_for_timeout(900)
+    check("shops: an open shop reaches the player, with names and prices only",
+          pl.locator("#play_pane_mc").is_visible() and "Échoppe de Lorna" in pl.locator("#mc_box").inner_text()
+          and P("SHOPV.items.length === 1 && SHOPV.items[0].p === 15000 && !('cat' in SHOPV)") is True)
+    pl.locator("#mc_box [data-mcq='bpot-soin']").fill("2")
+    tap(pl.locator("#mc_box [data-mcbuy='pot-soin']"))
+    pl.wait_for_timeout(900)
+    check("shops: the player's purchase is decided by the host and comes back to the player",
+          H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 0
+          and P("(() => { const v = invOf(CH.list.find(c => c.id === MP.me)); return v.cu === 0 && v.pot.soin === 2; })()") is True)
+    P("(mpSend({type: 'shop', op: 'buy', sid: SHOPV.id, iid: 'pot-soin', q: 1, rid: 'same'}), mpSend({type: 'shop', op: 'buy', sid: SHOPV.id, iid: 'pot-soin', q: 1, rid: 'same'}), 1)")
+    pl.wait_for_timeout(700)
+    check("shops: no money, no stock, no double answer", H("invOf(CH.list.find(c => c.id === 'shop-pj')).pot.soin") == 2 and H("SHOPS.list[0].stock[0].q") == 0)
+    P("(rlOpen = false, rlRender(), 1)")  # the Rolls panel floats over the bottom of the side column
+    tap(pl.locator("#mc_box [data-mcsell='pot-soin']"))
+    pl.wait_for_timeout(900)
+    check("shops: selling gives back the buy-back rate (50 %) and puts the item back in stock",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 7500 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True)
+    P("(() => { const c = CH.list.find(c => c.id === MP.me); invOf(c).cu = 999999; invOf(c).tx = 0; mpSendChar(); return 1; })()")
+    pl.wait_for_timeout(700)
+    check("shops: a sheet sent from before the last deal does not bring the old purse back", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 7500)
+    check("shops: no page error", not errors, "; ".join(errors))
+    ctx.close()
+
+
+def check_loot(browser, url: str) -> None:
+    """WEB-020 (Fred, 9 December 2026): loot laid by hand or drawn from weighted tables, taken by the players, coins shared."""
+    # the panels sit under the map since PR 59, where the floating Chat and Rolls can cover them
+    def tap(loc):
+        loc.page.add_style_tag(content=".floats{visibility:hidden}")  # the Chat and Rolls panels are checked elsewhere
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
+        loc.click()
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)
+    H("(lang = 'fr', applyLang(), 1)")
+    H("(() => { for (const [id, n] of [['lt-a', 'Aya'], ['lt-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); tokens.push({id: 'tk-' + id, x: 1, y: id === 'lt-a' ? 1 : 2, t: 'pj', cid: id, n: n[0], nm: n, esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}); } saveC(); save(); return 1; })()")
+    box = host.locator("#bt_box")
+    check("loot: the GM sees the Loot panel of the scene", host.locator("#play_pane_bt").is_visible())
+    tap(box.locator("summary"))
+    tap(box.locator("[data-bt='tnew']"))
+    tap(box.locator("[data-bt='trow']"))
+    box.locator("[data-btr='0'][data-f='iid']").select_option("pot-soin")
+    box.locator("[data-btr='0'][data-f='iid']").dispatch_event("change")
+    box.locator("#bt_tk").fill("3")
+    box.locator("#bt_tk").dispatch_event("change")
+    box.locator("#bt_lo").fill("10 po")
+    box.locator("#bt_lo").dispatch_event("change")
+    box.locator("#bt_hi").fill("10 po 1 pc")
+    box.locator("#bt_hi").dispatch_event("change")
+    tap(box.locator("[data-bt='draw']"))
+    check("loot: a table draw adds its items and coins between its bounds",
+          H("(() => { const c = lootOf().cur; return c.items.length === 1 && c.items[0].iid === 'pot-soin' && c.items[0].q === 3 && c.cu >= 100000 && c.cu <= 100001; })()") is True,
+          H("JSON.stringify(lootOf().cur)"))
+    H("(lootOf().cur.cu = 100001, renderLoot(), 1)")
+    tap(box.locator("[data-bt='share']"))
+    check("loot: the coins are shared in equal parts between the heroes at the table, the rest stays",
+          H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, invOf(CH.list.find(c => c.id === 'lt-b')).cu, lootOf().cur.cu].join()") == "50000,50000,1")
+    tap(box.locator("[data-bt='undo']"))
+    check("loot: a share can be cancelled", H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, lootOf().cur.cu].join()") == "0,100001")
+    # a player takes from the loot through the host
+    host.click('.tabs a[data-v="multijoueur"]')
+    tap(host.locator("#mp_host"))
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)
+    P(f"(lang = 'fr', applyLang(), rlOpen = false, rlRender(), mpJoin('{code}', {{me: 'lt-a', name: 'Aya'}}), 1)")
+    pl.wait_for_timeout(900)
+    check("loot: a player sees no Loot panel while it is hidden", not pl.locator("#play_pane_bt").is_visible())
+    H("(usGo('carte'), 1)")
+    tap(host.locator("#bt_box [data-bt='open']"))
+    pl.wait_for_timeout(900)
+    check("loot: the shown loot reaches the player, without the tables",
+          pl.locator("#play_pane_bt").is_visible() and P("LOOTV.items.length === 1 && LOOTV.items[0].q === 3 && !('tables' in LOOTV)") is True)
+    tap(pl.locator("#bt_box [data-btake]"))
+    pl.wait_for_timeout(900)
+    check("loot: a player takes one item: the host gives it and the loot goes down",
+          H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 1 and H("lootOf().cur.items[0].q") == 2
+          and P("invOf(CH.list.find(c => c.id === MP.me)).pot.soin") == 1 and "Aya prend 1 × Potion de soins" in H("RL[0].h"))
+    lid = H("lootOf().cur.items[0].id")
+    P(f"(mpSend({{type: 'loot', lid: '{lid}', q: 5, rid: 'x1'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), 1)")
+    pl.wait_for_timeout(700)
+    check("loot: never more than what is left, one answer per request", H("lootOf().cur.items[0].q") == 1 and H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 2)
+    tap(host.locator("#bt_box [data-bt='open']"))
+    pl.wait_for_timeout(700)
+    check("loot: hidden again, the player's panel goes away", not pl.locator("#play_pane_bt").is_visible())
+    check("loot: no page error", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def check_saved_maps(browser, url: str) -> None:
     """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -1834,6 +2033,9 @@ def run(chrome: str | None) -> None:
         check_backup_import(browser, url)
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
+        check_money(browser, url)
+        check_shops(browser, url)
+        check_loot(browser, url)
         check_map_files(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
