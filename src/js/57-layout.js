@@ -120,7 +120,8 @@ let playRole = '',
   GHIDE = new Set(),
   playSizeQ = 0,
   gGrowQ = 0,
-  gAct = null;
+  gAct = null,
+  gUnsnapped = false;
 const playWorkspace = $('play_workspace'),
   playAux = $('play_aux'),
   playHand = $('hand');
@@ -236,7 +237,34 @@ function gHandles(e) {
     `<div class="gsz" title="${L2('Drag to resize · double-click to fit', 'Glisse pour redimensionner · double-clic pour ajuster')}" aria-hidden="true"></div>`,
   );
 }
-const gRows = px => Math.max(3, Math.ceil((px + GGAP) / GROW));
+// ---- one grid of squares for every module (Fred, 9 December: « each module seemed to have its own grid »).
+// A square is one column wide (column + gap) and as many 8 px rows as fit in that width: every module starts on a
+// square and is a whole number of squares tall, so all of them line up on the same guides.
+function gPitch() {
+  const w = playWorkspace.getBoundingClientRect().width;
+  return w > 0 ? (w - GGAP * (GCOLS - 1)) / GCOLS + GGAP : 0;
+}
+const gSq = () => (gWide() && gPitch() ? Math.max(2, Math.round(gPitch() / GROW)) : 1),
+  gUp = (h, S = gSq()) => Math.max(S, Math.ceil(h / S) * S),
+  gTop = (r, S = gSq()) => Math.max(0, Math.round((r - 1) / S)) * S + 1;
+const gRows = px => gUp(Math.max(3, Math.ceil((px + GGAP) / GROW)));
+// a layout saved before the squares: every module goes to the nearest square, none overlaps another
+function gSnapAll() {
+  const S = gSq();
+  if (S < 2) return false;
+  const keys = Object.keys(GL).sort((a, b) => GL[a][1] - GL[b][1] || GL[a][0] - GL[b][0]),
+    placed = [];
+  for (const k of keys) {
+    const r = GL[k];
+    r[1] = gTop(r[1], S);
+    r[3] = gUp(r[3], S);
+    if (gShown(k)) {
+      while (placed.some(d => gHit(r, GL[d]))) r[1] += S;
+      placed.push(k);
+    }
+  }
+  return true;
+}
 // rows a module needs to show all its content, measured at its natural height
 function gFit(k) {
   const e = gEl(k);
@@ -292,6 +320,10 @@ function gLift(snap, k) {
 function gGrow() {
   if (!gWide() || gAct || !gSeen()) return;
   let changed = false;
+  if (gUnsnapped && gSnapAll()) {
+    gUnsnapped = false;
+    changed = true;
+  }
   for (const k of Object.keys(GL).filter(gShown)) {
     const need = gNeed(k);
     if (need > GL[k][3]) {
@@ -350,7 +382,7 @@ function gAddMissing() {
 // ---- presets
 function gAvailRows(extra = 0) {
   const top = playWorkspace.getBoundingClientRect().top + window.scrollY;
-  return Math.max(48, Math.floor((window.innerHeight - top - 12) / GROW) - extra);
+  return gUp(Math.max(48, Math.floor((window.innerHeight - top - 12) / GROW) - extra));
 }
 function gBuild(id) {
   const P = { reg: gReg(id) },
@@ -409,7 +441,7 @@ function gStore(sync = true) {
   const me = (all[playRole] = all[playRole] || {});
   me.preset = playPreset;
   me.lay = me.lay || {};
-  me.lay[playPreset] = { GL, hide: [...GHIDE] };
+  me.lay[playPreset] = { GL, hide: [...GHIDE], sq: 1 };
   lsSet(PLAY_GRID_KEY, all);
   if (sync && typeof cloudPrefsTouch === 'function') cloudPrefsTouch('grid', playRole, playPreset);
 }
@@ -425,6 +457,8 @@ function gLoadPreset(id, reset) {
         GL[k] = [Math.min(r[0], GCOLS), r[1], Math.min(r[2], GCOLS), r[3]];
     }
     GHIDE = new Set(Array.isArray(s.hide) ? s.hide : []);
+    // laid on the squares the first time the grid is on screen (gGrow)
+    gUnsnapped = !s.sq;
     gApply();
     gAddMissing();
     gApply();
@@ -682,10 +716,10 @@ function gCustomize() {
       gAct = { k, m, size: g.classList.contains('gsz'), p0: p, r0: [...GL[k]], snap: JSON.parse(JSON.stringify(GL)) };
       playWorkspace.style.minHeight = playWorkspace.offsetHeight + 'px';
       m.classList.add('gdrag');
+      // the guides are the same for every module: one column wide, a whole square of rows tall, from the top
+      gAct.S = gSq();
       playWorkspace.style.setProperty('--gcw', p.pitch + 'px');
-      const [, row, , height] = gAct.r0;
-      const anchor = (row - 1 + (gAct.size ? height : 0)) * GROW;
-      playWorkspace.style.setProperty('--gcy', (anchor % p.pitch) + 'px');
+      playWorkspace.style.setProperty('--gch', gAct.S * GROW + 'px');
       playWorkspace.classList.add('gon');
     },
     true,
@@ -694,14 +728,19 @@ function gCustomize() {
     if (!gAct) return;
     const p = cell(e.clientX, e.clientY),
       dc = p.c - gAct.p0.c,
-      // Use square steps while editing, but keep the historical 8 px rows on disk.
+      // squares of the common grid while editing; the historical 8 px rows stay on disk
       dy = p.y - gAct.p0.y,
-      squares = Math.sign(dy) * Math.round(Math.abs(dy) / gAct.p0.pitch),
-      dr = Math.round((squares * gAct.p0.pitch) / GROW),
+      S = gAct.S,
+      sq = S * GROW,
       [c0, r0, w0, h0] = gAct.r0,
       n = gAct.size
-        ? [c0, r0, Math.max(2, Math.min(GCOLS - c0 + 1, w0 + dc)), Math.max(4, h0 + dr)]
-        : [Math.max(1, Math.min(GCOLS - w0 + 1, c0 + dc)), Math.max(1, r0 + dr), w0, h0];
+        ? [c0, r0, Math.max(2, Math.min(GCOLS - c0 + 1, w0 + dc)), Math.max(S, Math.round((h0 * GROW + dy) / sq) * S)]
+        : [
+            Math.max(1, Math.min(GCOLS - w0 + 1, c0 + dc)),
+            Math.max(0, Math.round(((r0 - 1) * GROW + dy) / sq)) * S + 1,
+            w0,
+            h0,
+          ];
     // the others make room as a preview; nothing is kept until the button is released
     GL = gPush(gAct.snap, gAct.k, n);
     gApply();
@@ -714,7 +753,7 @@ function gCustomize() {
     m.classList.remove('gdrag');
     playWorkspace.classList.remove('gon');
     playWorkspace.style.removeProperty('--gcw');
-    playWorkspace.style.removeProperty('--gcy');
+    playWorkspace.style.removeProperty('--gch');
     gApply();
     // a module never ends up shorter than its content
     if (keep && gFit(k) > GL[k][3]) GL = gPush(GL, k, [...GL[k].slice(0, 3), gFit(k)]);
