@@ -1445,7 +1445,9 @@ const POTS = [
 function invOf(c) {
   if (!c.inv) c.inv = {};
   const v = c.inv;
-  v.gold = v.gold || { h: 0, b: 0, c: 0 };
+  // the old handfuls/bags/chests went back to zero with the new coins (Fred, 9 December 2026)
+  if (v.gold) delete v.gold;
+  v.cu = Math.max(0, Math.min(MONEY_MAX, Math.floor(+v.cu || 0)));
   v.pot = v.pot || {};
   v.items = v.items || [];
   return v;
@@ -1453,13 +1455,11 @@ function invOf(c) {
 function renderInv() {
   const P = $('c_inv');
   if (!P || !C) return;
-  const v = invOf(C),
-    g = v.gold;
-  const gRow = (k, lbl, hint) =>
-    `<div class="gold"><span class="gl">${lbl}<span class="small">${hint}</span></span><button type="button" data-gold="${k}" data-d="-1" aria-label="${esc(lbl)} −">−</button><b>${g[k]}</b><button type="button" data-gold="${k}" data-d="1" aria-label="${esc(lbl)} +">+</button></div>`;
+  const v = invOf(C);
+  const [c0, c1, c2, c3] = CUR.coins.map(x => coinLabel(x)[0]);
   P.innerHTML = `<h3>${L2('Inventory', 'Inventaire')}</h3>
- <h4>${L2('Gold', 'Or')}</h4><div class="golds">${gRow('h', L2('Handfuls', 'Poignées'), '')}${gRow('b', L2('Bags', 'Bourses'), L2(' = 10 handfuls', ' = 10 poignées'))}${gRow('c', L2('Chests', 'Coffres'), L2(' = 10 bags', ' = 10 bourses'))}</div>
- <p class="small">${L2('Ten handfuls fill a bag, ten bags fill a chest: going over converts automatically.', 'Dix poignées remplissent une bourse, dix bourses un coffre : le surplus se convertit tout seul.')}</p>
+ <h4>${L2('Purse', 'Bourse')}</h4><div class="purse">${moneyHtml(v.cu)}${moneyForm(C)}</div>
+ <p class="small">${L2(`100 ${c0} = 1 ${c1}, 100 ${c1} = 1 ${c2}, 100 ${c2} = 1 ${c3}. Type an amount (a bare number counts in ${c2}), then + or −.`, `100 ${c0} = 1 ${c1}, 100 ${c1} = 1 ${c2}, 100 ${c2} = 1 ${c3}. Tape un montant (un nombre seul compte en ${c2}), puis + ou −.`)}</p>
  <h4>${L2('Potions and consumables', 'Potions et consommables')}</h4><div class="pots">${POTS.map(([k, n, e]) => {
    const q = v.pot[k] || 0;
    return `<div class="pot${q ? '' : ' empty'}"><div><b>${esc(tr(n))}</b><div class="small">${esc(tr(e))}</div></div><div class="pq"><button type="button" data-pot="${k}" data-d="-1" aria-label="${esc(tr(n))} −">−</button><b>${q}</b><button type="button" data-pot="${k}" data-d="1" aria-label="${esc(tr(n))} +">+</button><button type="button" class="go" data-drink="${k}"${q ? '' : ' disabled'}>${L2('Use', 'Boire')}</button></div></div>`;
@@ -1468,19 +1468,8 @@ function renderInv() {
  <div class="row"><button type="button" data-itadd="1">${L2('Add an item', 'Ajouter un objet')}</button></div>`;
 }
 function invAct(c, ds) {
-  const v = invOf(c),
-    g = v.gold;
-  if (ds.gold) {
-    g[ds.gold] = Math.max(0, g[ds.gold] + +ds.d);
-    if (g.h >= 10) {
-      g.b += Math.floor(g.h / 10);
-      g.h %= 10;
-    }
-    if (g.b >= 10) {
-      g.c += Math.floor(g.b / 10);
-      g.b %= 10;
-    }
-  } else if (ds.pot) {
+  const v = invOf(c);
+  if (ds.pot) {
     v.pot[ds.pot] = Math.max(0, (v.pot[ds.pot] || 0) + +ds.d);
   } else if (ds.drink) {
     const p = POTS.find(x => x[0] === ds.drink);
@@ -1510,8 +1499,7 @@ $('c_inv').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || !C) return;
   const v = invOf(C),
-    ds = b.dataset,
-    g = v.gold;
+    ds = b.dataset;
   if (ds.itadd) {
     v.items.push({ n: '', q: 1, no: '' });
     saveC();
@@ -1533,7 +1521,6 @@ $('c_inv').addEventListener('input', e => {
 });
 function invCards(c) {
   const v = invOf(c),
-    g = v.gold,
     ti = lang === 'fr' ? 1 : 0,
     a = ARM[c.armor] || ARM.none,
     sh = SHD[c.shield] || SHD.none,
@@ -1541,10 +1528,8 @@ function invCards(c) {
     pr = c.prof || {},
     lv = [L2('none', 'aucun'), L2('light', 'légères'), L2('medium', 'intermédiaires'), L2('heavy', 'lourdes')];
   const eq = `<div class="hc k-eq"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Equipment', 'Équipement')}</div><ul class="eql"><li><span>${L2('Armor', 'Armure')}</span> ${esc(tr(a[0]))}${a[1] ? ` <b>${a[1]}</b>` : ''}${D.armOk ? '' : ` <span class="ko">⚠ ${L2('untrained', 'sans entraînement')}</span>`}</li><li><span>${L2('Shield', 'Bouclier')}</span> ${c.shield !== 'none' ? esc(tr(sh[0])) + (shdBonus(sh) ? ` <b>${shdBonus(sh)}</b>` : '') + (D.shdOk ? '' : ` <span class="ko">⚠</span>`) : '—'}</li>${(c.weapons || []).map(w => `<li><span>${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}</span> ${esc(w.n)} <b>d${SZ[w.s] || 6}</b></li>`).join('')}<li><span>${L2('Training', 'Entraînement')}</span> ${pr.arm ? `${L2('armor', 'armures')} ${lv[pr.arm]}` : L2('no armor', 'aucune armure')}${pr.shd ? ' · ' + L2('shields', 'boucliers') : ''}</li></ul></div>`;
-  const gr = (k, l) =>
-    `<div class="igr"><span>${l}</span><button type="button" data-hinv="1" data-gold="${k}" data-d="1" aria-label="${esc(l)} +">+</button><b>${g[k]}</b><button type="button" data-hinv="1" data-gold="${k}" data-d="-1" aria-label="${esc(l)} −">−</button></div>`;
   const pots = POTS.filter(p => (v.pot[p[0]] || 0) > 0);
-  const inv = `<div class="hc k-inv"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Inventory', 'Inventaire')}</div><div class="igold">${gr('h', L2('Handfuls', 'Poignées'))}${gr('b', L2('Bags', 'Bourses'))}${gr('c', L2('Chests', 'Coffres'))}</div>
+  const inv = `<div class="hc k-inv"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Inventory', 'Inventaire')}</div><div class="igold">${moneyHtml(v.cu)}${moneyForm(c)}</div>
   <ul class="ipl">${pots.map(p => `<li title="${esc(tr(p[2]))}"><span>${esc(tr(p[1]))}</span><button type="button" data-hinv="1" data-pot="${p[0]}" data-d="-1" aria-label="−">−</button><b>${v.pot[p[0]]}</b><button type="button" data-hinv="1" data-pot="${p[0]}" data-d="1" aria-label="+">+</button><button type="button" class="go" data-hinv="1" data-drink="${p[0]}">${L2('Use', 'Boire')}</button></li>`).join('')}
   ${v.items.map((x, i) => `<li title="${esc(x.no || '')}"><span>${esc(x.n || '?')}</span><button type="button" data-hinv="1" data-itq="${i}" data-d="-1" aria-label="−">−</button><b>${x.q}</b><button type="button" data-hinv="1" data-itq="${i}" data-d="1" aria-label="+">+</button><button type="button" data-hinv="1" data-itdel="${i}" aria-label="${L2('Remove', 'Retirer')}">×</button></li>`).join('')}</ul>
   <form class="iadd" data-hadd="1"><select aria-label="${L2('Add', 'Ajouter')}"><option value="">${L2('+ potion…', '+ potion…')}</option>${POTS.map(p => `<option value="${p[0]}">${esc(tr(p[1]))}</option>`).join('')}</select><input maxlength="60" placeholder="${L2('New item', 'Nouvel objet')}" aria-label="${L2('New item', 'Nouvel objet')}"><button type="submit">${L2('Add', 'Ajouter')}</button></form></div>`;

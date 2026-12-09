@@ -345,23 +345,38 @@ $('pl_foe').addEventListener('change', e => {
   placing = m;
   setTool('place');
 });
+// the turn order is the GM's (Fred, 9 December): a player or a spectator sees the order, never the values nor the buttons
+const iniMine = () => MP.role !== 'player';
 function renderIni() {
   const L = document.getElementById('in_list');
   if (!L) return;
   INI.o = INI.o.filter(o => tokens.some(k => k.id === o.id));
   if (INI.cur >= INI.o.length) INI.cur = 0;
-  document.getElementById('in_round').textContent = INI.o.length ? t('in_rnd')(INI.round) : t('in_empty');
+  const gm = iniMine();
+  $('in_gm').hidden = !gm;
+  document.getElementById('in_round').textContent = INI.o.length
+    ? t('in_rnd')(INI.round)
+    : gm
+      ? t('in_empty')
+      : L2('No fight under way.', 'Pas de combat en cours.');
   L.innerHTML = INI.o
     .map((o, i) => {
       const k = tokens.find(k => k.id === o.id),
-        nm = k ? (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) : '?';
-      return `<li class="${i === INI.cur ? 'cur' : ''}"><input class="iv" type="number" value="${o.v}" data-iv="${i}" aria-label="${esc(t('in_title'))} ${esc(nm)}"><span class="inm ${k && k.t === 'pj' ? 'ally' : 'foe'}">${esc(nm)}${k && k.cd && Object.keys(k.cd).length ? ` <span class="icd" title="${L2('Recharging', 'En recharge')}">⏳${Math.max(...Object.values(k.cd))}</span>` : ''}</span>${k && k.mid && MON.find(m => m.id === k.mid) ? `<button type="button" class="isb" data-isb="${esc(k.id)}" title="${L2('Monster sheet', 'Fiche du monstre')}" aria-label="${L2('Monster sheet', 'Fiche du monstre')} ${esc(nm)}">📜</button>` : ''}<button type="button" data-ix="${i}" aria-label="${esc(t('sk_remove'))} ${esc(nm)}">×</button></li>`;
+        nm = k ? (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) : '?',
+        name = `<span class="inm ${k && k.t === 'pj' ? 'ally' : 'foe'}">${esc(nm)}${k && k.cd && Object.keys(k.cd).length ? ` <span class="icd" title="${L2('Recharging', 'En recharge')}">⏳${Math.max(...Object.values(k.cd))}</span>` : ''}</span>`,
+        cur = i === INI.cur ? ' class="cur" aria-current="step"' : '';
+      if (!gm) return `<li${cur}><span class="ipos">${i + 1}</span>${name}</li>`;
+      return `<li${cur}><input class="iv" type="number" value="${o.v}" data-iv="${i}" aria-label="${esc(t('in_title'))} ${esc(nm)}">${name}${k && k.mid && MON.find(m => m.id === k.mid) ? `<button type="button" class="isb" data-isb="${esc(k.id)}" title="${L2('Monster sheet', 'Fiche du monstre')}" aria-label="${L2('Monster sheet', 'Fiche du monstre')} ${esc(nm)}">📜</button>` : ''}<button type="button" data-ix="${i}" aria-label="${esc(t('sk_remove'))} ${esc(nm)}">×</button></li>`;
     })
     .join('');
+  // the strip scrolls sideways (never the page) to keep the current turn in sight
+  const c = L.querySelector('li.cur');
+  if (c && (c.offsetLeft < L.scrollLeft || c.offsetLeft + c.offsetWidth > L.scrollLeft + L.clientWidth))
+    L.scrollLeft = Math.max(0, c.offsetLeft - 8);
 }
 const iniSort = () => INI.o.sort((a, b) => b.v - a.v || b.b - a.b);
 $('in_roll').onclick = () => {
-  if (!tokens.length) return;
+  if (!iniMine() || !tokens.length) return;
   sweepUsed.clear();
   INI.o = tokens.map(k => {
     const b = +k.init || 0,
@@ -376,7 +391,7 @@ $('in_roll').onclick = () => {
   if (typeof renderHand === 'function') renderHand();
 };
 $('in_next').onclick = () => {
-  if (!INI.o.length) return;
+  if (!iniMine() || !INI.o.length) return;
   INI.cur++;
   if (INI.cur >= INI.o.length) {
     INI.cur = 0;
@@ -401,6 +416,7 @@ function iniReset() {
   draw();
 }
 $('in_end').onclick = () => {
+  if (!iniMine()) return;
   for (const k in INIP) delete INIP[k];
   const names = camps();
   if (!names.length || !INI.o.length) {
@@ -442,7 +458,7 @@ $('in_xp').addEventListener('click', e => {
 });
 $('in_list').addEventListener('change', e => {
   const i = e.target.dataset.iv;
-  if (i == null) return;
+  if (i == null || !iniMine()) return;
   INI.o[+i].v = +e.target.value || 0;
   const cur = INI.o[INI.cur];
   iniSort();
@@ -452,7 +468,7 @@ $('in_list').addEventListener('change', e => {
 });
 $('in_list').addEventListener('click', e => {
   const b = e.target.closest('button[data-ix]');
-  if (!b) return;
+  if (!b || !iniMine()) return;
   const i = +b.dataset.ix;
   INI.o.splice(i, 1);
   if (INI.cur > i) INI.cur--;

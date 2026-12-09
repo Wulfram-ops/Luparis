@@ -280,6 +280,8 @@ function mpState() {
     folders: campaignFolders(),
     rolls: v.rolls,
     party: WST.party,
+    shop: shopView(),
+    loot: lootView(),
     code: MP.code,
     ...(MP.backstage ? {} : { ink: inkPublic() }),
   };
@@ -413,6 +415,8 @@ function mpPushNow(syncConn = null) {
     best = JSON.stringify(revList()),
     rolls = JSON.stringify(RL.slice(0, 40)),
     party = JSON.stringify(WST.party),
+    shop = JSON.stringify(shopView()),
+    loot = JSON.stringify(lootView()),
     prev = MP_SENT;
   const other =
     !prev ||
@@ -425,6 +429,8 @@ function mpPushNow(syncConn = null) {
     prev.best !== best ||
     prev.rolls !== rolls ||
     prev.party !== party ||
+    prev.shop !== shop ||
+    prev.loot !== loot ||
     JSON.stringify(prev.marks) !== JSON.stringify(cur.marks) ||
     JSON.stringify(prev.objs) !== JSON.stringify(cur.objs) ||
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
@@ -452,6 +458,8 @@ function mpPushNow(syncConn = null) {
   MP_SENT.best = best;
   MP_SENT.rolls = rolls;
   MP_SENT.party = party;
+  MP_SENT.shop = shop;
+  MP_SENT.loot = loot;
 }
 function mpPlayerSave() {
   if (!MP.me || MP.prole === 'spec') return;
@@ -493,10 +501,10 @@ function cleanCharPatch(c) {
     for (const k of Object.keys(c.used).slice(0, 20)) if (/^\w{1,12}$/.test(k)) o.used[k] = N(c.used[k], 0, 999);
   }
   if (c.inv && typeof c.inv === 'object') {
-    const g = c.inv.gold || {},
-      p = c.inv.pot || {};
+    const p = c.inv.pot || {};
     o.inv = {
-      gold: { h: N(g.h, 0, 1e6), b: N(g.b, 0, 1e6), c: N(g.c, 0, 1e6) },
+      cu: Math.floor(N(c.inv.cu, 0, MONEY_MAX)),
+      tx: N(c.inv.tx, 0, 1e9),
       pot: {},
       items: (Array.isArray(c.inv.items) ? c.inv.items : [])
         .slice(0, 200)
@@ -701,6 +709,8 @@ function mpHostMsg(m, conn) {
     if (!id || conn.me !== id) return;
   }
   if (m.type === 'hold') return holdHost(m, conn);
+  if (m.type === 'shop') return shopHost(m, conn);
+  if (m.type === 'loot') return lootHost(m, conn);
   if (m.type === 'ink' || m.type === 'inkdel') return inkHost(m, conn);
   if (m.type === 'cur') return curHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
@@ -801,7 +811,10 @@ function mpHostMsg(m, conn) {
     if (i >= 0) {
       const current = CH.list[i],
         progression = cleanProgression(m.c, current),
-        next = Object.assign({}, current, cleanCharPatch(m.c), progression || {});
+        patch = cleanCharPatch(m.c);
+      // a sheet sent before the last deal of the host (shop, loot) must not bring back the old purse and items
+      if (patch.inv && current.inv && patch.inv.tx < (+current.inv.tx || 0)) delete patch.inv;
+      const next = Object.assign({}, current, patch, progression || {});
       syncCells(next);
       CH.list[i] = next;
       if (C && C.id === m.c.id) C = next;
@@ -861,6 +874,16 @@ function mpClientMsg(m) {
   if (m.type === 'hold') return holdRecv(m);
   if (m.type === 'ink') return inkRecv(m.s);
   if (m.type === 'cur') return curRecv(m);
+  if (m.type === 'shopr') {
+    shopMsg = typeof m.err === 'string' && m.err ? m.err.slice(0, 120) : L2('Done.', 'Fait.');
+    renderShop();
+    return;
+  }
+  if (m.type === 'lootr') {
+    lootMsg = typeof m.err === 'string' && m.err ? m.err.slice(0, 120) : L2('Taken.', 'Pris.');
+    renderLoot();
+    return;
+  }
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -978,6 +1001,8 @@ function mpClientMsg(m) {
   wRender();
   if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
+  shopRecv(m.shop);
+  lootRecv(m.loot);
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
   if (CH.active && !CH.list.some(c => c.id === CH.active)) CH.active = null;
   C = CH.list.find(c => c.id === CH.active) || CH.list[0] || null;

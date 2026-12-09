@@ -27,12 +27,14 @@
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=28ef3ee0db">
+<link rel="stylesheet" href="css/luparis.css?v=13cce17eb2">
 </head>
 <body>
 <header class="rail">
  <div class="rail-top"><h1 data-i18n="title"></h1><button type="button" id="rail_mini" class="rail-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
- <nav class="tabs"><a href="#monde" data-v="monde"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h10a4 4 0 014 4v12H9a4 4 0 01-4-4z"/><path d="M9 9h6M9 13h6"/></svg><span data-i18n="tab_comp"></span></a><a href="#multijoueur" data-v="multijoueur"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span data-i18n="tab_opts"></span></a></nav>
+ <!-- tab icons: Elder Futhark runes (Fred, 9 December) — World ᚱ Raidō (the journey), Character ᛗ Mannaz (the person),
+      Compendium ᚨ Ansuz (the word and knowledge), Options ᚷ Gebo (the exchange, the pact between players) -->
+ <nav class="tabs"><a href="#monde" data-v="monde"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l7 4.5L8 12l8 9"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v18M18 3v18M6 3l12 9M18 3L6 12"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l8 5M8 10l8 5"/></svg><span data-i18n="tab_comp"></span></a><a href="#multijoueur" data-v="multijoueur"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3l14 18M19 3L5 21"/></svg><span data-i18n="tab_opts"></span></a></nav>
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
  <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" aria-pressed="false" hidden></button><button type="button" id="studio_files" hidden></button></div>
 </header>
@@ -206,7 +208,7 @@
   </div>
     <aside id="play_aux" class="play-aux scene-side">
       <div class="play-aux-body"><div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
-    <div class="row"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
+    <div class="row" id="in_gm"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
     <p class="small" id="in_round"></p><div id="in_xp" hidden></div><ol class="ini" id="in_list"></ol></section>
 </div>
 <div class="play-aux-pane" id="play_pane_pa" data-play-pane="pa"><section class="card" id="pa_card"><h3 data-play-i18n="pa_title"></h3><ol class="mos pas" id="pa_list"></ol></section></div>
@@ -214,6 +216,8 @@
 <div class="play-aux-pane" id="play_pane_tk" data-play-pane="tk"><section class="card" id="tk_panel" hidden></section><section class="card play-tk-empty"><h3 data-play-i18n="play_tk_title"></h3><p class="small" data-play-i18n="play_tk_empty"></p></section></div>
 <div class="play-aux-pane" id="play_pane_mk" data-play-pane="mk"><section class="card" id="mk_card"><h3 data-i18n="mk_title"></h3><ol class="mks" id="mk_list"></ol><p class="small" data-i18n="mk_hint"></p><h4 class="tplh" data-i18n="tpl_zones"></h4><ul class="tpls" id="tpl_list"></ul></section></div>
 <div class="play-aux-pane" id="play_pane_img" data-play-pane="img"><section class="card" id="img_card"><h3 data-i18n="img_title"></h3><div id="img_box"></div></section></div>
+<div class="play-aux-pane" id="play_pane_mc" data-play-pane="mc"><section class="card" id="mc_card"><h3 data-play-i18n="mc_title"></h3><div id="mc_box"></div></section></div>
+<div class="play-aux-pane" id="play_pane_bt" data-play-pane="bt"><section class="card" id="bt_card"><h3 data-play-i18n="bt_title"></h3><div id="bt_box"></div></section></div>
 <div class="play-aux-pane" id="play_pane_sn" data-play-pane="sn"><section class="card" id="sn_card"><h3 data-i18n="sn_title"></h3><div id="sn_box"></div></section></div>
 </div>
     </aside>
@@ -308,7 +312,7 @@
   </div>
   <div id="c_xplog" hidden></div>
   <p class="small" id="c_demo"></p>
-  <div class="sgrid sfix" id="c_mods"><div class="scol"><div class="scolh" data-en="1 · Abilities" data-fr="1 · Caractéristiques"></div><section class="card mod" data-mod="mx"><h3 data-i18n="sk_matrix"></h3><div id="c_mx"></div></section><section class="card mod" data-mod="def"><h3 data-i18n="sk_def"></h3>
+  <div class="sgrid sfix" id="c_mods"><div class="scol"><div class="scolh" data-en="1 · Abilities" data-fr="1 · Caractéristiques"></div><section class="card mod" data-mod="mx"><h3 data-i18n="sk_matrix"></h3><div id="c_mx"></div></section><section class="card mod" data-mod="dv"><h3 data-i18n="sk_dv"></h3><div class="seg" id="c_dv"></div></section><section class="card mod" data-mod="def"><h3 data-i18n="sk_def"></h3>
         <div class="two"><label><span data-i18n="sk_armor"></span><select id="c_armor"></select></label><label><span data-i18n="sk_shield"></span><select id="c_shield"></select></label></div>
         <div class="stats" id="c_def"></div><div id="c_prof"></div></section></div><div class="scol"><div class="scolh" data-en="2 · Talents and weapons" data-fr="2 · Talents et armes"></div><section class="card mod" data-mod="don"><h3 data-i18n="sk_don"></h3><div id="c_don" class="tiers"></div></section><section class="card mod" data-mod="atk"><h3 data-i18n="sk_atk"></h3>
         <label class="tgt"><span data-i18n="sk_target"></span><input id="c_tgt" type="number" min="0" max="40" placeholder="—"></label>
@@ -450,6 +454,6 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="module" src="app.js?v=b3cd945541"></script>
+<script type="module" src="app.js?v=ce7d507e6d"></script>
 </body>
 </html>
