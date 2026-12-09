@@ -84,7 +84,7 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 
 **Armor and shield training:** like proficiencies in D&D. Wearing armor you are not trained for gives no armor value (your thresholds are those of an unarmored body) and −2 Evasion. A shield without training gives no bonus. Medium armor needs light training first, heavy armor needs medium.
 
-**Specialization:** your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix; a tank who raises Physical Resilience settles for Tier 5 and Tier 3.
+**No multiclass surcharge:** every discipline (school, weapon family, Apex) costs its Tier price, whether it is your first or your fifth. At level 20 (2,000 XP), one discipline at Tier 5 and one at Tier 4 cost 1,360 XP and leave 640 XP for the matrix; you can also spread out, for example three disciplines at Tier 3 and two at Tier 2 for 1,080 XP.
 
 **Tier gates:** Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.
 
@@ -195,6 +195,8 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 | Versatile weapon held in two hands | d10 |
 | Two-handed weapon | d12 |
 
+A versatile weapon is added once on the sheet: it gets two lines by default, one hand (d8) and two hands (d10).
+
 ### Spell effects
 
 | Effect | Value |
@@ -261,17 +263,17 @@ At level 5, a fighter at Tier 3 in cutting weapons and Tier 1 in ranged weapons,
 
 ### Apex
 
-The Apex is abnormal physical power: it is not magic, but it is not normal either. It is bought by Tier like a weapon family (same XP costs and Tier gates).
+The Apex is abnormal physical power: it is not magic, but it is not normal either. It is a martial discipline, listed with the weapon families on the sheet: it is bought by Tier like them (same XP costs and Tier gates) and paid in Breath.
 
 - **Breath:** each Apex Tier adds Breath exactly like a weapon family (1, 3, 7, 12, 18 cumulative).
 
 - **Natural armor = 2 × Apex Tier** (2 to 10). It does not stack with worn armor: keep the better value. Natural armor never limits Evasion.
 
-- **Infusion:** the Apex can infuse a weapon strike (see below).
+- **Infusion:** the Apex can infuse a weapon strike (see below); each point costs 1 Breath and adds the die of the weapon used (d6 to d12), shown on the sheet.
 
 ### Infusion (v0.3)
 
-A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and **each point costs 1 Mana** (a school) **or 1 Breath** (the Apex) and adds **one die**: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (an alchemist sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). One infusion per strike.
+A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and **each point costs 1 Mana** (a school) **or 1 Breath** (the Apex) and adds **one die**: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (an alchemist sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). **Up to two infusions per strike**, from two different sources (two schools, or a school and the Apex), each paid separately.
 
 **Damage types come from the story.** At character creation, the player and the GM agree on what the character's school can produce: Aegis, being solidified energy, will hardly deal anything but force, bludgeoning or physical damage; a Surge adept may deal force, fire or radiant damage, depending on their lore and what they know how to do. The scene can tighten or widen those limits.
 

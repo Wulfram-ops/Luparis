@@ -84,7 +84,7 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 
 **Entraînement aux armures et aux boucliers :** comme les maîtrises de D&D. Porter une armure sans l'entraînement correspondant ne donne aucune valeur d'armure (les seuils sont ceux d'un corps sans armure) et −2 à l'Esquive. Un bouclier sans entraînement ne donne aucun bonus. Les armures intermédiaires demandent d'abord l'entraînement léger, les lourdes l'intermédiaire.
 
-**Spécialisation :** les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice ; un tank qui pousse sa Résistance physique se contente d'un Tier 5 et d'un Tier 3.
+**Pas de surcoût de multiclassage :** chaque discipline (école, famille d'armes, Apex) coûte le prix de son Tier, qu'elle soit la première ou la cinquième. Au niveau 20 (2 000 XP), une discipline au Tier 5 et une au Tier 4 coûtent 1 360 XP et laissent 640 XP pour la matrice ; on peut aussi s'étaler, par exemple trois disciplines au Tier 3 et deux au Tier 2 pour 1 080 XP.
 
 **Paliers de Tier :** Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17, comme les grands paliers de D&D.
 
@@ -195,6 +195,8 @@ On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes d
 | Arme polyvalente tenue à deux mains | d10 |
 | Arme à deux mains | d12 |
 
+Une arme polyvalente s'ajoute une seule fois sur la fiche : elle reçoit d'office deux lignes, à une main (d8) et à deux mains (d10).
+
 ### Effets de sorts
 
 | Effet | Valeur |
@@ -261,17 +263,17 @@ Au niveau 5, un guerrier au Tier 3 en armes de taille et au Tier 1 en armes de t
 
 ### Apex
 
-L'Apex est une puissance physique anormale : ce n'est pas de la magie, mais ce n'est pas normal non plus. Il s'achète par Tier comme une famille d'armes (mêmes coûts en XP et mêmes paliers de niveau).
+L'Apex est une puissance physique anormale : ce n'est pas de la magie, mais ce n'est pas normal non plus. C'est une discipline martiale, rangée avec les familles d'armes sur la fiche : il s'achète par Tier comme elles (mêmes coûts en XP et mêmes paliers de niveau) et se paie en Souffle.
 
 - **Souffle :** chaque Tier d'Apex ajoute du Souffle exactement comme une famille d'armes (1, 3, 7, 12, 18 cumulés).
 
 - **Armure naturelle = 2 × Tier d'Apex** (de 2 à 10). Elle ne se cumule pas avec l'armure portée : on garde la meilleure valeur. L'armure naturelle ne plafonne jamais l'Esquive.
 
-- **Infusion :** l'Apex peut infuser un coup d'arme (voir ci-dessous).
+- **Infusion :** l'Apex peut infuser un coup d'arme (voir ci-dessous) ; chaque point coûte 1 Souffle et ajoute le dé de l'arme utilisée (d6 à d12), affiché sur la fiche.
 
 ### Infusion (v0.3)
 
-Un personnage qui maîtrise à la fois une famille d'armes et une source de puissance peut infuser son coup : le coup inflige des dégâts en plus. L'infusion a une valeur de 1 jusqu'à ton Tier dans la source, et **chaque point coûte 1 Mana** (une école) **ou 1 Souffle** (l'Apex) et ajoute **un dé** : le dé de dégâts de l'école (d8) pour une école, le dé de l'arme pour l'Apex. C'est payé au moment de déclarer l'attaque, même si le coup rate ; les dés en plus s'ajoutent aux dégâts de ce coup. La source est une école de magie (un alchimiste augmente le tranchant ou la densité de sa lame, un adepte de l'Égide enrobe sa masse d'énergie solidifiée) ou l'Apex (un coup porté avec une force démesurée). Une infusion par coup.
+Un personnage qui maîtrise à la fois une famille d'armes et une source de puissance peut infuser son coup : le coup inflige des dégâts en plus. L'infusion a une valeur de 1 jusqu'à ton Tier dans la source, et **chaque point coûte 1 Mana** (une école) **ou 1 Souffle** (l'Apex) et ajoute **un dé** : le dé de dégâts de l'école (d8) pour une école, le dé de l'arme pour l'Apex. C'est payé au moment de déclarer l'attaque, même si le coup rate ; les dés en plus s'ajoutent aux dégâts de ce coup. La source est une école de magie (un alchimiste augmente le tranchant ou la densité de sa lame, un adepte de l'Égide enrobe sa masse d'énergie solidifiée) ou l'Apex (un coup porté avec une force démesurée). **Jusqu'à deux infusions par coup**, de deux sources différentes (deux écoles, ou une école et l'Apex), chacune payée séparément.
 
 **Les types de dégâts viennent du récit.** À la création du personnage, le joueur et le MJ fixent ensemble ce que son école peut produire : l'Égide, énergie solidifiée, aura du mal à infliger autre chose que des dégâts de force, contondants ou physiques ; un praticien de l'Afflux peut infliger des dégâts de force, de feu ou radiants, selon son lore et ce qu'il sait faire. La scène peut resserrer ou élargir ces limites.
 

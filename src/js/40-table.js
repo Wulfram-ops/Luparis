@@ -919,6 +919,45 @@ function hAtk(name, ab) {
   const r = dRoll(20);
   return `${esc(name)} · d20 (${r}) ${sgn(ab)} = <b>${r + ab}</b>${r === 20 ? ` <span class="cr">${t('sk_crit')}</span>` : r === 1 ? ` <span class="ko">${t('sk_miss')}</span>` : ''}`;
 }
+// Up to two infusions per strike (Fred, 9 December), from two different sources: a school
+// (Mana, d8 of the school) or the Apex (Breath, weapon die). Slot b only counts once slot a is set.
+function infSrcs(c) {
+  return [...Object.keys(SCH).filter(k => c.sch[k] > 0), ...((c.apex || 0) > 0 ? ['apex'] : [])];
+}
+function infPicks(c, i, dd) {
+  const srcs = infSrcs(c),
+    out = [];
+  for (const sl of ['', 'b']) {
+    const k = handSel[c.id + '_inf' + i + sl] || '';
+    if (!srcs.includes(k) || out.some(p => p.k === k) || (sl && !out.length)) continue;
+    const T = k === 'apex' ? c.apex || 0 : c.sch[k];
+    out.push({
+      k,
+      sl,
+      T,
+      sn: k === 'apex' ? 'Apex' : tr(SCH[k]),
+      iv: Math.min(T, handSel[c.id + '_iv' + i + sl] || 1),
+      iD: k === 'apex' ? dd : SDIE[k] || 8,
+      pool: k === 'apex' ? 'st' : 'mana',
+    });
+  }
+  return out;
+}
+// Pays every infusion at once, or none if a pool is short; returns the paid picks or null.
+function infPay(c, D, u, picks, wn) {
+  const need = { st: 0, mana: 0 };
+  for (const p of picks) need[p.pool] += p.iv;
+  for (const pool of ['st', 'mana'])
+    if (need[pool] && u[pool] + need[pool] > (pool === 'st' ? D.st : D.mana)) {
+      hRoll(
+        `${esc(wn)} · ${L2('not enough', 'pas assez de')} ${pool === 'st' ? L2('Breath', 'Souffle') : 'Mana'} ${L2('to infuse', 'pour infuser')} (${need[pool]})`,
+      );
+      return null;
+    }
+  for (const pool of ['st', 'mana']) u[pool] += need[pool];
+  if (picks.length) saveC();
+  return picks.map(p => ({ ...p, pn: p.pool === 'st' ? L2('Breath', 'Souffle') : 'Mana' }));
+}
 function hDmg(name, n, d, mod) {
   const rs = Array.from({ length: n }, () => dRoll(d)),
     tot = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
@@ -1105,22 +1144,29 @@ function renderHand() {
       mod = ab, // damage = Mastery dice + the attack cell (WEB-R-001)
       nd = Math.max(1, tier),
       dd = SZ[w.s] || 6;
-    const srcs = [...Object.keys(SCH).filter(k => c.sch[k] > 0), ...((c.apex || 0) > 0 ? ['apex'] : [])],
-      infK = handSel[c.id + '_inf' + i] || '',
-      infOn = srcs.includes(infK) ? infK : '',
-      srcN = k => (k === 'apex' ? 'Apex' : tr(SCH[k])),
-      infT = infOn === 'apex' ? c.apex || 0 : infOn ? c.sch[infOn] : 0,
-      infV = Math.min(infT, handSel[c.id + '_iv' + i] || 1),
-      infD = infOn === 'apex' ? dd : SDIE[infOn] || 8,
-      infP = infOn === 'apex' ? L2('Breath', 'Souffle') : 'Mana';
-    const infH = srcs.length
-      ? `<div class="inf"><label><span>${L2('Infusion', 'Infusion')}</span><select data-hinf="${i}"><option value="">—</option>${srcs.map(k => `<option value="${k}"${infOn === k ? ' selected' : ''}>${esc(srcN(k))}</option>`).join('')}</select></label>${infOn ? `<div class="fx">${Array.from({ length: infT }, (_, n) => `<button type="button" class="chip${infV === n + 1 ? ' on' : ''}" data-hiv="${i}" data-v="${n + 1}">${n + 1}</button>`).join('')}</div>` : ''}</div>`
-      : '';
+    const srcs = infSrcs(c),
+      picks = infPicks(c, i, dd),
+      srcN = k =>
+        k === 'apex' ? `Apex (d${dd}, ${L2('Breath', 'Souffle')})` : `${tr(SCH[k])} (d${SDIE[k] || 8}, Mana)`,
+      slot = (sl, lbl, avail) => {
+        const p = picks.find(x => x.sl === sl);
+        return `<div class="inf"><label><span>${lbl}</span><select data-hinf="${i}" data-sl="${sl}"><option value="">—</option>${avail.map(k => `<option value="${k}"${p && p.k === k ? ' selected' : ''}>${esc(srcN(k))}</option>`).join('')}</select></label>${p ? `<div class="fx">${Array.from({ length: p.T }, (_, n) => `<button type="button" class="chip${p.iv === n + 1 ? ' on' : ''}" data-hiv="${i}" data-sl="${sl}" data-v="${n + 1}">${n + 1}</button>`).join('')}</div>` : ''}</div>`;
+      },
+      infH = srcs.length
+        ? slot('', L2('Infusion', 'Infusion'), srcs) +
+          (picks.length && srcs.length > 1
+            ? slot(
+                'b',
+                L2('Second infusion', 'Deuxième infusion'),
+                srcs.filter(k => k !== picks[0].k),
+              )
+            : '')
+        : '';
     WL.push(
       `<div class="wpn"><div class="wpt"><b>${esc(w.n)}</b> <span class="small">${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}${tier ? '' : ` · ${t('sk_unm')}`}</span></div>
         <div class="hbt">
           <button type="button" class="go" data-ha="atk" data-i="${i}">${t('sk_attack')} <b>${sgn(ab)}</b></button>
-          <button type="button" data-ha="dmg" data-i="${i}">${t('sk_damage')} <b>${nd}d${dd}${mod ? sgn(mod) : ''}${infOn ? `+${infV}d${infD}` : ''}</b></button>
+          <button type="button" data-ha="dmg" data-i="${i}">${t('sk_damage')} <b>${nd}d${dd}${mod ? sgn(mod) : ''}${picks.map(p => `+${p.iv}d${p.iD}`).join('')}</b></button>
         </div>
         ${tier || infH ? `<details class="play-weapon-options" data-weapon="${i}"><summary>${infH ? L2('Properties and infusion', 'Propriétés et infusion') : L2('Weapon properties', 'Propriétés de l’arme')}</summary>${weaponPassiveHTML(c, i, w, tier)}${infH}</details>` : ''}
       </div>`,
@@ -1243,8 +1289,9 @@ document.getElementById('hand').addEventListener('change', e => {
   if (e.target.dataset.hinf != null) {
     const c = handChar();
     if (!c) return;
-    handSel[c.id + '_inf' + e.target.dataset.hinf] = e.target.value;
-    handSel[c.id + '_iv' + e.target.dataset.hinf] = 1;
+    const sl = e.target.dataset.sl || '';
+    handSel[c.id + '_inf' + e.target.dataset.hinf + sl] = e.target.value;
+    handSel[c.id + '_iv' + e.target.dataset.hinf + sl] = 1;
     renderHand();
     return;
   }
@@ -1373,7 +1420,7 @@ document.getElementById('hand').addEventListener('click', e => {
     return;
   }
   if (ds.hiv != null) {
-    handSel[c.id + '_iv' + ds.hiv] = +ds.v;
+    handSel[c.id + '_iv' + ds.hiv + (ds.sl || '')] = +ds.v;
     renderHand();
     return;
   }
@@ -1387,52 +1434,28 @@ document.getElementById('hand').addEventListener('click', e => {
   if (ds.ha === 'atk' || ds.ha === 'dmg') {
     const i = +ds.i,
       w = c.weapons[i],
-      ik0 = handSel[c.id + '_inf' + i] || '',
-      dd = SZ[w.s] || 6;
-    const ik = (ik0 === 'apex' ? (c.apex || 0) > 0 : ik0 && c.sch[ik0] > 0) ? ik0 : '',
-      sn = ik === 'apex' ? 'Apex' : ik ? tr(SCH[ik]) : '',
-      iT = ik === 'apex' ? c.apex : ik ? c.sch[ik] : 0,
-      iv = Math.min(iT, handSel[c.id + '_iv' + i] || 1),
-      iD = ik === 'apex' ? dd : SDIE[ik] || 8,
+      dd = SZ[w.s] || 6,
+      picks = infPicks(c, i, dd),
       key = c.id + '_' + i;
     if (ds.ha === 'atk') {
-      let ex = '';
       delete lastInf[key];
-      if (ik) {
-        const pool = ik === 'apex' ? 'st' : 'mana',
-          max = pool === 'st' ? D.st : D.mana,
-          pn = pool === 'st' ? L2('Breath', 'Souffle') : 'Mana';
-        if (u[pool] + iv > max) {
-          hRoll(`${esc(w.n)} · ${L2('not enough', 'pas assez de')} ${pn} ${L2('to infuse', 'pour infuser')} (${iv})`);
-          return;
-        }
-        u[pool] += iv;
-        saveC();
-        lastInf[key] = { sn, iv, iD };
-        ex = ` · ${L2('infused', 'infusé')} (${esc(sn)} ${iv}) −${iv} ${pn}`;
-      }
+      const paid = infPay(c, D, u, picks, w.n);
+      if (!paid) return;
+      if (paid.length) lastInf[key] = paid;
+      const ex = paid.map(p => ` · ${L2('infused', 'infusé')} (${esc(p.sn)} ${p.iv}) −${p.iv} ${p.pn}`).join('');
       hRoll(weaponAttack(c, i, weaponInput(c, i).target) + ex);
       return;
     }
-    // Reuse the infusion paid with the attack, or apply it when rolling damage directly.
+    // Reuse the infusions paid with the attack, or pay them when rolling damage directly.
     let li = lastInf[key];
-    if (!li && ik) {
-      const pool = ik === 'apex' ? 'st' : 'mana',
-        max = pool === 'st' ? D.st : D.mana,
-        pn = pool === 'st' ? L2('Breath', 'Souffle') : 'Mana';
-      if (u[pool] + iv > max) {
-        hRoll(`${esc(w.n)} · ${L2('not enough', 'pas assez de')} ${pn} ${L2('to infuse', 'pour infuser')} (${iv})`);
-        return;
-      }
-      u[pool] += iv;
-      saveC();
-      li = { sn, iv, iD, pay: ` −${iv} ${pn}` };
+    if (!li && picks.length) {
+      li = infPay(c, D, u, picks, w.n);
+      if (!li) return;
+      li = li.map(p => ({ ...p, pay: ` −${p.iv} ${p.pn}` }));
     }
     let h = weaponDamage(c, i);
-    if (li) {
-      h += ' · ' + hDmg(li.sn, li.iv, li.iD, 0) + (li.pay || '');
-      delete lastInf[key];
-    }
+    for (const p of li || []) h += ' · ' + hDmg(p.sn, p.iv, p.iD, 0) + (p.pay || '');
+    delete lastInf[key];
     hRoll(h);
     return;
   }

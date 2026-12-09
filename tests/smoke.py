@@ -2087,6 +2087,19 @@ def run(chrome: str | None) -> None:
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
             const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
             c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
+        # no multiclass surcharge (Fred, 9 December): two Tier 2 disciplines cost twice a Tier 2
+        check("disciplines have no multiclass surcharge", D("""(()=>{const c=blankC();c.fam.taille=2;c.fam.estoc=2;c.apex=1;
+            return discCost(c)===2*COST.tier[2]+COST.tier[1]&&COST.mult===undefined})()""") is True)
+        # a versatile weapon is added once and gets two lines; removing one line removes its twin
+        check("versatile weapons get two lines and go away together", D("""(()=>{const L=[{n:'Épée',f:'taille',s:'poly1'},
+            {n:'Épée',f:'taille',s:'poly2'},{n:'Dague',f:'estoc',s:'one'},{n:'Poings',f:'martial',s:'poly1'}];
+            return addKeys('taille').join()==='one,poly,two'&&addKeys('martial').join()==='one,poly1'&&polyTwin(L,0)===1
+              &&polyTwin(L,1)===0&&polyTwin(L,2)===-1&&polyTwin(L,3)===-1})()""") is True)
+        # two infusions per strike from two different sources; the Apex adds the weapon die
+        check("two infusions per strike, the Apex uses the weapon die", D("""(()=>{const c=blankC();c.id='inf2';c.sch.creuset=2;c.apex=3;
+            handSel['inf2_inf0']='apex';handSel['inf2_iv0']=2;handSel['inf2_inf0b']='creuset';handSel['inf2_iv0b']=5;
+            const p=infPicks(c,0,10);handSel['inf2_inf0b']='apex';const q=infPicks(c,0,10);
+            return p.length===2&&p[0].iD===10&&p[0].pool==='st'&&p[0].iv===2&&p[1].iv===2&&p[1].pool==='mana'&&q.length===1})()""") is True)
 
         check("the World side panel cards can be reordered",
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))

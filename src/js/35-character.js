@@ -11,7 +11,7 @@ Object.assign(T.en, {
   sk_don: 'Talents',
   sk_matrix: 'Matrix of Intents',
   sk_schools: 'Schools of magic',
-  sk_fams: 'Weapon families',
+  sk_fams: 'Weapon families and Apex',
   sk_def: 'Defense',
   sk_armor: 'Armor',
   sk_shield: 'Shield',
@@ -53,7 +53,7 @@ Object.assign(T.en, {
   sk_done: 'Sheet imported.',
   sk_demo: 'Example character: change anything, the sheet recalculates.',
   sk_costs:
-    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex are disciplines: the highest costs ×1, the 2nd ×1.5, the 3rd ×2, the next ones ×3; two Expertise fields at rank 1 are free. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
+    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex each cost their Tier price, with no multiclass surcharge; two Expertise fields at rank 1 are free. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
   sk_mb: b => `Mastery +${b}`,
   sk_next: n => `next +${n} XP`,
   sk_lock: (tt, l) => `Tier ${tt} from level ${l}`,
@@ -91,7 +91,7 @@ Object.assign(T.fr, {
   sk_don: 'Talents',
   sk_matrix: 'Matrice des intentions',
   sk_schools: 'Écoles de magie',
-  sk_fams: "Familles d'armes",
+  sk_fams: "Familles d'armes et Apex",
   sk_def: 'Défense',
   sk_armor: 'Armure',
   sk_shield: 'Bouclier',
@@ -133,7 +133,7 @@ Object.assign(T.fr, {
   sk_done: 'Fiche importée.',
   sk_demo: "Personnage d'exemple : change ce que tu veux, la fiche recalcule tout.",
   sk_costs:
-    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex sont des disciplines : la plus haute coûte ×1, la 2e ×1,5, la 3e ×2, les suivantes ×3 ; deux Savoir-faire au rang 1 sont offerts. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
+    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex coûtent chacun le prix de leur Tier, sans surcoût de multiclassage ; deux Savoir-faire au rang 1 sont offerts. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
   sk_mb: b => `Maîtrise +${b}`,
   sk_next: n => `suivant +${n} XP`,
   sk_lock: (tt, l) => `Tier ${tt} dès le niveau ${l}`,
@@ -166,7 +166,6 @@ const COST = {
     cell: [0, 5, 15, 35, 75, 155],
     prof: { arm: [0, 20, 60, 140], shd: 40 },
     tier: [0, 40, 120, 280, 520, 840],
-    mult: [1, 1.5, 2, 3],
   },
   GATE = [1, 1, 3, 5, 11, 17],
   MANA = [0, 2, 6, 14, 24, 36],
@@ -405,6 +404,25 @@ function szKeys(f) {
   return o ? Object.keys(o) : Object.keys(SZ);
 }
 const SZ = { one: 6, poly1: 8, poly2: 10, two: 12 };
+// Versatile weapons are added once and get two lines, one hand and two hands (Fred, 9 December).
+// The two lines stay ordinary entries (poly1 then poly2, same name and family), so saves and the
+// multiplayer copy keep working; removing one removes its twin.
+function addKeys(f) {
+  return FAM[f] && FAM[f].sz ? szKeys(f) : ['one', 'poly', 'two'];
+}
+function addLabel(f, k) {
+  return k === 'poly'
+    ? L2('Versatile (d8 one hand, d10 two hands)', 'Polyvalente (d8 à une main, d10 à deux mains)')
+    : szLabel(f, k) + ` (d${SZ[k]})`;
+}
+function polyTwin(list, i) {
+  const w = list[i],
+    j = w && w.s === 'poly1' ? i + 1 : w && w.s === 'poly2' ? i - 1 : -1,
+    o = list[j];
+  return o && o.n === w.n && o.f === w.f && o.s === (w.s === 'poly1' ? 'poly2' : 'poly1') && !(FAM[w.f] || {}).sz
+    ? j
+    : -1;
+}
 const ARM = {
   none: [['None', 'Aucune'], 0, 'l'],
   cuir: [['Leather', 'Cuir'], 1, 'l'],
@@ -469,6 +487,7 @@ function demoC() {
   syncCells(c);
   c.fam.taille = 1;
   c.weapons = [
+    { n: lang === 'fr' ? 'Épée longue' : 'Longsword', f: 'taille', s: 'poly1' },
     { n: lang === 'fr' ? 'Épée longue' : 'Longsword', f: 'taille', s: 'poly2' },
     { n: lang === 'fr' ? 'Dague' : 'Dagger', f: 'estoc', s: 'one' },
   ];
@@ -552,8 +571,9 @@ function discs(c = C) {
     .filter(d => d[2] > 0)
     .sort((a, b) => b[2] - a[2]);
 }
+// no multiclass surcharge any more (Fred, 9 December): every discipline costs its Tier price
 function discCost(c = C) {
-  return discs(c).reduce((s, d, i) => s + Math.round(COST.tier[d[2]] * COST.mult[Math.min(i, 3)]), 0);
+  return discs(c).reduce((s, d) => s + COST.tier[d[2]], 0);
 }
 function spent(c = C) {
   const pr = c.prof || {};
@@ -890,9 +910,7 @@ function renderSheet() {
       : '');
   const tierRow = (grp, k, name, v) => {
     const lock = GATE.findIndex((l, ti) => ti > 0 && D.L < l);
-    const rk = v ? discs().findIndex(d => d[0] === grp && d[1] === k) : -1,
-      rm = rk >= 0 ? COST.mult[Math.min(rk, 3)] : 0;
-    return `<div class="tr"><div><div class="tn">${esc(name)}${rk >= 0 ? ` <span class="small">(${rk + 1}${lang === 'fr' ? (rk ? 'e' : 're') : ['st', 'nd', 'rd'][rk] || 'th'} ${L2('discipline', 'discipline')}, ×${String(rm).replace('.', lang === 'fr' ? ',' : '.')})</span>` : ''}</div><div class="ti">${v ? t('sk_mb')(mb(v)) + (grp === 'sch' ? ' · ' + esc(t('sk_fx')(v)) + ' · Mana ' + MANA[v] : ` · ${t('sk_st')} ${STAM[v]}`) : '—'}</div></div>
+    return `<div class="tr"><div><div class="tn">${esc(name)}</div><div class="ti">${v ? t('sk_mb')(mb(v)) + (grp === 'sch' ? ' · ' + esc(t('sk_fx')(v)) + ' · Mana ' + MANA[v] : ` · ${t('sk_st')} ${STAM[v]}`) : '—'}</div></div>
   <div class="pips">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-${grp}="${k}" data-t="${n}" aria-pressed="${n <= v}" aria-label="${esc(name)} Tier ${n}"${D.L < GATE[n] ? ' disabled' : ''}>${n}</button>`).join('')}</div></div>`;
   };
   const nl = GATE.findIndex((l, ti) => ti > 0 && D.L < l),
@@ -902,17 +920,21 @@ function renderSheet() {
     Object.keys(SCH)
       .map(k => tierRow('sch', k, tr(SCH[k]), C.sch[k]))
       .join('');
+  // the Apex sits with the weapon families (Fred, 9 December): martial, paid in Breath
   $('c_fam').innerHTML =
     ln +
     Object.keys(FAM)
       .map(k => tierRow('fam', k, tr(FAM[k].n), C.fam[k]))
-      .join('');
-  $('c_apx').innerHTML = tierRow('apx', 'apex', 'Apex', C.apex || 0);
-  $('c_apxn').textContent =
-    L2(
-      'Abnormal physical power. Each Tier adds Breath like a weapon family and grants natural armor 2 × Tier (keep the better of natural and worn armor).',
-      "Puissance physique anormale. Chaque Tier ajoute du Souffle comme une famille d'armes et donne une armure naturelle de 2 × Tier (on garde la meilleure entre armure naturelle et armure portée).",
-    ) + (C.apex ? ` ${L2('Natural armor', 'Armure naturelle')} : ${2 * C.apex}.` : '');
+      .join('') +
+    tierRow('apx', 'apex', 'Apex', C.apex || 0) +
+    `<p class="small" id="c_apxn">${esc(
+      L2(
+        'Apex: abnormal physical power. Each Tier adds Breath like a weapon family and grants natural armor 2 × Tier (keep the better of natural and worn armor). Its infusion costs Breath and adds the weapon die',
+        "Apex : puissance physique anormale. Chaque Tier ajoute du Souffle comme une famille d'armes et donne une armure naturelle de 2 × Tier (on garde la meilleure entre armure naturelle et armure portée). Son infusion coûte du Souffle et ajoute le dé de l'arme",
+      ) +
+        (C.weapons.length ? ' (' + [...new Set(C.weapons.map(x => 'd' + SZ[x.s]))].join(', ') + ').' : '.') +
+        (C.apex ? ` ${L2('Natural armor', 'Armure naturelle')} : ${2 * C.apex}.` : ''),
+    )}</p>`;
   $('c_armor').innerHTML = Object.keys(ARM)
     .map(k => opt(k, `${tr(ARM[k][0])} (${ARM[k][1]})`, k === C.armor))
     .join('');
@@ -1014,9 +1036,15 @@ function renderSheet() {
     .join('');
   {
     const f = $('c_wfam').value || 'taille',
-      ks = szKeys(f),
-      cur = ks.includes($('c_wsz').value) ? $('c_wsz').value : ks.includes('poly1') ? 'poly1' : ks[0];
-    $('c_wsz').innerHTML = ks.map(k => opt(k, szLabel(f, k) + ` (d${SZ[k]})`, k === cur)).join('');
+      ks = addKeys(f),
+      cur = ks.includes($('c_wsz').value)
+        ? $('c_wsz').value
+        : ks.includes('poly')
+          ? 'poly'
+          : ks.includes('poly1')
+            ? 'poly1'
+            : ks[0];
+    $('c_wsz').innerHTML = ks.map(k => opt(k, addLabel(f, k), k === cur)).join('');
   }
   const w = C.weapons
     .map((x, i) => {
@@ -1270,7 +1298,10 @@ fiche.addEventListener('click', e => {
   } else if (ds.trk) {
     C.used[ds.trk] -= +ds.d;
   } else if (ds.wdel) {
-    C.weapons.splice(+ds.wdel, 1);
+    const i = +ds.wdel,
+      j = polyTwin(C.weapons, i);
+    C.weapons.splice(Math.max(i, j), 1);
+    if (j >= 0) C.weapons.splice(Math.min(i, j), 1);
   } else if (ds.roll) {
     if (ds.roll === 'atk' || ds.roll === 'dmg') {
       const i = +ds.i;
@@ -1628,7 +1659,10 @@ $('c_wf').addEventListener('submit', e => {
   e.preventDefault();
   const n = $('c_wn').value.trim();
   if (!n) return;
-  C.weapons.push({ n, f: $('c_wfam').value, s: $('c_wsz').value });
+  const f = $('c_wfam').value,
+    sz = $('c_wsz').value;
+  if (sz === 'poly') C.weapons.push({ n, f, s: 'poly1' }, { n, f, s: 'poly2' });
+  else C.weapons.push({ n, f, s: sz });
   $('c_wn').value = '';
   saveC();
   renderSheet();
