@@ -1396,9 +1396,11 @@ def check_scene_layout(browser, url: str) -> None:
       "{id:'sl3',x:6,y:5,t:'foe',n:'C',nm:'C',hp:2,hpMax:2,init:1}), save(), draw(), 1)")
     page.locator("#in_roll").click()
     stage = page.locator("#stage").bounding_box()
-    tops = page.locator("#in_list li").evaluate_all("l => l.map(e => Math.round(e.getBoundingClientRect().top))")
+    mids = page.locator("#in_list li").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
+    strip = page.locator("#play_pane_in").bounding_box()
     check("the turn order is one horizontal strip above the map",
-          len(tops) == 3 and len(set(tops)) == 1 and page.locator("#play_pane_in").bounding_box()["y"] < stage["y"])
+          len(mids) == 3 and max(mids) - min(mids) <= 3 and strip["y"] + strip["height"] <= stage["y"] + 1,
+          f"{mids} {strip} {stage}")
     panes = page.locator("#play_aux .play-aux-pane:not([hidden]):not(#play_pane_in)")
     boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
     check("the scene panels sit under the map, side by side",
