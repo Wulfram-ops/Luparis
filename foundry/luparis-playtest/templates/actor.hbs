@@ -42,5 +42,10 @@
       <div class="lp-profile">{{#each statFields}}<label>{{label}} <input type="number" required step="1" value="{{value}}" data-stat="{{key}}"></label>{{/each}}</div>
       <button type="button" data-action="saveProfile">{{localize "LUPARIS.Save"}}</button>
     </details>
+  {{else}}
+    {{!-- Read-only view: locked compendium entries, or a sheet the user may only observe. --}}
+    <p>{{localize "LUPARIS.vitality"}} : {{profile.vitality}} · {{localize "LUPARIS.stamina"}} : {{profile.stamina}}</p>
+    <p>{{localize "LUPARIS.evasion"}} : {{limits.evasion}} · {{localize "LUPARIS.Thresholds"}} : {{limits.minor}} / {{limits.major}} / {{limits.severe}}</p>
+    <div class="lp-profile">{{#each statFields}}<span>{{label}} : {{value}}</span> {{/each}}</div>
   {{/if}}
 </section>
