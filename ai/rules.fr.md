@@ -14,7 +14,7 @@ Source : https://luparis.fr/rules/fr.html — texte généré pour les assistant
 
 #### Dégâts et cases
 
-Sous le Mineur : 0 case, mais 1 Souffle (usure). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.
+Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Majeur : 1 case). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.
 
 À 0 case : inconscient, jets contre la mort. Résistance et vulnérabilité s'appliquent avant les seuils.
 
@@ -22,7 +22,7 @@ Sous le Mineur : 0 case, mais 1 Souffle (usure). Du Mineur au Majeur : 1. Majeur
 
 **Esquive** = 10 + Finesse physique (plafond de l'armure) + bouclier.
 
-**Bouclier** : +1 à +3 d'Esquive selon sa taille, sans jet. Les grands boucliers plafonnent la Finesse comme une armure et permettent l'Interception.
+**Bouclier** : léger, +1 ou +2 d'Esquive ; lourd, +2 ou +3 de valeur d'armure, plafonne la Finesse comme une armure et permet l'Interception.
 
 #### Effets et manœuvres
 
@@ -92,7 +92,7 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 
 La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive** de la cible. S'il touche, l'**armure** détermine combien le coup coûte.
 
-**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10.** Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.
+**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.** Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.
 
 | Armure | Catégorie | Finesse dans l'Esquive | Valeur |
 |---|---|---|---|
@@ -108,15 +108,15 @@ La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive*
 
 ### Boucliers
 
-Le bouclier ajoute son bonus à l'Esquive, sans jet. Plus il est grand, plus il protège, mais plus il gêne : les grands boucliers plafonnent la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.
+Un bouclier léger ajoute son bonus à l'Esquive : il pare. Un bouclier lourd ajoute son bonus à la valeur d'armure, donc aux trois seuils : il encaisse. Les boucliers lourds plafonnent aussi la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.
 
-| Bouclier | Esquive | Plafond de Finesse | Particularité |
+| Bouclier | Bonus | Plafond de Finesse | Particularité |
 |---|---|---|---|
-| Bocle | +1 | — | Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet |
-| Rondache | +1 | — | Léger : aucun malus, même pour nager, grimper ou se cacher |
-| Écu | +2 | — | Le bouclier standard |
-| Grand bouclier | +3 | +2 | Interception ; désavantage en Discrétion |
-| Pavois | +3 | +1 | Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte |
+| Bocle (léger) | +1 Esquive | — | Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet |
+| Rondache (léger) | +1 Esquive | — | Léger : aucun malus, même pour nager, grimper ou se cacher |
+| Écu (léger) | +2 Esquive | — | Le bouclier standard |
+| Grand bouclier (lourd) | +2 armure | +2 | Interception ; désavantage en Discrétion |
+| Pavois (lourd) | +3 armure | +1 | Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte |
 
 **Interception (réaction) :** quand un allié adjacent est attaqué, l'attaque vise ton Esquive à la place de la sienne ; si elle touche, c'est toi qui encaisses. Une fois par round ; chaque Interception de plus coûte 1 Souffle.
 
@@ -126,7 +126,7 @@ Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup 
 
 | Dégâts du coup | Cases perdues |
 |---|---|
-| Sous le seuil Mineur | 0 (mais l'usure s'applique) |
+| Sous le seuil Mineur | 0, mais les dégâts s'ajoutent à l'usure |
 | Du Mineur au Majeur | 1 |
 | Majeur ou plus | 2 |
 | Sévère ou plus | 3 |
@@ -147,7 +147,7 @@ Tout se calcule de tête, sans dé de vie (décision du 9 décembre 2026) :
 | Bretteur, niveau 5, Résistance physique +2, cuir clouté | 10 | 15 | 6 |
 | Tank, niveau 10, Résistance physique +5, harnois | 19 | 28 | 12 |
 
-**Usure :** un coup arrêté par l'armure ne coûte pas de case, mais il coûte 1 Souffle. Quand le Souffle est vide, chaque coup arrêté coûte une case. Personne n'est invincible face au nombre.
+**Usure :** un coup arrêté par l'armure (sous le seuil Mineur) ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Majeur 19, des coups arrêtés de 6, 7 et 8 font 21 : 1 case, il reste 2. Personne n'est invincible face au nombre.
 
 **À 0 case :** le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.
 
@@ -245,7 +245,7 @@ Le Souffle est l'épuisement du corps, comme le Mana est celui de l'esprit. Il s
 |---|---|---|---|---|---|
 | Souffle apporté (cumulé) | 1 | 3 | 7 | 12 | 18 |
 
-**Le Souffle paie :** les manœuvres martiales, les Interceptions au-delà de la première, l'usure, et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). **Il ne paie jamais** les effets de sorts.
+**Le Souffle paie :** les manœuvres martiales, les Interceptions au-delà de la première et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). **Il ne paie jamais** les effets de sorts.
 
 | Manœuvre | Valeur |
 |---|---|

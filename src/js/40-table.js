@@ -933,6 +933,7 @@ function playSheetHeader(c, D, u, sel) {
     <div class="play-combat-stats">
       ${stat(t('sk_eva'), D.eva)}
       ${stat(L2('Armor', 'Armure'), D.av)}
+      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major} / ${D.severe}`)}
       ${stat(L2('Speed', 'Déplacement'), D.mv + ' ' + L2('tiles', 'cases'))}
       <button type="button" class="play-stat" data-pfi="1" aria-label="${L2('Roll initiative', 'Lancer l’initiative')} ${sgn(D.init)}">
         <span>${t('sk_init')}</span><b>${initiative ?? sgn(D.init)}${initiative != null ? ` <small>(${sgn(D.init)})</small>` : ''}</b>
@@ -1078,7 +1079,7 @@ function renderHand() {
   const cards = [];
   const shd = SHD[c.shield] || SHD.none;
   cards.push(
-    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major} / ${D.severe}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shd[1] ? ` (+${shd[1]} ${L2('Evasion', 'Esquive')})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
+    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major} / ${D.severe}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
   );
   const WL = [];
   (c.weapons || []).forEach((w, i) => {

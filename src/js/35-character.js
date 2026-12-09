@@ -420,13 +420,18 @@ const ARM = {
 };
 const SHD = {
   none: [['None', 'Aucun'], 0],
-  // [name, Evasion bonus, Finesse cap for Evasion (heavy shields, like armor)]
+  // [name, Evasion bonus, Finesse cap for Evasion (heavy shields, like armor), armor bonus]
+  // Light shields add Evasion, heavy shields add armor value (Fred, 9 December)
   bocle: [['Buckler', 'Bocle'], 1],
   rond: [['Small shield', 'Rondache'], 1],
   ecu: [['Heater shield', 'Écu'], 2],
-  grand: [['Large shield', 'Grand bouclier'], 3, 2],
-  pavois: [['Tower shield', 'Pavois'], 3, 1],
+  grand: [['Large shield', 'Grand bouclier'], 0, 2, 2],
+  pavois: [['Tower shield', 'Pavois'], 0, 1, 3],
 };
+// "+2 Evasion" or "+2 armor": what a shield adds
+function shdBonus(sh) {
+  return sh[3] ? `+${sh[3]} ${L2('armor', 'armure')}` : sh[1] ? `+${sh[1]} ${L2('Evasion', 'Esquive')}` : '';
+}
 const blankC = () => ({
   id: tid(),
   camp: '',
@@ -572,7 +577,7 @@ function derived(c = C) {
     sh = shdOk ? SHD[c.shield] || SHD.none : SHD.none,
     cap = Math.min(a[2] === 'l' ? 5 : a[2] === 'm' ? 2 : 1, sh[2] ?? 99),
     nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
-    av = Math.max(armOk ? a[1] : 0, nat);
+    av = Math.max(armOk ? a[1] : 0, nat) + (sh[3] || 0);
   const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
     // Fred, 9 December, for play on paper: Major = 6 + Physical Resistance + armor, Severe = 1.5 × Major
     // (rounded down), boxes = 2 + Physical Resistance + level / 2; numbers from rules.json (HERO)
@@ -915,7 +920,7 @@ function renderSheet() {
     .map(k => opt(k, `${tr(ARM[k][0])} (${ARM[k][1]})`, k === C.armor))
     .join('');
   $('c_shield').innerHTML = Object.keys(SHD)
-    .map(k => opt(k, `${tr(SHD[k][0])}${SHD[k][1] ? ' (+' + SHD[k][1] + ')' : ''}`, k === C.shield))
+    .map(k => opt(k, `${tr(SHD[k][0])}${shdBonus(SHD[k]) ? ' (' + shdBonus(SHD[k]) + ')' : ''}`, k === C.shield))
     .join('');
   const st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   {
@@ -1535,7 +1540,7 @@ function invCards(c) {
     D = derived(c),
     pr = c.prof || {},
     lv = [L2('none', 'aucun'), L2('light', 'légères'), L2('medium', 'intermédiaires'), L2('heavy', 'lourdes')];
-  const eq = `<div class="hc k-eq"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Equipment', 'Équipement')}</div><ul class="eql"><li><span>${L2('Armor', 'Armure')}</span> ${esc(tr(a[0]))}${a[1] ? ` <b>${a[1]}</b>` : ''}${D.armOk ? '' : ` <span class="ko">⚠ ${L2('untrained', 'sans entraînement')}</span>`}</li><li><span>${L2('Shield', 'Bouclier')}</span> ${c.shield !== 'none' ? esc(tr(sh[0])) + (sh[1] ? ` <b>+${sh[1]}</b>` : '') + (D.shdOk ? '' : ` <span class="ko">⚠</span>`) : '—'}</li>${(c.weapons || []).map(w => `<li><span>${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}</span> ${esc(w.n)} <b>d${SZ[w.s] || 6}</b></li>`).join('')}<li><span>${L2('Training', 'Entraînement')}</span> ${pr.arm ? `${L2('armor', 'armures')} ${lv[pr.arm]}` : L2('no armor', 'aucune armure')}${pr.shd ? ' · ' + L2('shields', 'boucliers') : ''}</li></ul></div>`;
+  const eq = `<div class="hc k-eq"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Equipment', 'Équipement')}</div><ul class="eql"><li><span>${L2('Armor', 'Armure')}</span> ${esc(tr(a[0]))}${a[1] ? ` <b>${a[1]}</b>` : ''}${D.armOk ? '' : ` <span class="ko">⚠ ${L2('untrained', 'sans entraînement')}</span>`}</li><li><span>${L2('Shield', 'Bouclier')}</span> ${c.shield !== 'none' ? esc(tr(sh[0])) + (shdBonus(sh) ? ` <b>${shdBonus(sh)}</b>` : '') + (D.shdOk ? '' : ` <span class="ko">⚠</span>`) : '—'}</li>${(c.weapons || []).map(w => `<li><span>${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}</span> ${esc(w.n)} <b>d${SZ[w.s] || 6}</b></li>`).join('')}<li><span>${L2('Training', 'Entraînement')}</span> ${pr.arm ? `${L2('armor', 'armures')} ${lv[pr.arm]}` : L2('no armor', 'aucune armure')}${pr.shd ? ' · ' + L2('shields', 'boucliers') : ''}</li></ul></div>`;
   const gr = (k, l) =>
     `<div class="igr"><span>${l}</span><button type="button" data-hinv="1" data-gold="${k}" data-d="1" aria-label="${esc(l)} +">+</button><b>${g[k]}</b><button type="button" data-hinv="1" data-gold="${k}" data-d="-1" aria-label="${esc(l)} −">−</button></div>`;
   const pots = POTS.filter(p => (v.pot[p[0]] || 0) > 0);

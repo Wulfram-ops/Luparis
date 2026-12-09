@@ -1,8 +1,8 @@
 <h2 id="r-aide">Aide-mémoire</h2>
 <div class="cheat">
 <div class="ch"><h4>Attaque et DD</h4><p><b>Attaque</b> : d20 + case de la Matrice choisie selon la situation, contre l'Esquive (le Tier ne s'ajoute pas au toucher). Dégâts : Tier dés de l'arme ou de l'école de magie + la même case de la Matrice. 20 naturel : dés de Maîtrise doublés.</p><p><b>DD</b> : 8 + mod + Maîtrise. 10 facile, 15 moyen, 20 difficile, 25 très difficile, 30 quasi impossible.</p><p><b>Sauvegarde</b> : la menace fixe le domaine, le récit fixe l'intention (Résistance par défaut).</p></div>
-<div class="ch"><h4>Dégâts et cases</h4><p>Sous le Mineur : 0 case, mais 1 Souffle (usure). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.</p><p>À 0 case : inconscient, jets contre la mort. Résistance et vulnérabilité s'appliquent avant les seuils.</p></div>
-<div class="ch"><h4>Défense</h4><p><b>Esquive</b> = 10 + Finesse physique (plafond de l'armure) + bouclier.</p><p><b>Bouclier</b> : +1 à +3 d'Esquive selon sa taille, sans jet. Les grands boucliers plafonnent la Finesse comme une armure et permettent l'Interception.</p></div>
+<div class="ch"><h4>Dégâts et cases</h4><p>Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Majeur : 1 case). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.</p><p>À 0 case : inconscient, jets contre la mort. Résistance et vulnérabilité s'appliquent avant les seuils.</p></div>
+<div class="ch"><h4>Défense</h4><p><b>Esquive</b> = 10 + Finesse physique (plafond de l'armure) + bouclier.</p><p><b>Bouclier</b> : léger, +1 ou +2 d'Esquive ; lourd, +2 ou +3 de valeur d'armure, plafonne la Finesse comme une armure et permet l'Interception.</p></div>
 <div class="ch"><h4>Effets et manœuvres</h4><p>Total des valeurs ≤ Tier. Payé en Mana (sort) ou en Souffle (arme).</p><p>1 : coup appuyé, déport, déplacement, contrôle léger, soin (par case). 2 : contrôle lourd, persistance, cible en plus (par cible). 3 : contrôle majeur, zone ou tourbillon (sauvegarde réussie = moitié), action en plus.</p></div>
 <div class="ch"><h4>Repos</h4><p><b>Court (1 h)</b> : moitié des cases manquantes, tout le Souffle, pas de Mana.</p><p><b>Long (8 h)</b> : tout, et un niveau d'épuisement en moins.</p></div>
 <div class="ch"><h4>Distances et terrain</h4><p>1 case = 5 pieds (1,5 m). On compte les cases en ligne droite, sans diagonale : une case en diagonale coûte 2 cases, 10 pieds (7 cases sur un axe et 2 sur l’autre = 9 cases, 45 pieds) ; +5 pieds par niveau de hauteur.</p><p>+1 couvert partiel, +2 couvert, +3 infranchissable ; −1 difficile, −2 infranchissable.</p></div>
@@ -37,30 +37,30 @@
 <p><b>Paliers de Tier :</b> Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17, comme les grands paliers de D&D.</p>
 <h2 id="r-defense">3. Défense : Esquive et armure</h2>
 <p>La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'<b>Esquive</b> de la cible. S'il touche, l'<b>armure</b> détermine combien le coup coûte.</p>
-<p><b>Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier + bonus divers.</b></p>
-<p><b>Valeur d'armure = CA de base de l'armure dans D&D − 10.</b> Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.</p>
+<p><b>Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.</b></p>
+<p><b>Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.</b> Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.</p>
 <table><thead><tr><th>Armure</th><th>Catégorie</th><th>Finesse dans l'Esquive</th><th class="r">Valeur</th></tr></thead><tbody>
 <tr><td>Aucune</td><td>—</td><td>max +5</td><td class="r">0</td></tr><tr><td>Cuir</td><td>Légère</td><td>max +5</td><td class="r">1</td></tr><tr><td>Cuir clouté</td><td>Légère</td><td>max +5</td><td class="r">2</td></tr>
 <tr><td>Chemise de mailles</td><td>Intermédiaire</td><td>max +2</td><td class="r">3</td></tr><tr><td>Cuirasse, écailles</td><td>Intermédiaire</td><td>max +2</td><td class="r">4</td></tr><tr><td>Demi-plate</td><td>Intermédiaire</td><td>max +2</td><td class="r">5</td></tr>
 <tr><td>Cotte de mailles</td><td>Lourde</td><td>max +1</td><td class="r">6</td></tr><tr><td>Clibanion</td><td>Lourde</td><td>max +1</td><td class="r">7</td></tr><tr><td>Harnois</td><td>Lourde</td><td>max +1</td><td class="r">8</td></tr></tbody></table>
 <h3>Boucliers</h3>
-<p>Le bouclier ajoute son bonus à l'Esquive, sans jet. Plus il est grand, plus il protège, mais plus il gêne : les grands boucliers plafonnent la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.</p>
-<table><thead><tr><th>Bouclier</th><th class="r">Esquive</th><th>Plafond de Finesse</th><th>Particularité</th></tr></thead><tbody>
-<tr><td>Bocle</td><td class="r">+1</td><td>—</td><td>Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet</td></tr>
-<tr><td>Rondache</td><td class="r">+1</td><td>—</td><td>Léger : aucun malus, même pour nager, grimper ou se cacher</td></tr>
-<tr><td>Écu</td><td class="r">+2</td><td>—</td><td>Le bouclier standard</td></tr>
-<tr><td>Grand bouclier</td><td class="r">+3</td><td>+2</td><td>Interception ; désavantage en Discrétion</td></tr>
-<tr><td>Pavois</td><td class="r">+3</td><td>+1</td><td>Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte</td></tr></tbody></table>
+<p>Un bouclier léger ajoute son bonus à l'Esquive : il pare. Un bouclier lourd ajoute son bonus à la valeur d'armure, donc aux trois seuils : il encaisse. Les boucliers lourds plafonnent aussi la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.</p>
+<table><thead><tr><th>Bouclier</th><th class="r">Bonus</th><th>Plafond de Finesse</th><th>Particularité</th></tr></thead><tbody>
+<tr><td>Bocle (léger)</td><td class="r">+1 Esquive</td><td>—</td><td>Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet</td></tr>
+<tr><td>Rondache (léger)</td><td class="r">+1 Esquive</td><td>—</td><td>Léger : aucun malus, même pour nager, grimper ou se cacher</td></tr>
+<tr><td>Écu (léger)</td><td class="r">+2 Esquive</td><td>—</td><td>Le bouclier standard</td></tr>
+<tr><td>Grand bouclier (lourd)</td><td class="r">+2 armure</td><td>+2</td><td>Interception ; désavantage en Discrétion</td></tr>
+<tr><td>Pavois (lourd)</td><td class="r">+3 armure</td><td>+1</td><td>Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte</td></tr></tbody></table>
 <p><b>Interception (réaction) :</b> quand un allié adjacent est attaqué, l'attaque vise ton Esquive à la place de la sienne ; si elle touche, c'est toi qui encaisses. Une fois par round ; chaque Interception de plus coûte 1 Souffle.</p>
 <h2 id="r-vitalite">4. Dégâts et Vitalité</h2>
 <p>Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup aux seuils de la cible :</p>
 <table><thead><tr><th>Dégâts du coup</th><th class="r">Cases perdues</th></tr></thead><tbody>
-<tr><td>Sous le seuil Mineur</td><td class="r">0 (mais l'usure s'applique)</td></tr><tr><td>Du Mineur au Majeur</td><td class="r">1</td></tr><tr><td>Majeur ou plus</td><td class="r">2</td></tr><tr><td>Sévère ou plus</td><td class="r">3</td></tr></tbody></table>
+<tr><td>Sous le seuil Mineur</td><td class="r">0, mais les dégâts s'ajoutent à l'usure</td></tr><tr><td>Du Mineur au Majeur</td><td class="r">1</td></tr><tr><td>Majeur ou plus</td><td class="r">2</td></tr><tr><td>Sévère ou plus</td><td class="r">3</td></tr></tbody></table>
 <p>Tout se calcule de tête, sans dé de vie (décision du 9 décembre 2026) :</p>
 <ul><li><b>Seuil Mineur</b> = valeur d'armure</li><li><b>Seuil Majeur</b> = 6 + Résistance physique + valeur d'armure</li><li><b>Seuil Sévère</b> = 1,5 × Majeur, arrondi à l'inférieur</li><li><b>Cases de Vitalité</b> = 2 + Résistance physique + niveau ÷ 2 (arrondi à l'inférieur)</li></ul>
 <table><thead><tr><th>Exemple</th><th class="r">Majeur</th><th class="r">Sévère</th><th class="r">Cases</th></tr></thead><tbody>
 <tr><td>Mage, niveau 1, Résistance physique 0, sans armure</td><td class="r">6</td><td class="r">9</td><td class="r">2</td></tr><tr><td>Bretteur, niveau 5, Résistance physique +2, cuir clouté</td><td class="r">10</td><td class="r">15</td><td class="r">6</td></tr><tr><td>Tank, niveau 10, Résistance physique +5, harnois</td><td class="r">19</td><td class="r">28</td><td class="r">12</td></tr></tbody></table>
-<p><b>Usure :</b> un coup arrêté par l'armure ne coûte pas de case, mais il coûte 1 Souffle. Quand le Souffle est vide, chaque coup arrêté coûte une case. Personne n'est invincible face au nombre.</p>
+<p><b>Usure :</b> un coup arrêté par l'armure (sous le seuil Mineur) ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Majeur 19, des coups arrêtés de 6, 7 et 8 font 21 : 1 case, il reste 2. Personne n'est invincible face au nombre.</p>
 <p><b>À 0 case :</b> le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.</p>
 <p class="note">Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1,2 à 1,4 fois plus qu'un barbare.</p>
 <h2 id="r-maitrise">5. Maîtrise et magie</h2>
@@ -98,7 +98,7 @@
 <p>Le Souffle est l'épuisement du corps, comme le Mana est celui de l'esprit. Il se recharge entièrement au repos court.</p>
 <p><b>Réserve = la somme du Souffle apporté par chaque famille d'armes maîtrisée + modificateur de Résistance physique.</b> Un mage pur n'a que son modificateur.</p>
 <table><thead><tr><th>Tier dans la famille</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">4</th><th class="r">5</th></tr></thead><tbody><tr><td>Souffle apporté (cumulé)</td><td class="r">1</td><td class="r">3</td><td class="r">7</td><td class="r">12</td><td class="r">18</td></tr></tbody></table>
-<p><b>Le Souffle paie :</b> les manœuvres martiales, les Interceptions au-delà de la première, l'usure, et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). <b>Il ne paie jamais</b> les effets de sorts.</p>
+<p><b>Le Souffle paie :</b> les manœuvres martiales, les Interceptions au-delà de la première et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). <b>Il ne paie jamais</b> les effets de sorts.</p>
 <table><thead><tr><th>Manœuvre</th><th class="r">Valeur</th></tr></thead><tbody>
 <tr><td>Coup appuyé : si le coup touche, +1 case</td><td class="r">1</td></tr><tr><td>Clive : un ennemi adjacent de plus</td><td class="r">2 par cible</td></tr><tr><td>Charge ou bond : se déplacer avant de frapper</td><td class="r">1</td></tr>
 <tr><td>Lancer ou allonge : frapper plus loin</td><td class="r">1</td></tr><tr><td>Bousculer, brise-garde</td><td class="r">1</td></tr><tr><td>Désarmer, renverser, immobiliser</td><td class="r">2</td></tr>

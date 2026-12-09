@@ -1829,6 +1829,10 @@ def run(chrome: str | None) -> None:
             const m=blankC(),e=derived(m);
             return d.minor===8&&d.major===19&&d.severe===28&&d.hp===12&&e.major===6&&e.severe===9&&e.hp===2
               &&spent(m)===0&&HERO.majorBase===6&&HERO.severePct===150&&HERO.boxesBase===2})()""") is True)
+        # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
+        check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
+            c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);
+            return a.eva===12&&a.av===0&&b.eva===10&&b.av===3&&b.minor===3&&b.major===9})()""") is True)
         # martial arts and natural weapons set no Matrix cell: they start on the better physical cell
         check("martial arts and natural weapons take the better physical cell", D("""(()=>{const c=blankC();
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];

@@ -1,8 +1,8 @@
 <h2 id="r-aide">Cheat sheet</h2>
 <div class="cheat">
 <div class="ch"><h4>Attacks and DCs</h4><p><b>Attack</b>: d20 + the Matrix cell that fits the situation, against Evasion (Tier is not added to hit). Damage: Tier dice of the weapon or magic school + the same Matrix cell. Natural 20: double the Mastery dice.</p><p><b>DC</b>: 8 + mod + Mastery. 10 easy, 15 medium, 20 hard, 25 very hard, 30 nearly impossible.</p><p><b>Save</b>: the threat sets the domain, the story sets the intent (Resilience by default).</p></div>
-<div class="ch"><h4>Damage and boxes</h4><p>Below Minor: 0 boxes, but 1 Stamina (wear). Minor to Major: 1. Major: 2. Severe: 3.</p><p>At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before thresholds.</p></div>
-<div class="ch"><h4>Defense</h4><p><b>Evasion</b> = 10 + Physical Finesse (armor cap) + shield.</p><p><b>Shield</b>: +1 to +3 Evasion depending on its size, no roll. Large shields cap Finesse like armor and allow Intercept.</p></div>
+<div class="ch"><h4>Damage and boxes</h4><p>Below Minor: 0 boxes, but the damage adds to wear (total ≥ Major: 1 box). Minor to Major: 1. Major: 2. Severe: 3.</p><p>At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before thresholds.</p></div>
+<div class="ch"><h4>Defense</h4><p><b>Evasion</b> = 10 + Physical Finesse (armor cap) + shield.</p><p><b>Shield</b>: light, +1 or +2 Evasion; heavy, +2 or +3 armor value, caps Finesse like armor and allows Intercept.</p></div>
 <div class="ch"><h4>Effects and maneuvers</h4><p>Total value ≤ Tier. Paid in Mana (spell) or Stamina (weapon).</p><p>1: heavy blow, offset, movement, light control, heal (per box). 2: heavy control, persistence, extra target (each). 3: major control, area or whirlwind (successful save = half), extra action.</p></div>
 <div class="ch"><h4>Rest</h4><p><b>Short (1 h)</b>: half the missing boxes, all Stamina, no Mana.</p><p><b>Long (8 h)</b>: everything, and one less level of exhaustion.</p></div>
 <div class="ch"><h4>Distance and terrain</h4><p>1 tile = 5 ft (1.5 m). Count tiles in straight lines, never diagonally: a diagonal step costs 2 tiles, 10 ft (7 tiles along one axis and 2 along the other = 9 tiles, 45 ft); +5 ft per height level.</p><p>+1 half cover, +2 cover, +3 impassable; −1 difficult, −2 impassable.</p></div>
@@ -37,30 +37,30 @@
 <p><b>Tier gates:</b> Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.</p>
 <h2 id="r-defense">3. Defense: Evasion and armor</h2>
 <p>Armor Class is gone. The attacker rolls d20 + bonus against the target's <b>Evasion</b>. On a hit, <b>armor</b> decides how much the blow costs.</p>
-<p><b>Evasion = 10 + Physical Finesse (capped by armor) + shield + other bonuses.</b></p>
-<p><b>Armor value = the armor's base AC in D&D − 10.</b> It sets the Minor threshold and adds to the Major and Severe thresholds.</p>
+<p><b>Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.</b></p>
+<p><b>Armor value = the armor's base AC in D&D − 10, + heavy shield.</b> It sets the Minor threshold and adds to the Major and Severe thresholds.</p>
 <table><thead><tr><th>Armor</th><th>Category</th><th>Finesse in Evasion</th><th class="r">Value</th></tr></thead><tbody>
 <tr><td>None</td><td>—</td><td>max +5</td><td class="r">0</td></tr><tr><td>Leather</td><td>Light</td><td>max +5</td><td class="r">1</td></tr><tr><td>Studded leather</td><td>Light</td><td>max +5</td><td class="r">2</td></tr>
 <tr><td>Chain shirt</td><td>Medium</td><td>max +2</td><td class="r">3</td></tr><tr><td>Breastplate, scale mail</td><td>Medium</td><td>max +2</td><td class="r">4</td></tr><tr><td>Half plate</td><td>Medium</td><td>max +2</td><td class="r">5</td></tr>
 <tr><td>Chain mail</td><td>Heavy</td><td>max +1</td><td class="r">6</td></tr><tr><td>Splint</td><td>Heavy</td><td>max +1</td><td class="r">7</td></tr><tr><td>Plate</td><td>Heavy</td><td>max +1</td><td class="r">8</td></tr></tbody></table>
 <h3>Shields</h3>
-<p>A shield adds its bonus to Evasion, with no roll. The bigger it is, the more it protects and the more it gets in the way: large shields cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.</p>
-<table><thead><tr><th>Shield</th><th class="r">Evasion</th><th>Finesse cap</th><th>Special</th></tr></thead><tbody>
-<tr><td>Buckler</td><td class="r">+1</td><td>—</td><td>Against melee only. Hand almost free: you can cast or hold an item</td></tr>
-<tr><td>Small shield</td><td class="r">+1</td><td>—</td><td>Light: no drawback, even to swim, climb or hide</td></tr>
-<tr><td>Heater shield</td><td class="r">+2</td><td>—</td><td>The standard shield</td></tr>
-<tr><td>Large shield</td><td class="r">+3</td><td>+2</td><td>Intercept; disadvantage on Stealth</td></tr>
-<tr><td>Tower shield</td><td class="r">+3</td><td>+1</td><td>Intercept; Plant it (bonus action): cover for you and one ally behind; speed −10 ft (3 m) while carried</td></tr></tbody></table>
+<p>A light shield adds its bonus to Evasion: it parries. A heavy shield adds its bonus to the armor value, so to all three thresholds: it absorbs. Heavy shields also cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.</p>
+<table><thead><tr><th>Shield</th><th class="r">Bonus</th><th>Finesse cap</th><th>Special</th></tr></thead><tbody>
+<tr><td>Buckler (light)</td><td class="r">+1 Evasion</td><td>—</td><td>Against melee only. Hand almost free: you can cast or hold an item</td></tr>
+<tr><td>Small shield (light)</td><td class="r">+1 Evasion</td><td>—</td><td>Light: no drawback, even to swim, climb or hide</td></tr>
+<tr><td>Heater shield (light)</td><td class="r">+2 Evasion</td><td>—</td><td>The standard shield</td></tr>
+<tr><td>Large shield (heavy)</td><td class="r">+2 armor</td><td>+2</td><td>Intercept; disadvantage on Stealth</td></tr>
+<tr><td>Tower shield (heavy)</td><td class="r">+3 armor</td><td>+1</td><td>Intercept; Plant it (bonus action): cover for you and one ally behind; speed −10 ft (3 m) while carried</td></tr></tbody></table>
 <p><b>Intercept (reaction):</b> when an adjacent ally is attacked, the attack targets your Evasion instead of theirs; if it hits, you take the blow. Once per round; each extra Intercept costs 1 Stamina.</p>
 <h2 id="r-vitalite">4. Damage and Vitality</h2>
 <p>There are no more hit points to subtract. Compare a blow's damage to the target's thresholds:</p>
 <table><thead><tr><th>Damage of the blow</th><th class="r">Boxes lost</th></tr></thead><tbody>
-<tr><td>Below the Minor threshold</td><td class="r">0 (but wear applies)</td></tr><tr><td>From Minor to Major</td><td class="r">1</td></tr><tr><td>Major or more</td><td class="r">2</td></tr><tr><td>Severe or more</td><td class="r">3</td></tr></tbody></table>
+<tr><td>Below the Minor threshold</td><td class="r">0, but the damage adds to wear</td></tr><tr><td>From Minor to Major</td><td class="r">1</td></tr><tr><td>Major or more</td><td class="r">2</td></tr><tr><td>Severe or more</td><td class="r">3</td></tr></tbody></table>
 <p>Everything can be worked out in your head, with no hit die (decision of 9 December 2026):</p>
 <ul><li><b>Minor threshold</b> = armor value</li><li><b>Major threshold</b> = 6 + Physical Resilience + armor value</li><li><b>Severe threshold</b> = 1.5 × Major, rounded down</li><li><b>Vitality boxes</b> = 2 + Physical Resilience + level ÷ 2 (rounded down)</li></ul>
 <table><thead><tr><th>Example</th><th class="r">Major</th><th class="r">Severe</th><th class="r">Boxes</th></tr></thead><tbody>
 <tr><td>Mage, level 1, Physical Resilience 0, no armor</td><td class="r">6</td><td class="r">9</td><td class="r">2</td></tr><tr><td>Duelist, level 5, Physical Resilience +2, studded leather</td><td class="r">10</td><td class="r">15</td><td class="r">6</td></tr><tr><td>Tank, level 10, Physical Resilience +5, plate</td><td class="r">19</td><td class="r">28</td><td class="r">12</td></tr></tbody></table>
-<p><b>Wear:</b> a blow stopped by armor costs no box, but it costs 1 Stamina. When Stamina is empty, each stopped blow costs a box. Nobody is invincible against numbers.</p>
+<p><b>Wear:</b> a blow stopped by armor (below the Minor threshold) costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Major 19, stopped blows of 6, 7 and 8 make 21: 1 box, 2 left over. Nobody is invincible against numbers.</p>
 <p><b>At 0 boxes:</b> the character falls unconscious and makes death saving throws, as in D&D.</p>
 <p class="note">Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1.2 to 1.4 times as many as a barbarian.</p>
 <h2 id="r-maitrise">5. Mastery and magic</h2>
@@ -98,7 +98,7 @@
 <p>Stamina is the body's exhaustion, as Mana is the mind's. It refills completely on a short rest.</p>
 <p><b>Pool = the Stamina gained from each weapon family you master + Physical Resilience modifier.</b> A pure mage only has their modifier.</p>
 <table><thead><tr><th>Tier in the family</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">4</th><th class="r">5</th></tr></thead><tbody><tr><td>Stamina gained (total)</td><td class="r">1</td><td class="r">3</td><td class="r">7</td><td class="r">12</td><td class="r">18</td></tr></tbody></table>
-<p><b>Stamina pays for:</b> martial maneuvers, Intercepts beyond the first, wear, and an extra action on your turn (3 Stamina, for everyone). <b>It never pays</b> for spell effects.</p>
+<p><b>Stamina pays for:</b> martial maneuvers, Intercepts beyond the first, and an extra action on your turn (3 Stamina, for everyone). <b>It never pays</b> for spell effects.</p>
 <table><thead><tr><th>Maneuver</th><th class="r">Value</th></tr></thead><tbody>
 <tr><td>Heavy blow: if the attack hits, +1 box</td><td class="r">1</td></tr><tr><td>Cleave: one more adjacent enemy</td><td class="r">2 per target</td></tr><tr><td>Charge or leap: move before striking</td><td class="r">1</td></tr>
 <tr><td>Throw or reach: strike farther</td><td class="r">1</td></tr><tr><td>Shove, guard break</td><td class="r">1</td></tr><tr><td>Disarm, trip, grapple</td><td class="r">2</td></tr>
