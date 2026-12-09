@@ -4,6 +4,8 @@
 // localStorage: a few pictures would fill it) and goes to players in a 'bmap' message, once per connection.
 var MIMGD = {}, // id -> data URL, in memory
   MIMGI = {}, // id -> decoded <img>
+  MIMGQ = {}, // id -> when a player last asked the GM for that picture
+  MIMG_ASK = 3000,
   MIMGC = { k: '', c: null };
 function mimgValid(m) {
   if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !/^[a-z0-9]{2,20}$/i.test(m.id)) return null;
@@ -30,9 +32,21 @@ function mimgPicture(id) {
   im.onerror = () => delete MIMGI[id];
   mimgBytes(id).then(d => {
     if (d) im.src = d;
-    else delete MIMGI[id];
+    else {
+      delete MIMGI[id];
+      mimgAsk(id);
+    }
   });
   return null;
+}
+// a player or spectator who still has the map but not its picture a moment later asks the GM again
+// (a lost message, a reload): the GM sends the picture first, so this is only a fallback
+function mimgAsk(id) {
+  if (!MP.role || MP.role === 'host' || Date.now() - (MIMGQ[id] || 0) < MIMG_ASK) return;
+  MIMGQ[id] = Date.now();
+  setTimeout(() => {
+    if (MIMG && MIMG.id === id && !MIMGD[id] && MP.role && MP.role !== 'host') mpSend({ type: 'bmapq', id });
+  }, MIMG_ASK);
 }
 // the picture laid on the N×N board in the current viewing angle, like the watercolour canvas
 function mimgCanvas() {
@@ -94,6 +108,19 @@ mpSendRev = (o, conn) => {
     });
   }
   return _bmSendRev(o, conn);
+};
+// host: the picture asked for, only if it is the one of the scene the players see
+const _bmHostMsg = mpHostMsg;
+mpHostMsg = (m, conn) => {
+  if (m && m.type === 'bmapq') {
+    const img = mpScene().img;
+    if (!conn || !conn.prole || !img || m.id !== img.id || Date.now() - (conn.bmapq || 0) < 2000) return;
+    conn.bmapq = Date.now();
+    conn.bmap = img.id;
+    mimgBytes(img.id).then(d => d && mpSend({ type: 'bmap', id: img.id, d }, conn));
+    return;
+  }
+  return _bmHostMsg(m, conn);
 };
 const _bmClientMsg = mpClientMsg;
 mpClientMsg = m => {

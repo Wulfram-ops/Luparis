@@ -18864,6 +18864,8 @@ function gDisplayBoot() {
 // localStorage: a few pictures would fill it) and goes to players in a 'bmap' message, once per connection.
 var MIMGD = {}, // id -> data URL, in memory
   MIMGI = {}, // id -> decoded <img>
+  MIMGQ = {}, // id -> when a player last asked the GM for that picture
+  MIMG_ASK = 3000,
   MIMGC = { k: '', c: null };
 function mimgValid(m) {
   if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !/^[a-z0-9]{2,20}$/i.test(m.id)) return null;
@@ -18890,9 +18892,21 @@ function mimgPicture(id) {
   im.onerror = () => delete MIMGI[id];
   mimgBytes(id).then(d => {
     if (d) im.src = d;
-    else delete MIMGI[id];
+    else {
+      delete MIMGI[id];
+      mimgAsk(id);
+    }
   });
   return null;
+}
+// a player or spectator who still has the map but not its picture a moment later asks the GM again
+// (a lost message, a reload): the GM sends the picture first, so this is only a fallback
+function mimgAsk(id) {
+  if (!MP.role || MP.role === 'host' || Date.now() - (MIMGQ[id] || 0) < MIMG_ASK) return;
+  MIMGQ[id] = Date.now();
+  setTimeout(() => {
+    if (MIMG && MIMG.id === id && !MIMGD[id] && MP.role && MP.role !== 'host') mpSend({ type: 'bmapq', id });
+  }, MIMG_ASK);
 }
 // the picture laid on the N×N board in the current viewing angle, like the watercolour canvas
 function mimgCanvas() {
@@ -18954,6 +18968,19 @@ mpSendRev = (o, conn) => {
     });
   }
   return _bmSendRev(o, conn);
+};
+// host: the picture asked for, only if it is the one of the scene the players see
+const _bmHostMsg = mpHostMsg;
+mpHostMsg = (m, conn) => {
+  if (m && m.type === 'bmapq') {
+    const img = mpScene().img;
+    if (!conn || !conn.prole || !img || m.id !== img.id || Date.now() - (conn.bmapq || 0) < 2000) return;
+    conn.bmapq = Date.now();
+    conn.bmap = img.id;
+    mimgBytes(img.id).then(d => d && mpSend({ type: 'bmap', id: img.id, d }, conn));
+    return;
+  }
+  return _bmHostMsg(m, conn);
 };
 const _bmClientMsg = mpClientMsg;
 mpClientMsg = m => {
@@ -23488,27 +23515,38 @@ function mpState() {
     ...(MP.backstage ? {} : { ink: inkPublic() }),
   };
 }
-// WebRTC drops messages that are too big (large maps, many characters): cut them into pieces
-const MP_CHUNK = 48000;
+// WebRTC drops messages that are too big (large maps, many characters, battle map pictures): cut them into pieces.
+// PeerJS 1.5 with serialization 'json' refuses, without telling the sender, any message of 16 300 bytes or more
+// once encoded (util.chunkedMTU): each piece, wrapper and JSON escapes included, stays under MP_MTU bytes.
+const MP_MTU = 16000,
+  MP_CHUNK = 15000,
+  MP_ENC = new TextEncoder();
+function mpBytes(o) {
+  return MP_ENC.encode(JSON.stringify(o)).length;
+}
 function mpPieces(o) {
   const s = JSON.stringify(o);
-  if (s.length <= MP_CHUNK) return [o];
+  if (s.length <= MP_CHUNK && mpBytes(o) < MP_MTU) return [o];
   const id = Math.random().toString(36).slice(2, 10),
-    n = Math.ceil(s.length / MP_CHUNK);
-  return Array.from({ length: n }, (_, i) => ({
-    type: 'chunk',
-    id,
-    i,
-    n,
-    d: s.slice(i * MP_CHUNK, (i + 1) * MP_CHUNK),
-  }));
+    cuts = [];
+  for (let i = 0; i < s.length; ) {
+    let k = Math.min(MP_CHUNK, s.length - i);
+    // quotes, backslashes and accents take more than one byte: shorten the slice until it fits
+    while (k > 1 && mpBytes({ type: 'chunk', id, i: 9999, n: 9999, d: s.slice(i, i + k) }) >= MP_MTU)
+      k = Math.max(1, Math.floor(k * 0.7));
+    cuts.push(s.slice(i, i + k));
+    i += k;
+  }
+  return cuts.map((d, i) => ({ type: 'chunk', id, i, n: cuts.length, d }));
 }
+// at most 1 200 pieces (about 18 MB): a battle map picture is under 8 MB (imgOk)
+const MP_PIECES = 1200;
 // put the pieces back together; returns the whole message once every piece has arrived
 function mpJoinPiece(store, m) {
   if (m.type !== 'chunk') return m;
   const n = Math.round(+m.n),
     i = Math.round(+m.i);
-  if (!(n > 0 && n < 400 && i >= 0 && i < n) || typeof m.d !== 'string') return null;
+  if (!(n > 0 && n <= MP_PIECES && i >= 0 && i < n) || typeof m.d !== 'string') return null;
   const e = (store[m.id] = store[m.id] || { n, p: [], got: 0, t: Date.now() });
   if (e.p[i] == null) {
     e.p[i] = m.d;
@@ -23622,7 +23660,8 @@ function mpPushNow(syncConn = null) {
     JSON.stringify(prev.objs) !== JSON.stringify(cur.objs) ||
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
     JSON.stringify(prev.env) !== JSON.stringify(cur.env) ||
-    JSON.stringify(prev.fog) !== JSON.stringify(cur.fog);
+    JSON.stringify(prev.fog) !== JSON.stringify(cur.fog) ||
+    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null);
   const full = other || syncConn ? mpState() : null;
   if (other) {
     for (const c of conns) mpSendRev(full, c);

@@ -2273,6 +2273,13 @@ def run(chrome: str | None) -> None:
             "large multiplayer messages are cut and rebuilt",
             D("(()=>{const o={type:'state',x:'a'.repeat(200000)},P=mpPieces(o),st={};let r=null;for(const p of P.reverse())r=mpJoinPiece(st,p)||r;return P.length>3&&r&&r.x.length===200000})()"),
         )
+        # PeerJS 1.5 'json' drops, silently, any message of 16 300 bytes or more: no piece may reach it, even with
+        # quotes, accents and a battle map picture of several MB (Fred, 9 December: the players saw the grid, not the picture)
+        pk = json.loads(D("""(()=>{const pic='data:image/jpeg;base64,'+'QUJD+/'.repeat(500000),o={type:'state',x:'é"\\\\ü'.repeat(30000),pic},
+            P=mpPieces(o),st={},b=P.map(p=>new TextEncoder().encode(JSON.stringify(p)).length);let r=null;for(const p of P)r=mpJoinPiece(st,p)||r;
+            return JSON.stringify({n:P.length,max:Math.max(...b),ok:!!(r&&r.pic===pic&&r.x===o.x)})})()"""))
+        check("every multiplayer piece stays under PeerJS's 16 300 bytes, and a big picture comes back whole",
+              pk["max"] < 16300 and pk["ok"] is True and pk["n"] > 100, str(pk))
 
         # Restored square geometry and migration of hex-era saves.
         check("watercolour map painted under the board", D("!!(wcGet() && WC.c.width >= N * 14)"))
@@ -3005,6 +3012,37 @@ def run(chrome: str | None) -> None:
         check("Place the party puts the connected player's hero on the map", host.evaluate("x => DBG(x)", "tokens.filter(k => k.cid === 'xp-test').length") == 1)
         host.evaluate("x => DBG(x)", "document.getElementById('undo').click(); document.getElementById('undo').click(); 1")
         check("Undo brings back the map from before the import", host.evaluate("x => DBG(x)", "MIMG === null && hist.length === window.__bmHist"))
+        # Fred, 9 December: a saved map opened by the GM and shown to the players reaches them with its picture, even
+        # when it has the same size and blank relief as the scene before (no full state was sent then), and the player
+        # here is « another device »: its own IndexedDB has none of the pictures
+        host.evaluate("""async () => {
+            for (const [id, col] of [['tsva', '#c03030'], ['tsvb', '#3030c0']]) {
+                const c = document.createElement('canvas'); c.width = 200; c.height = 150;
+                const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 200, 150);
+                await DBG(`imgTx('readwrite', s => s.put({ id: '${id}', k: 'bmap', n: '${id}', d: '${c.toDataURL('image/png')}', t: 1 }))`);
+            }
+        }""")
+        HD("""(() => { const l = memList(); for (const id of ['tsva', 'tsvb']) l.unshift({ id: 'm' + id, n: 'Carte ' + id, d: new Date().toISOString(),
+            th: '', st: { v: 2, grid: 'square', N: 20, H: encG(blank(20), 1), F: encG(blank(20), 0), scene: 'x', tokens: [], rot: 0, bio: 'temperate',
+            ini: { o: [], cur: 0, r: 1 }, marks: [], env: {}, objs: [], tpls: [], img: { id, c: 20, r: 15, g: 1, n: id }, fog: null } }); memSave(l); return 1; })()""")
+        PD("(window.__imgTx = imgTx, imgTx = async () => null, 1)")
+        shown = {}
+        for mid in ("tsva", "tsvb"):
+            HD(f"(mpBackstage(true), openMem('m{mid}'), mpShowScene(), 1)")
+            player.wait_for_function(f"() => DBG(\"!!(MIMG && MIMG.id === '{mid}' && MIMGD['{mid}'])\")", timeout=8000)
+            shown[mid] = PD("MIMG.id + ':' + N")
+        check("a saved map shown to the players brings its picture, also after another map of the same size",
+              shown == {"tsva": "tsva:20", "tsvb": "tsvb:20"}, str(shown))
+        # a lost picture: the player asks the GM again, and only gets the picture of the scene shown
+        PD("(delete MIMGD.tsvb, delete MIMGI.tsvb, MIMGQ = {}, MIMGC.k = '', mimgPicture('tsvb'), 1)")
+        player.wait_for_function("() => DBG(\"!!MIMGD.tsvb\")", timeout=8000)
+        check("a player who lost the picture of the scene gets it back from the GM", PD("!!MIMGD.tsvb") is True)
+        PD("(delete MIMGD.tsva, mpSend({ type: 'bmapq', id: 'tsva' }), 1)")
+        player.wait_for_timeout(600)
+        check("the GM never sends a picture that is not in the scene shown", PD("!MIMGD.tsva") is True)
+        PD("(imgTx = window.__imgTx, 1)")
+        HD("(leaveTown(), mpPushNow(), 1)")
+        player.wait_for_function("() => DBG('!MIMG')", timeout=8000)
         check(
             "the Play gallery leaves the place illustrations out",
             host.evaluate("x => DBG(x)", "(IMGS = [{ id: 'g1', n: 'a', d: '' }, { id: 'w1', k: 'lieu', n: 'b', d: '' }], imgGame().map(x => x.id).join())") == "g1",
