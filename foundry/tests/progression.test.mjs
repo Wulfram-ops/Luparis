@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank,validate,view,updateFor } from '../luparis-playtest/scripts/progression.mjs';
 
-test('Discipline ordering mixes magic, weapon families and Apex',()=>{
+test('Disciplines (magic, weapon families, Apex) cost their Tier price, no multiclass surcharge',()=>{
   const d=blank(1700);
   d.sch.afflux=2; d.sch.horizon=1; d.fam.taille=5; d.apex=3;
   const c=validate(d);
-  assert.equal(view(c).spent,840+280*1.5+120*2+40*3);
+  assert.equal(view(c).spent,840+280+120+40);
   assert.equal(view(c).mana,8);
   assert.equal(view(c).av,6);
-  d.sch.afflux=3;
+  d.sch.afflux=5;
   assert.throws(()=>validate(d),/XPBudget/);
 });
 test('Stats, refunds, training, hit dice, expertise and all talent ranks price together',()=>{

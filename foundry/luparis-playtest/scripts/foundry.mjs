@@ -65,7 +65,6 @@ class Creature extends foundry.abstract.TypeDataModel {
       evasion: num(15, 1, 40),
       minor: num(0, 0, 99),
       major: num(7, 1, 99),
-      severe: num(14, 2, 198),
       vitality: num(2, 0, 99),
       stamina: num(0, 0, 99),
       wear: num(0, 0, 999),
@@ -141,7 +140,6 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
             'evasion',
             'minor',
             'major',
-            'severe',
             'vitality',
             'stamina',
             'wear',
@@ -334,7 +332,7 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     if (
       ![4, 6, 8, 10, 12].includes(candidate.weaponDie) ||
       (candidate.hitDie != null && ![6, 8, 10, 12].includes(candidate.hitDie)) ||
-      (this.actor.type === 'creature' && !(candidate.minor <= candidate.major && candidate.major < candidate.severe))
+      (this.actor.type === 'creature' && !(candidate.minor <= candidate.major))
     )
       throw new Error(t('BadStats'));
     if (build) {
@@ -434,7 +432,6 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
         amount: v.raw,
         minor: def.minor,
         major: def.major,
-        severe: def.severe,
         vitality: s.vitality,
         stamina: s.stamina,
         wear: s.wear ?? 0,
@@ -615,7 +612,7 @@ async function seed() {
       },
       ...['s-hobgoblin', 's-goblin', 's-goblin', 's-goblin'].map((id, i) => {
         const m = monsters[id];
-        const { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, init = 0 } = m;
+        const { attackBonus, tier, weaponDie, evasion, minor, major, vitality, init = 0 } = m;
         return {
           key: `goblin-${i}`,
           type: 'creature',
@@ -623,7 +620,7 @@ async function seed() {
             i === 0
               ? tr('Chef du moulin (profil hobgobelin)', 'Mill chief (hobgoblin profile)')
               : `${tr('Gobelin', 'Goblin')} ${i}`,
-          system: { attackBonus, tier, weaponDie, evasion, minor, major, severe, vitality, init },
+          system: { attackBonus, tier, weaponDie, evasion, minor, major, vitality, init },
         };
       }),
     ];
