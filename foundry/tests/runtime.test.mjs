@@ -23,6 +23,8 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
     await read(path);
   const localize = k => fr[k.split('.').at(-1)] ?? k;
   const doc = ({ flags = {}, ...other }) => ({ ...other, getFlag: (scope, key) => flags[scope]?.[key] });
+  let storedBuild,
+    updateCount = 0;
   let menu,
     Sheet,
     dialog,
@@ -157,8 +159,13 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   player.actor = {
     ...hero,
     system: { ...saved, ...hero.system },
+    getFlag: (_id, key) => (key === 'xpBuild' ? storedBuild : undefined),
     update: async fields => {
-      for (const [k, v] of Object.entries(fields)) player.actor.system[k.slice(7)] = v;
+      updateCount++;
+      for (const [k, v] of Object.entries(fields)) {
+        if (k.startsWith('system.')) player.actor.system[k.slice(7)] = v;
+        if (k.endsWith('.xpBuild')) storedBuild = v;
+      }
     },
   };
   player.element = { querySelector: key => (key === '[data-matrix]' ? { value: 'power:physical' } : null) };
@@ -206,4 +213,56 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   assert.equal(stored.get('pinned').version, '0.3.0');
   await player.attack();
   assert.match(sent.at(-1).flavor, /4d12/);
+  assert.equal(storedBuild, undefined); // Existing heroes were not migrated.
+  const { blank } = await import('../luparis-playtest/scripts/progression.mjs');
+  const draft = blank();
+  const values = (o, prefix) => Object.fromEntries(Object.keys(o).map(k => [prefix + k, o[k]]));
+  dialog = {
+    xp: 150,
+    ...values(draft.st, 'stat_'),
+    ...values(draft.sch, 'sch_'),
+    ...values(draft.fam, 'fam_'),
+    ...values(draft.tal, 'tal_'),
+    apex: 0,
+    dv: 6,
+    profarm: 0,
+    profshd: 0,
+    patron: '',
+    armor: 'none',
+    shield: 'none',
+    weapon: '',
+    size: 'one',
+    rank_0: 0,
+    name_0: '',
+  };
+  const before = updateCount;
+  dialog.sch_afflux = 2;
+  await assert.rejects(player.editBuild(), /rang/);
+  assert.equal(updateCount, before);
+  dialog.sch_afflux = 1;
+  await player.editBuild();
+  assert.equal(storedBuild.xp, 150);
+  assert.equal((await player._prepareContext({})).limits.remaining, 110);
+  assert.deepEqual(
+    (await player._prepareContext({})).spellOptions.map(x => x.key),
+    ['afflux'],
+  );
+  await player.attack();
+  assert.match(sent.at(-1).flavor, /2d12\+0/); // Last feed (experimental only), rank 1 crit.
+  game.user.isGM = false;
+  dialog.xp = 10000;
+  dialog.sch_afflux = 0;
+  dialog.fam_taille = 1;
+  await player.editBuild();
+  assert.equal(storedBuild.xp, 150);
+  assert.equal(storedBuild.fam.taille, 1);
+  assert.equal((await player._prepareContext({})).spellOptions.length, 0);
+  // An XP hero without a trained large shield cannot Intercept, whatever its old test value.
+  warnings.length = 0;
+  const staminaBefore = player.actor.system.stamina;
+  await player.intercept();
+  assert.equal(warnings.length, 1);
+  assert.equal(player.actor.system.stamina, staminaBefore);
+  game.combat.started = true;
+  await assert.rejects(player.editBuild(), /combat/);
 });

@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+
+from build_progression import generate
 import re
 import zipfile
 
@@ -12,6 +14,7 @@ RELEASES = "https://github.com/Wulfram-ops/Luparis/releases/download"
 PAYLOAD = (
     "rules.json", "licenses/SRD-5.1.txt", "lang/en.json",
     "lang/fr.json", "scripts/compendium.mjs", "scripts/engine.mjs", "scripts/feed.mjs", "scripts/foundry.mjs",
+    "scripts/progression.mjs", "scripts/xp-rules.mjs", "scripts/xp-talents.mjs",
     "styles/playtest.css", "templates/actor.hbs", "templates/setup.hbs",
 )
 
@@ -39,6 +42,9 @@ def bundled_bestiary() -> dict[str, bytes]:
 
 
 def build(out: Path) -> None:
+    for name, body in generate().items():
+        if (SOURCE / "scripts" / name).read_text(encoding="utf-8") != body:
+            raise SystemExit("Rebuild the Foundry XP sources: python foundry/build_progression.py")
     pkg = json.loads((SOURCE / "system.json").read_text(encoding="utf-8"))
     version = pkg["version"]
     if pkg["id"] != "luparis-playtest" or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
