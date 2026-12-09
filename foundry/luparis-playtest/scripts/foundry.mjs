@@ -48,6 +48,7 @@ class Hero extends foundry.abstract.TypeDataModel {
       vitality: num(3, 0, 999),
       stamina: num(3, 0, 999),
       mana: num(0, 0, 999),
+      wear: num(0, 0, 999),
     };
   }
   prepareDerivedData() {
@@ -67,6 +68,7 @@ class Creature extends foundry.abstract.TypeDataModel {
       severe: num(14, 2, 198),
       vitality: num(2, 0, 99),
       stamina: num(0, 0, 99),
+      wear: num(0, 0, 999),
       init: num(0, -10, 20),
     };
   }
@@ -116,13 +118,12 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const build = hero ? this.actor.getFlag(ID, 'xpBuild') : null;
     const limits = build ? view(build) : hero ? deriveHero(profile) : profile;
     const keys = build
-      ? ['vitality', 'stamina', 'mana']
+      ? ['vitality', 'stamina', 'mana', 'wear']
       : hero
         ? [
             ...intentions,
             ...domains,
             'level',
-            'hitDie',
             'armor',
             'armorCap',
             'shield',
@@ -131,8 +132,21 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
             'weaponDie',
             'vitality',
             'stamina',
+            'wear',
           ]
-        : ['attackBonus', 'tier', 'weaponDie', 'evasion', 'minor', 'major', 'severe', 'vitality', 'stamina', 'init'];
+        : [
+            'attackBonus',
+            'tier',
+            'weaponDie',
+            'evasion',
+            'minor',
+            'major',
+            'severe',
+            'vitality',
+            'stamina',
+            'wear',
+            'init',
+          ];
     return {
       ...context,
       hero,
@@ -207,18 +221,12 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
       ) +
       group(
         t('XPEquip'),
-        select(
-          'dv',
-          t('hitDie'),
-          draft.dv,
-          [6, 8, 10, 12].map(x => [x, 'd' + x]),
-        ) +
-          select('profarm', t('XPArmTraining'), draft.prof.arm, [
-            [0, none],
-            [1, tr('Légère', 'Light')],
-            [2, tr('Intermédiaire', 'Medium')],
-            [3, tr('Lourde', 'Heavy')],
-          ]) +
+        select('profarm', t('XPArmTraining'), draft.prof.arm, [
+          [0, none],
+          [1, tr('Légère', 'Light')],
+          [2, tr('Intermédiaire', 'Medium')],
+          [3, tr('Lourde', 'Heavy')],
+        ]) +
           select('profshd', t('XPShieldTraining'), draft.prof.shd, [
             [0, tr('Non', 'No')],
             [1, tr('Oui', 'Yes')],
@@ -273,7 +281,8 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
         fam: nums(FAM, 'fam_'),
         tal: nums(TAL, 'tal_'),
         apex: Number(data.apex),
-        dv: Number(data.dv),
+        // hit dice are gone (Fred, 9 Dec. 2026): every build keeps the d6 value, which costs nothing
+        dv: 6,
         prof: { arm: Number(data.profarm), shd: Number(data.profshd) },
         patron: data.patron,
         armor: data.armor,
@@ -318,7 +327,7 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const changes = {};
     for (const input of this.element.querySelectorAll('input[data-stat]')) {
       if (!input.checkValidity() || !Number.isInteger(input.valueAsNumber)) throw new Error(t('BadStats'));
-      if (!build || ['vitality', 'stamina', 'mana'].includes(input.dataset.stat))
+      if (!build || ['vitality', 'stamina', 'mana', 'wear'].includes(input.dataset.stat))
         changes[input.dataset.stat] = input.valueAsNumber;
     }
     const candidate = { ...this.actor.system.toObject(), ...changes };
@@ -347,8 +356,16 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const build = this.actor.type === 'hero' ? this.actor.getFlag(ID, 'xpBuild') : null;
     if (build && school && !build.sch[school]) throw new Error(t('BadStats'));
     if (build && school) [i, d] = ['power', 'mental'];
+    // Martial arts and natural weapons set no cell (Fred, 9 Dec. 2026): the better physical cell
     if (build && !school && build.weapon)
-      [i, d] = [FAM[build.weapon].c.startsWith('F_') ? 'finesse' : 'power', 'physical'];
+      [i, d] = [
+        (
+          FAM[build.weapon].c ?? (matrix(s, 'finesse', 'physical') > matrix(s, 'power', 'physical') ? 'F_' : 'P_')
+        ).startsWith('F_')
+          ? 'finesse'
+          : 'power',
+        'physical',
+      ];
     const tier = build && school ? build.sch[school] : s.tier;
     const mod = this.actor.type === 'hero' ? matrix(s, i, d) : s.attackBonus;
     const die = school ? rules.spellDice[school] : s.weaponDie;
@@ -364,16 +381,19 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
     const face = toHit.dice[0].results.find(x => x.active !== false && !x.discarded)?.result;
     const damageFormula = formula(damageCount(tier, face, rules), die, mod);
     const damage = await new Roll(damageFormula).evaluate();
+    // Weak point (thrusting weapons, Fred 9 Dec. 2026): +Tier if the attack beats Evasion by 5, never doubled
+    const weak = build && !school && build.weapon === 'estoc' && build.fam.estoc > 0;
     await toHit.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: esc(
-        fmt('AttackResult', {
-          version: rules.version,
-          face,
-          formula: damageFormula,
-          damage: Math.max(0, damage.total),
-        }),
-      ),
+      flavor:
+        esc(
+          fmt('AttackResult', {
+            version: rules.version,
+            face,
+            formula: damageFormula,
+            damage: Math.max(0, damage.total),
+          }),
+        ) + (weak ? ' ' + esc(fmt('WeakPoint', { tier: build.fam.estoc })) : ''),
     });
   }
   async receive() {
@@ -417,21 +437,22 @@ class PlaytestSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) 
         severe: def.severe,
         vitality: s.vitality,
         stamina: s.stamina,
+        wear: s.wear ?? 0,
         multiplier: v.multi,
         pierce: v.pierce,
       },
       current(),
     );
-    await this.actor.update({ 'system.vitality': hit.vitality, 'system.stamina': hit.stamina });
+    await this.actor.update({ 'system.vitality': hit.vitality, 'system.wear': hit.wear });
     ui.notifications.info(fmt(hit.vitality === 0 ? 'Down' : 'DamageResult', hit));
   }
   async intercept() {
     if (!this.isEditable || this.actor.type !== 'hero') return;
-    // Site rule: only a large shield or a pavise (+3) allows Intercept.
+    // Site rule: only a large shield or a pavise (heavy shields) allows Intercept.
     const xpBuild = this.actor.getFlag(ID, 'xpBuild');
     const largeShield = xpBuild
       ? ['grand', 'pavois'].includes(xpBuild.shield) && xpBuild.prof?.shd > 0
-      : this.actor.system.shield >= 3;
+      : this.actor.system.shieldCap <= 2; // heavy shields cap Finesse (and add armor, not Evasion)
     if (!largeShield) return ui.notifications.warn(t('NeedLargeShield'));
     const data = await api.DialogV2.input({
       window: { title: t('Intercept') },
@@ -568,10 +589,11 @@ async function seed() {
           power: 2,
           resist: 1,
           physical: 1,
-          armor: 3,
+          // Chain shirt 3 + large shield +2 armor (heavy shields add armor, not Evasion; Fred, 9 Dec. 2026).
+          armor: 5,
           armorCap: 2,
-          // Grand bouclier: +3 Evasion, Finesse capped at +2, allows Intercept.
-          shield: 3,
+          // Large shield: Finesse capped at +2, allows Intercept.
+          shield: 0,
           shieldCap: 2,
           tier: 2,
           weaponDie: 8,
@@ -616,7 +638,15 @@ async function seed() {
     ];
     const tokens = [];
     for (const [i, p] of profiles.entries()) {
-      if (p.type === 'hero') p.system.vitality = 1 + Math.ceil((p.system.level * p.system.hitDie) / 12);
+      if (p.type === 'hero')
+        p.system.vitality = deriveHero({
+          shieldCap: 20,
+          armorCap: 5,
+          shield: 0,
+          armor: 0,
+          ...Object.fromEntries([...intentions, ...domains].map(k => [k, 0])),
+          ...p.system,
+        }).maxVitality;
       const flag = `${MARK}:${p.key}`;
       const actor =
         game.actors.find(x => x.getFlag(ID, 'demo') === flag) ??

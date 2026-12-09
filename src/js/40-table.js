@@ -1,5 +1,7 @@
 Object.assign(T.en, {
   t_tpl: 'Zone',
+  t_ink: '✏ Pencil',
+  ink_clear: 'Erase',
   tpl_zones: 'Effect zones',
   mp_title: 'Multiplayer',
   map_templates: 'Map templates',
@@ -13,7 +15,7 @@ Object.assign(T.en, {
   mg_engine_local: 'Local',
   mg_variant: 'New variant',
   mg_keys_btn: 'AI keys…',
-  mg_keys_hint: 'Without a key, only known keywords are understood.',
+  mg_keys_hint: 'Without an AI key, the generator only understands known keywords.',
   mg_auto_size: 'Automatic',
   mg_replace: 'Replace the map',
   mg_discard: 'Discard preview',
@@ -98,6 +100,8 @@ Object.assign(T.en, {
 });
 Object.assign(T.fr, {
   t_tpl: 'Zone',
+  t_ink: '✏ Crayon',
+  ink_clear: 'Effacer',
   tpl_zones: "Zones d'effet",
   mp_title: 'Multijoueur',
   map_templates: 'Modèles de cartes',
@@ -111,7 +115,7 @@ Object.assign(T.fr, {
   mg_engine_local: 'Local',
   mg_variant: 'Nouvelle variante',
   mg_keys_btn: 'Clés IA…',
-  mg_keys_hint: 'Sans clé, seuls les mots-clés connus sont compris.',
+  mg_keys_hint: 'Sans clé IA, le générateur ne comprend que les mots-clés connus.',
   mg_auto_size: 'Automatique',
   mg_replace: 'Remplacer la carte',
   mg_discard: 'Écarter l’aperçu',
@@ -929,6 +933,7 @@ function playSheetHeader(c, D, u, sel) {
     <div class="play-combat-stats">
       ${stat(t('sk_eva'), D.eva)}
       ${stat(L2('Armor', 'Armure'), D.av)}
+      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major} / ${D.severe}`)}
       ${stat(L2('Speed', 'Déplacement'), D.mv + ' ' + L2('tiles', 'cases'))}
       <button type="button" class="play-stat" data-pfi="1" aria-label="${L2('Roll initiative', 'Lancer l’initiative')} ${sgn(D.init)}">
         <span>${t('sk_init')}</span><b>${initiative ?? sgn(D.init)}${initiative != null ? ` <small>(${sgn(D.init)})</small>` : ''}</b>
@@ -1074,7 +1079,7 @@ function renderHand() {
   const cards = [];
   const shd = SHD[c.shield] || SHD.none;
   cards.push(
-    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major} / ${D.severe}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shd[1] ? ` (+${shd[1]} ${L2('Evasion', 'Esquive')})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
+    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major} / ${D.severe}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
   );
   const WL = [];
   (c.weapons || []).forEach((w, i) => {
@@ -1173,7 +1178,7 @@ function renderHand() {
   cards.push(
     `<form class="hc k-add" id="h_add"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('New card', 'Nouvelle carte')}</div><select id="h_ak"><option>${L2('Feat', 'Don')}</option><option>${L2('Item', 'Objet')}</option><option>${L2('Trait', 'Trait')}</option><option>${L2('Condition', 'État')}</option></select><input id="h_an" required maxlength="60" placeholder="${L2('Name', 'Nom')}"><textarea id="h_at" rows="3" maxlength="400" placeholder="${L2('What it does', 'Ce que ça fait')}"></textarea><div class="hbt"><button class="go" type="submit">${L2('Add', 'Ajouter')}</button></div></form>`,
   );
-  cards.push(`<div class="hc k-rest"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Recovery', 'Récupération')}</div><p class="small">${L2('Hit die', 'Dé de vie')} · d${c.dv}</p><div class="hbt">
+  cards.push(`<div class="hc k-rest"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Recovery', 'Récupération')}</div><div class="hbt">
     <button type="button" data-hrest="short">${t('sk_short')}</button>
     <button type="button" data-hrest="long">${t('sk_long')}</button>
   </div></div>`);
@@ -1503,9 +1508,9 @@ function renderTok() {
         if (mx)
           h += `<div class="trk"><div><b>${lab}</b></div><div class="ctl"><button type="button" data-tkres="${key}" data-d="-1" aria-label="${lab} −">−</button><span class="num">${mx - (ch.used[key] || 0)} / ${mx}</span><button type="button" data-tkres="${key}" data-d="1" aria-label="${lab} +">+</button></div></div>`;
       h += ch.weapons
-        .map(w => {
+        .map((w, i) => {
           const tier = ch.fam[w.f] || 0,
-            mod = ch.cells[FAM[w.f].c];
+            mod = ch.cells[weaponCell(ch, i)] || 0;
           return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${Math.max(1, tier)}d${SZ[w.s]}${sgn(mod)}</p>`;
         })
         .join('');

@@ -96,6 +96,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
     ctx.arc(cx, cy0, r + 4, 0, 7);
     ctx.stroke();
   }
+  holdLabel(k, cx, cy0, r);
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -416,7 +417,8 @@ function tokCell(k, c) {
     }
   return bx === c.x && by === c.y;
 }
-function drawTokAt(k) {
+// where a token stands in view coordinates: centre of its footprint, height and scale
+function tokPlace(k) {
   const n = tfp(k);
   let sx = 0,
     sy = 0,
@@ -429,7 +431,10 @@ function drawTokAt(k) {
       hm = Math.max(hm, H[i][j]);
     }
   const hh = n === 1 && H[k.x][k.y] < 0 ? -0.5 : Math.max(hm, 0);
-  drawTok(k, sx / (n * n), sy / (n * n), hh, n === 1 && k.sz === 'T' ? 0.62 : n);
+  return [sx / (n * n), sy / (n * n), hh, n === 1 && k.sz === 'T' ? 0.62 : n];
+}
+function drawTokAt(k) {
+  drawTok(k, ...tokPlace(k));
 }
 function nextName(t) {
   const n = tokens.filter(k => k.t === t).length + 1;
@@ -714,6 +719,10 @@ cv.addEventListener('pointerdown', e => {
     tplClick(c);
     return;
   }
+  if (tool === 'ink' && e.button === 0 && c) {
+    if (inkDown(mx, my)) cv.setPointerCapture(e.pointerId);
+    return;
+  }
   // a player opens or closes a door, pulls a lever
   if (tool === 'move' && e.button === 0 && c && MP.role === 'player' && MP.prole !== 'spec' && tokAt(c) < 0) {
     const oi = objAt(c.x, c.y);
@@ -763,6 +772,7 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'move' && !inv) {
     const i = tokAt(c);
     if (i >= 0) {
+      if (!holdStart(tokens[i])) return;
       drag = i;
       meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
       draw();
@@ -805,6 +815,8 @@ cv.addEventListener('pointermove', e => {
   const [mx, my] = pos(e),
     c = pick(mx, my);
   hover = c;
+  curMove(c ? inkPt(mx, my) : null);
+  if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
     const k = [...held].pop();
     setH(c, KH[k]);
@@ -840,6 +852,7 @@ cv.addEventListener('pointermove', e => {
   else draw();
 });
 const end = () => {
+  if (inkUp()) return;
   if (drag !== null) setTimeout(draw, 0);
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
@@ -864,6 +877,7 @@ const end = () => {
     selTok = tokens[drag].id;
     renderTok();
   }
+  if (drag !== null) holdEnd(tokens[drag]);
   if (painting || drag !== null) save();
   painting = null;
   drag = null;
@@ -879,6 +893,7 @@ cv.addEventListener('pointerup', end);
 cv.addEventListener('pointercancel', end);
 cv.addEventListener('pointerleave', () => {
   hover = null;
+  curMove(null);
   drawLite();
 });
 cv.addEventListener('dblclick', e => {

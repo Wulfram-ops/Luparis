@@ -14,10 +14,13 @@ test('Discipline ordering mixes magic, weapon families and Apex',()=>{
 });
 test('Stats, refunds, training, hit dice, expertise and all talent ranks price together',()=>{
   const d=blank(1100);
+  // hit dice cost nothing any more and rank 1 of two Expertise fields is free (Fred, 9 Dec. 2026)
   d.st.R=3;d.st.men=-1;d.prof.arm=2;d.prof.shd=1;d.dv=8;
   d.tal.second=2;d.sf=[{n:'Cartographie',r:3}];
   const c=validate(d);
-  assert.equal(view(c).spent,140-20+60+40+80+40+80+20+40+80);
+  assert.equal(view(c).spent,140-20+60+40+40+80+40+80);
+  d.sf.push({n:'Pistage',r:1},{n:'Histoire',r:1});
+  assert.equal(view(validate(d)).spent,140-20+60+40+40+80+40+80+20);
   d.st.R=2;
   assert.throws(()=>validate(d),/XPTalentReq/);
 });

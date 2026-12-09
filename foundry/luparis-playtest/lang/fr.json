@@ -37,7 +37,7 @@
     "EvasionAdjustment": "Ajustement d’Esquive (couvert, etc.)",
     "Multiplier": "Résistance / vulnérabilité",
     "Miss": "L’attaque ne touche pas.",
-    "DamageResult": "Cases perdues : {boxes}. Souffle dépensé : {wear}.",
+    "DamageResult": "Cases perdues : {boxes}. Usure : {wear}.",
     "Down": "Vitalité à zéro. Le MJ applique l’inconscience et les jets de mort si nécessaire.",
     "InterceptHelp": "Pour un allié adjacent : transférez l’attaque vers l’intercepteur. Premier usage gratuit.",
     "InterceptUsed": "J’ai déjà intercepté ce round.",
@@ -107,6 +107,8 @@
     "XPRank": "Rang",
     "XPSpent": "XP dépensée",
     "XPRemaining": "XP restante",
-    "mana": "Mana restant"
+    "mana": "Mana restant",
+    "wear": "Usure (cumul sous le Mineur)",
+    "WeakPoint": "Point faible : +{tier} aux dégâts si le jet dépasse l’Esquive de 5 (non doublé)."
   }
 }
