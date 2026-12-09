@@ -163,7 +163,7 @@ function sceneApply() {
     bt: !spec && (!player || !!LOOTV),
     sn: !player,
   };
-  for (const p of playAux.querySelectorAll('.play-aux-pane')) p.hidden = !show[p.dataset.playPane];
+  for (const p of document.querySelectorAll('#scene_wrap .play-aux-pane')) p.hidden = !show[p.dataset.playPane];
 }
 const gShown = k => gAllowed(k) && !GHIDE.has(k) && !!gEl(k);
 function gLabel(k, e) {
@@ -523,7 +523,7 @@ function playLabels() {
     ...Object.entries(PLAY_PRESETS).map(([key, p]) => new Option(tr(p.label), key)),
   );
   // table modules carry the same small family line as the character cards
-  for (const p of playAux.querySelectorAll('.play-aux-pane')) p.dataset.fam = L2('Table', 'Table');
+  for (const p of document.querySelectorAll('#scene_wrap .play-aux-pane')) p.dataset.fam = L2('Table', 'Table');
   $('mode_play').textContent = L2('Play', 'Partie');
   $('mode_edit').textContent = L2('Edit', 'Édition');
   for (const [, e] of gMods()) {
