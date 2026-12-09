@@ -51,7 +51,7 @@
 <aside class="side" id="w_side">
   <section class="card" data-sq="find"><h3 data-i18n="w_find"></h3><label><span class="small" data-i18n="w_find_hint"></span><input id="w_q" type="search" autocomplete="off" data-i18n-ph="w_find_ph"></label><div class="pres" id="w_res"></div></section>
   <section class="card" id="w_sel" data-sq="sel" hidden></section>
-  <section class="card" id="w_memcard" data-sq="mem"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
+  <section class="card" id="w_memcard" data-sq="mem"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button><button type="button" data-bmi-list id="w_bmi_list"></button></div></section>
   <section class="card" data-sq="pins"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
 </aside></div>
 <p class="small band w-world-note" style="padding-top:8px" data-i18n="w_note"></p>
@@ -134,7 +134,7 @@
   <div class="bmi-body">
     <canvas width="420" height="320" id="bmi_canvas" class="bmi-canvas"></canvas>
     <div class="bmi-opts">
-      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.jfif,.webp,.gif"></label>
       <label><span id="bmi_cols_l"></span><input type="number" id="bmi_cols" min="1" max="128" step="1"></label>
       <label class="row"><input type="checkbox" id="bmi_grid" checked><span id="bmi_grid_l"></span></label>
       <label class="row"><input type="checkbox" id="bmi_keep" checked><span id="bmi_keep_l"></span></label>
@@ -144,11 +144,11 @@
     </div>
   </div>
 </dialog>
-<input type="file" id="mem_file" accept=".json,application/json" hidden>
+<input type="file" id="mem_file" accept=".json,application/json,image/png,image/jpeg,.png,.jpg,.jpeg,.jfif" hidden>
 <dialog class="map-editor-dialog" id="mem_dialog" aria-labelledby="mem_title">
   <form method="dialog" class="map-dialog-head"><h2 id="mem_title"></h2><button type="submit" id="mem_close"></button></form>
   <ul class="pins mem" id="mem_list"></ul>
-  <div class="row"><button type="button" data-mem-import id="mem_import"></button></div><p class="small" id="mem_msg" role="status"></p>
+  <div class="row"><button type="button" data-mem-import id="mem_import"></button><button type="button" data-bmi-list id="mem_bmi_list"></button></div><p class="small" id="mem_msg" role="status"></p>
 </dialog>
 <dialog class="map-editor-dialog" id="map_ai_dialog" aria-labelledby="map_ai_title">
   <form method="dialog" class="map-dialog-head"><h2 id="map_ai_title" data-i18n="map_ai"></h2><button type="submit" data-i18n="map_dialog_close"></button></form>
@@ -454,6 +454,6 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="module" src="app.js?v=adb0085f43"></script>
+<script type="module" src="app.js?v=4922032b24"></script>
 </body>
 </html>

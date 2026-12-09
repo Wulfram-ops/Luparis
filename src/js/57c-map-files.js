@@ -84,6 +84,8 @@ function memFileCheck(o) {
 async function memImport(file) {
   const no = () => memMsg(L2('This file is not a Luparis map.', "Ce fichier n'est pas une carte Luparis."));
   if (!file || MP.role === 'player' || MP.role === 'spec') return;
+  // a JPEG or PNG picked here is a battle map picture: it goes through the import dialog (squares to count)
+  if (typeof bmiIsPic === 'function' && bmiIsPic(file)) return bmiOpen(true, file);
   if (file.size > MEMF_MAX) return no();
   let o = null;
   try {
