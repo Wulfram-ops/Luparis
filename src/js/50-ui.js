@@ -473,7 +473,7 @@ function monBlockHTML(m, D, tk, LU) {
   const sub = [tr(SZN2[monSz(m)] || ['', '']) + ' ' + tyName(m.type), LU ? P(LU.al) : ''].filter(Boolean).join(' · ');
   let h = `<div class="ms"><div class="mshd"><h2>${esc(tr(m.n))}${tk && tk.num ? ' ' + tk.num : ''}</h2><span class="mst">Tier ${T} · ${L2('CR', 'FP')} ${esc(m.fp)}</span></div>
  <p class="mss">${esc(sub)}</p>
- <div class="msk">${stat(L2('Evasion', 'Esquive'), v.esq)}${stat(L2('Thresholds', 'Seuils'), v.maj + ' / ' + v.sev)}${stat(L2('Boxes', 'Cases'), tk ? tk.hp + ' / ' + tk.hpMax : v.cases)}${stat(L2('Mastery', 'Maîtrise'), sgn(T))}${stat('Init', sgn(+m.init || 0))}</div>`;
+ <div class="msk">${stat(L2('Evasion', 'Esquive'), v.esq)}${stat(L2('Major', 'Majeur'), v.maj)}${stat(L2('Boxes', 'Cases'), tk ? tk.hp + ' / ' + tk.hpMax : v.cases)}${stat(L2('Mastery', 'Maîtrise'), sgn(T))}${stat('Init', sgn(+m.init || 0))}</div>`;
   if (LU && LU.mx) {
     // six stats like the players (row + column = cell); older blocks without them show the cells only
     const st6 = Array.isArray(LU.st) && LU.st.length === 6 ? LU.st : null,

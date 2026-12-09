@@ -14,7 +14,7 @@ Source : https://luparis.fr/rules/en.html — text generated for AI assistants.
 
 #### Damage and boxes
 
-Below Minor: 0 boxes, but the damage adds to wear (total ≥ Major: 1 box). Minor to Major: 1. Major: 2. Severe: 3.
+Below Minor: 0 boxes, but the damage adds to wear (total ≥ Major: 1 box). Minor to Major: 1. Major or more: 2. There are only two thresholds.
 
 At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before thresholds.
 
@@ -84,7 +84,7 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 
 **Armor and shield training:** like proficiencies in D&D. Wearing armor you are not trained for gives no armor value (your thresholds are those of an unarmored body) and −2 Evasion. A shield without training gives no bonus. Medium armor needs light training first, heavy armor needs medium.
 
-**Specialization:** your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix; a tank who raises Physical Resilience settles for Tier 5 and Tier 3.
+**No multiclass surcharge:** every discipline (school, weapon family, Apex) costs its Tier price, whether it is your first or your fifth. At level 20 (2,000 XP), one discipline at Tier 5 and one at Tier 4 cost 1,360 XP and leave 640 XP for the matrix; you can also spread out, for example three disciplines at Tier 3 and two at Tier 2 for 1,080 XP.
 
 **Tier gates:** Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.
 
@@ -92,7 +92,7 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 
 Armor Class is gone. The attacker rolls d20 + bonus against the target's **Evasion**. On a hit, **armor** decides how much the blow costs.
 
-**Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.Armor value = the armor's base AC in D&D − 10, + heavy shield.** It sets the Minor threshold and adds to the Major and Severe thresholds.
+**Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.Armor value = the armor's base AC in D&D − 10, + heavy shield.** It sets the Minor threshold and adds to the Major threshold.
 
 | Armor | Category | Finesse in Evasion | Value |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Armor Class is gone. The attacker rolls d20 + bonus against the target's **Evasi
 
 ### Shields
 
-A light shield adds its bonus to Evasion: it parries. A heavy shield adds its bonus to the armor value, so to all three thresholds: it absorbs. Heavy shields also cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.
+A light shield adds its bonus to Evasion: it parries. A heavy shield adds its bonus to the armor value, so to both thresholds: it absorbs. Heavy shields also cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.
 
 | Shield | Bonus | Finesse cap | Special |
 |---|---|---|---|
@@ -129,29 +129,26 @@ There are no more hit points to subtract. Compare a blow's damage to the target'
 | Below the Minor threshold | 0, but the damage adds to wear |
 | From Minor to Major | 1 |
 | Major or more | 2 |
-| Severe or more | 3 |
 
-Everything can be worked out in your head, with no hit die (decision of 9 December 2026):
+Two thresholds only, everything worked out in your head, with no hit die (decisions of 9 December 2026):
 
 - **Minor threshold** = armor value
 
 - **Major threshold** = 6 + Physical Resilience + armor value
 
-- **Severe threshold** = 1.5 × Major, rounded down
+- **Vitality boxes** = 2 + Physical Resilience + level ÷ 3 (rounded down)
 
-- **Vitality boxes** = 2 + Physical Resilience + level ÷ 2 (rounded down)
-
-| Example | Major | Severe | Boxes |
+| Example | Minor | Major | Boxes |
 |---|---|---|---|
-| Mage, level 1, Physical Resilience 0, no armor | 6 | 9 | 2 |
-| Duelist, level 5, Physical Resilience +2, studded leather | 10 | 15 | 6 |
-| Tank, level 10, Physical Resilience +5, plate | 19 | 28 | 12 |
+| Mage, level 1, Physical Resilience 0, no armor | 0 | 6 | 2 |
+| Duelist, level 5, Physical Resilience +2, studded leather | 2 | 10 | 5 |
+| Tank, level 10, Physical Resilience +5, plate | 8 | 19 | 10 |
 
 **Wear:** a blow stopped by armor (below the Minor threshold) costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Major 19, stopped blows of 6, 7 and 8 make 21: 1 box, 2 left over. Nobody is invincible against numbers.
 
 **At 0 boxes:** the character falls unconscious and makes death saving throws, as in D&D.
 
-Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1.2 to 1.4 times as many as a barbarian.
+Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1 to 1.2 times as many as a barbarian.
 
 ## 5. Mastery and magic
 
@@ -185,7 +182,7 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 |---|---|---|
 | Cutting weapons | Sword, axe, sabre, scimitar | **Sweep:** once per turn on a hit, a second enemy adjacent to the target and within reach may take half the weapon damage (rounded down), if the same attack also meets its Evasion. Infusions and maneuvers are not duplicated. |
 | Thrusting weapons | Rapier, dagger, shortsword, estoc | **Weak point:** if your attack exceeds the target’s Evasion by at least 5, add your Tier in the family to damage (+1 at Tier 1, +5 at Tier 5). This bonus is not doubled on a critical hit. |
-| Blunt weapons | Mace, hammer, flail, staff | **Armor break:** ignore up to 2 armor value, to a minimum of 0. Reduce the Minor, Major and Severe thresholds by that amount for this strike only. |
+| Blunt weapons | Mace, hammer, flail, staff | **Armor break:** ignore up to 2 armor value, to a minimum of 0. Reduce the Minor and Major thresholds by that amount for this strike only. |
 | Polearms | Spear, halberd, glaive, pike | Proposal: reach, strikes at 10 ft (3 m) |
 | Ranged and thrown weapons | Bow, crossbow, javelin, sling | Ranged attacks |
 | Martial arts | Fists, feet, knees, elbows | No set cell: the gesture picks it (Physical Power to hit hard, Physical Finesse to aim). d6 with one hand busy, d8 with both hands free. Proposal: cannot be disarmed, and grabbing or tripping needs no weapon |
@@ -197,6 +194,8 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 | Versatile weapon held in one hand | d8 |
 | Versatile weapon held in two hands | d10 |
 | Two-handed weapon | d12 |
+
+A versatile weapon is added once on the sheet: it gets two lines by default, one hand (d8) and two hands (d10).
 
 ### Spell effects
 
@@ -264,17 +263,17 @@ At level 5, a fighter at Tier 3 in cutting weapons and Tier 1 in ranged weapons,
 
 ### Apex
 
-The Apex is abnormal physical power: it is not magic, but it is not normal either. It is bought by Tier like a weapon family (same XP costs and Tier gates).
+The Apex is abnormal physical power: it is not magic, but it is not normal either. It is a martial discipline, listed with the weapon families on the sheet: it is bought by Tier like them (same XP costs and Tier gates) and paid in Breath.
 
 - **Breath:** each Apex Tier adds Breath exactly like a weapon family (1, 3, 7, 12, 18 cumulative).
 
 - **Natural armor = 2 × Apex Tier** (2 to 10). It does not stack with worn armor: keep the better value. Natural armor never limits Evasion.
 
-- **Infusion:** the Apex can infuse a weapon strike (see below).
+- **Infusion:** the Apex can infuse a weapon strike (see below); each point costs 1 Breath and adds the die of the weapon used (d6 to d12), shown on the sheet.
 
 ### Infusion (v0.3)
 
-A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and **each point costs 1 Mana** (a school) **or 1 Breath** (the Apex) and adds **one die**: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (an alchemist sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). One infusion per strike.
+A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and **each point costs 1 Mana** (a school) **or 1 Breath** (the Apex) and adds **one die**: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (an alchemist sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). **Up to two infusions per strike**, from two different sources (two schools, or a school and the Apex), each paid separately.
 
 **Damage types come from the story.** At character creation, the player and the GM agree on what the character's school can produce: Aegis, being solidified energy, will hardly deal anything but force, bludgeoning or physical damage; a Surge adept may deal force, fire or radiant damage, depending on their lore and what they know how to do. The scene can tighten or widen those limits.
 
@@ -422,13 +421,13 @@ The Aegis protects rather than heals. Aegis shield, value 2: until your next tur
 
 Evasion = the monster's AC. Thresholds, boxes and Mastery follow its CR smoothly, with no jumps between tiers. The Bestiary on this site does the math automatically.
 
-- **Major** = 7 + CR (rounded); **Severe** = 2 × Major.
+- **Minor** = 0 (no armor value); **Major** = 7 + CR (rounded).
 
 - **Boxes** = HP ÷ (4 + CR), rounded, at least 1.
 
 - **Mastery Tier of its attacks** = 1 + CR ÷ 4.5, rounded, between 1 and 5 (CR 1: 1, CR 5: 2, CR 10: 3, CR 15: 4, CR 17+: 5).
 
-Example: an ogre (CR 2, 59 HP): Major 9, Severe 18, 10 boxes, Tier 1. A young red dragon (CR 10, 178 HP): Major 17, Severe 34, 13 boxes, Tier 3.
+Example: an ogre (CR 2, 59 HP): Major 9, 10 boxes, Tier 1. A young red dragon (CR 10, 178 HP): Major 17, 13 boxes, Tier 3.
 
 ### The rest of the stat block
 
@@ -440,7 +439,7 @@ Example: an ogre (CR 2, 59 HP): Major 9, Severe 18, 10 boxes, Tier 1. A young re
 
 - **Breaths and recharge abilities**: the GM chooses the recharge, 1 to 3 turns. Damage = Tier dice per turn of recharge: every turn, 1 × Tier dice; with 3 turns of recharge (as in D&D), 3 × Tier dice. A Tier 5 dragon breathes 5d6 every turn, or 15d6 every 3 turns. The recharge drops by one turn at the start of each of its turns.
 
-- **Other damage** (auras, poisons, extra damage on a hit) keeps its D&D dice. Compared to thresholds, it costs at most 3 boxes.
+- **Other damage** (auras, poisons, extra damage on a hit) keeps its D&D dice. Compared to thresholds, it costs at most 2 boxes.
 
 - **Distances** in tiles (5 ft = 1 tile); **healing and hit points** in boxes (HP ÷ (4 + CR)).
 
@@ -459,6 +458,10 @@ Find the D&D spell closest to the player's idea. Its level gives the value: leve
 ### Terrain
 
 On the tactical map: +1 half cover, +2 cover, +3 impassable obstacle; −1 difficult terrain, −2 impassable.
+
+### Money
+
+Four coins, each worth **100 of the previous one**: 100 copper pieces (cp) = 1 silver piece (sp), 100 sp = 1 gold piece (gp), 100 gp = 1 luparium (L). Prices in the rules and the world are given in gp. Suggested merchant prices follow the official rules (SRD): 1 Luparis gp = 1 SRD gp, so 1 SRD sp = 10 sp and 1 SRD cp = 1 sp; armours, more finely graded in Luparis, are priced in order of protection. A character's purse is kept on their sheet; there is no weight or encumbrance.
 
 ## 11. Adventurers' Guild
 
