@@ -605,7 +605,7 @@ body.table-display #scene_wrap{display:block!important;margin:0;width:100vw;heig
 body.table-display .play-map-column{height:100%;display:block;pointer-events:none}
 body.table-display #scene_wrap #stage{width:100%!important;height:100%!important;min-height:0;border-radius:0;visibility:hidden}
 body.table-display.table-ready #scene_wrap #stage{visibility:visible}
-body.table-display #play_aux,body.table-display #info{display:none!important}
+body.table-display #play_aux,body.table-display #play_pane_in,body.table-display #info{display:none!important}
 /* Play cards: one structure for every module — family colour on top, family line, title, content, buttons */
 #play_workspace .hc .ht,.play-aux-pane::before{display:block;font:500 12px/1.3 'Alegreya Sans',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);opacity:1}
 #play_workspace .hc .hn,.play-aux-pane>.card>h3{font:700 17px/1.25 'Alegreya Sans',sans-serif;margin:0 0 2px}
@@ -778,17 +778,25 @@ body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!impo
    battle map with the table panels on its right; the Character tab switches between « In play » and the full sheet */
 .wswitch a,.cswitch a,.fswitch button{padding:6px 14px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);font-weight:600}
 .wswitch a.on,.cswitch a.on,.fswitch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-/* Scene (Fred, 9 December): the turn order runs across above the map, the table panels line up under the map in
-   columns of the same width (never one long column beside it) */
-.scene-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));grid-auto-flow:row dense;gap:8px;align-items:start;margin:6px max(1vw,8px) 0}
-.scene-wrap>.play-map-column,#scene_wrap #play_pane_in{grid-column:1/-1}
-#scene_wrap #play_pane_in{order:-1;padding-block:6px}#scene_wrap #play_pane_in::before{display:none}
-#scene_wrap #play_pane_sn{grid-row:span 2}
-.scene-side,.scene-side .play-aux-body{display:contents}
+/* Scene (Fred, 9 December): the turn order runs across above the map, the table panels line up under the map
+   (never one long column beside it); on a wide screen they sit on the square grid (57j-square-grids.js) */
+.scene-wrap{display:flex;flex-direction:column;gap:8px;margin:6px max(1vw,8px) 0}
+#scene_wrap #play_pane_in{padding-block:6px}#scene_wrap #play_pane_in::before{display:none}
 #scene_wrap #stage{flex:none;height:calc(100vh - 170px)!important;min-height:360px}
+.scene-side .play-aux-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;align-items:start}
 .scene-side .play-aux-pane[hidden]{display:none}
 @media(max-width:900px){#scene_wrap #stage{height:62vh!important}}
-@media(max-width:700px){.scene-wrap{grid-template-columns:minmax(0,1fr)}#scene_wrap #play_pane_sn{grid-row:auto}}
+@media(max-width:700px){.scene-side .play-aux-body{grid-template-columns:minmax(0,1fr)}}
+/* one grid of squares (Fred, 9 December): Character › In play, the scene panels and the world map panels */
+.sq-on{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;grid-auto-rows:8px;column-gap:8px!important;row-gap:0!important;align-items:stretch!important;position:relative}
+.sq-on>[data-sq]{position:relative;min-width:0;min-height:0;margin:0 0 8px!important;box-sizing:border-box;overflow:hidden}
+.sq-on.g-measure>[data-sq]{align-self:start;height:auto}
+.sq-on>[data-sq] :is(h3):first-of-type{cursor:grab;user-select:none}
+.sq-on>.gdrag{z-index:20;box-shadow:0 10px 28px #0003;outline:2px dashed var(--acc);outline-offset:2px}
+.sq-on>[data-sq]>.gsz{position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;z-index:6;opacity:0;transition:opacity .15s;background:linear-gradient(135deg,transparent 50%,var(--acc) 50%);border-radius:0 0 8px 0;touch-action:none}
+.sq-on>[data-sq]:hover>.gsz,.sq-on>.gdrag>.gsz{opacity:.8}
+:not(.sq-on)>[data-sq]>.gsz{display:none}
+.sq-on.gon{background-image:linear-gradient(to right,color-mix(in srgb,var(--acc) 20%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--acc) 12%,transparent) 1px,transparent 1px);background-size:var(--gcw,80px) var(--gch,80px);background-position:-4px -4px}
 #v-fiche.f-play>.band.sheet,#v-fiche.f-sheet>#play_workspace,#v-fiche.f-sheet .play-layout-bar{display:none}
 #scene_gm{display:none}body.mp-host #scene_gm{display:flex;align-items:center}
 /* the scene is the GM's: a player sees it, the world map stays theirs to look around (pins, measure, zoom) */
