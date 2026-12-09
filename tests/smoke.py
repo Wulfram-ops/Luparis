@@ -2072,12 +2072,12 @@ def run(chrome: str | None) -> None:
             c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
             return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
         # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
-        # Severe = 1.5 × Major rounded down, boxes = 2 + Physical Resistance + level / 2; an old d12 costs no XP
+        # two thresholds only (Minor = armor, Major), boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
         check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
             c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
             const m=blankC(),e=derived(m);
-            return d.minor===8&&d.major===19&&d.severe===28&&d.hp===12&&e.major===6&&e.severe===9&&e.hp===2
-              &&spent(m)===0&&HERO.majorBase===6&&HERO.severePct===150&&HERO.boxesBase===2})()""") is True)
+            return d.minor===8&&d.major===19&&d.severe===undefined&&d.hp===10&&e.major===6&&e.hp===2
+              &&spent(m)===0&&HERO.majorBase===6&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
         # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
         check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
             c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);
@@ -2087,6 +2087,19 @@ def run(chrome: str | None) -> None:
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
             const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
             c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
+        # no multiclass surcharge (Fred, 9 December): two Tier 2 disciplines cost twice a Tier 2
+        check("disciplines have no multiclass surcharge", D("""(()=>{const c=blankC();c.fam.taille=2;c.fam.estoc=2;c.apex=1;
+            return discCost(c)===2*COST.tier[2]+COST.tier[1]&&COST.mult===undefined})()""") is True)
+        # a versatile weapon is added once and gets two lines; removing one line removes its twin
+        check("versatile weapons get two lines and go away together", D("""(()=>{const L=[{n:'Épée',f:'taille',s:'poly1'},
+            {n:'Épée',f:'taille',s:'poly2'},{n:'Dague',f:'estoc',s:'one'},{n:'Poings',f:'martial',s:'poly1'}];
+            return addKeys('taille').join()==='one,poly,two'&&addKeys('martial').join()==='one,poly1'&&polyTwin(L,0)===1
+              &&polyTwin(L,1)===0&&polyTwin(L,2)===-1&&polyTwin(L,3)===-1})()""") is True)
+        # two infusions per strike from two different sources; the Apex adds the weapon die
+        check("two infusions per strike, the Apex uses the weapon die", D("""(()=>{const c=blankC();c.id='inf2';c.sch.creuset=2;c.apex=3;
+            handSel['inf2_inf0']='apex';handSel['inf2_iv0']=2;handSel['inf2_inf0b']='creuset';handSel['inf2_iv0b']=5;
+            const p=infPicks(c,0,10);handSel['inf2_inf0b']='apex';const q=infPicks(c,0,10);
+            return p.length===2&&p[0].iD===10&&p[0].pool==='st'&&p[0].iv===2&&p[1].iv===2&&p[1].pool==='mana'&&q.length===1})()""") is True)
 
         check("the World side panel cards can be reordered",
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
