@@ -68,8 +68,6 @@ Exemple : un mage de l'Égide qui projette une aura imposante pendant une négoc
 
 Il n'y a pas de classes. Chaque personnage achète en XP les écoles de magie, les maîtrises d'armes et les stats qu'il veut. Ses statistiques racontent son vécu, quel que soit son peuple : aucune race ne donne de bonus.
 
-Tout le monde commence avec un dé de vie d6. On achète ensuite d8, d10 puis d12 avec de l'XP.
-
 **Déplacement :** 6 cases (30 pieds) par tour. Le talent Pas rapide ajoute 2 cases par rang (2 rangs, 40 XP chacun). Une armure lourde retire 2 cases.
 
 ### Barème d'XP (v0.4)
@@ -83,11 +81,10 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 | Entraînement aux armures : légères, intermédiaires, lourdes | 20, 40, 80 | 140 |
 | Entraînement aux boucliers | 40 | 40 |
 | Tier d'une discipline (école, famille d'armes ou Apex), de 1 à 5 | 40, 80, 160, 240, 320 | 840 |
-| Dé de vie d8, d10, d12 | 80, 160, 240 | 480 |
 
 **Entraînement aux armures et aux boucliers :** comme les maîtrises de D&D. Porter une armure sans l'entraînement correspondant ne donne aucune valeur d'armure (les seuils sont ceux d'un corps sans armure) et −2 à l'Esquive. Un bouclier sans entraînement ne donne aucun bonus. Les armures intermédiaires demandent d'abord l'entraînement léger, les lourdes l'intermédiaire.
 
-**Spécialisation :** les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice et un d8 ; un tank qui prend le d12 se contente d'un Tier 5 et d'un Tier 3.
+**Spécialisation :** les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice ; un tank qui pousse sa Résistance physique se contente d'un Tier 5 et d'un Tier 3.
 
 **Paliers de Tier :** Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17, comme les grands paliers de D&D.
 
@@ -134,28 +131,27 @@ Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup 
 | Majeur ou plus | 2 |
 | Sévère ou plus | 3 |
 
+Tout se calcule de tête, sans dé de vie (décision du 9 décembre 2026) :
+
 - **Seuil Mineur** = valeur d'armure
 
-- **Base** = valeur maximale du dé de vie + niveau + mod. de Résistance physique
+- **Seuil Majeur** = 6 + Résistance physique + valeur d'armure
 
-- **Seuil Majeur** = Base + valeur d'armure
+- **Seuil Sévère** = 1,5 × Majeur, arrondi à l'inférieur
 
-- **Seuil Sévère** = 2 × Base + valeur d'armure
+- **Cases de Vitalité** = 2 + Résistance physique + niveau ÷ 2 (arrondi à l'inférieur)
 
-- **Cases de Vitalité** = 1 + (niveau × dé de vie ÷ 12), arrondi au supérieur
-
-| Niveau | d6 | d8 | d10 | d12 |
-|---|---|---|---|---|
-| 1 | 2 | 2 | 2 | 2 |
-| 5 | 4 | 5 | 6 | 6 |
-| 10 | 6 | 8 | 10 | 11 |
-| 20 | 11 | 15 | 18 | 21 |
+| Exemple | Majeur | Sévère | Cases |
+|---|---|---|---|
+| Mage, niveau 1, Résistance physique 0, sans armure | 6 | 9 | 2 |
+| Bretteur, niveau 5, Résistance physique +2, cuir clouté | 10 | 15 | 6 |
+| Tank, niveau 10, Résistance physique +5, harnois | 19 | 28 | 12 |
 
 **Usure :** un coup arrêté par l'armure ne coûte pas de case, mais il coûte 1 Souffle. Quand le Souffle est vide, chaque coup arrêté coûte une case. Personne n'est invincible face au nombre.
 
 **À 0 case :** le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.
 
-Calibrage : à tous les niveaux testés (1, 5 et 10), un personnage tombe après autant d'attaques que dans D&D, à 10 % près.
+Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1,2 à 1,4 fois plus qu'un barbare.
 
 ## 5. Maîtrise et magie
 
@@ -385,7 +381,7 @@ Un état dure jusqu'à la fin du prochain tour de la cible. Avec Persistance, el
 
 ## 9. Soins et repos
 
-On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D ne servent plus à se soigner ; ils ne définissent que les seuils et les cases.
+On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D n'existent plus : la Résistance physique et le niveau fixent les seuils et les cases.
 
 ### Repos
 

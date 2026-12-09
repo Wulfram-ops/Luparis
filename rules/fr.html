@@ -25,16 +25,15 @@
 <p class="ex">Exemple : un mage de l'Égide qui projette une aura imposante pendant une négociation utilise la Puissance sociale. S'il forge un marteau de lumière pour frapper, il utilise la Puissance mentale.</p>
 <h2 id="r-perso">2. Le personnage</h2>
 <p>Il n'y a pas de classes. Chaque personnage achète en XP les écoles de magie, les maîtrises d'armes et les stats qu'il veut. Ses statistiques racontent son vécu, quel que soit son peuple : aucune race ne donne de bonus.</p>
-<p>Tout le monde commence avec un dé de vie d6. On achète ensuite d8, d10 puis d12 avec de l'XP.</p>
 <p><b>Déplacement :</b> 6 cases (30 pieds) par tour. Le talent Pas rapide ajoute 2 cases par rang (2 rangs, 40 XP chacun). Une armure lourde retire 2 cases.</p>
 <h3>Barème d'XP (v0.4)</h3>
 <p>Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage de niveau 1, 2 000 au niveau 20. L'onglet Personnage fait tous les calculs.</p>
 <table><thead><tr><th>Achat</th><th>Coût de chaque palier</th><th>Total</th></tr></thead><tbody>
 <tr><td>Stat (intention ou domaine), chaque +1</td><td>20, 40, 80, 160, 320… (−1 rend 20)</td><td>+3 : 140, +5 : 620</td></tr><tr><td>Talent (chapitre 7), par rang</td><td>40, 80, 160 (Savoir-faire : 20, 40, 80)</td><td>—</td></tr><tr><td>Entraînement aux armures : légères, intermédiaires, lourdes</td><td>20, 40, 80</td><td>140</td></tr><tr><td>Entraînement aux boucliers</td><td>40</td><td>40</td></tr>
 <tr><td>Tier d'une discipline (école, famille d'armes ou Apex), de 1 à 5</td><td>40, 80, 160, 240, 320</td><td>840</td></tr>
-<tr><td>Dé de vie d8, d10, d12</td><td>80, 160, 240</td><td>480</td></tr></tbody></table>
+</tbody></table>
 <p><b>Entraînement aux armures et aux boucliers :</b> comme les maîtrises de D&D. Porter une armure sans l'entraînement correspondant ne donne aucune valeur d'armure (les seuils sont ceux d'un corps sans armure) et −2 à l'Esquive. Un bouclier sans entraînement ne donne aucun bonus. Les armures intermédiaires demandent d'abord l'entraînement léger, les lourdes l'intermédiaire.</p>
-<p><b>Spécialisation :</b> les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice et un d8 ; un tank qui prend le d12 se contente d'un Tier 5 et d'un Tier 3.</p>
+<p><b>Spécialisation :</b> les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice ; un tank qui pousse sa Résistance physique se contente d'un Tier 5 et d'un Tier 3.</p>
 <p><b>Paliers de Tier :</b> Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17, comme les grands paliers de D&D.</p>
 <h2 id="r-defense">3. Défense : Esquive et armure</h2>
 <p>La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'<b>Esquive</b> de la cible. S'il touche, l'<b>armure</b> détermine combien le coup coûte.</p>
@@ -57,12 +56,13 @@
 <p>Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup aux seuils de la cible :</p>
 <table><thead><tr><th>Dégâts du coup</th><th class="r">Cases perdues</th></tr></thead><tbody>
 <tr><td>Sous le seuil Mineur</td><td class="r">0 (mais l'usure s'applique)</td></tr><tr><td>Du Mineur au Majeur</td><td class="r">1</td></tr><tr><td>Majeur ou plus</td><td class="r">2</td></tr><tr><td>Sévère ou plus</td><td class="r">3</td></tr></tbody></table>
-<ul><li><b>Seuil Mineur</b> = valeur d'armure</li><li><b>Base</b> = valeur maximale du dé de vie + niveau + mod. de Résistance physique</li><li><b>Seuil Majeur</b> = Base + valeur d'armure</li><li><b>Seuil Sévère</b> = 2 × Base + valeur d'armure</li><li><b>Cases de Vitalité</b> = 1 + (niveau × dé de vie ÷ 12), arrondi au supérieur</li></ul>
-<table><thead><tr><th>Niveau</th><th class="r">d6</th><th class="r">d8</th><th class="r">d10</th><th class="r">d12</th></tr></thead><tbody>
-<tr><td>1</td><td class="r">2</td><td class="r">2</td><td class="r">2</td><td class="r">2</td></tr><tr><td>5</td><td class="r">4</td><td class="r">5</td><td class="r">6</td><td class="r">6</td></tr><tr><td>10</td><td class="r">6</td><td class="r">8</td><td class="r">10</td><td class="r">11</td></tr><tr><td>20</td><td class="r">11</td><td class="r">15</td><td class="r">18</td><td class="r">21</td></tr></tbody></table>
+<p>Tout se calcule de tête, sans dé de vie (décision du 9 décembre 2026) :</p>
+<ul><li><b>Seuil Mineur</b> = valeur d'armure</li><li><b>Seuil Majeur</b> = 6 + Résistance physique + valeur d'armure</li><li><b>Seuil Sévère</b> = 1,5 × Majeur, arrondi à l'inférieur</li><li><b>Cases de Vitalité</b> = 2 + Résistance physique + niveau ÷ 2 (arrondi à l'inférieur)</li></ul>
+<table><thead><tr><th>Exemple</th><th class="r">Majeur</th><th class="r">Sévère</th><th class="r">Cases</th></tr></thead><tbody>
+<tr><td>Mage, niveau 1, Résistance physique 0, sans armure</td><td class="r">6</td><td class="r">9</td><td class="r">2</td></tr><tr><td>Bretteur, niveau 5, Résistance physique +2, cuir clouté</td><td class="r">10</td><td class="r">15</td><td class="r">6</td></tr><tr><td>Tank, niveau 10, Résistance physique +5, harnois</td><td class="r">19</td><td class="r">28</td><td class="r">12</td></tr></tbody></table>
 <p><b>Usure :</b> un coup arrêté par l'armure ne coûte pas de case, mais il coûte 1 Souffle. Quand le Souffle est vide, chaque coup arrêté coûte une case. Personne n'est invincible face au nombre.</p>
 <p><b>À 0 case :</b> le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.</p>
-<p class="note">Calibrage : à tous les niveaux testés (1, 5 et 10), un personnage tombe après autant d'attaques que dans D&D, à 10 % près.</p>
+<p class="note">Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1,2 à 1,4 fois plus qu'un barbare.</p>
 <h2 id="r-maitrise">5. Maîtrise et magie</h2>
 <p>Sorts et armes suivent la même règle. Ta <b>Maîtrise</b> dans une école ou une arme est ton Tier, de 1 à 5. Elle donne le nombre de dés lancés ; ce que tu utilises donne le type de dé.</p>
 <ol><li><b>Attaque de base, gratuite.</b> Arme : Maîtrise × dé de l'arme + la case de la Matrice lancée pour l'attaque. Sort de base de l'école : Maîtrise × le dé de l'école + la case lancée pour le sort, d'habitude la Puissance mentale (voir le tableau des écoles).</li>
@@ -153,7 +153,7 @@
 <tr><td>Paralysé</td><td>Neutralisé, vitesse 0. Échoue à ses sauvegardes physiques ; avantage contre lui, et un coup au contact est critique.</td></tr>
 <tr><td>Pétrifié</td><td>Changé en pierre et neutralisé ; résistance à tous les dégâts.</td></tr></tbody></table>
 <h2 id="r-soins">9. Soins et repos</h2>
-<p>On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D ne servent plus à se soigner ; ils ne définissent que les seuils et les cases.</p>
+<p>On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D n'existent plus : la Résistance physique et le niveau fixent les seuils et les cases.</p>
 <h3>Repos</h3>
 <table><thead><tr><th>Repos</th><th>Durée</th><th>Cases de Vitalité</th><th>Mana</th><th>Souffle</th></tr></thead><tbody>
 <tr><td>Court</td><td>1 heure</td><td>La moitié des cases manquantes (arrondie au supérieur)</td><td>Rien (le Mana ne revient qu'au repos long)</td><td>Tout</td></tr>

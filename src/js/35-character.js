@@ -10,7 +10,6 @@ Object.assign(T.en, {
   sk_over: 'Over budget by',
   sk_don: 'Talents',
   sk_matrix: 'Matrix of Intents',
-  sk_dv: 'Hit die',
   sk_schools: 'Schools of magic',
   sk_fams: 'Weapon families',
   sk_def: 'Defense',
@@ -55,7 +54,7 @@ Object.assign(T.en, {
   sk_done: 'Sheet imported.',
   sk_demo: 'Example character: change anything, the sheet recalculates.',
   sk_costs:
-    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex are disciplines: the highest costs ×1, the 2nd ×1.5, the 3rd ×2, the next ones ×3; hit die d8, d10, d12 cost 80, 240, 480 in total. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
+    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex are disciplines: the highest costs ×1, the 2nd ×1.5, the 3rd ×2, the next ones ×3; two Expertise fields at rank 1 are free. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
   sk_mb: b => `Mastery +${b}`,
   sk_next: n => `next +${n} XP`,
   sk_lock: (tt, l) => `Tier ${tt} from level ${l}`,
@@ -92,7 +91,6 @@ Object.assign(T.fr, {
   sk_over: 'Budget dépassé de',
   sk_don: 'Talents',
   sk_matrix: 'Matrice des intentions',
-  sk_dv: 'Dé de vie',
   sk_schools: 'Écoles de magie',
   sk_fams: "Familles d'armes",
   sk_def: 'Défense',
@@ -137,7 +135,7 @@ Object.assign(T.fr, {
   sk_done: 'Fiche importée.',
   sk_demo: "Personnage d'exemple : change ce que tu veux, la fiche recalcule tout.",
   sk_costs:
-    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex sont des disciplines : la plus haute coûte ×1, la 2e ×1,5, la 3e ×2, les suivantes ×3 ; dé de vie d8, d10, d12 : 80, 240, 480 au total. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
+    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex sont des disciplines : la plus haute coûte ×1, la 2e ×1,5, la 3e ×2, les suivantes ×3 ; deux Savoir-faire au rang 1 sont offerts. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
   sk_mb: b => `Maîtrise +${b}`,
   sk_next: n => `suivant +${n} XP`,
   sk_lock: (tt, l) => `Tier ${tt} dès le niveau ${l}`,
@@ -170,7 +168,6 @@ const COST = {
     cell: [0, 5, 15, 35, 75, 155],
     prof: { arm: [0, 20, 60, 140], shd: 40 },
     tier: [0, 40, 120, 280, 520, 840],
-    dv: { 6: 0, 8: 80, 10: 240, 12: 480 },
     mult: [1, 1.5, 2, 3],
   },
   GATE = [1, 1, 3, 5, 11, 17],
@@ -460,7 +457,6 @@ function demoC() {
     name: 'Kael',
     people: lang === 'fr' ? 'Humain' : 'Human',
     xp: 300,
-    dv: 8,
     prof: { arm: 2, shd: 0 },
     armor: 'chem',
     shield: 'none',
@@ -560,7 +556,8 @@ function spent(c = C) {
   const pr = c.prof || {};
   let s = discCost(c) + COST.prof.arm[pr.arm || 0] + (pr.shd ? COST.prof.shd : 0);
   for (const k in c.st) s += stCost(c.st[k]);
-  return s + talCost(c) + COST.dv[c.dv];
+  // hit dice are gone (Fred, 9 December): an old sheet's d8–d12 costs nothing, its XP is back
+  return s + talCost(c);
 }
 function armNeed(k) {
   return k === 'none' ? 0 : { l: 1, m: 2, h: 3 }[(ARM[k] || ARM.none)[2]];
@@ -577,7 +574,9 @@ function derived(c = C) {
     nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
     av = Math.max(armOk ? a[1] : 0, nat);
   const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
-    base = c.dv + L + cl.R_phy,
+    // Fred, 9 December, for play on paper: Major = 6 + Physical Resistance + armor, Severe = 1.5 × Major
+    // (rounded down), boxes = 2 + Physical Resistance + level / 2; numbers from rules.json (HERO)
+    major = Math.max(1, HERO.majorBase + cl.R_phy + av),
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
   return {
@@ -587,9 +586,9 @@ function derived(c = C) {
     armOk,
     shdOk,
     minor: av,
-    major: base + av,
-    severe: 2 * base + av,
-    hp: 1 + Math.ceil((L * c.dv) / 12),
+    major,
+    severe: Math.floor((major * HERO.severePct) / 100),
+    hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / 2)),
     mana: ts.reduce((s, x) => s + MANA[x], 0) + cl.R_men * Math.floor(maxT / 2),
     nat,
     st: Math.max(0, Object.values(c.fam).reduce((s, x) => s + STAM[x], 0) + STAM[c.apex || 0] + cl.R_phy),
@@ -887,12 +886,6 @@ function renderSheet() {
     (Object.values(S).some(v => v > cap)
       ? `<p class="warn">${L2('A stat is above the cap for this level.', 'Une stat dépasse le plafond de ce niveau.')}</p>`
       : '');
-  $('c_dv').innerHTML = [6, 8, 10, 12]
-    .map(
-      d =>
-        `<button type="button" data-dv="${d}" aria-pressed="${C.dv === d}">d${d}<small>${COST.dv[d]} XP</small></button>`,
-    )
-    .join('');
   const tierRow = (grp, k, name, v) => {
     const lock = GATE.findIndex((l, ti) => ti > 0 && D.L < l);
     const rk = v ? discs().findIndex(d => d[0] === grp && d[1] === k) : -1,
@@ -1262,9 +1255,6 @@ fiche.addEventListener('click', e => {
       n = +ds.t;
     if (!f) return;
     f.r = f.r === n ? n - 1 : n;
-    C.demo = false;
-  } else if (ds.dv) {
-    C.dv = +ds.dv;
     C.demo = false;
   } else if (ds.apx) {
     const n = +ds.t;

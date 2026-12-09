@@ -1822,6 +1822,13 @@ def run(chrome: str | None) -> None:
             c.sf=[{n:'a',r:1}];const one=talCost(c);c.sf.push({n:'b',r:1});const two=talCost(c);
             c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
             return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
+        # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
+        # Severe = 1.5 × Major rounded down, boxes = 2 + Physical Resistance + level / 2; an old d12 costs no XP
+        check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
+            c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
+            const m=blankC(),e=derived(m);
+            return d.minor===8&&d.major===19&&d.severe===28&&d.hp===12&&e.major===6&&e.severe===9&&e.hp===2
+              &&spent(m)===0&&HERO.majorBase===6&&HERO.severePct===150&&HERO.boxesBase===2})()""") is True)
         # martial arts and natural weapons set no Matrix cell: they start on the better physical cell
         check("martial arts and natural weapons take the better physical cell", D("""(()=>{const c=blankC();
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];

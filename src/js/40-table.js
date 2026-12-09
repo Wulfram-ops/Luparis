@@ -1177,7 +1177,7 @@ function renderHand() {
   cards.push(
     `<form class="hc k-add" id="h_add"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('New card', 'Nouvelle carte')}</div><select id="h_ak"><option>${L2('Feat', 'Don')}</option><option>${L2('Item', 'Objet')}</option><option>${L2('Trait', 'Trait')}</option><option>${L2('Condition', 'État')}</option></select><input id="h_an" required maxlength="60" placeholder="${L2('Name', 'Nom')}"><textarea id="h_at" rows="3" maxlength="400" placeholder="${L2('What it does', 'Ce que ça fait')}"></textarea><div class="hbt"><button class="go" type="submit">${L2('Add', 'Ajouter')}</button></div></form>`,
   );
-  cards.push(`<div class="hc k-rest"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Recovery', 'Récupération')}</div><p class="small">${L2('Hit die', 'Dé de vie')} · d${c.dv}</p><div class="hbt">
+  cards.push(`<div class="hc k-rest"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Recovery', 'Récupération')}</div><div class="hbt">
     <button type="button" data-hrest="short">${t('sk_short')}</button>
     <button type="button" data-hrest="long">${t('sk_long')}</button>
   </div></div>`);

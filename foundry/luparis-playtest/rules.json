@@ -15,6 +15,9 @@
     "harmonie": 8
   },
   "hero": {
-    "freeExpertise": 2
+    "freeExpertise": 2,
+    "majorBase": 6,
+    "severePct": 150,
+    "boxesBase": 2
   }
 }

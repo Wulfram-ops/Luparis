@@ -68,8 +68,6 @@ Example: an Aegis mage who projects an imposing aura during a negotiation uses S
 
 There are no classes. Each character spends XP on the schools of magic, weapon masteries and stats they want. Their stats tell their life story, whatever their people: no race gives a bonus.
 
-Everyone starts with a d6 hit die, then buys d8, d10 and d12 with XP.
-
 **Speed:** 6 tiles (30 ft) per turn. The Fleet-footed talent adds 2 tiles per rank (2 ranks, 40 XP each). Heavy armor costs 2 tiles.
 
 ### XP costs (v0.4)
@@ -83,11 +81,10 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 | Armor training: light, medium, heavy | 20, 40, 80 | 140 |
 | Shield training | 40 | 40 |
 | Tier in a discipline (school, weapon family or Apex), 1 to 5 | 40, 80, 160, 240, 320 | 840 |
-| Hit die d8, d10, d12 | 80, 160, 240 | 480 |
 
 **Armor and shield training:** like proficiencies in D&D. Wearing armor you are not trained for gives no armor value (your thresholds are those of an unarmored body) and −2 Evasion. A shield without training gives no bonus. Medium armor needs light training first, heavy armor needs medium.
 
-**Specialization:** your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix and a d8; a tank who takes the d12 settles for Tier 5 and Tier 3.
+**Specialization:** your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix; a tank who raises Physical Resilience settles for Tier 5 and Tier 3.
 
 **Tier gates:** Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.
 
@@ -134,28 +131,27 @@ There are no more hit points to subtract. Compare a blow's damage to the target'
 | Major or more | 2 |
 | Severe or more | 3 |
 
+Everything can be worked out in your head, with no hit die (decision of 9 December 2026):
+
 - **Minor threshold** = armor value
 
-- **Base** = maximum hit die value + level + Physical Resilience modifier
+- **Major threshold** = 6 + Physical Resilience + armor value
 
-- **Major threshold** = Base + armor value
+- **Severe threshold** = 1.5 × Major, rounded down
 
-- **Severe threshold** = 2 × Base + armor value
+- **Vitality boxes** = 2 + Physical Resilience + level ÷ 2 (rounded down)
 
-- **Vitality boxes** = 1 + (level × hit die ÷ 12), rounded up
-
-| Level | d6 | d8 | d10 | d12 |
-|---|---|---|---|---|
-| 1 | 2 | 2 | 2 | 2 |
-| 5 | 4 | 5 | 6 | 6 |
-| 10 | 6 | 8 | 10 | 11 |
-| 20 | 11 | 15 | 18 | 21 |
+| Example | Major | Severe | Boxes |
+|---|---|---|---|
+| Mage, level 1, Physical Resilience 0, no armor | 6 | 9 | 2 |
+| Duelist, level 5, Physical Resilience +2, studded leather | 10 | 15 | 6 |
+| Tank, level 10, Physical Resilience +5, plate | 19 | 28 | 12 |
 
 **Wear:** a blow stopped by armor costs no box, but it costs 1 Stamina. When Stamina is empty, each stopped blow costs a box. Nobody is invincible against numbers.
 
 **At 0 boxes:** the character falls unconscious and makes death saving throws, as in D&D.
 
-Calibration: at every level tested (1, 5 and 10), a character drops after as many attacks as in D&D, within 10%.
+Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1.2 to 1.4 times as many as a barbarian.
 
 ## 5. Mastery and magic
 
@@ -385,7 +381,7 @@ A condition lasts until the end of the target's next turn. With Persistence, the
 
 ## 9. Healing and rest
 
-You recover in three ways: rest, consumables and magic. D&D hit dice are no longer spent to heal; they only set thresholds and boxes.
+You recover in three ways: rest, consumables and magic. D&D hit dice are gone: Physical Resilience and level set thresholds and boxes.
 
 ### Rest
 

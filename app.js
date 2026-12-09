@@ -3,7 +3,7 @@
 import { TAL, TALG, STANCES, SFC, PATR } from './src/js/30-talents-data.js?v=7518f03de7';
 const RULES_META = Object.freeze({"base":"0769d7d","version":"0.1.3"});
 const SDIE = Object.freeze({"afflux":8,"creuset":8,"egide":8,"eidolon":8,"harmonie":8,"horizon":8,"mirage":8});
-const HERO = Object.freeze({"freeExpertise":2});
+const HERO = Object.freeze({"boxesBase":2,"freeExpertise":2,"majorBase":6,"severePct":150});
 // ---- storage: every read and write of the browser storage goes through here; failures are reported once
 const TABLE_DISPLAY = ['public', 'gm'].includes(new URLSearchParams(location.search).get('table-display'));
 if (TABLE_DISPLAY) document.body.classList.add('table-display');
@@ -8663,7 +8663,6 @@ Object.assign(T.en, {
   sk_over: 'Over budget by',
   sk_don: 'Talents',
   sk_matrix: 'Matrix of Intents',
-  sk_dv: 'Hit die',
   sk_schools: 'Schools of magic',
   sk_fams: 'Weapon families',
   sk_def: 'Defense',
@@ -8708,7 +8707,7 @@ Object.assign(T.en, {
   sk_done: 'Sheet imported.',
   sk_demo: 'Example character: change anything, the sheet recalculates.',
   sk_costs:
-    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex are disciplines: the highest costs ×1, the 2nd ×1.5, the 3rd ×2, the next ones ×3; hit die d8, d10, d12 cost 80, 240, 480 in total. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
+    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex are disciplines: the highest costs ×1, the 2nd ×1.5, the 3rd ×2, the next ones ×3; two Expertise fields at rank 1 are free. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
   sk_mb: b => `Mastery +${b}`,
   sk_next: n => `next +${n} XP`,
   sk_lock: (tt, l) => `Tier ${tt} from level ${l}`,
@@ -8745,7 +8744,6 @@ Object.assign(T.fr, {
   sk_over: 'Budget dépassé de',
   sk_don: 'Talents',
   sk_matrix: 'Matrice des intentions',
-  sk_dv: 'Dé de vie',
   sk_schools: 'Écoles de magie',
   sk_fams: "Familles d'armes",
   sk_def: 'Défense',
@@ -8790,7 +8788,7 @@ Object.assign(T.fr, {
   sk_done: 'Fiche importée.',
   sk_demo: "Personnage d'exemple : change ce que tu veux, la fiche recalcule tout.",
   sk_costs:
-    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex sont des disciplines : la plus haute coûte ×1, la 2e ×1,5, la 3e ×2, les suivantes ×3 ; dé de vie d8, d10, d12 : 80, 240, 480 au total. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
+    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex sont des disciplines : la plus haute coûte ×1, la 2e ×1,5, la 3e ×2, les suivantes ×3 ; deux Savoir-faire au rang 1 sont offerts. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
   sk_mb: b => `Maîtrise +${b}`,
   sk_next: n => `suivant +${n} XP`,
   sk_lock: (tt, l) => `Tier ${tt} dès le niveau ${l}`,
@@ -8823,7 +8821,6 @@ const COST = {
     cell: [0, 5, 15, 35, 75, 155],
     prof: { arm: [0, 20, 60, 140], shd: 40 },
     tier: [0, 40, 120, 280, 520, 840],
-    dv: { 6: 0, 8: 80, 10: 240, 12: 480 },
     mult: [1, 1.5, 2, 3],
   },
   GATE = [1, 1, 3, 5, 11, 17],
@@ -9113,7 +9110,6 @@ function demoC() {
     name: 'Kael',
     people: lang === 'fr' ? 'Humain' : 'Human',
     xp: 300,
-    dv: 8,
     prof: { arm: 2, shd: 0 },
     armor: 'chem',
     shield: 'none',
@@ -9213,7 +9209,8 @@ function spent(c = C) {
   const pr = c.prof || {};
   let s = discCost(c) + COST.prof.arm[pr.arm || 0] + (pr.shd ? COST.prof.shd : 0);
   for (const k in c.st) s += stCost(c.st[k]);
-  return s + talCost(c) + COST.dv[c.dv];
+  // hit dice are gone (Fred, 9 December): an old sheet's d8–d12 costs nothing, its XP is back
+  return s + talCost(c);
 }
 function armNeed(k) {
   return k === 'none' ? 0 : { l: 1, m: 2, h: 3 }[(ARM[k] || ARM.none)[2]];
@@ -9230,7 +9227,9 @@ function derived(c = C) {
     nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
     av = Math.max(armOk ? a[1] : 0, nat);
   const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
-    base = c.dv + L + cl.R_phy,
+    // Fred, 9 December, for play on paper: Major = 6 + Physical Resistance + armor, Severe = 1.5 × Major
+    // (rounded down), boxes = 2 + Physical Resistance + level / 2; numbers from rules.json (HERO)
+    major = Math.max(1, HERO.majorBase + cl.R_phy + av),
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
   return {
@@ -9240,9 +9239,9 @@ function derived(c = C) {
     armOk,
     shdOk,
     minor: av,
-    major: base + av,
-    severe: 2 * base + av,
-    hp: 1 + Math.ceil((L * c.dv) / 12),
+    major,
+    severe: Math.floor((major * HERO.severePct) / 100),
+    hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / 2)),
     mana: ts.reduce((s, x) => s + MANA[x], 0) + cl.R_men * Math.floor(maxT / 2),
     nat,
     st: Math.max(0, Object.values(c.fam).reduce((s, x) => s + STAM[x], 0) + STAM[c.apex || 0] + cl.R_phy),
@@ -9540,12 +9539,6 @@ function renderSheet() {
     (Object.values(S).some(v => v > cap)
       ? `<p class="warn">${L2('A stat is above the cap for this level.', 'Une stat dépasse le plafond de ce niveau.')}</p>`
       : '');
-  $('c_dv').innerHTML = [6, 8, 10, 12]
-    .map(
-      d =>
-        `<button type="button" data-dv="${d}" aria-pressed="${C.dv === d}">d${d}<small>${COST.dv[d]} XP</small></button>`,
-    )
-    .join('');
   const tierRow = (grp, k, name, v) => {
     const lock = GATE.findIndex((l, ti) => ti > 0 && D.L < l);
     const rk = v ? discs().findIndex(d => d[0] === grp && d[1] === k) : -1,
@@ -9915,9 +9908,6 @@ fiche.addEventListener('click', e => {
       n = +ds.t;
     if (!f) return;
     f.r = f.r === n ? n - 1 : n;
-    C.demo = false;
-  } else if (ds.dv) {
-    C.dv = +ds.dv;
     C.demo = false;
   } else if (ds.apx) {
     const n = +ds.t;
@@ -12662,7 +12652,7 @@ function renderHand() {
   cards.push(
     `<form class="hc k-add" id="h_add"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('New card', 'Nouvelle carte')}</div><select id="h_ak"><option>${L2('Feat', 'Don')}</option><option>${L2('Item', 'Objet')}</option><option>${L2('Trait', 'Trait')}</option><option>${L2('Condition', 'État')}</option></select><input id="h_an" required maxlength="60" placeholder="${L2('Name', 'Nom')}"><textarea id="h_at" rows="3" maxlength="400" placeholder="${L2('What it does', 'Ce que ça fait')}"></textarea><div class="hbt"><button class="go" type="submit">${L2('Add', 'Ajouter')}</button></div></form>`,
   );
-  cards.push(`<div class="hc k-rest"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Recovery', 'Récupération')}</div><p class="small">${L2('Hit die', 'Dé de vie')} · d${c.dv}</p><div class="hbt">
+  cards.push(`<div class="hc k-rest"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Recovery', 'Récupération')}</div><div class="hbt">
     <button type="button" data-hrest="short">${t('sk_short')}</button>
     <button type="button" data-hrest="long">${t('sk_long')}</button>
   </div></div>`);
@@ -23796,10 +23786,7 @@ function cleanProgression(incoming, current) {
     if (!integer(incoming.apex, 0, Math.max(current.apex || 0, tierLimit))) return null;
     patch.apex = incoming.apex;
   }
-  if (incoming.dv != null) {
-    if (![6, 8, 10, 12].includes(incoming.dv)) return null;
-    patch.dv = incoming.dv;
-  }
+  // hit dice no longer exist (Fred, 9 December): an incoming dv is ignored
   if (incoming.prof != null) {
     const p = incoming.prof;
     if (!integer(p.arm, 0, 3) || ![0, 1, false, true].includes(p.shd)) return null;
@@ -24051,7 +24038,7 @@ function mpHostMsg(m, conn) {
       syncCells(next);
       CH.list[i] = next;
       if (C && C.id === m.c.id) C = next;
-      // Recompute placed character tokens after changing their stats or hit die.
+      // Recompute placed character tokens after changing their stats.
       const d = derived(next);
       for (const k of tokens) {
         if (k.cid !== next.id) continue;

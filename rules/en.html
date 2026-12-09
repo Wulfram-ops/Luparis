@@ -25,16 +25,15 @@
 <p class="ex">Example: an Aegis mage who projects an imposing aura during a negotiation uses Social Power. If they forge a hammer of light to strike, they use Mental Power.</p>
 <h2 id="r-perso">2. The character</h2>
 <p>There are no classes. Each character spends XP on the schools of magic, weapon masteries and stats they want. Their stats tell their life story, whatever their people: no race gives a bonus.</p>
-<p>Everyone starts with a d6 hit die, then buys d8, d10 and d12 with XP.</p>
 <p><b>Speed:</b> 6 tiles (30 ft) per turn. The Fleet-footed talent adds 2 tiles per rank (2 ranks, 40 XP each). Heavy armor costs 2 tiles.</p>
 <h3>XP costs (v0.4)</h3>
 <p>Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,000 at level 20. The Character tab does all the math.</p>
 <table><thead><tr><th>Purchase</th><th>Cost of each step</th><th>Total</th></tr></thead><tbody>
 <tr><td>Stat (intent or domain), each +1</td><td>20, 40, 80, 160, 320… (−1 gives back 20)</td><td>+3: 140, +5: 620</td></tr><tr><td>Talent (chapter 7), per rank</td><td>40, 80, 160 (Expertise: 20, 40, 80)</td><td>—</td></tr><tr><td>Armor training: light, medium, heavy</td><td>20, 40, 80</td><td>140</td></tr><tr><td>Shield training</td><td>40</td><td>40</td></tr>
 <tr><td>Tier in a discipline (school, weapon family or Apex), 1 to 5</td><td>40, 80, 160, 240, 320</td><td>840</td></tr>
-<tr><td>Hit die d8, d10, d12</td><td>80, 160, 240</td><td>480</td></tr></tbody></table>
+</tbody></table>
 <p><b>Armor and shield training:</b> like proficiencies in D&D. Wearing armor you are not trained for gives no armor value (your thresholds are those of an unarmored body) and −2 Evasion. A shield without training gives no bonus. Medium armor needs light training first, heavy armor needs medium.</p>
-<p><b>Specialization:</b> your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix and a d8; a tank who takes the d12 settles for Tier 5 and Tier 3.</p>
+<p><b>Specialization:</b> your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix; a tank who raises Physical Resilience settles for Tier 5 and Tier 3.</p>
 <p><b>Tier gates:</b> Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.</p>
 <h2 id="r-defense">3. Defense: Evasion and armor</h2>
 <p>Armor Class is gone. The attacker rolls d20 + bonus against the target's <b>Evasion</b>. On a hit, <b>armor</b> decides how much the blow costs.</p>
@@ -57,12 +56,13 @@
 <p>There are no more hit points to subtract. Compare a blow's damage to the target's thresholds:</p>
 <table><thead><tr><th>Damage of the blow</th><th class="r">Boxes lost</th></tr></thead><tbody>
 <tr><td>Below the Minor threshold</td><td class="r">0 (but wear applies)</td></tr><tr><td>From Minor to Major</td><td class="r">1</td></tr><tr><td>Major or more</td><td class="r">2</td></tr><tr><td>Severe or more</td><td class="r">3</td></tr></tbody></table>
-<ul><li><b>Minor threshold</b> = armor value</li><li><b>Base</b> = maximum hit die value + level + Physical Resilience modifier</li><li><b>Major threshold</b> = Base + armor value</li><li><b>Severe threshold</b> = 2 × Base + armor value</li><li><b>Vitality boxes</b> = 1 + (level × hit die ÷ 12), rounded up</li></ul>
-<table><thead><tr><th>Level</th><th class="r">d6</th><th class="r">d8</th><th class="r">d10</th><th class="r">d12</th></tr></thead><tbody>
-<tr><td>1</td><td class="r">2</td><td class="r">2</td><td class="r">2</td><td class="r">2</td></tr><tr><td>5</td><td class="r">4</td><td class="r">5</td><td class="r">6</td><td class="r">6</td></tr><tr><td>10</td><td class="r">6</td><td class="r">8</td><td class="r">10</td><td class="r">11</td></tr><tr><td>20</td><td class="r">11</td><td class="r">15</td><td class="r">18</td><td class="r">21</td></tr></tbody></table>
+<p>Everything can be worked out in your head, with no hit die (decision of 9 December 2026):</p>
+<ul><li><b>Minor threshold</b> = armor value</li><li><b>Major threshold</b> = 6 + Physical Resilience + armor value</li><li><b>Severe threshold</b> = 1.5 × Major, rounded down</li><li><b>Vitality boxes</b> = 2 + Physical Resilience + level ÷ 2 (rounded down)</li></ul>
+<table><thead><tr><th>Example</th><th class="r">Major</th><th class="r">Severe</th><th class="r">Boxes</th></tr></thead><tbody>
+<tr><td>Mage, level 1, Physical Resilience 0, no armor</td><td class="r">6</td><td class="r">9</td><td class="r">2</td></tr><tr><td>Duelist, level 5, Physical Resilience +2, studded leather</td><td class="r">10</td><td class="r">15</td><td class="r">6</td></tr><tr><td>Tank, level 10, Physical Resilience +5, plate</td><td class="r">19</td><td class="r">28</td><td class="r">12</td></tr></tbody></table>
 <p><b>Wear:</b> a blow stopped by armor costs no box, but it costs 1 Stamina. When Stamina is empty, each stopped blow costs a box. Nobody is invincible against numbers.</p>
 <p><b>At 0 boxes:</b> the character falls unconscious and makes death saving throws, as in D&D.</p>
-<p class="note">Calibration: at every level tested (1, 5 and 10), a character drops after as many attacks as in D&D, within 10%.</p>
+<p class="note">Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1.2 to 1.4 times as many as a barbarian.</p>
 <h2 id="r-maitrise">5. Mastery and magic</h2>
 <p>Spells and weapons follow the same rule. Your <b>Mastery</b> in a school or a weapon is your Tier, from 1 to 5. It sets how many dice you roll; what you use sets the die type.</p>
 <ol><li><b>Basic attack, free.</b> Weapon: Mastery × weapon die + the Matrix cell rolled for the attack. School's basic spell: Mastery × the school's die + the cell rolled for the spell, usually Mental Power (see the table of schools).</li>
@@ -153,7 +153,7 @@
 <tr><td>Stunned</td><td>Incapacitated. Fails Physical saves; advantage on attacks against it.</td></tr>
 <tr><td>Unconscious</td><td>Incapacitated and prone, drops what it holds. Fails Physical saves; advantage against it, and a melee hit is a critical.</td></tr></tbody></table>
 <h2 id="r-soins">9. Healing and rest</h2>
-<p>You recover in three ways: rest, consumables and magic. D&D hit dice are no longer spent to heal; they only set thresholds and boxes.</p>
+<p>You recover in three ways: rest, consumables and magic. D&D hit dice are gone: Physical Resilience and level set thresholds and boxes.</p>
 <h3>Rest</h3>
 <table><thead><tr><th>Rest</th><th>Duration</th><th>Vitality boxes</th><th>Mana</th><th>Stamina</th></tr></thead><tbody>
 <tr><td>Short</td><td>1 hour</td><td>Half the missing boxes (rounded up)</td><td>None (Mana only comes back on a long rest)</td><td>All</td></tr>
