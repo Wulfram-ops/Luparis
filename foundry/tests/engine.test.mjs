@@ -39,15 +39,16 @@ test('Matrice, maîtrise, Esquive, critique et armure sans bonus de Tier au d20'
   assert.equal(formula(1, 20, bonus), '1d20+3');
   assert.equal(formula(damageCount(2, 20, base), 8, bonus), '4d8+3');
   assert.equal(formula(damageCount(2, 10, base), 8, -1), '2d8-1');
-  // Fred, 9 Dec. 2026: Major = 6 + Physical Resistance + armor, Severe = 1.5 × Major (down), boxes = 2 + Physical Resistance + level / 2
-  assert.deepEqual(deriveHero(h), { evasion: 14, minor: 3, major: 11, severe: 16, maxVitality: 5 });
+  // Fred, 9 Dec. 2026: two thresholds, Major = 6 + Physical Resistance + armor, boxes = 2 + Physical Resistance + level / 3
+  assert.deepEqual(deriveHero(h), { evasion: 14, minor: 3, major: 11, maxVitality: 5 });
+  assert.equal(deriveHero({ ...h, level: 9 }).maxVitality, 7);
   assert.equal(resolveHit({ face: 10, total: 14, evasion: 14 }), true);
   assert.equal(resolveHit({ face: 1, total: 16, evasion: 12 }), false);
   assert.equal(resolveHit({ face: 20, total: 21, evasion: 25 }), true);
   assert.throws(() => formula(1, 7, 0));
 });
 test('Seuils exacts, résistance, usure et interception', () => {
-  const profile = { minor: 3, major: 12, severe: 21, vitality: 4, stamina: 2 };
+  const profile = { minor: 3, major: 12, vitality: 4, stamina: 2 };
   const apply = (amount, mods = {}) => resolveDamage({ ...profile, amount, ...mods }, base);
   // wear adds up below Minor; each time the track reaches Major, 1 box (stamina untouched)
   assert.deepEqual(
@@ -61,7 +62,8 @@ test('Seuils exacts, résistance, usure et interception', () => {
   assert.equal(apply(2, { stamina: 0 }).boxes, 0);
   assert.equal(apply(3).boxes, 1);
   assert.equal(apply(12).boxes, 2);
-  assert.equal(apply(21).boxes, 3);
+  // no Severe any more: a huge hit still costs 2 boxes
+  assert.equal(apply(40).boxes, 2);
   assert.equal(apply(21, { multiplier: 0.5 }).boxes, 1);
   assert.equal(apply(26, { vitality: 1 }).vitality, 0);
   assert.deepEqual(intercept(0, false), { allowed: true, stamina: 0 });

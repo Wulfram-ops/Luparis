@@ -31,10 +31,10 @@ RULES = ROOT / "foundry" / "luparis-playtest" / "rules.json"
 SHARED_SCHOOLS = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", "harmonie"}
 
 
-# hero.*: free Expertise fields, Major = majorBase + Physical Resistance + armor, Severe = Major × severePct / 100
-# (rounded down), Vitality boxes = boxesBase + Physical Resistance + level / 2 (Fred, 9 December 2026)
-HERO_LIMITS = {"freeExpertise": (0, 4), "majorBase": (0, 20), "severePct": (100, 300), "boxesBase": (1, 10)}
-HERO_DEFAULT = {"freeExpertise": 0, "majorBase": 6, "severePct": 150, "boxesBase": 2}
+# hero.*: free Expertise fields, Major = majorBase + Physical Resistance + armor (two thresholds only: Minor and
+# Major), Vitality boxes = boxesBase + Physical Resistance + level / boxesLevelDiv (Fred, 9 December 2026)
+HERO_LIMITS = {"freeExpertise": (0, 4), "majorBase": (0, 20), "boxesBase": (1, 10), "boxesLevelDiv": (1, 10)}
+HERO_DEFAULT = {"freeExpertise": 0, "majorBase": 6, "boxesBase": 2, "boxesLevelDiv": 3}
 
 
 def valid_hero(hero) -> bool:
@@ -65,6 +65,21 @@ def site_rules() -> dict:
         or not valid_hero(rules.get("hero"))
     ):
         sys.exit("Invalid Luparis rules feed")
+    cur = rules.get("currency")
+    coins = cur.get("coins") if isinstance(cur, dict) else None
+    label = re.compile(r"[^<>&\"']{1,20}")
+    if (
+        not isinstance(coins, list) or not 2 <= len(coins) <= 6
+        or type(cur.get("rate")) is not int or not 2 <= cur["rate"] <= 1000
+        or len({c.get("id") for c in coins if isinstance(c, dict)}) != len(coins)
+        or any(
+            not re.fullmatch(r"[a-z]{2}", str(c.get("id")))
+            or any(not isinstance(c.get(k), list) or len(c[k]) != 2
+                   or not all(isinstance(x, str) and label.fullmatch(x) for x in c[k]) for k in ("en", "fr"))
+            for c in coins
+        )
+    ):
+        sys.exit("Invalid Luparis currency in the rules feed")
     return rules
 
 
@@ -81,9 +96,11 @@ def build_app() -> str:
     meta = json.dumps({k: rules[k] for k in ("version", "base")}, separators=(",", ":"), sort_keys=True)
     dice = json.dumps(rules["spellDice"], separators=(",", ":"), sort_keys=True)
     hero = json.dumps({**HERO_DEFAULT, **(rules.get("hero") or {})}, separators=(",", ":"), sort_keys=True)
+    cur = json.dumps(rules["currency"], separators=(",", ":"), sort_keys=True, ensure_ascii=False)
     return (
         f"{HEADER}{import_line}const RULES_META = Object.freeze({meta});\n"
-        f"const SDIE = Object.freeze({dice});\nconst HERO = Object.freeze({hero});\n{prelude}{{\n{body}}}\n"
+        f"const SDIE = Object.freeze({dice});\nconst HERO = Object.freeze({hero});\n"
+        f"const CUR = Object.freeze({cur});\n{prelude}{{\n{body}}}\n"
     )
 
 

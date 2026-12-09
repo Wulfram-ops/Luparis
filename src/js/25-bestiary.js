@@ -44,7 +44,8 @@ const fpNum = f => (f.includes('/') ? 1 / +f.split('/')[1] : +f);
 function conv(m) {
   const f = fpNum(m.fp),
     maj = Math.round(7 + f);
-  return { esq: +m.ca, maj, sev: 2 * maj, cases: Math.max(1, Math.round(m.pv / (4 + f))) };
+  // two thresholds only (Fred, 9 December): monsters have no armor value, so Minor 0 and Major
+  return { esq: +m.ca, maj, cases: Math.max(1, Math.round(m.pv / (4 + f))) };
 }
 const monTier = f => Math.max(1, Math.min(5, Math.round(1 + f / 4.5)));
 function abbr(n) {
@@ -288,7 +289,7 @@ function renderB() {
   $('bt').tBodies[0].innerHTML = L.length
     ? L.map(m => {
         const v = conv(m);
-        return `<tr><td><b>${esc(nm(m))}</b>${noT(m) ? `<div class="small">${esc(noT(m))}</div>` : ''}</td><td>${esc(tyName(m.type))}<div class="small">${esc(t('szn')[monSz(m)] || '')}</div></td><td class="r">${esc(m.fp)}</td><td>${m.hab.map(h => (B[h] ? `<span class="tag">${esc(tr(B[h].n))}</span>` : '')).join('')}</td><td class="r">${v.esq}</td><td class="r">${v.maj} / ${v.sev}</td><td class="r">${v.cases} <span class="small">(${esc(m.pv)} ${t('hp')})</span></td><td class="r"><div class="acts"><button class="go" data-place="${esc(m.id)}">${t('place')}</button><button data-sheet="${esc(m.id)}">${L2('Sheet', 'Fiche')}</button><button data-rev="${esc(m.id)}" class="ico${REV.has(m.id) ? ' on' : ''}" title="${REV.has(m.id) ? L2("Shown in the players' bestiary", 'Montré dans le bestiaire des joueurs') : L2("Show in the players' bestiary", 'Montrer dans le bestiaire des joueurs')}" aria-label="${L2('Show to players', 'Montrer aux joueurs')}" aria-pressed="${REV.has(m.id)}">👁</button><button data-edit="${esc(m.id)}" class="ico" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">✎</button><button data-del="${esc(m.id)}" class="ico" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">🗑</button></div></td></tr>`;
+        return `<tr><td><b>${esc(nm(m))}</b>${noT(m) ? `<div class="small">${esc(noT(m))}</div>` : ''}</td><td>${esc(tyName(m.type))}<div class="small">${esc(t('szn')[monSz(m)] || '')}</div></td><td class="r">${esc(m.fp)}</td><td>${m.hab.map(h => (B[h] ? `<span class="tag">${esc(tr(B[h].n))}</span>` : '')).join('')}</td><td class="r">${v.esq}</td><td class="r">${v.maj}</td><td class="r">${v.cases} <span class="small">(${esc(m.pv)} ${t('hp')})</span></td><td class="r"><div class="acts"><button class="go" data-place="${esc(m.id)}">${t('place')}</button><button data-sheet="${esc(m.id)}">${L2('Sheet', 'Fiche')}</button><button data-rev="${esc(m.id)}" class="ico${REV.has(m.id) ? ' on' : ''}" title="${REV.has(m.id) ? L2("Shown in the players' bestiary", 'Montré dans le bestiaire des joueurs') : L2("Show in the players' bestiary", 'Montrer dans le bestiaire des joueurs')}" aria-label="${L2('Show to players', 'Montrer aux joueurs')}" aria-pressed="${REV.has(m.id)}">👁</button><button data-edit="${esc(m.id)}" class="ico" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">✎</button><button data-del="${esc(m.id)}" class="ico" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">🗑</button></div></td></tr>`;
       }).join('')
     : `<tr><td colspan="8" class="empty">${t('none')}</td></tr>`;
 }

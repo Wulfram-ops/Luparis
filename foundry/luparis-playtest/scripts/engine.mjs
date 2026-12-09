@@ -43,16 +43,15 @@ export function matrix(stats, intention, domain) {
 }
 export function deriveHero(s) {
   const cap = Math.min(s.armorCap, s.shieldCap);
-  // Fred, 9 Dec. 2026 (site rules, rules.json hero): no hit die. Major = 6 + Physical Resistance + armor,
-  // Severe = 1.5 × Major rounded down, boxes = 2 + Physical Resistance + level / 2.
+  // Fred, 9 Dec. 2026 (site rules, rules.json hero): no hit die, two thresholds only. Minor = armor,
+  // Major = 6 + Physical Resistance + armor, boxes = 2 + Physical Resistance + level / 3.
   const rphy = matrix(s, 'resist', 'physical'),
     major = Math.max(1, HERO.majorBase + rphy + s.armor);
   return {
     evasion: 10 + Math.min(matrix(s, 'finesse', 'physical'), cap) + s.shield,
     minor: s.armor,
     major,
-    severe: Math.floor((major * HERO.severePct) / 100),
-    maxVitality: Math.max(1, HERO.boxesBase + rphy + Math.floor(s.level / 2)),
+    maxVitality: Math.max(1, HERO.boxesBase + rphy + Math.floor(s.level / HERO.boxesLevelDiv)),
   };
 }
 export function formula(count, die, mod) {
@@ -75,8 +74,9 @@ export function damageCount(tier, natural, rules) {
 }
 // Wear (Fred, 9 Dec. 2026): damage stopped by armor adds up; each time the track reaches Major, 1 box.
 // Stamina no longer pays for wear; `rules` stays in the signature for older callers.
+// Two thresholds only (Fred, 9 Dec. 2026): a hit at or above Major costs 2 boxes at most.
 export function resolveDamage(
-  { amount, minor, major, severe, vitality, stamina, wear = 0, multiplier = 1, pierce = 0 },
+  { amount, minor, major, vitality, stamina, wear = 0, multiplier = 1, pierce = 0 },
   rules,
 ) {
   if (
@@ -84,7 +84,7 @@ export function resolveDamage(
     !Number.isInteger(pierce) ||
     pierce < 0 ||
     pierce > 20 ||
-    ![amount, minor, major, severe, vitality, stamina, wear].every(Number.isFinite) ||
+    ![amount, minor, major, vitality, stamina, wear].every(Number.isFinite) ||
     wear < 0 ||
     major < 1
   )
@@ -94,8 +94,7 @@ export function resolveDamage(
   let boxes = 0,
     track = wear,
     worn = 0;
-  if (damage >= severe - reduction) boxes = 3;
-  else if (damage >= major - reduction) boxes = 2;
+  if (damage >= major - reduction) boxes = 2;
   else if (damage >= minor - reduction) boxes = 1;
   else {
     track += damage;
@@ -154,7 +153,6 @@ export function monsterStat(row, detail) {
     evasion: row.ca,
     minor: 0,
     major,
-    severe: 2 * major,
     vitality: Math.min(99, Math.max(1, Math.round(row.pv / (4 + cr)))),
     init: Number.isInteger(row.init) ? Math.max(-10, Math.min(20, row.init)) : 0,
   };

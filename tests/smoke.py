@@ -491,6 +491,205 @@ def check_player_modules(browser, url: str) -> None:
     ctx.close()
 
 
+def check_money(browser, url: str) -> None:
+    """Fred, 9 December 2026: copper, silver, gold, luparium (100 for 1, as in WoW); the old gold starts again at zero."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#fiche")
+    page.wait_for_function("typeof DBG === 'function'")
+    D = lambda x: page.evaluate("x => DBG(x)", x)
+    check("money: coins and rate come from the shared rules feed",
+          D("CUR.rate === 100 && CUR.coins.map(c => c.id).join() === 'cu,ag,or,lu'") is True)
+    check("money: amounts are read in French and English, a bare number in gold",
+          D("[moneyParse('2 po 50 pa'), moneyParse('3gp 5sp 7cp'), moneyParse('1 L'), moneyParse('12'), moneyParse('2 cuivres'), moneyParse('abc')].join()")
+          == "25000,30507,1000000,120000,2,")
+    D("(lang = 'fr', applyLang(), 1)")
+    check("money: shown highest coin first, empty coins left out", D("moneyText(1023004567)") == "1023 L 45 pa 67 pc", D("moneyText(1023004567)"))
+    check("money: the old handfuls, bags and chests start again at zero",
+          D("(() => { const c = {inv: {gold: {h: 3, b: 2, c: 1}}}; const v = invOf(c); return v.cu === 0 && !('gold' in v); })()") is True)
+    D("(fSetView('play'), handId = CH.list[0].id, invOf(handChar()).cu = 0, renderHand(), playUsePreset('exploration'), 1)")
+    page.wait_for_timeout(300)
+    f = page.locator("#hand .k-inv form.madd")
+    f.locator("input").fill("2 po 50 pa")
+    f.locator("button[value='1']").click()
+    check("money: + adds the amount typed to the purse", D("invOf(handChar()).cu") == 25000 and "2 po" in page.locator("#hand .k-inv .money").inner_text(),
+          page.locator("#hand .k-inv .igold").inner_text())
+    f = page.locator("#hand .k-inv form.madd")
+    f.locator("input").fill("3 po")
+    f.locator("button[value='-1']").click()
+    check("money: − refuses to go below zero", D("invOf(handChar()).cu") == 25000 and "Pas assez" in page.locator("#hand .k-inv .mmsg").inner_text())
+    f.locator("input").fill("75 pa")
+    f.locator("button[value='-1']").click()
+    check("money: − takes the amount from the purse", D("invOf(handChar()).cu") == 17500)
+    check("money: a player's sheet sends one whole number of copper",
+          D("JSON.stringify(cleanCharPatch({inv: {cu: 12.4, gold: {h: 9}}}).inv)").startswith('{"cu":12,'))
+    ctx.close()
+
+
+def check_shops(browser, url: str) -> None:
+    """WEB-020 (Fred, 9 December 2026): the GM's catalogue and shops; players buy and sell, the host decides every deal."""
+    # the panels sit under the map since PR 59, where the floating Chat and Rolls can cover them
+    def tap(loc):
+        loc.page.add_style_tag(content=".floats{visibility:hidden}")  # the Chat and Rolls panels are checked elsewhere
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
+        loc.click()
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)
+    H("(lang = 'fr', applyLang(), 1)")
+    H("(() => { const c = blankC(); c.id = 'shop-pj'; c.name = 'Brann'; invOf(c).cu = 30000; CH.list.push(c); saveC(); return 1; })()")
+    check("shops: the catalogue starts with the potions, armours, shields and everyday gear at the suggested prices (1 po = 1 SRD gp)",
+          H("[SHOPS.cat.find(x => x.ref === 'pot:soin').p, SHOPS.cat.find(x => x.ref === 'arm:harn').p, SHOPS.cat.find(x => x.ref === 'gear:torch').p, SHOPS.cat.find(x => x.ref === 'gear:ration').p].join()") == "500000,15000000,100,5000")
+    check("shops: armour prices rise with the protection (Luparis ladder)",
+          H("(() => { const p = Object.keys(ARM).filter(k => k !== 'none').map(k => SHOPS.cat.find(x => x.ref === 'arm:' + k).p); return p.every((v, i) => !i || v > p[i - 1]); })()") is True)
+    check("shops: a catalogue saved without prices gets them once, a price emptied later stays empty",
+          H("(() => { lsSet(SHOP_KEY, {cat: [{id: 'pot-soin', ref: 'pot:soin', n: '', p: 0, d: ''}], list: [], log: []}); const a = shopLoad(); const ok1 = a.cat.find(x => x.id === 'pot-soin').p === 500000 && a.cat.length > 20; a.cat[0].p = 0; lsSet(SHOP_KEY, a); const b = shopLoad(); lsSet(SHOP_KEY, SHOPS); return ok1 && b.cat[0].p === 0; })()") is True)
+    box = host.locator("#mc_box")
+    check("shops: the GM sees the Merchant panel of the scene", host.locator("#play_pane_mc").is_visible())
+    tap(box.locator("[data-mc='new']"))
+    box.locator("#mc_name").fill("Échoppe de Lorna")
+    box.locator("#mc_name").dispatch_event("change")
+    tap(box.locator("summary"))
+    price = box.locator("[data-mccat='0'][data-f='p']")
+    price.fill("1 po 50 pa")
+    price.dispatch_event("change")
+    check("shops: a catalogue price is typed like the purse", H("SHOPS.cat[0].p") == 15000)
+    box.locator("#mc_add").select_option("pot-soin")
+    tap(box.locator("[data-mc='add']"))
+    box.locator("[data-mcst='0']").fill("2")
+    box.locator("[data-mcst='0']").dispatch_event("change")
+    box.locator("#mc_who").select_option("shop-pj")
+    box.locator("[data-mcq='bpot-soin']").fill("3")
+    tap(box.locator("[data-mcbuy='pot-soin']"))
+    check("shops: never more than the stock", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 30000 and "Stock" in box.locator(".mc-msg").inner_text())
+    box.locator("[data-mcq='bpot-soin']").fill("1")
+    tap(box.locator("[data-mcbuy='pot-soin']"))
+    check("shops: the GM sells to a hero: money out, potion in, stock down, noted in the Rolls",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 15000 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True
+          and "Brann achète 1 × Potion de soins" in H("RL[0].h"))
+    tap(box.locator("[data-mc='undo']"))
+    check("shops: the last deal can be cancelled",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 30000 && !v.pot.soin && SHOPS.list[0].stock[0].q === 2; })()") is True)
+    # a player buys and sells through the host
+    host.click('.tabs a[data-v="multijoueur"]')
+    tap(host.locator("#mp_host"))
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)
+    P(f"(lang = 'fr', applyLang(), mpJoin('{code}', {{me: 'shop-pj', name: 'Brann'}}), 1)")
+    pl.wait_for_timeout(900)
+    check("shops: a player sees no Merchant panel while no shop is open", not pl.locator("#play_pane_mc").is_visible())
+    host.click('.tabs a[data-v="monde"]')
+    H("(usGo('carte'), 1)")
+    tap(host.locator("#mc_box [data-mc='open']"))
+    pl.wait_for_timeout(900)
+    check("shops: an open shop reaches the player, with names and prices only",
+          pl.locator("#play_pane_mc").is_visible() and "Échoppe de Lorna" in pl.locator("#mc_box").inner_text()
+          and P("SHOPV.items.length === 1 && SHOPV.items[0].p === 15000 && !('cat' in SHOPV)") is True)
+    pl.locator("#mc_box [data-mcq='bpot-soin']").fill("2")
+    tap(pl.locator("#mc_box [data-mcbuy='pot-soin']"))
+    pl.wait_for_timeout(900)
+    check("shops: the player's purchase is decided by the host and comes back to the player",
+          H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 0
+          and P("(() => { const v = invOf(CH.list.find(c => c.id === MP.me)); return v.cu === 0 && v.pot.soin === 2; })()") is True)
+    P("(mpSend({type: 'shop', op: 'buy', sid: SHOPV.id, iid: 'pot-soin', q: 1, rid: 'same'}), mpSend({type: 'shop', op: 'buy', sid: SHOPV.id, iid: 'pot-soin', q: 1, rid: 'same'}), 1)")
+    pl.wait_for_timeout(700)
+    check("shops: no money, no stock, no double answer", H("invOf(CH.list.find(c => c.id === 'shop-pj')).pot.soin") == 2 and H("SHOPS.list[0].stock[0].q") == 0)
+    P("(rlOpen = false, rlRender(), 1)")  # the Rolls panel floats over the bottom of the side column
+    tap(pl.locator("#mc_box [data-mcsell='pot-soin']"))
+    pl.wait_for_timeout(900)
+    check("shops: selling gives back the buy-back rate (50 %) and puts the item back in stock",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 7500 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True)
+    P("(() => { const c = CH.list.find(c => c.id === MP.me); invOf(c).cu = 999999; invOf(c).tx = 0; mpSendChar(); return 1; })()")
+    pl.wait_for_timeout(700)
+    check("shops: a sheet sent from before the last deal does not bring the old purse back", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 7500)
+    check("shops: no page error", not errors, "; ".join(errors))
+    ctx.close()
+
+
+def check_loot(browser, url: str) -> None:
+    """WEB-020 (Fred, 9 December 2026): loot laid by hand or drawn from weighted tables, taken by the players, coins shared."""
+    # the panels sit under the map since PR 59, where the floating Chat and Rolls can cover them
+    def tap(loc):
+        loc.page.add_style_tag(content=".floats{visibility:hidden}")  # the Chat and Rolls panels are checked elsewhere
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
+        loc.click()
+
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)
+    H("(lang = 'fr', applyLang(), 1)")
+    H("(() => { for (const [id, n] of [['lt-a', 'Aya'], ['lt-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); tokens.push({id: 'tk-' + id, x: 1, y: id === 'lt-a' ? 1 : 2, t: 'pj', cid: id, n: n[0], nm: n, esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}); } saveC(); save(); return 1; })()")
+    box = host.locator("#bt_box")
+    check("loot: the GM sees the Loot panel of the scene", host.locator("#play_pane_bt").is_visible())
+    tap(box.locator("summary"))
+    tap(box.locator("[data-bt='tnew']"))
+    tap(box.locator("[data-bt='trow']"))
+    box.locator("[data-btr='0'][data-f='iid']").select_option("pot-soin")
+    box.locator("[data-btr='0'][data-f='iid']").dispatch_event("change")
+    box.locator("#bt_tk").fill("3")
+    box.locator("#bt_tk").dispatch_event("change")
+    box.locator("#bt_lo").fill("10 po")
+    box.locator("#bt_lo").dispatch_event("change")
+    box.locator("#bt_hi").fill("10 po 1 pc")
+    box.locator("#bt_hi").dispatch_event("change")
+    tap(box.locator("[data-bt='draw']"))
+    check("loot: a table draw adds its items and coins between its bounds",
+          H("(() => { const c = lootOf().cur; return c.items.length === 1 && c.items[0].iid === 'pot-soin' && c.items[0].q === 3 && c.cu >= 100000 && c.cu <= 100001; })()") is True,
+          H("JSON.stringify(lootOf().cur)"))
+    H("(lootOf().cur.cu = 100001, renderLoot(), 1)")
+    tap(box.locator("[data-bt='share']"))
+    check("loot: the coins are shared in equal parts between the heroes at the table, the rest stays",
+          H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, invOf(CH.list.find(c => c.id === 'lt-b')).cu, lootOf().cur.cu].join()") == "50000,50000,1")
+    tap(box.locator("[data-bt='undo']"))
+    check("loot: a share can be cancelled", H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, lootOf().cur.cu].join()") == "0,100001")
+    # a player takes from the loot through the host
+    host.click('.tabs a[data-v="multijoueur"]')
+    tap(host.locator("#mp_host"))
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)
+    P(f"(lang = 'fr', applyLang(), rlOpen = false, rlRender(), mpJoin('{code}', {{me: 'lt-a', name: 'Aya'}}), 1)")
+    pl.wait_for_timeout(900)
+    check("loot: a player sees no Loot panel while it is hidden", not pl.locator("#play_pane_bt").is_visible())
+    H("(usGo('carte'), 1)")
+    tap(host.locator("#bt_box [data-bt='open']"))
+    pl.wait_for_timeout(900)
+    check("loot: the shown loot reaches the player, without the tables",
+          pl.locator("#play_pane_bt").is_visible() and P("LOOTV.items.length === 1 && LOOTV.items[0].q === 3 && !('tables' in LOOTV)") is True)
+    tap(pl.locator("#bt_box [data-btake]"))
+    pl.wait_for_timeout(900)
+    check("loot: a player takes one item: the host gives it and the loot goes down",
+          H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 1 and H("lootOf().cur.items[0].q") == 2
+          and P("invOf(CH.list.find(c => c.id === MP.me)).pot.soin") == 1 and "Aya prend 1 × Potion de soins" in H("RL[0].h"))
+    lid = H("lootOf().cur.items[0].id")
+    P(f"(mpSend({{type: 'loot', lid: '{lid}', q: 5, rid: 'x1'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), 1)")
+    pl.wait_for_timeout(700)
+    check("loot: never more than what is left, one answer per request", H("lootOf().cur.items[0].q") == 1 and H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 2)
+    tap(host.locator("#bt_box [data-bt='open']"))
+    pl.wait_for_timeout(700)
+    check("loot: hidden again, the player's panel goes away", not pl.locator("#play_pane_bt").is_visible())
+    check("loot: no page error", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def check_saved_maps(browser, url: str) -> None:
     """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -664,9 +863,10 @@ def check_two_screens(browser, url: str) -> None:
     page.wait_for_timeout(200)
     st = json.loads(D("JSON.stringify({h: location.hash, w: Math.round(stage.getBoundingClientRect().width), cur: document.querySelector('.tabs a[aria-current]')?.dataset.v})"))
     check("the World tab's « Scene » shows the battle map, the World tab stays lit", st["h"] == "#carte" and st["w"] > 600 and st["cur"] == "monde", str(st))
-    check("the table panels sit beside the map in the scene",
+    # Fred, 9 December: the panels line up under the map instead of one long column beside it
+    check("the table panels sit under the map in the scene",
           page.locator("#play_pane_in").is_visible() and page.locator("#play_pane_mo").is_visible()
-          and page.locator("#play_aux").bounding_box()["x"] > page.locator("#stage").bounding_box()["x"] + 600)
+          and page.locator("#play_pane_mo").bounding_box()["y"] >= page.locator("#stage").bounding_box()["y"] + page.locator("#stage").bounding_box()["height"])
     check("the scene has no character module", page.locator("#v-carte #hand").count() == 0)
     page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
     page.wait_for_timeout(200)
@@ -1350,7 +1550,11 @@ def check_square_grid(browser, url: str) -> None:
     page.mouse.down()
     pitch = d("gAct?.p0.pitch || 0")
     background = page.locator("#play_workspace").evaluate("e => getComputedStyle(e).backgroundSize")
-    check("drag guides are square and large", pitch >= 24 and all(len(set(layer.split())) == 1 for layer in background.split(",")))
+    sizes = [[float(v.rstrip("px")) for v in layer.split()] for layer in background.split(",")]
+    sq = d("gSq()") * 8
+    check("drag guides are square and large", pitch >= 24 and all(abs(w - h) <= 4 for w, h in sizes) and all(h == sq for _, h in sizes))
+    check("every module starts on a square and is a whole number of squares tall (one grid for all)",
+          d("Object.keys(GL).filter(gShown).every(k => (GL[k][1] - 1) % gSq() === 0 && GL[k][3] % gSq() === 0)"))
     page.mouse.move(x, y + pitch / 4)
     check("tiny vertical movements do not jump a square", d("JSON.stringify(GL.hero)") == before)
     page.mouse.move(x, y + pitch)
@@ -1378,6 +1582,47 @@ def check_square_grid(browser, url: str) -> None:
     check("phone shows the compact layout without rewriting the desktop preset", not d("gWide()")
           and d("JSON.stringify(GL.hero)") == resized)
     ctx.close()
+
+
+def check_scene_layout(browser, url: str) -> None:
+    """Fred, 9 December: the turn order runs across above the map and belongs to the GM; the scene and world map
+    panels line up under their map; the four tabs carry runes."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "?debug=1#carte")
+    page.locator("#stage").wait_for(state="visible")
+    d = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    d("(tokens.push({id:'sl1',x:2,y:2,t:'pj',n:'A',nm:'A',hp:3,hpMax:3,init:2},{id:'sl2',x:5,y:5,t:'foe',n:'B',nm:'B',hp:2,hpMax:2,init:0},"
+      "{id:'sl3',x:6,y:5,t:'foe',n:'C',nm:'C',hp:2,hpMax:2,init:1}), save(), draw(), 1)")
+    page.locator("#in_roll").click()
+    page.locator("#in_list li").nth(2).wait_for(state="visible")
+    page.wait_for_timeout(300)
+    stage = page.locator("#stage").bounding_box()
+    mids = page.locator("#in_list li").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
+    strip = page.locator("#play_pane_in").bounding_box()
+    check("the turn order is one horizontal strip above the map",
+          len(mids) == 3 and max(mids) - min(mids) <= 3 and strip["y"] + strip["height"] <= stage["y"] + 1,
+          f"{mids} {strip} {stage}")
+    panes = page.locator("#play_aux .play-aux-pane:not([hidden]):not(#play_pane_in)")
+    boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
+    check("the scene panels sit under the map, side by side",
+          boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))
+    check("the GM keeps the turn order buttons and values", page.locator("#in_gm").is_visible() and page.locator("#in_list .iv").count() == 3)
+    before = d("JSON.stringify(INI)")
+    d("(MP.role = 'player', document.body.classList.add('mp-player'), renderIni(), 1)")
+    check("a player sees the order without buttons nor values",
+          page.locator("#in_gm").is_hidden() and page.locator("#in_list .iv").count() == 0
+          and page.locator("#in_list button").count() == 0 and page.locator("#in_list li").count() == 3)
+    page.evaluate("() => { for (const id of ['in_roll', 'in_next', 'in_end']) document.getElementById(id).click(); }")
+    check("a player cannot roll, advance or end the turn order", d("JSON.stringify(INI)") == before)
+    d("(MP.role = '', document.body.classList.remove('mp-player'), renderIni(), 1)")
+    page.goto(url + "?debug=1#monde")
+    page.locator("#w_stage").wait_for(state="visible")
+    w = page.locator("#w_stage").bounding_box()
+    cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
+    check("the world map panels sit under the map",
+          cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
+    check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
+    page.close()
 
 
 def check_world_gestures(browser, url) -> None:
@@ -1788,11 +2033,15 @@ def run(chrome: str | None) -> None:
         check_backup_import(browser, url)
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
+        check_money(browser, url)
+        check_shops(browser, url)
+        check_loot(browser, url)
         check_map_files(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
         check_square_grid(browser, url)
+        check_scene_layout(browser, url)
         check_world_gestures(browser, url)
         check_campaign_atlas(browser, url)
         check_rules_draft(browser, url)
@@ -1823,12 +2072,12 @@ def run(chrome: str | None) -> None:
             c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
             return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
         # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
-        # Severe = 1.5 × Major rounded down, boxes = 2 + Physical Resistance + level / 2; an old d12 costs no XP
+        # two thresholds only (Minor = armor, Major), boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
         check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
             c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
             const m=blankC(),e=derived(m);
-            return d.minor===8&&d.major===19&&d.severe===28&&d.hp===12&&e.major===6&&e.severe===9&&e.hp===2
-              &&spent(m)===0&&HERO.majorBase===6&&HERO.severePct===150&&HERO.boxesBase===2})()""") is True)
+            return d.minor===8&&d.major===19&&d.severe===undefined&&d.hp===10&&e.major===6&&e.hp===2
+              &&spent(m)===0&&HERO.majorBase===6&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
         # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
         check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
             c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);
@@ -1838,6 +2087,19 @@ def run(chrome: str | None) -> None:
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
             const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
             c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
+        # no multiclass surcharge (Fred, 9 December): two Tier 2 disciplines cost twice a Tier 2
+        check("disciplines have no multiclass surcharge", D("""(()=>{const c=blankC();c.fam.taille=2;c.fam.estoc=2;c.apex=1;
+            return discCost(c)===2*COST.tier[2]+COST.tier[1]&&COST.mult===undefined})()""") is True)
+        # a versatile weapon is added once and gets two lines; removing one line removes its twin
+        check("versatile weapons get two lines and go away together", D("""(()=>{const L=[{n:'Épée',f:'taille',s:'poly1'},
+            {n:'Épée',f:'taille',s:'poly2'},{n:'Dague',f:'estoc',s:'one'},{n:'Poings',f:'martial',s:'poly1'}];
+            return addKeys('taille').join()==='one,poly,two'&&addKeys('martial').join()==='one,poly1'&&polyTwin(L,0)===1
+              &&polyTwin(L,1)===0&&polyTwin(L,2)===-1&&polyTwin(L,3)===-1})()""") is True)
+        # two infusions per strike from two different sources; the Apex adds the weapon die
+        check("two infusions per strike, the Apex uses the weapon die", D("""(()=>{const c=blankC();c.id='inf2';c.sch.creuset=2;c.apex=3;
+            handSel['inf2_inf0']='apex';handSel['inf2_iv0']=2;handSel['inf2_inf0b']='creuset';handSel['inf2_iv0b']=5;
+            const p=infPicks(c,0,10);handSel['inf2_inf0b']='apex';const q=infPicks(c,0,10);
+            return p.length===2&&p[0].iD===10&&p[0].pool==='st'&&p[0].iv===2&&p[1].iv===2&&p[1].pool==='mana'&&q.length===1})()""") is True)
 
         check("the World side panel cards can be reordered",
               D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
@@ -2516,16 +2778,16 @@ def run(chrome: str | None) -> None:
         check("tokens caught in a template get a ring at their centre", D("""(()=>{const old=tokens;try{tokens=[{id:'r1',t:'mon',x:5,y:6,hp:3,hpMax:3},{id:'r2',t:'pj',x:12,y:12,hp:3,hpMax:3}];const T={k:'circle',x:5,y:5,s:10,a:0};const seen=[],arc=ctx.arc;ctx.arc=function(x,y,r,...a){seen.push([x,y,r]);return arc.call(this,x,y,r,...a)};try{tplRings(T,'255,140,40')}finally{ctx.arc=arc}const [cx,cy,r]=tokDisc(tokens[0]),[sx,sy]=scr(...view(5,6).map(v=>v+0.5),Math.max(H[5][6],0));return tplTokens(T).length===1&&seen.length===1&&Math.abs(seen[0][0]-cx)<1e-6&&Math.abs(seen[0][1]-cy)<1e-6&&Math.abs(cx-sx)<1e-6&&Math.abs(cy-sy)<1e-6&&seen[0][2]>r}finally{tokens=old}})()"""))
         check("four rotations round trip", D("(()=>{const old=rot;try{for(rot=0;rot<4;rot++){const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{rot=old}})()"))
         check("hex-era saves retain cells and entities", D("""(()=>{const original=JSON.parse(JSON.stringify(memStateNow()));try{for(const grid of ['hex','hex-offset']){const d={...original,grid,rot:5};if(!applyState(d))return false;const s=memStateNow();if(s.grid!=='square'||rot<0||rot>3)return false;for(const k of ['N','H','F','tokens','marks','objs','env','ini'])if(JSON.stringify(s[k])!==JSON.stringify(original[k]))return false;}return true;}finally{applyState(original);layout();}})()"""))
-        # The scene keeps the map and the table panels side by side (one under the other on narrow screens).
+        # The scene shows the map, then the table panels under it (Fred, 9 December), at every width.
         page.evaluate("location.hash = '#carte'")
         page.wait_for_timeout(150)
         D("fitMap()")
         for width, height in ((1400, 900), (1280, 720), (2560, 1080), (800, 900)):
             page.set_viewport_size({"width": width, "height": height})
             page.wait_for_timeout(150)
-            m, h = page.locator("#stage").bounding_box(), page.locator("#play_aux").bounding_box()
+            m, h = page.locator("#stage").bounding_box(), page.locator("#play_pane_mo").bounding_box()
             check(f"map and table panels visible {width}x{height}", bool(m and h and m["width"]>0 and h["width"]>0))
-            check(f"responsive scene {width}x{height}", bool(m and h and (m["x"]+m["width"]<=h["x"]+1 if width>900 else m["y"]+m["height"]<=h["y"]+1)))
+            check(f"responsive scene {width}x{height}", bool(m and h and m["y"]+m["height"]<=h["y"]+1))
             check("board corners visible", D("""[[0,0],[0,N-1],[N-1,0],[N-1,N-1]].flatMap(p=>tileCorners(...view(...p),0)).every(([x,y])=>x>=0&&x<=W&&y>=0&&y<=Hc)"""))
         page.set_viewport_size({"width":1400,"height":900})
         check("map quality selector removed", page.locator("#perfq").count() == 0)
