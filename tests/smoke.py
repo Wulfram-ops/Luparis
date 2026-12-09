@@ -1395,6 +1395,8 @@ def check_scene_layout(browser, url: str) -> None:
     d("(tokens.push({id:'sl1',x:2,y:2,t:'pj',n:'A',nm:'A',hp:3,hpMax:3,init:2},{id:'sl2',x:5,y:5,t:'foe',n:'B',nm:'B',hp:2,hpMax:2,init:0},"
       "{id:'sl3',x:6,y:5,t:'foe',n:'C',nm:'C',hp:2,hpMax:2,init:1}), save(), draw(), 1)")
     page.locator("#in_roll").click()
+    page.locator("#in_list li").nth(2).wait_for(state="visible")
+    page.wait_for_timeout(300)
     stage = page.locator("#stage").bounding_box()
     mids = page.locator("#in_list li").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
     strip = page.locator("#play_pane_in").bounding_box()
