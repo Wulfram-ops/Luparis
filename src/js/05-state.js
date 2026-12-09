@@ -432,6 +432,7 @@ let N = 16,
   HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
   INK = [], // WEB-008: shared annotations (57h-ink.js)
   inkLive = null,
+  CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
   ENV = {},
   CTX = null,
   CTXN = '',

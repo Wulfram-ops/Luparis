@@ -829,6 +829,26 @@ def check_two_screens(browser, url: str) -> None:
     check("pencil: the GM's Erase removes every stroke for everyone",
           host.evaluate("DBG(`inkShown().length`)") == 0 and first.evaluate("DBG(`INK.length`)") == 0)
     host.evaluate("DBG(`setTool('move')`)")
+    # WEB-005: the others' cursors, relayed by the host; the GM's never over the fog
+    first.evaluate("DBG(`curMove([3.5, 4.5])`)")
+    host.wait_for_timeout(400)
+    check("cursors: the GM sees a player's cursor with their name",
+          host.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr' && c.n === 'Iris' && c.p[0] === 3.5)`)") is True)
+    check("cursors: the host relays it to the others, not back to its author",
+          second.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr')`)") is True
+          and first.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr')`)") is False)
+    host.evaluate("DBG(`curMove([2.2, 2.2])`)")
+    first.wait_for_timeout(400)
+    check("cursors: the players see the GM's cursor", first.evaluate("DBG(`CURS.has('gm') && CURS.get('gm').by === ''`)") is True)
+    host.evaluate("DBG(`fogAll(1)`)")
+    host.wait_for_timeout(200)
+    host.evaluate("DBG(`curMove([5.5, 5.5])`)")
+    first.wait_for_timeout(400)
+    check("cursors: the GM's cursor over the fog is not sent", first.evaluate("DBG(`CURS.has('gm')`)") is False)
+    host.evaluate("DBG(`fogAll(0)`)")
+    first.evaluate("DBG(`curMove(null)`)")
+    host.wait_for_timeout(300)
+    check("cursors: leaving the map removes the cursor", host.evaluate("DBG(`[...CURS.values()].some(c => c.by === 'two-scr')`)") is False)
     # the active scene: backstage keeps the players on their scene while the GM prepares another one;
     # « Show the players » sends the open map and calls them to it
     HD = lambda js: host.evaluate("x => DBG(x)", js)  # noqa: E731

@@ -693,6 +693,7 @@ function mpHostMsg(m, conn) {
   }
   if (m.type === 'hold') return holdHost(m, conn);
   if (m.type === 'ink' || m.type === 'inkdel') return inkHost(m, conn);
+  if (m.type === 'cur') return curHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
   if (m.type === 'tpl' && m.T && TPLC[m.T.k] && conn.me) {
     const T = m.T,
@@ -850,6 +851,7 @@ function mpClientMsg(m) {
   }
   if (m.type === 'hold') return holdRecv(m);
   if (m.type === 'ink') return inkRecv(m.s);
+  if (m.type === 'cur') return curRecv(m);
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -1002,6 +1004,7 @@ function mpStop() {
   HOLD.clear();
   clearTimeout(holdTimer);
   INK = [];
+  CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
   setTimeout(() => {

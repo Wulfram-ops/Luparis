@@ -746,6 +746,7 @@ function drawOverlay() {
   }
   if (typeof drawTplGhost === 'function') drawTplGhost();
   drawInkLive();
+  drawCursors();
   if (typeof drawPlacePreview === 'function') drawPlacePreview();
   if (meas) drawMeas();
 }

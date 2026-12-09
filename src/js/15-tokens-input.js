@@ -815,6 +815,7 @@ cv.addEventListener('pointermove', e => {
   const [mx, my] = pos(e),
     c = pick(mx, my);
   hover = c;
+  curMove(c ? inkPt(mx, my) : null);
   if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
     const k = [...held].pop();
@@ -892,6 +893,7 @@ cv.addEventListener('pointerup', end);
 cv.addEventListener('pointercancel', end);
 cv.addEventListener('pointerleave', () => {
   hover = null;
+  curMove(null);
   drawLite();
 });
 cv.addEventListener('dblclick', e => {
