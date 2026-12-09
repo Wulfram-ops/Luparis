@@ -771,6 +771,30 @@ def check_two_screens(browser, url: str) -> None:
           dup.evaluate("DBG('MP.uid')") != uid and dup.evaluate("DBG('MP.me')") == "two-scr"
           and first.evaluate("DBG('MP.me')") == "two-scr"
           and host.evaluate("DBG(`MP.conns.filter(c => c.me === 'two-scr').length`)") == 3)
+    # WEB-005: a light lock on a token being dragged; the host decides, everyone sees who holds it
+    host.evaluate("DBG(`tokens.push({id:'hk1',x:2,y:2,t:'pj',cid:'two-scr',n:'1',hp:3,hpMax:3,init:0}), save()`)")
+    first.wait_for_timeout(600)
+    tok = "tokens.find(k => k.id === 'hk1')"
+    check("lock: the player starts dragging their token", first.evaluate(f"DBG(`holdStart({tok})`)") is True)
+    host.wait_for_timeout(400)
+    check("lock: the GM cannot grab a token a player is moving",
+          host.evaluate(f"DBG(`holdFree({tok})`)") is False and host.evaluate(f"DBG(`holdStart({tok})`)") is False
+          and "Iris" in host.evaluate("DBG(`HOLD.get('hk1').n`)"))
+    check("lock: the player's second screen is not locked out of their own token", second.evaluate(f"DBG(`holdFree({tok})`)") is True)
+    first.evaluate(f"DBG(`holdEnd({tok})`)")
+    host.wait_for_timeout(400)
+    check("lock: letting go frees the token", host.evaluate(f"DBG(`holdFree({tok})`)") is True)
+    check("lock: the GM takes it once it is free", host.evaluate(f"DBG(`holdStart({tok})`)") is True)
+    first.wait_for_timeout(400)
+    check("lock: the player's tab shows the GM holding the token and refuses to drag it",
+          first.evaluate("DBG(`HOLD.get('hk1') && HOLD.get('hk1').me === ''`)") is True and first.evaluate(f"DBG(`holdFree({tok})`)") is False)
+    first.evaluate(f"DBG(`({tok}).x = 6, mpPlayerSave()`)")
+    host.wait_for_timeout(400)
+    check("lock: the host refuses a player's move of a token the GM holds", host.evaluate(f"DBG(`({tok}).x`)") == 2)
+    host.evaluate(f"DBG(`holdEnd({tok})`)")
+    first.wait_for_timeout(400)
+    check("lock: once the GM lets go, the player can drag it again", first.evaluate(f"DBG(`holdFree({tok})`)") is True)
+    host.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'hk1'), save()`)")
     # the active scene: backstage keeps the players on their scene while the GM prepares another one;
     # « Show the players » sends the open map and calls them to it
     HD = lambda js: host.evaluate("x => DBG(x)", js)  # noqa: E731

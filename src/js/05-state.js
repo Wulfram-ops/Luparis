@@ -429,6 +429,7 @@ let N = 16,
   OBJS = [],
   TPLS = [],
   TPLA = null,
+  HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
   ENV = {},
   CTX = null,
   CTXN = '',

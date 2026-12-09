@@ -689,6 +689,7 @@ function mpHostMsg(m, conn) {
     const id = m.type === 'char' ? m.c && m.c.id : m.me;
     if (!id || conn.me !== id) return;
   }
+  if (m.type === 'hold') return holdHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
   if (m.type === 'tpl' && m.T && TPLC[m.T.k] && conn.me) {
     const T = m.T,
@@ -764,7 +765,7 @@ function mpHostMsg(m, conn) {
   if (m.type === 'tokens') {
     for (const u of m.t || []) {
       const k = tokens.find(x => x.id === u.id && x.cid === m.me);
-      if (!k) continue;
+      if (!k || holdBlocks(k, conn)) continue;
       const n = tfp(k);
       if (fits(u.x, u.y, n, k.id)) {
         k.x = u.x;
@@ -844,6 +845,7 @@ function mpClientMsg(m) {
     setTimeout(mpLeave, 1500);
     return;
   }
+  if (m.type === 'hold') return holdRecv(m);
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -992,6 +994,8 @@ function mpStop() {
   if (MP.role !== 'host') return;
   clearTimeout(mpT);
   MP_SENT = null;
+  HOLD.clear();
+  clearTimeout(holdTimer);
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
   setTimeout(() => {
@@ -1120,6 +1124,7 @@ async function mpHost(code) {
         mpRender();
       });
       conn.on('close', () => {
+        holdDrop(conn);
         MP.conns = MP.conns.filter(c => c !== conn);
         MP.n = MP.conns.filter(c => c.open).length;
         mpRender();

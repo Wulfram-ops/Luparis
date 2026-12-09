@@ -96,6 +96,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
     ctx.arc(cx, cy0, r + 4, 0, 7);
     ctx.stroke();
   }
+  holdLabel(k, cx, cy0, r);
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -767,6 +768,7 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'move' && !inv) {
     const i = tokAt(c);
     if (i >= 0) {
+      if (!holdStart(tokens[i])) return;
       drag = i;
       meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
       draw();
@@ -868,6 +870,7 @@ const end = () => {
     selTok = tokens[drag].id;
     renderTok();
   }
+  if (drag !== null) holdEnd(tokens[drag]);
   if (painting || drag !== null) save();
   painting = null;
   drag = null;
