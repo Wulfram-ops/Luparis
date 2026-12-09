@@ -2170,17 +2170,17 @@ def run(chrome: str | None) -> None:
             c.sf=[{n:'a',r:1}];const one=talCost(c);c.sf.push({n:'b',r:1});const two=talCost(c);
             c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
             return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
-        # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
-        # two thresholds only (Minor = armor, Major), boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
+        # thresholds and Vitality without hit dice (Fred, 9 December, after the playtest): Minor = 6 + Physical
+        # Resistance + armor, Major = 1.5 × Minor, boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
         check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
             c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
             const m=blankC(),e=derived(m);
-            return d.minor===8&&d.major===19&&d.severe===undefined&&d.hp===10&&e.major===6&&e.hp===2
-              &&spent(m)===0&&HERO.majorBase===6&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
+            return d.minor===19&&d.major===28&&d.severe===undefined&&d.hp===10&&e.minor===6&&e.major===9&&e.hp===2
+              &&spent(m)===0&&HERO.minorBase===6&&HERO.majorPct===150&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
         # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
         check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
             c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);
-            return a.eva===12&&a.av===0&&b.eva===10&&b.av===3&&b.minor===3&&b.major===9})()""") is True)
+            return a.eva===12&&a.av===0&&b.eva===10&&b.av===3&&b.minor===9&&b.major===13})()""") is True)
         # martial arts and natural weapons set no Matrix cell: they start on the better physical cell
         check("martial arts and natural weapons take the better physical cell", D("""(()=>{const c=blankC();
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];

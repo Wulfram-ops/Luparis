@@ -38,7 +38,7 @@
 <h2 id="r-defense">3. Defense: Evasion and armor</h2>
 <p>Armor Class is gone. The attacker rolls d20 + bonus against the target's <b>Evasion</b>. On a hit, <b>armor</b> decides how much the blow costs.</p>
 <p><b>Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.</b></p>
-<p><b>Armor value = the armor's base AC in D&D − 10, + heavy shield.</b> It sets the Minor threshold and adds to the Major threshold.</p>
+<p><b>Armor value = the armor's base AC in D&D − 10, + heavy shield.</b> It adds to the Minor threshold, and so to the Major too.</p>
 <table><thead><tr><th>Armor</th><th>Category</th><th>Finesse in Evasion</th><th class="r">Value</th></tr></thead><tbody>
 <tr><td>None</td><td>—</td><td>max +5</td><td class="r">0</td></tr><tr><td>Leather</td><td>Light</td><td>max +5</td><td class="r">1</td></tr><tr><td>Studded leather</td><td>Light</td><td>max +5</td><td class="r">2</td></tr>
 <tr><td>Chain shirt</td><td>Medium</td><td>max +2</td><td class="r">3</td></tr><tr><td>Breastplate, scale mail</td><td>Medium</td><td>max +2</td><td class="r">4</td></tr><tr><td>Half plate</td><td>Medium</td><td>max +2</td><td class="r">5</td></tr>
@@ -57,12 +57,12 @@
 <table><thead><tr><th>Damage of the blow</th><th class="r">Boxes lost</th></tr></thead><tbody>
 <tr><td>Below the Minor threshold</td><td class="r">0, but the damage adds to wear</td></tr><tr><td>From Minor to Major</td><td class="r">1</td></tr><tr><td>Major or more</td><td class="r">2</td></tr></tbody></table>
 <p>Two thresholds only, everything worked out in your head, with no hit die (decisions of 9 December 2026):</p>
-<ul><li><b>Minor threshold</b> = armor value</li><li><b>Major threshold</b> = 6 + Physical Resilience + armor value</li><li><b>Vitality boxes</b> = 2 + Physical Resilience + level ÷ 3 (rounded down)</li></ul>
+<ul><li><b>Minor threshold</b> = 6 + Physical Resilience + armor value</li><li><b>Major threshold</b> = 1.5 × Minor (rounded down)</li><li><b>Vitality boxes</b> = 2 + Physical Resilience + level ÷ 3 (rounded down)</li></ul>
 <table><thead><tr><th>Example</th><th class="r">Minor</th><th class="r">Major</th><th class="r">Boxes</th></tr></thead><tbody>
-<tr><td>Mage, level 1, Physical Resilience 0, no armor</td><td class="r">0</td><td class="r">6</td><td class="r">2</td></tr><tr><td>Duelist, level 5, Physical Resilience +2, studded leather</td><td class="r">2</td><td class="r">10</td><td class="r">5</td></tr><tr><td>Tank, level 10, Physical Resilience +5, plate</td><td class="r">8</td><td class="r">19</td><td class="r">10</td></tr></tbody></table>
-<p><b>Wear:</b> a blow stopped by armor (below the Minor threshold) costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Major 19, stopped blows of 6, 7 and 8 make 21: 1 box, 2 left over. Nobody is invincible against numbers.</p>
+<tr><td>Mage, level 1, Physical Resilience 0, no armor</td><td class="r">6</td><td class="r">9</td><td class="r">2</td></tr><tr><td>Duelist, level 5, Physical Resilience +2, studded leather</td><td class="r">10</td><td class="r">15</td><td class="r">5</td></tr><tr><td>Tank, level 10, Physical Resilience +5, plate</td><td class="r">19</td><td class="r">28</td><td class="r">10</td></tr></tbody></table>
+<p><b>Wear:</b> a blow below the Minor threshold costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Minor 19, Major 28, blows of 12, 9 and 10 make 31: 1 box, 3 left over. Nobody is invincible against numbers.</p>
 <p><b>At 0 boxes:</b> the character falls unconscious and makes death saving throws, as in D&D.</p>
-<p class="note">Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1 to 1.2 times as many as a barbarian.</p>
+<p class="note">Calibration (simulation of 9 December, evening, monster CR equal to level): a mage goes down after about as many blows as in D&D; so does a duelist from level 5, though much sturdier at level 1, where small monsters' blows fall under their Minor; a tank in heavy armor takes 2 to 3 times as many blows as a D&D barbarian (even more at level 1).</p>
 <h2 id="r-maitrise">5. Mastery and magic</h2>
 <p>Spells and weapons follow the same rule. Your <b>Mastery</b> in a school or a weapon is your Tier, from 1 to 5. It sets how many dice you roll; what you use sets the die type.</p>
 <ol><li><b>Basic attack, free.</b> Weapon: Mastery × weapon die + the Matrix cell rolled for the attack. School's basic spell: Mastery × the school's die + the cell rolled for the spell, usually Mental Power (see the table of schools).</li>

@@ -597,9 +597,11 @@ function derived(c = C) {
     nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
     av = Math.max(armOk ? a[1] : 0, nat) + (sh[3] || 0);
   const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
-    // Fred, 9 December, for play on paper: two thresholds only, Minor = armor, Major = 6 + Physical Resistance
-    // + armor; boxes = 2 + Physical Resistance + level / 3; numbers from rules.json (HERO)
-    major = Math.max(1, HERO.majorBase + cl.R_phy + av),
+    // Fred, 9 December (after the playtest), for play on paper: two thresholds, Minor = 6 + Physical
+    // Resistance + armor, Major = 1.5 × Minor (rounded down); boxes = 2 + Physical Resistance + level / 3;
+    // numbers from rules.json (HERO)
+    minor = Math.max(1, HERO.minorBase + cl.R_phy + av),
+    major = Math.max(minor + 1, Math.floor((minor * HERO.majorPct) / 100)),
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
   return {
@@ -608,7 +610,7 @@ function derived(c = C) {
     av,
     armOk,
     shdOk,
-    minor: av,
+    minor,
     major,
     hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / HERO.boxesLevelDiv)),
     mana: ts.reduce((s, x) => s + MANA[x], 0) + cl.R_men * Math.floor(maxT / 2),
