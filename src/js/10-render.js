@@ -1629,7 +1629,7 @@ function hoverInfo() {
         (tk && tk.nm && tk.st
           ? `${tr(tk.nm)} ${tk.num || ''} · ${tk.st === 'd' ? L2('down', 'à terre') : tk.st === 'b' ? L2('wounded', 'blessé') : L2('unhurt', 'indemne')}`
           : tk && tk.nm
-            ? `${tr(tk.nm)} ${tk.num || ''} · ${t('esq')} ${tk.esq} · ${t('thr')} ${tk.maj}/${tk.sev} · ${t('box')} ${tk.hp}/${tk.hpMax}`
+            ? `${tr(tk.nm)} ${tk.num || ''} · ${t('esq')} ${tk.esq} · ${t('thr')} ${tk.maj} · ${t('box')} ${tk.hp}/${tk.hpMax}`
             : `${tr(b.n)} · ${t('tile')} ${hover.x + 1}, ${hover.y + 1} — ${label(H[hover.x][hover.y], F[hover.x][hover.y])}${H[hover.x][hover.y] > 0 ? ' · ' + tr(ELEV[H[hover.x][hover.y]]) : ''}${objAt(hover.x, hover.y) >= 0 ? ' · ' + objName(OBJS[objAt(hover.x, hover.y)]) : ''}${envOf(hover.x + ',' + hover.y) ? ` · ${tr(ENVT[envOf(hover.x + ',' + hover.y).k].n)} : ${envRule(envOf(hover.x + ',' + hover.y))}` : ''}`);
   } else
     info.textContent =

@@ -659,7 +659,7 @@ function showCand() {
     v = conv(m);
   $('ai_msg').textContent = '';
   $('ai_out').innerHTML =
-    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj}/${v.sev} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
+    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
 }
 $('ai_go').onclick = async () => {
   const q = $('ai_q').value.trim();
@@ -919,6 +919,45 @@ function hAtk(name, ab) {
   const r = dRoll(20);
   return `${esc(name)} · d20 (${r}) ${sgn(ab)} = <b>${r + ab}</b>${r === 20 ? ` <span class="cr">${t('sk_crit')}</span>` : r === 1 ? ` <span class="ko">${t('sk_miss')}</span>` : ''}`;
 }
+// Up to two infusions per strike (Fred, 9 December), from two different sources: a school
+// (Mana, d8 of the school) or the Apex (Breath, weapon die). Slot b only counts once slot a is set.
+function infSrcs(c) {
+  return [...Object.keys(SCH).filter(k => c.sch[k] > 0), ...((c.apex || 0) > 0 ? ['apex'] : [])];
+}
+function infPicks(c, i, dd) {
+  const srcs = infSrcs(c),
+    out = [];
+  for (const sl of ['', 'b']) {
+    const k = handSel[c.id + '_inf' + i + sl] || '';
+    if (!srcs.includes(k) || out.some(p => p.k === k) || (sl && !out.length)) continue;
+    const T = k === 'apex' ? c.apex || 0 : c.sch[k];
+    out.push({
+      k,
+      sl,
+      T,
+      sn: k === 'apex' ? 'Apex' : tr(SCH[k]),
+      iv: Math.min(T, handSel[c.id + '_iv' + i + sl] || 1),
+      iD: k === 'apex' ? dd : SDIE[k] || 8,
+      pool: k === 'apex' ? 'st' : 'mana',
+    });
+  }
+  return out;
+}
+// Pays every infusion at once, or none if a pool is short; returns the paid picks or null.
+function infPay(c, D, u, picks, wn) {
+  const need = { st: 0, mana: 0 };
+  for (const p of picks) need[p.pool] += p.iv;
+  for (const pool of ['st', 'mana'])
+    if (need[pool] && u[pool] + need[pool] > (pool === 'st' ? D.st : D.mana)) {
+      hRoll(
+        `${esc(wn)} · ${L2('not enough', 'pas assez de')} ${pool === 'st' ? L2('Breath', 'Souffle') : 'Mana'} ${L2('to infuse', 'pour infuser')} (${need[pool]})`,
+      );
+      return null;
+    }
+  for (const pool of ['st', 'mana']) u[pool] += need[pool];
+  if (picks.length) saveC();
+  return picks.map(p => ({ ...p, pn: p.pool === 'st' ? L2('Breath', 'Souffle') : 'Mana' }));
+}
 function hDmg(name, n, d, mod) {
   const rs = Array.from({ length: n }, () => dRoll(d)),
     tot = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
@@ -949,7 +988,7 @@ function playSheetHeader(c, D, u, sel) {
     <div class="play-combat-stats">
       ${stat(t('sk_eva'), D.eva)}
       ${stat(L2('Armor', 'Armure'), D.av)}
-      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major} / ${D.severe}`)}
+      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major}`)}
       ${stat(L2('Speed', 'Déplacement'), D.mv + ' ' + L2('tiles', 'cases'))}
       <button type="button" class="play-stat" data-pfi="1" aria-label="${L2('Roll initiative', 'Lancer l’initiative')} ${sgn(D.init)}">
         <span>${t('sk_init')}</span><b>${initiative ?? sgn(D.init)}${initiative != null ? ` <small>(${sgn(D.init)})</small>` : ''}</b>
@@ -1095,7 +1134,7 @@ function renderHand() {
   const cards = [];
   const shd = SHD[c.shield] || SHD.none;
   cards.push(
-    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major} / ${D.severe}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
+    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
   );
   const WL = [];
   (c.weapons || []).forEach((w, i) => {
@@ -1105,22 +1144,29 @@ function renderHand() {
       mod = ab, // damage = Mastery dice + the attack cell (WEB-R-001)
       nd = Math.max(1, tier),
       dd = SZ[w.s] || 6;
-    const srcs = [...Object.keys(SCH).filter(k => c.sch[k] > 0), ...((c.apex || 0) > 0 ? ['apex'] : [])],
-      infK = handSel[c.id + '_inf' + i] || '',
-      infOn = srcs.includes(infK) ? infK : '',
-      srcN = k => (k === 'apex' ? 'Apex' : tr(SCH[k])),
-      infT = infOn === 'apex' ? c.apex || 0 : infOn ? c.sch[infOn] : 0,
-      infV = Math.min(infT, handSel[c.id + '_iv' + i] || 1),
-      infD = infOn === 'apex' ? dd : SDIE[infOn] || 8,
-      infP = infOn === 'apex' ? L2('Breath', 'Souffle') : 'Mana';
-    const infH = srcs.length
-      ? `<div class="inf"><label><span>${L2('Infusion', 'Infusion')}</span><select data-hinf="${i}"><option value="">—</option>${srcs.map(k => `<option value="${k}"${infOn === k ? ' selected' : ''}>${esc(srcN(k))}</option>`).join('')}</select></label>${infOn ? `<div class="fx">${Array.from({ length: infT }, (_, n) => `<button type="button" class="chip${infV === n + 1 ? ' on' : ''}" data-hiv="${i}" data-v="${n + 1}">${n + 1}</button>`).join('')}</div>` : ''}</div>`
-      : '';
+    const srcs = infSrcs(c),
+      picks = infPicks(c, i, dd),
+      srcN = k =>
+        k === 'apex' ? `Apex (d${dd}, ${L2('Breath', 'Souffle')})` : `${tr(SCH[k])} (d${SDIE[k] || 8}, Mana)`,
+      slot = (sl, lbl, avail) => {
+        const p = picks.find(x => x.sl === sl);
+        return `<div class="inf"><label><span>${lbl}</span><select data-hinf="${i}" data-sl="${sl}"><option value="">—</option>${avail.map(k => `<option value="${k}"${p && p.k === k ? ' selected' : ''}>${esc(srcN(k))}</option>`).join('')}</select></label>${p ? `<div class="fx">${Array.from({ length: p.T }, (_, n) => `<button type="button" class="chip${p.iv === n + 1 ? ' on' : ''}" data-hiv="${i}" data-sl="${sl}" data-v="${n + 1}">${n + 1}</button>`).join('')}</div>` : ''}</div>`;
+      },
+      infH = srcs.length
+        ? slot('', L2('Infusion', 'Infusion'), srcs) +
+          (picks.length && srcs.length > 1
+            ? slot(
+                'b',
+                L2('Second infusion', 'Deuxième infusion'),
+                srcs.filter(k => k !== picks[0].k),
+              )
+            : '')
+        : '';
     WL.push(
       `<div class="wpn"><div class="wpt"><b>${esc(w.n)}</b> <span class="small">${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}${tier ? '' : ` · ${t('sk_unm')}`}</span></div>
         <div class="hbt">
           <button type="button" class="go" data-ha="atk" data-i="${i}">${t('sk_attack')} <b>${sgn(ab)}</b></button>
-          <button type="button" data-ha="dmg" data-i="${i}">${t('sk_damage')} <b>${nd}d${dd}${mod ? sgn(mod) : ''}${infOn ? `+${infV}d${infD}` : ''}</b></button>
+          <button type="button" data-ha="dmg" data-i="${i}">${t('sk_damage')} <b>${nd}d${dd}${mod ? sgn(mod) : ''}${picks.map(p => `+${p.iv}d${p.iD}`).join('')}</b></button>
         </div>
         ${tier || infH ? `<details class="play-weapon-options" data-weapon="${i}"><summary>${infH ? L2('Properties and infusion', 'Propriétés et infusion') : L2('Weapon properties', 'Propriétés de l’arme')}</summary>${weaponPassiveHTML(c, i, w, tier)}${infH}</details>` : ''}
       </div>`,
@@ -1243,8 +1289,9 @@ document.getElementById('hand').addEventListener('change', e => {
   if (e.target.dataset.hinf != null) {
     const c = handChar();
     if (!c) return;
-    handSel[c.id + '_inf' + e.target.dataset.hinf] = e.target.value;
-    handSel[c.id + '_iv' + e.target.dataset.hinf] = 1;
+    const sl = e.target.dataset.sl || '';
+    handSel[c.id + '_inf' + e.target.dataset.hinf + sl] = e.target.value;
+    handSel[c.id + '_iv' + e.target.dataset.hinf + sl] = 1;
     renderHand();
     return;
   }
@@ -1373,7 +1420,7 @@ document.getElementById('hand').addEventListener('click', e => {
     return;
   }
   if (ds.hiv != null) {
-    handSel[c.id + '_iv' + ds.hiv] = +ds.v;
+    handSel[c.id + '_iv' + ds.hiv + (ds.sl || '')] = +ds.v;
     renderHand();
     return;
   }
@@ -1387,52 +1434,28 @@ document.getElementById('hand').addEventListener('click', e => {
   if (ds.ha === 'atk' || ds.ha === 'dmg') {
     const i = +ds.i,
       w = c.weapons[i],
-      ik0 = handSel[c.id + '_inf' + i] || '',
-      dd = SZ[w.s] || 6;
-    const ik = (ik0 === 'apex' ? (c.apex || 0) > 0 : ik0 && c.sch[ik0] > 0) ? ik0 : '',
-      sn = ik === 'apex' ? 'Apex' : ik ? tr(SCH[ik]) : '',
-      iT = ik === 'apex' ? c.apex : ik ? c.sch[ik] : 0,
-      iv = Math.min(iT, handSel[c.id + '_iv' + i] || 1),
-      iD = ik === 'apex' ? dd : SDIE[ik] || 8,
+      dd = SZ[w.s] || 6,
+      picks = infPicks(c, i, dd),
       key = c.id + '_' + i;
     if (ds.ha === 'atk') {
-      let ex = '';
       delete lastInf[key];
-      if (ik) {
-        const pool = ik === 'apex' ? 'st' : 'mana',
-          max = pool === 'st' ? D.st : D.mana,
-          pn = pool === 'st' ? L2('Breath', 'Souffle') : 'Mana';
-        if (u[pool] + iv > max) {
-          hRoll(`${esc(w.n)} · ${L2('not enough', 'pas assez de')} ${pn} ${L2('to infuse', 'pour infuser')} (${iv})`);
-          return;
-        }
-        u[pool] += iv;
-        saveC();
-        lastInf[key] = { sn, iv, iD };
-        ex = ` · ${L2('infused', 'infusé')} (${esc(sn)} ${iv}) −${iv} ${pn}`;
-      }
+      const paid = infPay(c, D, u, picks, w.n);
+      if (!paid) return;
+      if (paid.length) lastInf[key] = paid;
+      const ex = paid.map(p => ` · ${L2('infused', 'infusé')} (${esc(p.sn)} ${p.iv}) −${p.iv} ${p.pn}`).join('');
       hRoll(weaponAttack(c, i, weaponInput(c, i).target) + ex);
       return;
     }
-    // Reuse the infusion paid with the attack, or apply it when rolling damage directly.
+    // Reuse the infusions paid with the attack, or pay them when rolling damage directly.
     let li = lastInf[key];
-    if (!li && ik) {
-      const pool = ik === 'apex' ? 'st' : 'mana',
-        max = pool === 'st' ? D.st : D.mana,
-        pn = pool === 'st' ? L2('Breath', 'Souffle') : 'Mana';
-      if (u[pool] + iv > max) {
-        hRoll(`${esc(w.n)} · ${L2('not enough', 'pas assez de')} ${pn} ${L2('to infuse', 'pour infuser')} (${iv})`);
-        return;
-      }
-      u[pool] += iv;
-      saveC();
-      li = { sn, iv, iD, pay: ` −${iv} ${pn}` };
+    if (!li && picks.length) {
+      li = infPay(c, D, u, picks, w.n);
+      if (!li) return;
+      li = li.map(p => ({ ...p, pay: ` −${p.iv} ${p.pn}` }));
     }
     let h = weaponDamage(c, i);
-    if (li) {
-      h += ' · ' + hDmg(li.sn, li.iv, li.iD, 0) + (li.pay || '');
-      delete lastInf[key];
-    }
+    for (const p of li || []) h += ' · ' + hDmg(p.sn, p.iv, p.iD, 0) + (p.pay || '');
+    delete lastInf[key];
     hRoll(h);
     return;
   }
@@ -1511,7 +1534,7 @@ function renderTok() {
   if (!k.hpMax && !ch) {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
-    h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj + ' / ' + k.sev)}${st('Init', sgn(+k.init || 0))}</div>
+    h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
   <div class="trk"><div><b>${t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
     if (ch) {
       const D = derived(ch),
