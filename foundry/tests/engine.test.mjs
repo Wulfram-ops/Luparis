@@ -39,7 +39,8 @@ test('Matrice, maîtrise, Esquive, critique et armure sans bonus de Tier au d20'
   assert.equal(formula(1, 20, bonus), '1d20+3');
   assert.equal(formula(damageCount(2, 20, base), 8, bonus), '4d8+3');
   assert.equal(formula(damageCount(2, 10, base), 8, -1), '2d8-1');
-  assert.deepEqual(deriveHero(h), { evasion: 14, minor: 3, major: 16, severe: 29, maxVitality: 3 });
+  // Fred, 9 Dec. 2026: Major = 6 + Physical Resistance + armor, Severe = 1.5 × Major (down), boxes = 2 + Physical Resistance + level / 2
+  assert.deepEqual(deriveHero(h), { evasion: 14, minor: 3, major: 11, severe: 16, maxVitality: 5 });
   assert.equal(resolveHit({ face: 10, total: 14, evasion: 14 }), true);
   assert.equal(resolveHit({ face: 1, total: 16, evasion: 12 }), false);
   assert.equal(resolveHit({ face: 20, total: 21, evasion: 25 }), true);
@@ -48,8 +49,16 @@ test('Matrice, maîtrise, Esquive, critique et armure sans bonus de Tier au d20'
 test('Seuils exacts, résistance, usure et interception', () => {
   const profile = { minor: 3, major: 12, severe: 21, vitality: 4, stamina: 2 };
   const apply = (amount, mods = {}) => resolveDamage({ ...profile, amount, ...mods }, base);
-  assert.equal(apply(2).wear, 1);
-  assert.equal(apply(2, { stamina: 0 }).boxes, 1);
+  // wear adds up below Minor; each time the track reaches Major, 1 box (stamina untouched)
+  assert.deepEqual(
+    (({ boxes, wear, stamina }) => ({ boxes, wear, stamina }))(apply(2)),
+    { boxes: 0, wear: 2, stamina: 2 },
+  );
+  assert.deepEqual(
+    (({ boxes, worn, wear }) => ({ boxes, worn, wear }))(apply(2, { wear: 11 })),
+    { boxes: 1, worn: 1, wear: 1 },
+  );
+  assert.equal(apply(2, { stamina: 0 }).boxes, 0);
   assert.equal(apply(3).boxes, 1);
   assert.equal(apply(12).boxes, 2);
   assert.equal(apply(21).boxes, 3);
@@ -69,7 +78,7 @@ test('Le bestiaire public est filtré et une recharge de règles ne remplace jam
   });
   assert.equal(result.rules.version, '0.2.0');
   assert.equal(result.rules.notes, undefined);
-  assert.equal(base.version, '0.1.1');
+  assert.equal(base.version, (await read('rules.json')).version);
   assert.deepEqual(Object.keys(result.monsters), ['s-goblin', 's-hobgoblin']);
   assert.equal(result.monsters['s-goblin'].attackBonus, 2);
   assert.equal(result.monsters['s-goblin'].vitality, 2);

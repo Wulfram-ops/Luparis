@@ -23,26 +23,21 @@ Object.assign(T.en, {
     bmap: 'Saved map',
   },
   tab_world: 'World',
-  w_pan: 'Pan',
   w_party: 'Place the party',
   w_pin: 'Add a place',
   w_meas: 'Measure a trip',
   w_edit: 'Edit towns',
-  w_fit: 'Whole map',
-  w_goparty: 'Go to the party',
-  w_layers: 'Show',
   w_v_world: 'World map',
-  w_v_scene: 'Scene',
-  sc_show: 'Show the players',
+  w_v_scene: 'Active scene',
+  sc_show: 'Set as active scene',
   sc_back: 'Backstage',
-  sc_go: 'Go to the scene',
+  sc_go: 'Go to active scene',
   sc_pl: 'The GM chooses this scene',
-  f_v_play: 'In play',
-  f_v_sheet: 'Full sheet',
-  w_l_states: 'Borders',
+  f_v_play: 'Character sheet',
+  opt_backup: 'Backup',
+  f_v_sheet: 'Edit',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivers',
-  w_l_burgs: 'Towns',
   w_l_markers: 'Places of interest',
   w_find: 'Find',
   w_find_hint: 'A town, a country or a place',
@@ -52,7 +47,9 @@ Object.assign(T.en, {
   w_nopins: 'No place yet.',
   w_party_l: 'The party',
   w_pin_l: 'Pin',
-  w_hover: 'Drag to move, wheel or pinch to zoom.',
+  w_hover: 'Right-drag to pan. Wheel to zoom.',
+  w_touch: 'Swipe to pan. Pinch to zoom.',
+  w_keyboard: 'Keyboard: arrows, +/−, Home, Escape.',
   w_trip: (mi, km, d) => `${mi} miles · ${km} km · about ${d} day${d > 1 ? 's' : ''} on foot (24 miles a day)`,
   w_state: 'Country',
   w_note:
@@ -98,26 +95,21 @@ Object.assign(T.fr, {
     bmap: 'Carte enregistrée',
   },
   tab_world: 'Monde',
-  w_pan: 'Déplacer',
   w_party: 'Placer le groupe',
   w_pin: 'Ajouter un lieu',
   w_meas: 'Mesurer un trajet',
   w_edit: 'Éditer les villes',
-  w_fit: 'Carte entière',
-  w_goparty: 'Aller au groupe',
-  w_layers: 'Afficher',
   w_v_world: 'Carte du monde',
-  w_v_scene: 'Scène',
-  sc_show: 'Montrer aux joueurs',
+  w_v_scene: 'Scène active',
+  sc_show: 'Définir comme scène active',
   sc_back: 'En coulisse',
-  sc_go: 'Aller à la scène',
+  sc_go: 'Rejoindre la scène active',
   sc_pl: 'Scène choisie par le MJ',
-  f_v_play: 'En jeu',
-  f_v_sheet: 'Fiche complète',
-  w_l_states: 'Frontières',
+  f_v_play: 'Fiche perso',
+  opt_backup: 'Sauvegarde',
+  f_v_sheet: 'Édition',
   w_l_routes: 'Routes',
   w_l_rivers: 'Rivières',
-  w_l_burgs: 'Villes',
   w_l_markers: 'Lieux',
   w_find: 'Rechercher',
   w_find_hint: 'Une ville, un pays ou un lieu',
@@ -127,7 +119,9 @@ Object.assign(T.fr, {
   w_nopins: "Aucun lieu pour l'instant.",
   w_party_l: 'Le groupe',
   w_pin_l: 'Épingle',
-  w_hover: 'Glisse pour déplacer, molette ou pincement pour zoomer.',
+  w_hover: 'Clic droit glissé pour déplacer. Molette pour zoomer.',
+  w_touch: 'Glisse pour déplacer. Pince pour zoomer.',
+  w_keyboard: 'Clavier : flèches, +/−, Début, Échap.',
   w_trip: (mi, km, d) => `${mi} miles · ${km} km · environ ${d} jour${d > 1 ? 's' : ''} de marche (24 miles par jour)`,
   w_state: 'Pays',
   w_note:
@@ -377,7 +371,7 @@ async function initWorld() {
   WS.append(wOv);
   wBuild();
   wFit();
-  $('w_info').textContent = t('w_hover');
+  $('w_info').textContent = wNavigationHint();
 }
 function wBuild() {
   wBG.replaceChildren();
@@ -485,8 +479,6 @@ function wApply() {
   }
   clearTimeout(window._wLT);
   window._wLT = setTimeout(wLabels, 140);
-  for (const id of ['states', 'burgs'])
-    WS.classList.toggle('ly-off-' + id, !document.querySelector(`#w_layers input[data-ly="${id}"]`).checked);
   const mi = Math.max(1, Math.round((120 / k) * MI_PX)),
     nice = [5, 10, 20, 25, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 1500, 2000].reduce((a, b) =>
       Math.abs(b - mi) < Math.abs(a - mi) ? b : a,
@@ -566,9 +558,15 @@ function wToMap(e) {
     WV.y + WV.h / 2 + (e.clientY - r.top - r.height / 2) / k,
   ];
 }
+function wNavigationHint() {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  $('w_stage').title = touch ? '' : t('w_keyboard');
+  return t(touch ? 'w_touch' : 'w_hover');
+}
 function wRender() {
   if (!wOv) return;
-  if (!wMeas) $('w_info').textContent = WT === 'edit' ? (wNew ? t('w_click_new') : t('w_edit_hint')) : t('w_hover');
+  if (!wMeas)
+    $('w_info').textContent = WT === 'edit' ? (wNew ? t('w_click_new') : t('w_edit_hint')) : wNavigationHint();
   const { k } = wPx(),
     s = 1 / k;
   wOv.replaceChildren();
@@ -800,8 +798,27 @@ wst.addEventListener(
   },
   { passive: false },
 );
+wst.addEventListener('contextmenu', e => {
+  if (e.button === 2) e.preventDefault();
+});
+wst.addEventListener('keydown', e => {
+  if (!WS || e.target !== wst || e.ctrlKey || e.metaKey || e.altKey) return;
+  const { r, k } = wPx();
+  const steps = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] };
+  if (Object.hasOwn(steps, e.key)) {
+    const [dx, dy] = steps[e.key];
+    WV.x += dx / k;
+    WV.y += dy / k;
+    wPan();
+  } else if (['+', '=', '-', '−'].includes(e.key)) {
+    wZoom(e.key === '+' || e.key === '=' ? 1.4 : 1 / 1.4, r.width / 2, r.height / 2);
+  } else if (e.key === 'Home') wFit();
+  else if (e.key === 'Escape' && WT !== 'pan') wSelectTool('pan');
+  else return;
+  e.preventDefault();
+});
 wst.addEventListener('pointerdown', e => {
-  if (!WS) return;
+  if (!WS || (e.button !== 0 && !(e.pointerType === 'mouse' && e.button === 2))) return;
   wst.setPointerCapture(e.pointerId);
   wP.set(e.pointerId, [e.clientX, e.clientY]);
   if (wP.size === 2) {
@@ -810,21 +827,27 @@ wst.addEventListener('pointerdown', e => {
     wDrag = null;
     return;
   }
+  const drag = { id: e.pointerId, x: e.clientX, y: e.clientY, vx: WV.x, vy: WV.y, moved: false, t: e.target };
+  // Right drag is navigation even while a placement or measurement tool is selected.
+  if (e.button === 2) {
+    wDrag = { ...drag, pan: true, navigationOnly: true };
+    return;
+  }
   const m = wToMap(e);
   if (WT === 'meas') {
     wMeas = { a: m, b: m };
-    wDrag = { meas: true };
+    wDrag = { id: e.pointerId, meas: true };
     return;
   }
   const g = e.target.closest && e.target.closest('.bg');
   if (WT === 'edit' && g) {
     wSel = g.dataset.id;
-    wDrag = { burg: g.dataset.id, moved: false, x: e.clientX, y: e.clientY };
+    wDrag = { ...drag, burg: g.dataset.id };
     wEdit();
     wRender();
     return;
   }
-  wDrag = { x: e.clientX, y: e.clientY, vx: WV.x, vy: WV.y, moved: false, t: e.target };
+  wDrag = { ...drag, pan: e.pointerType === 'touch' };
 });
 wst.addEventListener('pointermove', e => {
   if (!wP.has(e.pointerId)) return;
@@ -837,7 +860,7 @@ wst.addEventListener('pointermove', e => {
     wPinch.d = d;
     return;
   }
-  if (!wDrag) return;
+  if (!wDrag || wDrag.id !== e.pointerId) return;
   if (wDrag.meas) {
     wMeas.b = wToMap(e);
     wRender();
@@ -858,7 +881,7 @@ wst.addEventListener('pointermove', e => {
     dx = e.clientX - wDrag.x,
     dy = e.clientY - wDrag.y;
   if (Math.abs(dx) + Math.abs(dy) > 4) wDrag.moved = true;
-  if (WT === 'pan' || WT === 'edit' || wDrag.moved) {
+  if (wDrag.pan && wDrag.moved) {
     WV.x = wDrag.vx - dx / k;
     WV.y = wDrag.vy - dy / k;
     wPan();
@@ -879,9 +902,10 @@ function wPut(id, patch) {
 function wUp(e) {
   wP.delete(e.pointerId);
   if (wP.size < 2) wPinch = null;
-  if (!wDrag) return;
+  if (!wDrag || wDrag.id !== e.pointerId) return;
   const d = wDrag;
   wDrag = null;
+  if (d.navigationOnly) return;
   if (d.burg) {
     if (d.moved) {
       const b = wBurgs.find(x => x.id === d.burg);
@@ -941,15 +965,15 @@ function wUp(e) {
   const pg = d.t && d.t.closest && d.t.closest('.wpin');
   if (pg) return wShowPin(pg.dataset.pid);
   const g = d.t && d.t.closest && d.t.closest('.bg,.mk');
-  if (g) wShow(g);
+  if (g) wShow(g, true);
 }
 wst.addEventListener('pointerup', wUp);
 wst.addEventListener('pointercancel', e => {
   wP.delete(e.pointerId);
-  wDrag = null;
-  wPinch = null;
+  if (wDrag?.id === e.pointerId) wDrag = null;
+  if (wP.size < 2) wPinch = null;
 });
-function wShow(g) {
+function wShow(g, tryAtlas = false) {
   const S = $('w_sel');
   S.hidden = false;
   const b = wBurgs.find(x => x.g === g),
@@ -972,19 +996,23 @@ function wShow(g) {
     pop = b.d && b.d.pop ? ` · ${t('w_pop')} ${(+b.d.pop).toLocaleString(lang)}` : '';
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
+ ${studioTownFields(b)}
  <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
+ ${atlasOpts().length ? `<button type="button" data-atlas-town="${esc(b.id)}">${L2('Town atlas', 'Atlas de la ville')}</button>` : ''}
  <p class="small w-gm">${t('w_citynote')}</p>`;
   wLoreImg(b.id);
+  if (tryAtlas) atlasOpen(b);
 }
 // the sheet of a place (town or pin): description, a link, and an illustration kept in the image gallery
 function wLoreHTML(id, name) {
   const L = WST.lore[id] || {},
     url = (L.u || '').trim(),
     safe = /^https:\/\//.test(url);
-  return `<figure class="wfig" data-lid="${esc(id)}" hidden><img alt="${esc(name)}" data-wzoom="${esc(id)}"><figcaption class="row"><button type="button" class="go" data-wshow="${esc(id)}">${L2('Show to the players', 'Montrer aux joueurs')}</button><button type="button" data-wimgdel="${esc(id)}">${L2('Remove the picture', "Retirer l'illustration")}</button></figcaption></figure>
- <label class="imgadd wimgadd"><input type="file" accept="image/*" data-wimg="${esc(id)}" data-wname="${esc(name)}" hidden><span>${L.img ? L2('Change the picture', "Changer l'illustration") : L2('Add a picture', 'Ajouter une illustration')}</span></label>
- <label><span>${t('w_lore')}</span><textarea id="w_lore" rows="6" data-id="${esc(id)}" placeholder="${esc(t('w_lore_ph'))}">${esc(L.t || '')}</textarea></label>
- <label><span>${t('w_link')}</span><input id="w_link" data-id="${esc(id)}" value="${esc(url)}" placeholder="https://…"></label>
+  return `<figure class="wfig" data-lid="${esc(id)}" hidden><img alt="${esc(name)}" data-wzoom="${esc(id)}"><figcaption class="row"><button type="button" class="go" data-wshow="${esc(id)}">${L2('Show to the players', 'Montrer aux joueurs')}</button><button type="button" class="studio-world-edit" data-wimgdel="${esc(id)}">${L2('Remove the picture', "Retirer l'illustration")}</button></figcaption></figure>
+ <label class="imgadd wimgadd studio-world-edit"><input type="file" accept="image/*" data-wimg="${esc(id)}" data-wname="${esc(name)}" hidden><span>${L.img ? L2('Change the picture', "Changer l'illustration") : L2('Add a picture', 'Ajouter une illustration')}</span></label>
+ <p class="studio-world-read">${esc(L.t || '')}</p>
+ <label><span>${t('w_lore')}</span><textarea id="w_lore" rows="6" class="studio-world-edit" data-id="${esc(id)}" placeholder="${esc(t('w_lore_ph'))}">${esc(L.t || '')}</textarea></label>
+ <label><span>${t('w_link')}</span><input id="w_link" class="studio-world-edit" data-id="${esc(id)}" value="${esc(url)}" placeholder="https://…"></label>
  ${safe ? `<div class="row"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${t('w_openlink')}</a></div>` : ''}`;
 }
 async function wLoreImg(id) {
@@ -1140,13 +1168,12 @@ $('w_sel').addEventListener('click', e => {
     wEdit();
   }
 });
-$('w_tools').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  WT = b.dataset.w;
+function wSelectTool(mode) {
+  if ((mode === 'edit' || mode === 'pin') && studioOwner() && !studioIsActive()) return;
+  WT = mode;
   wMeas = null;
   wNew = false;
-  for (const x of $('w_tools').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  for (const x of $('w_tools').querySelectorAll('button')) x.setAttribute('aria-pressed', x.dataset.w === WT);
   wst.classList.toggle('tool', WT !== 'pan' && WT !== 'edit');
   wGroupsBar();
   if (WT === 'edit') wEdit();
@@ -1155,16 +1182,11 @@ $('w_tools').addEventListener('click', e => {
     $('w_sel').hidden = true;
   }
   wRender();
+}
+$('w_tools').addEventListener('click', e => {
+  const b = e.target.closest('button[data-w]');
+  if (b) wSelectTool(WT === b.dataset.w ? 'pan' : b.dataset.w);
 });
-$('w_zin').onclick = () => {
-  const r = wst.getBoundingClientRect();
-  wZoom(1.4, r.width / 2, r.height / 2);
-};
-$('w_zout').onclick = () => {
-  const r = wst.getBoundingClientRect();
-  wZoom(1 / 1.4, r.width / 2, r.height / 2);
-};
-$('w_fit').onclick = wFit;
 // the « Place the party » tool: a click moves the selected group, or lays the new one
 function wPlaceGroup(px, py) {
   let g = WST.party.find(x => x.id === wGrp);
@@ -1184,15 +1206,6 @@ function wPlaceGroup(px, py) {
   wRender();
   mpPush();
 }
-// « Go to the party » centres on the selected group; each new click goes to the next one
-let wGoI = -1;
-$('w_goparty').onclick = () => {
-  const n = WST.party.length;
-  if (!n) return;
-  wGoI = (wGoI + 1) % n;
-  const g = WST.party[wGoI];
-  wCenter(g.x, g.y, 260);
-};
 // the GM's group bar, shown with the « Place the party » tool: pick the group a click moves, add, rename, remove
 function wGroupsBar() {
   const B = $('w_groups');
@@ -1242,7 +1255,6 @@ $('w_groups').addEventListener('change', e => {
   wGroupsBar();
   mpPush();
 });
-$('w_layers').addEventListener('change', wApply);
 setTimeout(() => renderMem());
 window.addEventListener('hashchange', () => {
   if (location.hash === '#monde') renderMem();

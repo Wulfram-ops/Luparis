@@ -1,3 +1,4 @@
+import { HERO } from './xp-rules.mjs';
 export const intentions = ['power', 'finesse', 'resist'];
 export const domains = ['physical', 'mental', 'social'];
 export const dieSizes = [4, 6, 8, 10, 12];
@@ -42,13 +43,16 @@ export function matrix(stats, intention, domain) {
 }
 export function deriveHero(s) {
   const cap = Math.min(s.armorCap, s.shieldCap);
-  const base = s.hitDie + s.level + matrix(s, 'resist', 'physical');
+  // Fred, 9 Dec. 2026 (site rules, rules.json hero): no hit die. Major = 6 + Physical Resistance + armor,
+  // Severe = 1.5 × Major rounded down, boxes = 2 + Physical Resistance + level / 2.
+  const rphy = matrix(s, 'resist', 'physical'),
+    major = Math.max(1, HERO.majorBase + rphy + s.armor);
   return {
     evasion: 10 + Math.min(matrix(s, 'finesse', 'physical'), cap) + s.shield,
     minor: s.armor,
-    major: base + s.armor,
-    severe: 2 * base + s.armor,
-    maxVitality: 1 + Math.ceil((s.level * s.hitDie) / 12),
+    major,
+    severe: Math.floor((major * HERO.severePct) / 100),
+    maxVitality: Math.max(1, HERO.boxesBase + rphy + Math.floor(s.level / 2)),
   };
 }
 export function formula(count, die, mod) {
@@ -69,30 +73,45 @@ export function resolveHit({ face, total, evasion }) {
 export function damageCount(tier, natural, rules) {
   return tier * (natural === 20 ? rules.critMultiplier : 1);
 }
-export function resolveDamage({ amount, minor, major, severe, vitality, stamina, multiplier = 1, pierce = 0 }, rules) {
+// Wear (Fred, 9 Dec. 2026): damage stopped by armor adds up; each time the track reaches Major, 1 box.
+// Stamina no longer pays for wear; `rules` stays in the signature for older callers.
+export function resolveDamage(
+  { amount, minor, major, severe, vitality, stamina, wear = 0, multiplier = 1, pierce = 0 },
+  rules,
+) {
   if (
     ![0.5, 1, 2].includes(multiplier) ||
     !Number.isInteger(pierce) ||
     pierce < 0 ||
     pierce > 20 ||
-    ![amount, minor, major, severe, vitality, stamina].every(Number.isFinite)
+    ![amount, minor, major, severe, vitality, stamina, wear].every(Number.isFinite) ||
+    wear < 0 ||
+    major < 1
   )
     throw new Error('Invalid damage');
   const damage = Math.max(0, Math.floor(amount * multiplier));
   const reduction = Math.min(minor, pierce);
   let boxes = 0,
-    wear = 0;
+    track = wear,
+    worn = 0;
   if (damage >= severe - reduction) boxes = 3;
   else if (damage >= major - reduction) boxes = 2;
   else if (damage >= minor - reduction) boxes = 1;
-  else if (stamina > 0) wear = Math.min(stamina, rules.wearStamina);
-  else boxes = 1;
+  else {
+    track += damage;
+    while (track >= major) {
+      track -= major;
+      worn++;
+    }
+    boxes = worn;
+  }
   return {
     damage,
     boxes: Math.min(vitality, boxes),
-    wear,
+    worn,
+    wear: track,
     vitality: Math.max(0, vitality - boxes),
-    stamina: Math.max(0, stamina - wear),
+    stamina,
   };
 }
 export function intercept(stamina, alreadyUsed) {

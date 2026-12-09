@@ -146,7 +146,8 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   hooks.preCreateScene({ updateSource: x => Object.assign(keptSource, x) }, { grid: { diagonals: 0 } });
   assert.deepEqual(keptSource, {});
   assert.equal(CONFIG.Combat.initiative.formula, '1d20 + @init');
-  assert.equal(actors[0].system.shield, 3);
+  // heavy shield: no Evasion bonus, +2 armor (chain shirt 3 + large shield 2), Finesse capped at +2
+  assert.deepEqual([actors[0].system.shield, actors[0].system.armor, actors[0].system.shieldCap], [0, 5, 2]);
   assert.equal(actors[3].system.init, 1); // hobgoblin
   assert.equal(actors[4].system.init, 2); // goblin
   assert.equal(scenes[0].background.src, 'systems/luparis-playtest/assets/moulin.webp');
@@ -175,16 +176,16 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   assert.match(sent[0].flavor, /d20 naturel 20.*19/);
   dialog = { total: 19, natural: 14, raw: 12, adjustment: 0, multi: 1, pierce: 0 };
   await player.receive();
-  assert.equal(player.actor.system.vitality, 3); // threshold 1 hit on a 4-box sentinel.
+  assert.equal(player.actor.system.vitality, 4); // threshold 1 hit on a 5-box sentinel (Major 13).
   dialog = { used: true };
   await player.intercept();
   assert.equal(player.actor.system.stamina, 4);
-  player.actor.system.shield = 2; // an écu does not allow Intercept
+  player.actor.system.shieldCap = 20; // a light shield (no Finesse cap) does not allow Intercept
   await player.intercept();
   assert.equal(player.actor.system.stamina, 4);
   assert.equal(warnings.length, 1);
   warnings.length = 0;
-  player.actor.system.shield = 3;
+  player.actor.system.shieldCap = 2;
   remoteRules = { ...base, version: '0.2.0', spellDice: { ...base.spellDice, afflux: 10 } };
   await options.check.call(menu);
   assert.equal((await menu._prepareContext({})).next, '0.2.0');

@@ -352,6 +352,7 @@ document.getElementById('img_card').addEventListener('contextmenu', e => {
     el.append(h);
     let st = null;
     h.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       h.setPointerCapture(e.pointerId);
@@ -381,7 +382,7 @@ document.getElementById('img_card').addEventListener('contextmenu', e => {
 
 // ---- two modes on the map: Play (tokens, combat, zones) and Edit (terrain, objects, buildings)
 const MODE_T = {
-  play: ['move', 'measure', 'tpl', 'env'],
+  play: ['move', 'measure', 'tpl', 'ink', 'env'],
   edit: ['shift', 'up', 'down', 'flat', 'surf', 'env', 'obj', 'pref', 'mark', 'hide'],
 };
 function setMode(m, savePreference = true) {

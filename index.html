@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,27 +8,42 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
-<link rel="stylesheet" href="css/luparis.css?v=911827450a">
+<meta name="color-scheme" content="dark">
+<script>
+(() => {
+  // Resolve the theme before loading the stylesheet, even on a light device.
+  const root = document.documentElement;
+  let theme = 'dark';
+  try {
+    if (!['public', 'gm'].includes(new URLSearchParams(location.search).get('table-display'))) {
+      const saved = JSON.parse(localStorage.getItem('luparis-theme'));
+      if (saved === 'light' || saved === 'auto') theme = saved;
+    }
+  } catch {
+    // Missing or unreadable preferences keep the dark default.
+  }
+  if (theme === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
+})();
+</script>
+<link rel="stylesheet" href="css/luparis.css?v=28ef3ee0db">
 </head>
 <body>
 <header class="rail">
  <div class="rail-top"><h1 data-i18n="title"></h1><button type="button" id="rail_mini" class="rail-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <nav class="tabs"><a href="#monde" data-v="monde"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h10a4 4 0 014 4v12H9a4 4 0 01-4-4z"/><path d="M9 9h6M9 13h6"/></svg><span data-i18n="tab_comp"></span></a><a href="#multijoueur" data-v="multijoueur"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span data-i18n="tab_opts"></span></a></nav>
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
- <div class="prefs" id="prefs"><button type="button" id="acct_open" class="acct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="acct-label"></span></button><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="bk_open" class="bkb" title="Backup" aria-label="Backup">💾</button></div>
+ <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" aria-pressed="false" hidden></button><button type="button" id="studio_files" hidden></button></div>
 </header>
 <div class="scene-call" id="scene_call" role="status" hidden><span id="scene_call_t"></span><a href="#carte" class="go" id="scene_go" data-i18n="sc_go"></a><button type="button" id="scene_call_x" aria-label="×">×</button></div>
 <section id="v-monde" class="view" hidden>
 <div class="bar">
   <div class="grp wswitch" role="group"><a href="#monde" data-wv="monde" data-i18n="w_v_world"></a><a href="#carte" data-wv="carte" data-i18n="w_v_scene"></a></div>
-  <div class="grp" id="w_tools"><button data-w="pan" aria-pressed="true" data-i18n="w_pan"></button><button data-w="party" data-i18n="w_party"></button><button data-w="pin" data-i18n="w_pin"></button><button data-w="meas" data-i18n="w_meas"></button><button data-w="edit" data-i18n="w_edit"></button></div>
+  <div class="grp" id="w_tools"><button data-w="party" data-i18n="w_party"></button><button data-w="pin" data-i18n="w_pin"></button><button data-w="meas" data-i18n="w_meas"></button><button data-w="edit" data-i18n="w_edit"></button></div>
   <div class="grp" id="w_groups" hidden></div>
-  <div class="grp"><button id="w_zin" aria-label="Zoom +">+</button><button id="w_zout" aria-label="Zoom −">−</button><button id="w_fit" data-i18n="w_fit"></button><button id="w_goparty" data-i18n="w_goparty"></button></div>
-  <div class="grp" id="w_layers"><span data-i18n="w_layers"></span>
-    <label class="chk"><input type="checkbox" data-ly="states"><span data-i18n="w_l_states"></span></label>
-    <label class="chk"><input type="checkbox" data-ly="burgs" checked><span data-i18n="w_l_burgs"></span></label></div>
 </div>
-<div class="mapwrap"><div class="wstage" id="w_stage"><div id="w_svg"><img id="w_lo" alt="" decoding="async" draggable="false"><img id="w_hi" alt="" decoding="async" draggable="false" hidden></div><div class="wframe" aria-hidden="true"></div>
+<div class="mapwrap"><div class="wstage" id="w_stage" tabindex="0" aria-describedby="w_info"><div id="w_svg"><img id="w_lo" alt="" decoding="async" draggable="false"><img id="w_hi" alt="" decoding="async" draggable="false" hidden></div><div class="wframe" aria-hidden="true"></div>
 
 <div class="wscale" id="w_scale"></div><div id="w_info" class="winfo"></div></div>
 <aside class="side">
@@ -37,7 +52,8 @@
   <section class="card" id="w_memcard"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
   <section class="card"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
 </aside></div>
-<p class="small band" style="padding-top:8px" data-i18n="w_note"></p>
+<p class="small band w-world-note" style="padding-top:8px" data-i18n="w_note"></p>
+<section id="w_atlas" hidden></section>
 </section>
 <section id="v-carte" class="view" hidden>
 <div class="bar">
@@ -61,6 +77,8 @@
     <label class="scn" data-for="env"><span class="vh" data-i18n="t_env"></span><select id="envk"></select></label><label class="scn envdc" data-for="env"><span>DD</span><input id="envdc" type="number" min="5" max="30" value="12"></label>
     <button data-t="tpl" data-i18n="t_tpl"></button>
     <label class="scn" data-for="tpl"><span class="vh" data-i18n="t_tpl"></span><select id="tplk"></select></label><label class="scn" data-for="tpl"><input id="tplsz" type="number" min="5" max="300" step="5" value="20" aria-label="Taille (pieds)" style="width:4.5em"> <span class="small">ft</span></label>
+    <button data-t="ink" data-i18n="t_ink"></button>
+    <button type="button" data-for="ink" id="ink_clear" data-i18n="ink_clear"></button>
     <button data-t="obj" data-i18n="t_obj"></button>
     <label class="scn" data-for="obj"><span class="vh" data-i18n="t_obj"></span><select id="objk"></select></label><button type="button" data-for="obj" id="objrot" class="rotb"></button>
     <button data-t="fog" data-i18n="t_fog"></button>
@@ -290,7 +308,7 @@
   </div>
   <div id="c_xplog" hidden></div>
   <p class="small" id="c_demo"></p>
-  <div class="sgrid sfix" id="c_mods"><div class="scol"><div class="scolh" data-en="1 · Abilities" data-fr="1 · Caractéristiques"></div><section class="card mod" data-mod="mx"><h3 data-i18n="sk_matrix"></h3><div id="c_mx"></div></section><section class="card mod" data-mod="dv"><h3 data-i18n="sk_dv"></h3><div class="seg" id="c_dv"></div></section><section class="card mod" data-mod="def"><h3 data-i18n="sk_def"></h3>
+  <div class="sgrid sfix" id="c_mods"><div class="scol"><div class="scolh" data-en="1 · Abilities" data-fr="1 · Caractéristiques"></div><section class="card mod" data-mod="mx"><h3 data-i18n="sk_matrix"></h3><div id="c_mx"></div></section><section class="card mod" data-mod="def"><h3 data-i18n="sk_def"></h3>
         <div class="two"><label><span data-i18n="sk_armor"></span><select id="c_armor"></select></label><label><span data-i18n="sk_shield"></span><select id="c_shield"></select></label></div>
         <div class="stats" id="c_def"></div><div id="c_prof"></div></section></div><div class="scol"><div class="scolh" data-en="2 · Talents and weapons" data-fr="2 · Talents et armes"></div><section class="card mod" data-mod="don"><h3 data-i18n="sk_don"></h3><div id="c_don" class="tiers"></div></section><section class="card mod" data-mod="atk"><h3 data-i18n="sk_atk"></h3>
         <label class="tgt"><span data-i18n="sk_target"></span><input id="c_tgt" type="number" min="0" max="40" placeholder="—"></label>
@@ -315,12 +333,14 @@
 </section>
 <section id="v-regles" class="view" hidden>
 <div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<section class="card" id="rules_draft" hidden></section>
 <div class="book"><nav class="toc" id="toc"></nav><article class="page" id="rbody"></article></div>
 </section>
 
 <section id="v-multijoueur" class="view" hidden>
   <section class="card opt-card" id="opt_card" aria-labelledby="opt_heading">
     <h2 id="opt_heading" data-i18n="opt_title"></h2>
+    <div class="opt-actions"><button type="button" id="acct_open" class="acct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="acct-label"></span></button><button type="button" id="bk_open" class="bkb"><span aria-hidden="true">💾</span> <span data-i18n="opt_backup"></span></button></div>
     <div class="opt-row"><span data-i18n="opt_lang"></span><div class="grp" id="langs"><button data-lang="en">EN</button><button data-lang="fr">FR</button></div></div>
     <div class="opt-row"><span data-i18n="opt_units"></span><div class="grp" id="units"><button data-u="ft" data-i18n="u_ft"></button><button data-u="m" data-i18n="u_m"></button></div></div>
     <div class="opt-row"><span data-i18n="opt_theme"></span><div class="grp" id="themes"><button type="button" data-th="auto" data-i18n="opt_th_auto"></button><button type="button" data-th="light" data-i18n="opt_th_light"></button><button type="button" data-th="dark" data-i18n="opt_th_dark"></button></div></div>
@@ -412,6 +432,24 @@
  </div>
  <p id="cj_status" class="small" role="status"></p>
 </dialog>
-<script type="module" src="app.js?v=c9395f520a"></script>
+<dialog id="studio_md" aria-labelledby="studio_title">
+ <div class="studio-head"><h2 id="studio_title"></h2><button type="button" id="studio_close"></button></div>
+ <p class="small" id="studio_help"></p>
+ <div class="studio-actions">
+  <button type="button" id="studio_folder"></button>
+  <button type="button" id="studio_import"></button>
+  <input id="studio_picker" type="file" accept=".md" hidden>
+ </div>
+ <div class="studio-workspace">
+  <nav id="studio_list"></nav>
+  <div class="studio-editor">
+   <h3 id="studio_page_name"></h3>
+   <textarea id="studio_text" spellcheck="false" disabled></textarea>
+   <div class="studio-actions"><button type="button" id="studio_save"></button><button type="button" id="studio_export"></button></div>
+  </div>
+ </div>
+ <p id="studio_status" role="status" class="small"></p>
+</dialog>
+<script type="module" src="app.js?v=b3cd945541"></script>
 </body>
 </html>

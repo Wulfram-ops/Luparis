@@ -90,6 +90,7 @@ function rules(force) {
           .map(h => `<button data-to="${esc(h.id)}">${esc(h.textContent)}</button>`)
           .join('');
       rulesShown = l;
+      studioRuleHeads();
     })
     .catch(e => {
       console.error('Luparis: rules', e);
@@ -118,13 +119,14 @@ $('units').addEventListener('click', e => {
   savePrefs();
   applyLang();
 });
-// light or dark whatever the device says (Options tab); kept on this device only
+// Match the early theme in index.html. The choice is kept on this device only.
 function themeApply() {
-  const th = lsGet('luparis-theme', 'auto');
-  if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
-  else delete document.documentElement.dataset.theme;
-  for (const b of document.querySelectorAll('#themes button'))
-    b.setAttribute('aria-pressed', b.dataset.th === (th === 'light' || th === 'dark' ? th : 'auto'));
+  const saved = lsGet('luparis-theme', 'dark');
+  const th = saved === 'light' || saved === 'auto' ? saved : 'dark';
+  if (th === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = th;
+  document.querySelector('meta[name="color-scheme"]').content = th === 'auto' ? 'light dark' : th;
+  for (const b of document.querySelectorAll('#themes button')) b.setAttribute('aria-pressed', b.dataset.th === th);
 }
 $('themes').addEventListener('click', e => {
   const b = e.target.closest('button[data-th]');
@@ -275,8 +277,7 @@ function kbRows() {
       $('savemap'),
     ];
   } else if (v === 'monde') {
-    r[1] = [...document.querySelectorAll('#w_layers input')];
-    r[2] = ['w_fit', 'w_zout', 'w_zin', 'w_goparty'].map(id => $(id)).filter(Boolean);
+    r[1] = [...document.querySelectorAll('#w_tools button')].filter(b => b.getClientRects().length);
   } else if (v === 'regles') {
     const b = [...document.querySelectorAll('#toc button')];
     r[1] = b.slice(0, 10);

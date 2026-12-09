@@ -37,7 +37,7 @@
     "EvasionAdjustment": "Evasion adjustment (cover, etc.)",
     "Multiplier": "Resistance / vulnerability",
     "Miss": "The attack misses.",
-    "DamageResult": "Vitality lost: {boxes}. Stamina spent: {wear}.",
+    "DamageResult": "Vitality lost: {boxes}. Wear: {wear}.",
     "Down": "Vitality is zero. The GM applies unconsciousness and death saves if relevant.",
     "InterceptHelp": "For an adjacent ally: redirect the attack to the interceptor. First use is free.",
     "InterceptUsed": "I have already intercepted this round.",
@@ -107,6 +107,8 @@
     "XPRank": "Rank",
     "XPSpent": "XP spent",
     "XPRemaining": "XP remaining",
-    "mana": "Remaining Mana"
+    "mana": "Remaining Mana",
+    "wear": "Wear (total below Minor)",
+    "WeakPoint": "Weak point: +{tier} damage if the roll beats Evasion by 5 (not doubled)."
   }
 }
