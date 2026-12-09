@@ -43,13 +43,14 @@ export function matrix(stats, intention, domain) {
 }
 export function deriveHero(s) {
   const cap = Math.min(s.armorCap, s.shieldCap);
-  // Fred, 9 Dec. 2026 (site rules, rules.json hero): no hit die, two thresholds only. Minor = armor,
-  // Major = 6 + Physical Resistance + armor, boxes = 2 + Physical Resistance + level / 3.
+  // Fred, 9 Dec. 2026 (site rules, rules.json hero): no hit die, two thresholds only. Minor = 6 + Physical
+  // Resistance + armor, Major = 1.5 × Minor (down), boxes = 2 + Physical Resistance + level / 3.
   const rphy = matrix(s, 'resist', 'physical'),
-    major = Math.max(1, HERO.majorBase + rphy + s.armor);
+    minor = Math.max(1, HERO.minorBase + rphy + s.armor),
+    major = Math.max(minor + 1, Math.floor((minor * HERO.majorPct) / 100));
   return {
     evasion: 10 + Math.min(matrix(s, 'finesse', 'physical'), cap) + s.shield,
-    minor: s.armor,
+    minor,
     major,
     maxVitality: Math.max(1, HERO.boxesBase + rphy + Math.floor(s.level / HERO.boxesLevelDiv)),
   };

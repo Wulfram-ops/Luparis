@@ -39,8 +39,9 @@ test('Matrice, maîtrise, Esquive, critique et armure sans bonus de Tier au d20'
   assert.equal(formula(1, 20, bonus), '1d20+3');
   assert.equal(formula(damageCount(2, 20, base), 8, bonus), '4d8+3');
   assert.equal(formula(damageCount(2, 10, base), 8, -1), '2d8-1');
-  // Fred, 9 Dec. 2026: two thresholds, Major = 6 + Physical Resistance + armor, boxes = 2 + Physical Resistance + level / 3
-  assert.deepEqual(deriveHero(h), { evasion: 14, minor: 3, major: 11, maxVitality: 5 });
+  // Fred, 9 Dec. 2026 (after the playtest): Minor = 6 + Physical Resistance + armor, Major = 1.5 × Minor,
+  // boxes = 2 + Physical Resistance + level / 3
+  assert.deepEqual(deriveHero(h), { evasion: 14, minor: 11, major: 16, maxVitality: 5 });
   assert.equal(deriveHero({ ...h, level: 9 }).maxVitality, 7);
   assert.equal(resolveHit({ face: 10, total: 14, evasion: 14 }), true);
   assert.equal(resolveHit({ face: 1, total: 16, evasion: 12 }), false);

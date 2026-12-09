@@ -174,9 +174,9 @@ test('Parcours MJ : démarrage, moulin, jet, dégâts et changement de version g
   await player.attack();
   assert.equal(sent[0].formula, '1d20+3');
   assert.match(sent[0].flavor, /d20 naturel 20.*19/);
-  dialog = { total: 19, natural: 14, raw: 12, adjustment: 0, multi: 1, pierce: 0 };
+  dialog = { total: 19, natural: 14, raw: 15, adjustment: 0, multi: 1, pierce: 0 };
   await player.receive();
-  assert.equal(player.actor.system.vitality, 4); // threshold 1 hit on a 5-box sentinel (Major 13).
+  assert.equal(player.actor.system.vitality, 4); // 1 box on a 5-box sentinel (Minor 13, Major 19).
   dialog = { used: true };
   await player.intercept();
   assert.equal(player.actor.system.stamina, 4);
