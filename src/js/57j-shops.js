@@ -6,17 +6,89 @@
 const SHOP_KEY = 'luparis-shops',
   SHOP_LOG = 20,
   SHOP_QMAX = 999;
+// Suggested prices (Fred, 9 December: « a ratio to the official rules, minding what differs in Luparis »).
+// Ratio: 1 Luparis gold = 1 SRD gold piece (the Guild's fees and rewards are already on that scale), so 1 SRD silver
+// = 10 pa and 1 SRD copper = 1 pa; Luparis copper is only for the smallest sums. Where Luparis differs: armour gives
+// 1 to 8 points in a strict ladder, so the SRD armour prices are put back in rising order of protection; shields are
+// priced by their Evasion bonus around the SRD shield (10 gp for +2); potions follow the SRD ladder of healing potions
+// (50 / 150 / 500 / 5 000 gp) by the boxes they restore, Mana elixirs and the Vigor tonic (Luparis only) on the same
+// ladder. Values in gold; the GM changes any of them in the catalogue.
+const SHOP_PRICES = {
+  'pot:soin': 50,
+  'pot:soin2': 150,
+  'pot:soin3': 500,
+  'pot:soin5': 5000,
+  'pot:vig': 50,
+  'pot:el1': 50,
+  'pot:el2': 150,
+  'pot:el3': 500,
+  'arm:cuir': 10,
+  'arm:clou': 45,
+  'arm:chem': 75,
+  'arm:cuira': 150,
+  'arm:demi': 400,
+  'arm:cotte': 750,
+  'arm:clib': 1000,
+  'arm:harn': 1500,
+  'shd:bocle': 5,
+  'shd:rond': 8,
+  'shd:ecu': 10,
+  'shd:grand': 25,
+  'shd:pavois': 30,
+  'gear:rope': 1,
+  'gear:ration': 0.5,
+  'gear:torch': 0.01,
+  'gear:oil': 0.1,
+  'gear:lantern': 5,
+  'gear:bedroll': 1,
+  'gear:pack': 2,
+  'gear:skin': 0.2,
+  'gear:kit': 5,
+  'gear:tools': 25,
+  'gear:arrows': 1,
+  'gear:bolts': 1,
+  'gear:inn': 0.5,
+};
+// everyday gear of the SRD, at the same ratio
+const SHOP_GEAR = {
+  rope: ['Hempen rope (50 ft)', 'Corde de chanvre (15 m)'],
+  ration: ['Rations (1 day)', 'Rations (1 jour)'],
+  torch: ['Torch', 'Torche'],
+  oil: ['Flask of oil', 'Flasque d’huile'],
+  lantern: ['Hooded lantern', 'Lanterne à capote'],
+  bedroll: ['Bedroll', 'Sac de couchage'],
+  pack: ['Backpack', 'Sac à dos'],
+  skin: ['Waterskin', 'Outre'],
+  kit: ['Healer’s kit', 'Trousse de soins'],
+  tools: ['Thieves’ tools', 'Outils de voleur'],
+  arrows: ['Arrows (20)', 'Flèches (20)'],
+  bolts: ['Crossbow bolts (20)', 'Carreaux (20)'],
+  inn: ['Night at a modest inn', 'Nuit dans une auberge modeste'],
+};
+const shopSuggest = ref => Math.round((SHOP_PRICES[ref] || 0) * CUR.rate ** 2);
 function shopSeed() {
-  const cat = [];
-  for (const p of POTS) cat.push({ id: 'pot-' + p[0], ref: 'pot:' + p[0], n: '', p: 0, d: '' });
-  for (const k of Object.keys(ARM)) if (k !== 'none') cat.push({ id: 'arm-' + k, ref: 'arm:' + k, n: '', p: 0, d: '' });
-  for (const k of Object.keys(SHD)) if (k !== 'none') cat.push({ id: 'shd-' + k, ref: 'shd:' + k, n: '', p: 0, d: '' });
-  return { cat, list: [], open: null, sel: null, log: [] };
+  const cat = [],
+    add = (id, ref) => cat.push({ id, ref, n: '', p: shopSuggest(ref), d: '' });
+  for (const p of POTS) add('pot-' + p[0], 'pot:' + p[0]);
+  for (const k of Object.keys(ARM)) if (k !== 'none') add('arm-' + k, 'arm:' + k);
+  for (const k of Object.keys(SHD)) if (k !== 'none') add('shd-' + k, 'shd:' + k);
+  for (const k of Object.keys(SHOP_GEAR)) add('gear-' + k, 'gear:' + k);
+  return { cat, list: [], open: null, sel: null, log: [], pv: 1 };
 }
 function shopLoad() {
   const s = lsGet(SHOP_KEY, null);
   if (!s || !Array.isArray(s.cat) || !Array.isArray(s.list)) return shopSeed();
   s.log = Array.isArray(s.log) ? s.log.slice(0, SHOP_LOG) : [];
+  // catalogues saved before the suggested prices: fill the prices still empty and add the missing entries
+  // (once: a price the GM empties afterwards stays empty)
+  if (!(s.pv >= 1)) {
+    for (const x of shopSeed().cat) {
+      const it = s.cat.find(y => y.id === x.id);
+      if (!it) s.cat.push(x);
+      else if (!it.p && it.ref) it.p = x.p;
+    }
+    s.pv = 1;
+  }
   return s;
 }
 let SHOPS = shopLoad(),
@@ -34,6 +106,7 @@ function shopRefName(ref) {
   }
   if (k === 'arm' && ARM[v]) return tr(ARM[v][0]);
   if (k === 'shd' && SHD[v]) return tr(SHD[v][0]);
+  if (k === 'gear' && SHOP_GEAR[v]) return tr(SHOP_GEAR[v]);
   return '';
 }
 const shopName = it => (it && (it.n || shopRefName(it.ref))) || '?';

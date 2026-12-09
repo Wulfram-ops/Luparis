@@ -537,8 +537,12 @@ def check_shops(browser, url: str) -> None:
     H = lambda x: host.evaluate("x => DBG(x)", x)
     H("(lang = 'fr', applyLang(), 1)")
     H("(() => { const c = blankC(); c.id = 'shop-pj'; c.name = 'Brann'; invOf(c).cu = 30000; CH.list.push(c); saveC(); return 1; })()")
-    check("shops: the catalogue starts with the potions, armours and shields, without prices",
-          H("SHOPS.cat.some(x => x.ref === 'pot:soin') && SHOPS.cat.some(x => x.ref.startsWith('arm:')) && SHOPS.cat.every(x => x.p === 0)") is True)
+    check("shops: the catalogue starts with the potions, armours, shields and everyday gear at the suggested prices (1 po = 1 SRD gp)",
+          H("[SHOPS.cat.find(x => x.ref === 'pot:soin').p, SHOPS.cat.find(x => x.ref === 'arm:harn').p, SHOPS.cat.find(x => x.ref === 'gear:torch').p, SHOPS.cat.find(x => x.ref === 'gear:ration').p].join()") == "500000,15000000,100,5000")
+    check("shops: armour prices rise with the protection (Luparis ladder)",
+          H("(() => { const p = Object.keys(ARM).filter(k => k !== 'none').map(k => SHOPS.cat.find(x => x.ref === 'arm:' + k).p); return p.every((v, i) => !i || v > p[i - 1]); })()") is True)
+    check("shops: a catalogue saved without prices gets them once, a price emptied later stays empty",
+          H("(() => { lsSet(SHOP_KEY, {cat: [{id: 'pot-soin', ref: 'pot:soin', n: '', p: 0, d: ''}], list: [], log: []}); const a = shopLoad(); const ok1 = a.cat.find(x => x.id === 'pot-soin').p === 500000 && a.cat.length > 20; a.cat[0].p = 0; lsSet(SHOP_KEY, a); const b = shopLoad(); lsSet(SHOP_KEY, SHOPS); return ok1 && b.cat[0].p === 0; })()") is True)
     box = host.locator("#mc_box")
     check("shops: the GM sees the Merchant panel of the scene", host.locator("#play_pane_mc").is_visible())
     box.locator("[data-mc='new']").click()
