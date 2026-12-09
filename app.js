@@ -11914,23 +11914,38 @@ $('pl_foe').addEventListener('change', e => {
   placing = m;
   setTool('place');
 });
+// the turn order is the GM's (Fred, 9 December): a player or a spectator sees the order, never the values nor the buttons
+const iniMine = () => MP.role !== 'player';
 function renderIni() {
   const L = document.getElementById('in_list');
   if (!L) return;
   INI.o = INI.o.filter(o => tokens.some(k => k.id === o.id));
   if (INI.cur >= INI.o.length) INI.cur = 0;
-  document.getElementById('in_round').textContent = INI.o.length ? t('in_rnd')(INI.round) : t('in_empty');
+  const gm = iniMine();
+  $('in_gm').hidden = !gm;
+  document.getElementById('in_round').textContent = INI.o.length
+    ? t('in_rnd')(INI.round)
+    : gm
+      ? t('in_empty')
+      : L2('No fight under way.', 'Pas de combat en cours.');
   L.innerHTML = INI.o
     .map((o, i) => {
       const k = tokens.find(k => k.id === o.id),
-        nm = k ? (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) : '?';
-      return `<li class="${i === INI.cur ? 'cur' : ''}"><input class="iv" type="number" value="${o.v}" data-iv="${i}" aria-label="${esc(t('in_title'))} ${esc(nm)}"><span class="inm ${k && k.t === 'pj' ? 'ally' : 'foe'}">${esc(nm)}${k && k.cd && Object.keys(k.cd).length ? ` <span class="icd" title="${L2('Recharging', 'En recharge')}">⏳${Math.max(...Object.values(k.cd))}</span>` : ''}</span>${k && k.mid && MON.find(m => m.id === k.mid) ? `<button type="button" class="isb" data-isb="${esc(k.id)}" title="${L2('Monster sheet', 'Fiche du monstre')}" aria-label="${L2('Monster sheet', 'Fiche du monstre')} ${esc(nm)}">📜</button>` : ''}<button type="button" data-ix="${i}" aria-label="${esc(t('sk_remove'))} ${esc(nm)}">×</button></li>`;
+        nm = k ? (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) : '?',
+        name = `<span class="inm ${k && k.t === 'pj' ? 'ally' : 'foe'}">${esc(nm)}${k && k.cd && Object.keys(k.cd).length ? ` <span class="icd" title="${L2('Recharging', 'En recharge')}">⏳${Math.max(...Object.values(k.cd))}</span>` : ''}</span>`,
+        cur = i === INI.cur ? ' class="cur" aria-current="step"' : '';
+      if (!gm) return `<li${cur}><span class="ipos">${i + 1}</span>${name}</li>`;
+      return `<li${cur}><input class="iv" type="number" value="${o.v}" data-iv="${i}" aria-label="${esc(t('in_title'))} ${esc(nm)}">${name}${k && k.mid && MON.find(m => m.id === k.mid) ? `<button type="button" class="isb" data-isb="${esc(k.id)}" title="${L2('Monster sheet', 'Fiche du monstre')}" aria-label="${L2('Monster sheet', 'Fiche du monstre')} ${esc(nm)}">📜</button>` : ''}<button type="button" data-ix="${i}" aria-label="${esc(t('sk_remove'))} ${esc(nm)}">×</button></li>`;
     })
     .join('');
+  // the strip scrolls sideways (never the page) to keep the current turn in sight
+  const c = L.querySelector('li.cur');
+  if (c && (c.offsetLeft < L.scrollLeft || c.offsetLeft + c.offsetWidth > L.scrollLeft + L.clientWidth))
+    L.scrollLeft = Math.max(0, c.offsetLeft - 8);
 }
 const iniSort = () => INI.o.sort((a, b) => b.v - a.v || b.b - a.b);
 $('in_roll').onclick = () => {
-  if (!tokens.length) return;
+  if (!iniMine() || !tokens.length) return;
   sweepUsed.clear();
   INI.o = tokens.map(k => {
     const b = +k.init || 0,
@@ -11945,7 +11960,7 @@ $('in_roll').onclick = () => {
   if (typeof renderHand === 'function') renderHand();
 };
 $('in_next').onclick = () => {
-  if (!INI.o.length) return;
+  if (!iniMine() || !INI.o.length) return;
   INI.cur++;
   if (INI.cur >= INI.o.length) {
     INI.cur = 0;
@@ -11970,6 +11985,7 @@ function iniReset() {
   draw();
 }
 $('in_end').onclick = () => {
+  if (!iniMine()) return;
   for (const k in INIP) delete INIP[k];
   const names = camps();
   if (!names.length || !INI.o.length) {
@@ -12011,7 +12027,7 @@ $('in_xp').addEventListener('click', e => {
 });
 $('in_list').addEventListener('change', e => {
   const i = e.target.dataset.iv;
-  if (i == null) return;
+  if (i == null || !iniMine()) return;
   INI.o[+i].v = +e.target.value || 0;
   const cur = INI.o[INI.cur];
   iniSort();
@@ -12021,7 +12037,7 @@ $('in_list').addEventListener('change', e => {
 });
 $('in_list').addEventListener('click', e => {
   const b = e.target.closest('button[data-ix]');
-  if (!b) return;
+  if (!b || !iniMine()) return;
   const i = +b.dataset.ix;
   INI.o.splice(i, 1);
   if (INI.cur > i) INI.cur--;
@@ -18278,7 +18294,8 @@ let playRole = '',
   GHIDE = new Set(),
   playSizeQ = 0,
   gGrowQ = 0,
-  gAct = null;
+  gAct = null,
+  gUnsnapped = false;
 const playWorkspace = $('play_workspace'),
   playAux = $('play_aux'),
   playHand = $('hand');
@@ -18396,7 +18413,34 @@ function gHandles(e) {
     `<div class="gsz" title="${L2('Drag to resize · double-click to fit', 'Glisse pour redimensionner · double-clic pour ajuster')}" aria-hidden="true"></div>`,
   );
 }
-const gRows = px => Math.max(3, Math.ceil((px + GGAP) / GROW));
+// ---- one grid of squares for every module (Fred, 9 December: « each module seemed to have its own grid »).
+// A square is one column wide (column + gap) and as many 8 px rows as fit in that width: every module starts on a
+// square and is a whole number of squares tall, so all of them line up on the same guides.
+function gPitch() {
+  const w = playWorkspace.getBoundingClientRect().width;
+  return w > 0 ? (w - GGAP * (GCOLS - 1)) / GCOLS + GGAP : 0;
+}
+const gSq = () => (gWide() && gPitch() ? Math.max(2, Math.round(gPitch() / GROW)) : 1),
+  gUp = (h, S = gSq()) => Math.max(S, Math.ceil(h / S) * S),
+  gTop = (r, S = gSq()) => Math.max(0, Math.round((r - 1) / S)) * S + 1;
+const gRows = px => gUp(Math.max(3, Math.ceil((px + GGAP) / GROW)));
+// a layout saved before the squares: every module goes to the nearest square, none overlaps another
+function gSnapAll() {
+  const S = gSq();
+  if (S < 2) return false;
+  const keys = Object.keys(GL).sort((a, b) => GL[a][1] - GL[b][1] || GL[a][0] - GL[b][0]),
+    placed = [];
+  for (const k of keys) {
+    const r = GL[k];
+    r[1] = gTop(r[1], S);
+    r[3] = gUp(r[3], S);
+    if (gShown(k)) {
+      while (placed.some(d => gHit(r, GL[d]))) r[1] += S;
+      placed.push(k);
+    }
+  }
+  return true;
+}
 // rows a module needs to show all its content, measured at its natural height
 function gFit(k) {
   const e = gEl(k);
@@ -18452,6 +18496,10 @@ function gLift(snap, k) {
 function gGrow() {
   if (!gWide() || gAct || !gSeen()) return;
   let changed = false;
+  if (gUnsnapped && gSnapAll()) {
+    gUnsnapped = false;
+    changed = true;
+  }
   for (const k of Object.keys(GL).filter(gShown)) {
     const need = gNeed(k);
     if (need > GL[k][3]) {
@@ -18510,7 +18558,7 @@ function gAddMissing() {
 // ---- presets
 function gAvailRows(extra = 0) {
   const top = playWorkspace.getBoundingClientRect().top + window.scrollY;
-  return Math.max(48, Math.floor((window.innerHeight - top - 12) / GROW) - extra);
+  return gUp(Math.max(48, Math.floor((window.innerHeight - top - 12) / GROW) - extra));
 }
 function gBuild(id) {
   const P = { reg: gReg(id) },
@@ -18569,7 +18617,7 @@ function gStore(sync = true) {
   const me = (all[playRole] = all[playRole] || {});
   me.preset = playPreset;
   me.lay = me.lay || {};
-  me.lay[playPreset] = { GL, hide: [...GHIDE] };
+  me.lay[playPreset] = { GL, hide: [...GHIDE], sq: 1 };
   lsSet(PLAY_GRID_KEY, all);
   if (sync && typeof cloudPrefsTouch === 'function') cloudPrefsTouch('grid', playRole, playPreset);
 }
@@ -18585,6 +18633,8 @@ function gLoadPreset(id, reset) {
         GL[k] = [Math.min(r[0], GCOLS), r[1], Math.min(r[2], GCOLS), r[3]];
     }
     GHIDE = new Set(Array.isArray(s.hide) ? s.hide : []);
+    // laid on the squares the first time the grid is on screen (gGrow)
+    gUnsnapped = !s.sq;
     gApply();
     gAddMissing();
     gApply();
@@ -18842,10 +18892,10 @@ function gCustomize() {
       gAct = { k, m, size: g.classList.contains('gsz'), p0: p, r0: [...GL[k]], snap: JSON.parse(JSON.stringify(GL)) };
       playWorkspace.style.minHeight = playWorkspace.offsetHeight + 'px';
       m.classList.add('gdrag');
+      // the guides are the same for every module: one column wide, a whole square of rows tall, from the top
+      gAct.S = gSq();
       playWorkspace.style.setProperty('--gcw', p.pitch + 'px');
-      const [, row, , height] = gAct.r0;
-      const anchor = (row - 1 + (gAct.size ? height : 0)) * GROW;
-      playWorkspace.style.setProperty('--gcy', (anchor % p.pitch) + 'px');
+      playWorkspace.style.setProperty('--gch', gAct.S * GROW + 'px');
       playWorkspace.classList.add('gon');
     },
     true,
@@ -18854,14 +18904,19 @@ function gCustomize() {
     if (!gAct) return;
     const p = cell(e.clientX, e.clientY),
       dc = p.c - gAct.p0.c,
-      // Use square steps while editing, but keep the historical 8 px rows on disk.
+      // squares of the common grid while editing; the historical 8 px rows stay on disk
       dy = p.y - gAct.p0.y,
-      squares = Math.sign(dy) * Math.round(Math.abs(dy) / gAct.p0.pitch),
-      dr = Math.round((squares * gAct.p0.pitch) / GROW),
+      S = gAct.S,
+      sq = S * GROW,
       [c0, r0, w0, h0] = gAct.r0,
       n = gAct.size
-        ? [c0, r0, Math.max(2, Math.min(GCOLS - c0 + 1, w0 + dc)), Math.max(4, h0 + dr)]
-        : [Math.max(1, Math.min(GCOLS - w0 + 1, c0 + dc)), Math.max(1, r0 + dr), w0, h0];
+        ? [c0, r0, Math.max(2, Math.min(GCOLS - c0 + 1, w0 + dc)), Math.max(S, Math.round((h0 * GROW + dy) / sq) * S)]
+        : [
+            Math.max(1, Math.min(GCOLS - w0 + 1, c0 + dc)),
+            Math.max(0, Math.round(((r0 - 1) * GROW + dy) / sq)) * S + 1,
+            w0,
+            h0,
+          ];
     // the others make room as a preview; nothing is kept until the button is released
     GL = gPush(gAct.snap, gAct.k, n);
     gApply();
@@ -18874,7 +18929,7 @@ function gCustomize() {
     m.classList.remove('gdrag');
     playWorkspace.classList.remove('gon');
     playWorkspace.style.removeProperty('--gcw');
-    playWorkspace.style.removeProperty('--gcy');
+    playWorkspace.style.removeProperty('--gch');
     gApply();
     // a module never ends up shorter than its content
     if (keep && gFit(k) > GL[k][3]) GL = gPush(GL, k, [...GL[k].slice(0, 3), gFit(k)]);

@@ -528,6 +528,12 @@ def check_money(browser, url: str) -> None:
 
 def check_shops(browser, url: str) -> None:
     """WEB-020 (Fred, 9 December 2026): the GM's catalogue and shops; players buy and sell, the host decides every deal."""
+    # the panels sit under the map since PR 59, where the floating Chat and Rolls can cover them
+    def tap(loc):
+        loc.page.add_style_tag(content=".floats{visibility:hidden}")  # the Chat and Rolls panels are checked elsewhere
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
+        loc.click()
+
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     errors = []
     host = ctx.new_page()
@@ -545,33 +551,33 @@ def check_shops(browser, url: str) -> None:
           H("(() => { lsSet(SHOP_KEY, {cat: [{id: 'pot-soin', ref: 'pot:soin', n: '', p: 0, d: ''}], list: [], log: []}); const a = shopLoad(); const ok1 = a.cat.find(x => x.id === 'pot-soin').p === 500000 && a.cat.length > 20; a.cat[0].p = 0; lsSet(SHOP_KEY, a); const b = shopLoad(); lsSet(SHOP_KEY, SHOPS); return ok1 && b.cat[0].p === 0; })()") is True)
     box = host.locator("#mc_box")
     check("shops: the GM sees the Merchant panel of the scene", host.locator("#play_pane_mc").is_visible())
-    box.locator("[data-mc='new']").click()
+    tap(box.locator("[data-mc='new']"))
     box.locator("#mc_name").fill("Échoppe de Lorna")
     box.locator("#mc_name").dispatch_event("change")
-    box.locator("summary").click()
+    tap(box.locator("summary"))
     price = box.locator("[data-mccat='0'][data-f='p']")
     price.fill("1 po 50 pa")
     price.dispatch_event("change")
     check("shops: a catalogue price is typed like the purse", H("SHOPS.cat[0].p") == 15000)
     box.locator("#mc_add").select_option("pot-soin")
-    box.locator("[data-mc='add']").click()
+    tap(box.locator("[data-mc='add']"))
     box.locator("[data-mcst='0']").fill("2")
     box.locator("[data-mcst='0']").dispatch_event("change")
     box.locator("#mc_who").select_option("shop-pj")
     box.locator("[data-mcq='bpot-soin']").fill("3")
-    box.locator("[data-mcbuy='pot-soin']").click()
+    tap(box.locator("[data-mcbuy='pot-soin']"))
     check("shops: never more than the stock", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 30000 and "Stock" in box.locator(".mc-msg").inner_text())
     box.locator("[data-mcq='bpot-soin']").fill("1")
-    box.locator("[data-mcbuy='pot-soin']").click()
+    tap(box.locator("[data-mcbuy='pot-soin']"))
     check("shops: the GM sells to a hero: money out, potion in, stock down, noted in the Rolls",
           H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 15000 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True
           and "Brann achète 1 × Potion de soins" in H("RL[0].h"))
-    box.locator("[data-mc='undo']").click()
+    tap(box.locator("[data-mc='undo']"))
     check("shops: the last deal can be cancelled",
           H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 30000 && !v.pot.soin && SHOPS.list[0].stock[0].q === 2; })()") is True)
     # a player buys and sells through the host
     host.click('.tabs a[data-v="multijoueur"]')
-    host.locator("#mp_host").click()
+    tap(host.locator("#mp_host"))
     host.wait_for_timeout(400)
     code = H("MP.code")
     pl = ctx.new_page()
@@ -584,13 +590,13 @@ def check_shops(browser, url: str) -> None:
     check("shops: a player sees no Merchant panel while no shop is open", not pl.locator("#play_pane_mc").is_visible())
     host.click('.tabs a[data-v="monde"]')
     H("(usGo('carte'), 1)")
-    host.locator("#mc_box [data-mc='open']").click()
+    tap(host.locator("#mc_box [data-mc='open']"))
     pl.wait_for_timeout(900)
     check("shops: an open shop reaches the player, with names and prices only",
           pl.locator("#play_pane_mc").is_visible() and "Échoppe de Lorna" in pl.locator("#mc_box").inner_text()
           and P("SHOPV.items.length === 1 && SHOPV.items[0].p === 15000 && !('cat' in SHOPV)") is True)
     pl.locator("#mc_box [data-mcq='bpot-soin']").fill("2")
-    pl.locator("#mc_box [data-mcbuy='pot-soin']").click()
+    tap(pl.locator("#mc_box [data-mcbuy='pot-soin']"))
     pl.wait_for_timeout(900)
     check("shops: the player's purchase is decided by the host and comes back to the player",
           H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 0
@@ -599,7 +605,7 @@ def check_shops(browser, url: str) -> None:
     pl.wait_for_timeout(700)
     check("shops: no money, no stock, no double answer", H("invOf(CH.list.find(c => c.id === 'shop-pj')).pot.soin") == 2 and H("SHOPS.list[0].stock[0].q") == 0)
     P("(rlOpen = false, rlRender(), 1)")  # the Rolls panel floats over the bottom of the side column
-    pl.locator("#mc_box [data-mcsell='pot-soin']").click()
+    tap(pl.locator("#mc_box [data-mcsell='pot-soin']"))
     pl.wait_for_timeout(900)
     check("shops: selling gives back the buy-back rate (50 %) and puts the item back in stock",
           H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 7500 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True)
@@ -612,6 +618,12 @@ def check_shops(browser, url: str) -> None:
 
 def check_loot(browser, url: str) -> None:
     """WEB-020 (Fred, 9 December 2026): loot laid by hand or drawn from weighted tables, taken by the players, coins shared."""
+    # the panels sit under the map since PR 59, where the floating Chat and Rolls can cover them
+    def tap(loc):
+        loc.page.add_style_tag(content=".floats{visibility:hidden}")  # the Chat and Rolls panels are checked elsewhere
+        loc.evaluate("e => e.scrollIntoView({block: 'center'})")
+        loc.click()
+
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     errors = []
     host = ctx.new_page()
@@ -623,9 +635,9 @@ def check_loot(browser, url: str) -> None:
     H("(() => { for (const [id, n] of [['lt-a', 'Aya'], ['lt-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); tokens.push({id: 'tk-' + id, x: 1, y: id === 'lt-a' ? 1 : 2, t: 'pj', cid: id, n: n[0], nm: n, esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}); } saveC(); save(); return 1; })()")
     box = host.locator("#bt_box")
     check("loot: the GM sees the Loot panel of the scene", host.locator("#play_pane_bt").is_visible())
-    box.locator("summary").click()
-    box.locator("[data-bt='tnew']").click()
-    box.locator("[data-bt='trow']").click()
+    tap(box.locator("summary"))
+    tap(box.locator("[data-bt='tnew']"))
+    tap(box.locator("[data-bt='trow']"))
     box.locator("[data-btr='0'][data-f='iid']").select_option("pot-soin")
     box.locator("[data-btr='0'][data-f='iid']").dispatch_event("change")
     box.locator("#bt_tk").fill("3")
@@ -634,19 +646,19 @@ def check_loot(browser, url: str) -> None:
     box.locator("#bt_lo").dispatch_event("change")
     box.locator("#bt_hi").fill("10 po 1 pc")
     box.locator("#bt_hi").dispatch_event("change")
-    box.locator("[data-bt='draw']").click()
+    tap(box.locator("[data-bt='draw']"))
     check("loot: a table draw adds its items and coins between its bounds",
           H("(() => { const c = lootOf().cur; return c.items.length === 1 && c.items[0].iid === 'pot-soin' && c.items[0].q === 3 && c.cu >= 100000 && c.cu <= 100001; })()") is True,
           H("JSON.stringify(lootOf().cur)"))
     H("(lootOf().cur.cu = 100001, renderLoot(), 1)")
-    box.locator("[data-bt='share']").click()
+    tap(box.locator("[data-bt='share']"))
     check("loot: the coins are shared in equal parts between the heroes at the table, the rest stays",
           H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, invOf(CH.list.find(c => c.id === 'lt-b')).cu, lootOf().cur.cu].join()") == "50000,50000,1")
-    box.locator("[data-bt='undo']").click()
+    tap(box.locator("[data-bt='undo']"))
     check("loot: a share can be cancelled", H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, lootOf().cur.cu].join()") == "0,100001")
     # a player takes from the loot through the host
     host.click('.tabs a[data-v="multijoueur"]')
-    host.locator("#mp_host").click()
+    tap(host.locator("#mp_host"))
     host.wait_for_timeout(400)
     code = H("MP.code")
     pl = ctx.new_page()
@@ -658,11 +670,11 @@ def check_loot(browser, url: str) -> None:
     pl.wait_for_timeout(900)
     check("loot: a player sees no Loot panel while it is hidden", not pl.locator("#play_pane_bt").is_visible())
     H("(usGo('carte'), 1)")
-    host.locator("#bt_box [data-bt='open']").click()
+    tap(host.locator("#bt_box [data-bt='open']"))
     pl.wait_for_timeout(900)
     check("loot: the shown loot reaches the player, without the tables",
           pl.locator("#play_pane_bt").is_visible() and P("LOOTV.items.length === 1 && LOOTV.items[0].q === 3 && !('tables' in LOOTV)") is True)
-    pl.locator("#bt_box [data-btake]").click()
+    tap(pl.locator("#bt_box [data-btake]"))
     pl.wait_for_timeout(900)
     check("loot: a player takes one item: the host gives it and the loot goes down",
           H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 1 and H("lootOf().cur.items[0].q") == 2
@@ -671,7 +683,7 @@ def check_loot(browser, url: str) -> None:
     P(f"(mpSend({{type: 'loot', lid: '{lid}', q: 5, rid: 'x1'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), 1)")
     pl.wait_for_timeout(700)
     check("loot: never more than what is left, one answer per request", H("lootOf().cur.items[0].q") == 1 and H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 2)
-    host.locator("#bt_box [data-bt='open']").click()
+    tap(host.locator("#bt_box [data-bt='open']"))
     pl.wait_for_timeout(700)
     check("loot: hidden again, the player's panel goes away", not pl.locator("#play_pane_bt").is_visible())
     check("loot: no page error", not errors, "; ".join(errors))
@@ -851,9 +863,10 @@ def check_two_screens(browser, url: str) -> None:
     page.wait_for_timeout(200)
     st = json.loads(D("JSON.stringify({h: location.hash, w: Math.round(stage.getBoundingClientRect().width), cur: document.querySelector('.tabs a[aria-current]')?.dataset.v})"))
     check("the World tab's « Scene » shows the battle map, the World tab stays lit", st["h"] == "#carte" and st["w"] > 600 and st["cur"] == "monde", str(st))
-    check("the table panels sit beside the map in the scene",
+    # Fred, 9 December: the panels line up under the map instead of one long column beside it
+    check("the table panels sit under the map in the scene",
           page.locator("#play_pane_in").is_visible() and page.locator("#play_pane_mo").is_visible()
-          and page.locator("#play_aux").bounding_box()["x"] > page.locator("#stage").bounding_box()["x"] + 600)
+          and page.locator("#play_pane_mo").bounding_box()["y"] >= page.locator("#stage").bounding_box()["y"] + page.locator("#stage").bounding_box()["height"])
     check("the scene has no character module", page.locator("#v-carte #hand").count() == 0)
     page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
     page.wait_for_timeout(200)
@@ -1537,7 +1550,11 @@ def check_square_grid(browser, url: str) -> None:
     page.mouse.down()
     pitch = d("gAct?.p0.pitch || 0")
     background = page.locator("#play_workspace").evaluate("e => getComputedStyle(e).backgroundSize")
-    check("drag guides are square and large", pitch >= 24 and all(len(set(layer.split())) == 1 for layer in background.split(",")))
+    sizes = [[float(v.rstrip("px")) for v in layer.split()] for layer in background.split(",")]
+    sq = d("gSq()") * 8
+    check("drag guides are square and large", pitch >= 24 and all(abs(w - h) <= 4 for w, h in sizes) and all(h == sq for _, h in sizes))
+    check("every module starts on a square and is a whole number of squares tall (one grid for all)",
+          d("Object.keys(GL).filter(gShown).every(k => (GL[k][1] - 1) % gSq() === 0 && GL[k][3] % gSq() === 0)"))
     page.mouse.move(x, y + pitch / 4)
     check("tiny vertical movements do not jump a square", d("JSON.stringify(GL.hero)") == before)
     page.mouse.move(x, y + pitch)
@@ -1565,6 +1582,47 @@ def check_square_grid(browser, url: str) -> None:
     check("phone shows the compact layout without rewriting the desktop preset", not d("gWide()")
           and d("JSON.stringify(GL.hero)") == resized)
     ctx.close()
+
+
+def check_scene_layout(browser, url: str) -> None:
+    """Fred, 9 December: the turn order runs across above the map and belongs to the GM; the scene and world map
+    panels line up under their map; the four tabs carry runes."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "?debug=1#carte")
+    page.locator("#stage").wait_for(state="visible")
+    d = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    d("(tokens.push({id:'sl1',x:2,y:2,t:'pj',n:'A',nm:'A',hp:3,hpMax:3,init:2},{id:'sl2',x:5,y:5,t:'foe',n:'B',nm:'B',hp:2,hpMax:2,init:0},"
+      "{id:'sl3',x:6,y:5,t:'foe',n:'C',nm:'C',hp:2,hpMax:2,init:1}), save(), draw(), 1)")
+    page.locator("#in_roll").click()
+    page.locator("#in_list li").nth(2).wait_for(state="visible")
+    page.wait_for_timeout(300)
+    stage = page.locator("#stage").bounding_box()
+    mids = page.locator("#in_list li").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
+    strip = page.locator("#play_pane_in").bounding_box()
+    check("the turn order is one horizontal strip above the map",
+          len(mids) == 3 and max(mids) - min(mids) <= 3 and strip["y"] + strip["height"] <= stage["y"] + 1,
+          f"{mids} {strip} {stage}")
+    panes = page.locator("#play_aux .play-aux-pane:not([hidden]):not(#play_pane_in)")
+    boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
+    check("the scene panels sit under the map, side by side",
+          boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))
+    check("the GM keeps the turn order buttons and values", page.locator("#in_gm").is_visible() and page.locator("#in_list .iv").count() == 3)
+    before = d("JSON.stringify(INI)")
+    d("(MP.role = 'player', document.body.classList.add('mp-player'), renderIni(), 1)")
+    check("a player sees the order without buttons nor values",
+          page.locator("#in_gm").is_hidden() and page.locator("#in_list .iv").count() == 0
+          and page.locator("#in_list button").count() == 0 and page.locator("#in_list li").count() == 3)
+    page.evaluate("() => { for (const id of ['in_roll', 'in_next', 'in_end']) document.getElementById(id).click(); }")
+    check("a player cannot roll, advance or end the turn order", d("JSON.stringify(INI)") == before)
+    d("(MP.role = '', document.body.classList.remove('mp-player'), renderIni(), 1)")
+    page.goto(url + "?debug=1#monde")
+    page.locator("#w_stage").wait_for(state="visible")
+    w = page.locator("#w_stage").bounding_box()
+    cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
+    check("the world map panels sit under the map",
+          cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
+    check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
+    page.close()
 
 
 def check_world_gestures(browser, url) -> None:
@@ -1983,6 +2041,7 @@ def run(chrome: str | None) -> None:
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
         check_square_grid(browser, url)
+        check_scene_layout(browser, url)
         check_world_gestures(browser, url)
         check_campaign_atlas(browser, url)
         check_rules_draft(browser, url)
@@ -2683,16 +2742,16 @@ def run(chrome: str | None) -> None:
         check("tokens caught in a template get a ring at their centre", D("""(()=>{const old=tokens;try{tokens=[{id:'r1',t:'mon',x:5,y:6,hp:3,hpMax:3},{id:'r2',t:'pj',x:12,y:12,hp:3,hpMax:3}];const T={k:'circle',x:5,y:5,s:10,a:0};const seen=[],arc=ctx.arc;ctx.arc=function(x,y,r,...a){seen.push([x,y,r]);return arc.call(this,x,y,r,...a)};try{tplRings(T,'255,140,40')}finally{ctx.arc=arc}const [cx,cy,r]=tokDisc(tokens[0]),[sx,sy]=scr(...view(5,6).map(v=>v+0.5),Math.max(H[5][6],0));return tplTokens(T).length===1&&seen.length===1&&Math.abs(seen[0][0]-cx)<1e-6&&Math.abs(seen[0][1]-cy)<1e-6&&Math.abs(cx-sx)<1e-6&&Math.abs(cy-sy)<1e-6&&seen[0][2]>r}finally{tokens=old}})()"""))
         check("four rotations round trip", D("(()=>{const old=rot;try{for(rot=0;rot<4;rot++){const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{rot=old}})()"))
         check("hex-era saves retain cells and entities", D("""(()=>{const original=JSON.parse(JSON.stringify(memStateNow()));try{for(const grid of ['hex','hex-offset']){const d={...original,grid,rot:5};if(!applyState(d))return false;const s=memStateNow();if(s.grid!=='square'||rot<0||rot>3)return false;for(const k of ['N','H','F','tokens','marks','objs','env','ini'])if(JSON.stringify(s[k])!==JSON.stringify(original[k]))return false;}return true;}finally{applyState(original);layout();}})()"""))
-        # The scene keeps the map and the table panels side by side (one under the other on narrow screens).
+        # The scene shows the map, then the table panels under it (Fred, 9 December), at every width.
         page.evaluate("location.hash = '#carte'")
         page.wait_for_timeout(150)
         D("fitMap()")
         for width, height in ((1400, 900), (1280, 720), (2560, 1080), (800, 900)):
             page.set_viewport_size({"width": width, "height": height})
             page.wait_for_timeout(150)
-            m, h = page.locator("#stage").bounding_box(), page.locator("#play_aux").bounding_box()
+            m, h = page.locator("#stage").bounding_box(), page.locator("#play_pane_mo").bounding_box()
             check(f"map and table panels visible {width}x{height}", bool(m and h and m["width"]>0 and h["width"]>0))
-            check(f"responsive scene {width}x{height}", bool(m and h and (m["x"]+m["width"]<=h["x"]+1 if width>900 else m["y"]+m["height"]<=h["y"]+1)))
+            check(f"responsive scene {width}x{height}", bool(m and h and m["y"]+m["height"]<=h["y"]+1))
             check("board corners visible", D("""[[0,0],[0,N-1],[N-1,0],[N-1,N-1]].flatMap(p=>tileCorners(...view(...p),0)).every(([x,y])=>x>=0&&x<=W&&y>=0&&y<=Hc)"""))
         page.set_viewport_size({"width":1400,"height":900})
         check("map quality selector removed", page.locator("#perfq").count() == 0)
