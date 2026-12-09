@@ -659,7 +659,7 @@ function showCand() {
     v = conv(m);
   $('ai_msg').textContent = '';
   $('ai_out').innerHTML =
-    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj}/${v.sev} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
+    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
 }
 $('ai_go').onclick = async () => {
   const q = $('ai_q').value.trim();
@@ -949,7 +949,7 @@ function playSheetHeader(c, D, u, sel) {
     <div class="play-combat-stats">
       ${stat(t('sk_eva'), D.eva)}
       ${stat(L2('Armor', 'Armure'), D.av)}
-      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major} / ${D.severe}`)}
+      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major}`)}
       ${stat(L2('Speed', 'Déplacement'), D.mv + ' ' + L2('tiles', 'cases'))}
       <button type="button" class="play-stat" data-pfi="1" aria-label="${L2('Roll initiative', 'Lancer l’initiative')} ${sgn(D.init)}">
         <span>${t('sk_init')}</span><b>${initiative ?? sgn(D.init)}${initiative != null ? ` <small>(${sgn(D.init)})</small>` : ''}</b>
@@ -1095,7 +1095,7 @@ function renderHand() {
   const cards = [];
   const shd = SHD[c.shield] || SHD.none;
   cards.push(
-    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major} / ${D.severe}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
+    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
   );
   const WL = [];
   (c.weapons || []).forEach((w, i) => {
@@ -1511,7 +1511,7 @@ function renderTok() {
   if (!k.hpMax && !ch) {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
-    h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj + ' / ' + k.sev)}${st('Init', sgn(+k.init || 0))}</div>
+    h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
   <div class="trk"><div><b>${t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
     if (ch) {
       const D = derived(ch),

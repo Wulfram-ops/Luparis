@@ -824,7 +824,6 @@ function mpHostMsg(m, conn) {
         if (k.cid !== next.id) continue;
         k.esq = d.eva;
         k.maj = d.major;
-        k.sev = d.severe;
         k.init = d.init;
         k.hpMax = d.hp;
         k.hp = Math.max(0, d.hp - (next.used.hp || 0));

@@ -19,7 +19,6 @@ Object.assign(T.en, {
   sk_armv: 'Armor value',
   sk_minor: 'Minor',
   sk_major: 'Major',
-  sk_severe: 'Severe',
   sk_init: 'Initiative',
   sk_res: 'Vitality and resources',
   sk_vit: 'Vitality',
@@ -100,7 +99,6 @@ Object.assign(T.fr, {
   sk_armv: "Valeur d'armure",
   sk_minor: 'Mineur',
   sk_major: 'Majeur',
-  sk_severe: 'Sévère',
   sk_init: 'Initiative',
   sk_res: 'Vitalité et ressources',
   sk_vit: 'Vitalité',
@@ -300,8 +298,8 @@ function weaponPassiveText(f) {
     );
   if (f === 'cont')
     return L2(
-      'Ignore up to 2 armor value; reduce all three damage thresholds accordingly.',
-      'Ignore jusqu’à 2 points de valeur d’armure : réduis les trois seuils de dégâts en conséquence.',
+      'Ignore up to 2 armor value; reduce both damage thresholds accordingly.',
+      'Ignore jusqu’à 2 points de valeur d’armure : réduis les deux seuils de dégâts en conséquence.',
     );
   return '';
 }
@@ -579,8 +577,8 @@ function derived(c = C) {
     nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
     av = Math.max(armOk ? a[1] : 0, nat) + (sh[3] || 0);
   const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
-    // Fred, 9 December, for play on paper: Major = 6 + Physical Resistance + armor, Severe = 1.5 × Major
-    // (rounded down), boxes = 2 + Physical Resistance + level / 2; numbers from rules.json (HERO)
+    // Fred, 9 December, for play on paper: two thresholds only, Minor = armor, Major = 6 + Physical Resistance
+    // + armor; boxes = 2 + Physical Resistance + level / 3; numbers from rules.json (HERO)
     major = Math.max(1, HERO.majorBase + cl.R_phy + av),
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
@@ -592,8 +590,7 @@ function derived(c = C) {
     shdOk,
     minor: av,
     major,
-    severe: Math.floor((major * HERO.severePct) / 100),
-    hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / 2)),
+    hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / HERO.boxesLevelDiv)),
     mana: ts.reduce((s, x) => s + MANA[x], 0) + cl.R_men * Math.floor(maxT / 2),
     nat,
     st: Math.max(0, Object.values(c.fam).reduce((s, x) => s + STAM[x], 0) + STAM[c.apex || 0] + cl.R_phy),
@@ -934,7 +931,6 @@ function renderSheet() {
     st(t('sk_armv'), D.av) +
     st(t('sk_minor'), D.minor) +
     st(t('sk_major'), D.major) +
-    st(t('sk_severe'), D.severe) +
     st(t('sk_init'), sgn(D.init)) +
     st(L2('Speed', 'Déplacement'), `${D.mv} ${L2('tiles', 'cases')}`);
   {

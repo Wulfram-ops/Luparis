@@ -2072,12 +2072,12 @@ def run(chrome: str | None) -> None:
             c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
             return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
         # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
-        # Severe = 1.5 × Major rounded down, boxes = 2 + Physical Resistance + level / 2; an old d12 costs no XP
+        # two thresholds only (Minor = armor, Major), boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
         check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
             c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
             const m=blankC(),e=derived(m);
-            return d.minor===8&&d.major===19&&d.severe===28&&d.hp===12&&e.major===6&&e.severe===9&&e.hp===2
-              &&spent(m)===0&&HERO.majorBase===6&&HERO.severePct===150&&HERO.boxesBase===2})()""") is True)
+            return d.minor===8&&d.major===19&&d.severe===undefined&&d.hp===10&&e.major===6&&e.hp===2
+              &&spent(m)===0&&HERO.majorBase===6&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
         # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
         check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
             c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);

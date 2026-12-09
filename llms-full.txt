@@ -14,7 +14,7 @@ Source : https://luparis.fr/rules/fr.html — texte généré pour les assistant
 
 #### Dégâts et cases
 
-Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Majeur : 1 case). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.
+Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Majeur : 1 case). Du Mineur au Majeur : 1. Majeur ou plus : 2. Il n'y a que deux seuils.
 
 À 0 case : inconscient, jets contre la mort. Résistance et vulnérabilité s'appliquent avant les seuils.
 
@@ -92,7 +92,7 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 
 La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive** de la cible. S'il touche, l'**armure** détermine combien le coup coûte.
 
-**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.** Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.
+**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.** Elle fixe le seuil Mineur et s'ajoute au seuil Majeur.
 
 | Armure | Catégorie | Finesse dans l'Esquive | Valeur |
 |---|---|---|---|
@@ -108,7 +108,7 @@ La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive*
 
 ### Boucliers
 
-Un bouclier léger ajoute son bonus à l'Esquive : il pare. Un bouclier lourd ajoute son bonus à la valeur d'armure, donc aux trois seuils : il encaisse. Les boucliers lourds plafonnent aussi la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.
+Un bouclier léger ajoute son bonus à l'Esquive : il pare. Un bouclier lourd ajoute son bonus à la valeur d'armure, donc aux deux seuils : il encaisse. Les boucliers lourds plafonnent aussi la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.
 
 | Bouclier | Bonus | Plafond de Finesse | Particularité |
 |---|---|---|---|
@@ -129,29 +129,26 @@ Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup 
 | Sous le seuil Mineur | 0, mais les dégâts s'ajoutent à l'usure |
 | Du Mineur au Majeur | 1 |
 | Majeur ou plus | 2 |
-| Sévère ou plus | 3 |
 
-Tout se calcule de tête, sans dé de vie (décision du 9 décembre 2026) :
+Deux seuils seulement, tout se calcule de tête, sans dé de vie (décisions du 9 décembre 2026) :
 
 - **Seuil Mineur** = valeur d'armure
 
 - **Seuil Majeur** = 6 + Résistance physique + valeur d'armure
 
-- **Seuil Sévère** = 1,5 × Majeur, arrondi à l'inférieur
+- **Cases de Vitalité** = 2 + Résistance physique + niveau ÷ 3 (arrondi à l'inférieur)
 
-- **Cases de Vitalité** = 2 + Résistance physique + niveau ÷ 2 (arrondi à l'inférieur)
-
-| Exemple | Majeur | Sévère | Cases |
+| Exemple | Mineur | Majeur | Cases |
 |---|---|---|---|
-| Mage, niveau 1, Résistance physique 0, sans armure | 6 | 9 | 2 |
-| Bretteur, niveau 5, Résistance physique +2, cuir clouté | 10 | 15 | 6 |
-| Tank, niveau 10, Résistance physique +5, harnois | 19 | 28 | 12 |
+| Mage, niveau 1, Résistance physique 0, sans armure | 0 | 6 | 2 |
+| Bretteur, niveau 5, Résistance physique +2, cuir clouté | 2 | 10 | 5 |
+| Tank, niveau 10, Résistance physique +5, harnois | 8 | 19 | 10 |
 
 **Usure :** un coup arrêté par l'armure (sous le seuil Mineur) ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Majeur 19, des coups arrêtés de 6, 7 et 8 font 21 : 1 case, il reste 2. Personne n'est invincible face au nombre.
 
 **À 0 case :** le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.
 
-Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1,2 à 1,4 fois plus qu'un barbare.
+Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1 à 1,2 fois plus qu'un barbare.
 
 ## 5. Maîtrise et magie
 
@@ -185,7 +182,7 @@ On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes d
 |---|---|---|
 | Armes de taille | Épée, hache, sabre, cimeterre | **Balayage :** une fois par tour, si tu touches, un second ennemi adjacent à la cible et à portée peut subir la moitié des dégâts de l’arme (arrondie à l’inférieur), si le même jet atteint aussi son Esquive. Les infusions et manœuvres ne sont pas dupliquées. |
 | Armes d'estoc | Rapière, dague, épée courte, estoc | **Point faible :** si ton jet d’attaque dépasse l’Esquive de la cible d’au moins 5, ajoute ton Tier dans la famille aux dégâts (+1 au Tier 1, +5 au Tier 5). Ce bonus n’est pas doublé sur un critique. |
-| Armes contondantes | Masse, marteau, fléau, bâton | **Fracassement :** ignore jusqu’à 2 points de valeur d’armure, sans descendre sous 0. Les seuils Mineur, Majeur et Sévère sont réduits de cette même valeur pour ce coup uniquement. |
+| Armes contondantes | Masse, marteau, fléau, bâton | **Fracassement :** ignore jusqu’à 2 points de valeur d’armure, sans descendre sous 0. Les seuils Mineur et Majeur sont réduits de cette même valeur pour ce coup uniquement. |
 | Armes d'hast | Lance, hallebarde, glaive, pique | Proposition : allonge, frappe à 10 pieds (3 m) |
 | Armes de tir et de jet | Arc, arbalète, javelot, fronde | Frappe à distance |
 | Arts martiaux | Poings, pieds, genoux, coudes | Aucune case imposée : le geste choisit la case (Puissance physique pour frapper fort, Finesse physique pour viser). d6 avec une main occupée, d8 mains libres. Proposition : impossible à désarmer, et saisir ou renverser ne demande pas d'arme |
@@ -422,13 +419,13 @@ L'Égide protège plutôt qu'elle ne soigne. Bouclier d'Égide, valeur 2 : jusqu
 
 Esquive = CA du monstre. Seuils, cases et Maîtrise suivent son FP en continu, sans saut entre les paliers. Le Bestiaire de ce site fait le calcul automatiquement.
 
-- **Majeur** = 7 + FP (arrondi) ; **Sévère** = 2 × Majeur.
+- **Mineur** = 0 (pas de valeur d'armure) ; **Majeur** = 7 + FP (arrondi).
 
 - **Cases** = PV ÷ (4 + FP), arrondi, au moins 1.
 
 - **Tier de Maîtrise de ses attaques** = 1 + FP ÷ 4,5, arrondi, entre 1 et 5 (FP 1 : 1, FP 5 : 2, FP 10 : 3, FP 15 : 4, FP 17 et plus : 5).
 
-Exemple : un ogre (FP 2, 59 PV) : Majeur 9, Sévère 18, 10 cases, Tier 1. Un jeune dragon rouge (FP 10, 178 PV) : Majeur 17, Sévère 34, 13 cases, Tier 3.
+Exemple : un ogre (FP 2, 59 PV) : Majeur 9, 10 cases, Tier 1. Un jeune dragon rouge (FP 10, 178 PV) : Majeur 17, 13 cases, Tier 3.
 
 ### Le reste de la fiche
 
@@ -440,7 +437,7 @@ Exemple : un ogre (FP 2, 59 PV) : Majeur 9, Sévère 18, 10 cases, Tier 1. Un je
 
 - **Souffles et capacités à recharge** : le MJ choisit la recharge, de 1 à 3 tours. Dégâts = Tier dés par tour de recharge : à chaque tour, 1 × Tier dés ; avec 3 tours de recharge (comme dans D&D), 3 × Tier dés. Un dragon de Tier 5 souffle 5d6 à chaque tour, ou 15d6 tous les 3 tours. La recharge baisse d'un tour au début de chacun de ses tours.
 
-- **Autres dégâts** (auras, poisons, dégâts en plus d'un coup) : on garde les dés de D&D. Comparés aux seuils, ils coûtent au plus 3 cases.
+- **Autres dégâts** (auras, poisons, dégâts en plus d'un coup) : on garde les dés de D&D. Comparés aux seuils, ils coûtent au plus 2 cases.
 
 - **Distances** en cases (5 pieds = 1 case) ; **soins et PV** en cases (PV ÷ (4 + FP)).
 
