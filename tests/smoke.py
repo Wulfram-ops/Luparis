@@ -3336,6 +3336,69 @@ def run(chrome: str | None) -> None:
         PD("(imgTx = window.__imgTx, 1)")
         HD("(leaveTown(), mpPushNow(), 1)")
         player.wait_for_function("() => DBG('!MIMG')", timeout=8000)
+        # Fred, 9 December: battle maps in JPEG and PNG can be imported, also from My maps (a new saved map; the open
+        # map, maybe the players' scene, is not touched); transparent parts lie on paper; the stored picture stays light
+        host.evaluate("""async () => {
+            const mk = async (type, name, alpha) => {
+                const c = document.createElement('canvas'); c.width = 1600; c.height = 1200;
+                const g = c.getContext('2d'); g.fillStyle = '#2050c0'; g.fillRect(0, 0, 1600, 1200);
+                if (alpha) g.clearRect(0, 0, 400, 400);
+                return new File([await new Promise(r => c.toBlob(r, type, 0.9))], name, { type });
+            };
+            window.__bmJpg = await mk('image/jpeg', 'Crypte des loups.jpg', false);
+            window.__bmPng = await mk('image/png', 'Gué.png', true);
+        }""")
+        bm0 = HD("JSON.stringify([N, MIMG, memList().length, CTX])")
+        imported = {}
+        for key, var in (("jpg", "__bmJpg"), ("png", "__bmPng")):
+            host.evaluate("v => { document.querySelector('#mem_bmi_list').click(); const dt = new DataTransfer(); dt.items.add(window[v]); const i = document.getElementById('bmi_file'); i.files = dt.files; i.dispatchEvent(new Event('change')); }", var)
+            host.wait_for_function("() => !document.getElementById('bmi_apply').disabled", timeout=15000)
+            px = HD("(() => { const c = document.createElement('canvas'); c.width = BMI.w; c.height = BMI.h; const g = c.getContext('2d'); g.drawImage(BMI.im, 0, 0); return JSON.stringify([...g.getImageData(50, 50, 1, 1).data.slice(0, 3), ...g.getImageData(BMI.w - 50, BMI.h - 50, 1, 1).data.slice(0, 3)]); })()")
+            cols = HD("document.getElementById('bmi_cols').value")
+            HD("bmiApply()")
+            host.wait_for_function("() => !document.getElementById('bmi_dialog').open", timeout=8000)
+            imported[key] = json.loads(HD("(async () => { const m = memList()[0], p = await imgTx('readonly', s => s.get(m.st.img.id)); return JSON.stringify({ n: m.n, c: m.st.img.c, r: m.st.img.r, N: m.st.N, pic: !!(p && p.k === 'bmap' && imgOk(p.d)), th: /^data:image\\/jpeg/.test(m.th) }); })()"))
+            imported[key]["px"] = json.loads(px)
+            imported[key]["cols"] = cols
+        check("a JPEG battle map is imported from My maps as a new saved map",
+              imported["jpg"]["n"] == "Crypte des loups" and imported["jpg"]["pic"] and imported["jpg"]["th"]
+              and imported["jpg"]["c"] == 16 and imported["jpg"]["r"] == 12 and imported["jpg"]["N"] == 16, str(imported["jpg"]))
+        check("a PNG battle map is imported from My maps as a new saved map",
+              imported["png"]["n"] == "Gué" and imported["png"]["pic"] and imported["png"]["c"] == 16 and imported["png"]["r"] == 12, str(imported["png"]))
+        tp = imported["png"]["px"]
+        check("the transparent part of a PNG lies on paper, not black", min(tp[:3]) > 200 and tp[5] > 150 and tp[3] < 80, str(tp))
+        check("importing from My maps leaves the open map (the players' scene) alone",
+              HD("JSON.stringify([N, MIMG, memList().length - 2, CTX])") == bm0, bm0)
+        check("a picture with no type but a .jpg name is accepted, other files are not",
+              HD("bmiIsPic(new File(['x'], 'carte.JPG', { type: '' })) && bmiIsPic(new File(['x'], 'c.png', { type: 'image/x-png' })) && !bmiIsPic(new File(['x'], 'carte.txt', { type: 'text/plain' })) && !bmiIsPic(new File(['x'], 'carte.json', { type: 'application/json' }))") is True)
+        # « Import a map file » and a drop on My maps also take a picture: the import dialog opens with it
+        host.evaluate("() => { const dt = new DataTransfer(); dt.items.add(window.__bmPng); const i = document.getElementById('mem_file'); i.files = dt.files; i.dispatchEvent(new Event('change')); }")
+        host.wait_for_function("() => document.getElementById('bmi_dialog').open && !document.getElementById('bmi_apply').disabled", timeout=15000)
+        check("a PNG picked in « Import a map file » opens the battle map import", HD("BMI_LIST && BMI.n === 'Gué'") is True)
+        HD("(document.getElementById('bmi_dialog').close(), BMI = null, 1)")
+        host.evaluate("() => { const dt = new DataTransfer(); dt.items.add(window.__bmJpg); document.getElementById('w_memcard').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }")
+        host.wait_for_function("() => document.getElementById('bmi_dialog').open && !document.getElementById('bmi_apply').disabled", timeout=15000)
+        check("a JPEG dropped on Saved maps opens the battle map import", HD("BMI_LIST && BMI.n === 'Crypte des loups'") is True)
+        HD("(document.getElementById('bmi_dialog').close(), BMI = null, 1)")
+        host.evaluate("location.hash = '#monde'")
+        host.wait_for_timeout(200)
+        host.locator("#w_bmi_list").click()
+        check("« Import a picture » of the World tab shows the import dialog, without the edit-mode options",
+              host.locator("#bmi_dialog").is_visible() and host.locator("#bmi_remove").is_hidden() and host.locator("#bmi_keep").is_hidden())
+        HD("(document.getElementById('bmi_dialog').close(), 1)")
+        host.evaluate("location.hash = '#carte'")
+        host.wait_for_timeout(200)
+        # a very detailed picture is made lighter until it fits what the players can receive
+        big = json.loads(host.evaluate("""async () => {
+            const c = document.createElement('canvas'); c.width = c.height = 3200;
+            const g = c.getContext('2d'), im = g.createImageData(3200, 3200), a = new Uint32Array(im.data.buffer);
+            let x = 7; for (let i = 0; i < a.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; a[i] = x | 0xff000000; }
+            g.putImageData(im, 0, 0);
+            const f = new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'bruit.png', { type: 'image/png' });
+            return DBG('bmiFit').call(null, f).then(r => JSON.stringify({ len: r.d.length, max: DBG('BMI_MAX'), ok: DBG('imgOk').call(null, r.d), w0: r.w0 }));
+        }"""))
+        check("a very detailed picture is stored under the size the players can receive",
+              big["len"] <= big["max"] and big["ok"] and big["w0"] == 3200, str(big))
         check(
             "the Play gallery leaves the place illustrations out",
             host.evaluate("x => DBG(x)", "(IMGS = [{ id: 'g1', n: 'a', d: '' }, { id: 'w1', k: 'lieu', n: 'b', d: '' }], imgGame().map(x => x.id).join())") == "g1",

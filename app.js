@@ -19221,7 +19221,7 @@ function bmiLabels() {
   };
   s('bmi_title', 'Import a battle map', 'Importer une battlemap');
   s('bmi_close', 'Close', 'Fermer');
-  s('bmi_file_l', 'Picture (JPEG, PNG, WebP)', 'Image (JPEG, PNG, WebP)');
+  s('bmi_file_l', 'Picture (JPEG, PNG), or drop it here', 'Image (JPEG, PNG), ou dépose-la ici');
   s('bmi_cols_l', 'Squares across', 'Cases en largeur');
   s('bmi_grid_l', 'Draw the grid', 'Afficher la grille');
   s(
@@ -19229,12 +19229,22 @@ function bmiLabels() {
     'Also keep it in “Saved maps” (World tab)',
     'La garder aussi dans « Cartes enregistrées » (onglet Monde)',
   );
-  s('bmi_apply', 'Use this map', 'Utiliser cette carte');
+  s(
+    'bmi_apply',
+    BMI_LIST ? 'Add to My maps' : 'Use this map',
+    BMI_LIST ? 'Ajouter à Mes cartes' : 'Utiliser cette carte',
+  );
+  for (const b of document.querySelectorAll('[data-bmi-list]'))
+    b.textContent = L2('Import a picture (JPEG, PNG)', 'Importer une image (JPEG, PNG)');
   s('bmi_remove', 'Remove the imported picture', "Retirer l'image importée");
   s(
     'bmi_help',
-    'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map. Full backups include the pictures.',
-    "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente. Les sauvegardes complètes contiennent les images.",
+    BMI_LIST
+      ? 'Count the squares drawn across the picture: the grid below must fall on them. The map joins My maps; the open map does not change. Full backups include the pictures.'
+      : 'Count the squares drawn across the picture: the grid below must fall on them. Tokens, zones and doors work as on any map; Undo brings back the previous map. Full backups include the pictures.',
+    BMI_LIST
+      ? "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. La carte rejoint Mes cartes ; la carte ouverte ne change pas. Les sauvegardes complètes contiennent les images."
+      : "Compte les cases dessinées sur la largeur de l'image : la grille de l'aperçu doit tomber dessus. Pions, zones et portes marchent comme sur toute carte ; Annuler remet la carte précédente. Les sauvegardes complètes contiennent les images.",
   );
   s('party_place', 'Place the party', 'Placer le groupe');
   s('map_import_open', 'Import a battle map', 'Importer une battlemap');
@@ -19273,32 +19283,76 @@ function bmiPreview() {
       : L2(`${c} × ${r} squares, on a ${n} × ${n} board.`, `${c} × ${r} cases, sur un plateau de ${n} × ${n}.`);
   $('bmi_apply').disabled = false;
 }
+// JPEG and PNG (Fred, 9 December), WebP and GIF too. Some systems give no type, or an old one
+// (image/jpg, image/pjpeg, image/x-png): the file name decides then.
+function bmiIsPic(f) {
+  if (!f) return false;
+  if (/^image\/(png|x-png|jpeg|jpg|pjpeg|webp|gif)$/i.test(f.type || '')) return true;
+  return (!f.type || f.type === 'application/octet-stream') && /\.(png|jpe?g|jfif|webp|gif)$/i.test(f.name || '');
+}
+// the stored picture: at most BMI_SIDE px on a side and BMI_MAX characters (it goes to every player in pieces);
+// transparent parts of a PNG are laid on paper instead of turning black in the JPEG
+const BMI_SIDE = 3072,
+  BMI_MAX = 4e6;
+async function bmiFit(f) {
+  const bm = await createImageBitmap(f),
+    W = bm.width,
+    Hh = bm.height;
+  let side = BMI_SIDE,
+    d = '';
+  for (;;) {
+    const k = Math.min(1, side / Math.max(W, Hh)),
+      c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * k));
+    c.height = Math.max(1, Math.round(Hh * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#f4efe4';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(bm, 0, 0, c.width, c.height);
+    for (const q of [0.85, 0.75, 0.65]) {
+      d = c.toDataURL('image/jpeg', q);
+      if (d.length <= BMI_MAX) return { d, w0: W };
+    }
+    if (side <= 1024) return { d, w0: W };
+    side = Math.round(side * 0.75);
+  }
+}
 async function bmiFile(f) {
   BMI = null;
   $('bmi_apply').disabled = true;
-  if (!f || !/^image\/(png|jpeg|webp|gif)$/.test(f.type)) {
-    $('bmi_status').textContent = L2('Choose a JPEG, PNG or WebP picture.', 'Choisis une image JPEG, PNG ou WebP.');
+  if (!bmiIsPic(f)) {
+    $('bmi_status').textContent = L2('Choose a JPEG or PNG picture.', 'Choisis une image JPEG ou PNG.');
     return;
   }
   $('bmi_status').textContent = L2('Reading the picture…', "Lecture de l'image…");
   try {
-    const d = await imgFit(f, 3072),
+    const { d, w0 } = await bmiFit(f),
       im = new Image();
     im.src = d;
     await im.decode();
     BMI = { d, im, w: im.naturalWidth, h: im.naturalHeight, n: f.name.replace(/\.[^.]+$/, '').slice(0, 80) };
-    // a common guess: squares of about 70 to 140 px in exported maps
-    if (!(+$('bmi_cols').value > 0)) $('bmi_cols').value = Math.max(4, Math.min(64, Math.round(BMI.w / 100)));
+    // a common guess: squares of about 70 to 140 px in exported maps, counted on the picture as it was made
+    if (!(+$('bmi_cols').value > 0)) $('bmi_cols').value = Math.max(4, Math.min(128, Math.round(w0 / 100)));
     bmiPreview();
   } catch (e) {
     $('bmi_status').textContent = L2('This picture could not be read.', 'Impossible de lire cette image.');
   }
 }
+// a small picture for the list of maps
+function bmiThumb() {
+  const t = document.createElement('canvas'),
+    w = 240;
+  t.width = w;
+  t.height = Math.round((w * BMI.h) / BMI.w);
+  t.getContext('2d').drawImage(BMI.im, 0, 0, t.width, t.height);
+  return t.toDataURL('image/jpeg', 0.7);
+}
 async function bmiApply() {
-  if (!BMI || MP.role === 'player') return;
+  if (!BMI || MP.role === 'player' || MP.role === 'spec') return;
   const c = Math.max(1, Math.min(128, Math.round(+$('bmi_cols').value || 0))),
     r = bmiRows();
   if (Math.max(c, r) > 128) return;
+  if (BMI_LIST) return bmiToList(c, r);
   const id = tid();
   const okSave = await imgTx('readwrite', s => s.put({ id, k: 'bmap', n: BMI.n, d: BMI.d, t: Date.now() }));
   if (!okSave) {
@@ -19335,18 +19389,13 @@ async function bmiApply() {
   draw();
   let kept = false;
   if ($('bmi_keep').checked) {
-    const t = document.createElement('canvas'),
-      w = 240;
-    t.width = w;
-    t.height = Math.round((w * BMI.h) / BMI.w);
-    t.getContext('2d').drawImage(BMI.im, 0, 0, t.width, t.height);
     const l = memList();
     l.unshift({
       id: 'm' + Date.now().toString(36),
       n: BMI.n || L2('Battle map', 'Battlemap'),
       d: new Date().toISOString(),
       st: memStateNow(),
-      th: t.toDataURL('image/jpeg', 0.7),
+      th: bmiThumb(),
     });
     kept = memSave(l);
     if (kept && typeof renderMem === 'function') renderMem();
@@ -19358,6 +19407,58 @@ async function bmiApply() {
         'Battlemap importée et gardée dans « Cartes enregistrées ». Annuler est disponible.',
       )
     : L2('Battle map imported. Undo is available.', 'Battlemap importée. Annuler est disponible.');
+}
+// from My maps: the picture becomes a new saved map; the open map (maybe the players' scene) is not touched
+var BMI_LIST = false;
+async function bmiToList(c, r) {
+  const id = tid();
+  const okSave = await imgTx('readwrite', s => s.put({ id, k: 'bmap', n: BMI.n, d: BMI.d, t: Date.now() }));
+  if (!okSave) {
+    $('bmi_status').textContent = L2(
+      'The browser refused to store the picture (storage full or private browsing).',
+      "Le navigateur a refusé d'enregistrer l'image (stockage plein ou navigation privée).",
+    );
+    return;
+  }
+  MIMGD[id] = BMI.d;
+  const n = Math.max(c, r),
+    name = BMI.n || L2('Battle map', 'Battlemap'),
+    st = {
+      v: 2,
+      grid: 'square',
+      N: n,
+      H: encG(blank(n), 1),
+      F: encG(blank(n), 0),
+      scene: '',
+      tokens: [],
+      rot: 0,
+      bio,
+      ini: { o: [], cur: 0, round: 0 },
+      marks: [],
+      env: {},
+      objs: [],
+      tpls: [],
+      img: { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n },
+      fog: null,
+    },
+    l = memList();
+  l.unshift({ id: 'm' + Date.now().toString(36), n: name, d: new Date().toISOString(), st, th: bmiThumb() });
+  if (!memSave(l)) {
+    $('bmi_status').textContent = L2(
+      'The list of maps could not be saved.',
+      "La liste des cartes n'a pas pu être enregistrée.",
+    );
+    return;
+  }
+  if (typeof renderMem === 'function') renderMem();
+  BMI = null;
+  $('bmi_dialog').close();
+  memMsg(
+    L2(
+      `Map “${name}” added to My maps: open it from the list.`,
+      `Carte « ${name} » ajoutée à Mes cartes : ouvre-la depuis la liste.`,
+    ),
+  );
 }
 function bmiRemove() {
   if (!MIMG || MP.role === 'player') return;
@@ -19423,16 +19524,47 @@ function partyPlace() {
         )
       : L2(`${n} hero(es) placed.`, `${n} héros placé(s).`);
 }
-$('map_import_open').onclick = () => {
-  if (MP.role === 'player' || TABLE_DISPLAY || !document.body.classList.contains('mode-edit')) return;
+// the dialog lives in the scene's section: it moves to the page so that it also shows from the World tab
+document.body.append($('bmi_dialog'));
+// list: from My maps (a new saved map) rather than onto the open map (edit mode)
+function bmiOpen(list, file) {
+  if (MP.role === 'player' || MP.role === 'spec' || TABLE_DISPLAY) return;
+  BMI_LIST = !!list;
+  if (BMI_LIST) BMI = null;
   bmiLabels();
-  $('bmi_remove').hidden = !MIMG;
+  // style, not hidden: the dialog's own display rules win over [hidden]
+  $('bmi_remove').style.display = BMI_LIST || !MIMG ? 'none' : '';
+  $('bmi_keep').closest('label').style.display = BMI_LIST ? 'none' : '';
   if (!BMI) {
     $('bmi_apply').disabled = true;
     $('bmi_status').textContent = '';
+    $('bmi_cols').value = '';
+    $('bmi_canvas').getContext('2d').clearRect(0, 0, 420, 320);
   }
-  $('bmi_dialog').showModal();
+  if (!$('bmi_dialog').open) $('bmi_dialog').showModal();
+  if (file) bmiFile(file);
+}
+$('map_import_open').onclick = () => {
+  if (!document.body.classList.contains('mode-edit')) return;
+  bmiOpen(false);
 };
+for (const b of document.querySelectorAll('[data-bmi-list]')) b.addEventListener('click', () => bmiOpen(true));
+// a picture dropped on the import dialog, or on My maps
+function bmiDrop(el, list) {
+  el.addEventListener('dragover', e => {
+    if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+  });
+  el.addEventListener('drop', e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    e.preventDefault();
+    if (bmiIsPic(f)) bmiOpen(list === null ? BMI_LIST : list, f);
+    else if (list && typeof memImport === 'function') memImport(f);
+  });
+}
+bmiDrop($('bmi_dialog'), null);
+bmiDrop($('mem_dialog'), true);
+bmiDrop($('w_memcard'), true);
 $('bmi_file').onchange = e => bmiFile(e.target.files && e.target.files[0]);
 $('bmi_cols').oninput = bmiPreview;
 $('bmi_apply').onclick = bmiApply;
@@ -19527,6 +19659,8 @@ function memFileCheck(o) {
 async function memImport(file) {
   const no = () => memMsg(L2('This file is not a Luparis map.', "Ce fichier n'est pas une carte Luparis."));
   if (!file || MP.role === 'player' || MP.role === 'spec') return;
+  // a JPEG or PNG picked here is a battle map picture: it goes through the import dialog (squares to count)
+  if (typeof bmiIsPic === 'function' && bmiIsPic(file)) return bmiOpen(true, file);
   if (file.size > MEMF_MAX) return no();
   let o = null;
   try {
