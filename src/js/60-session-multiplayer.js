@@ -281,6 +281,7 @@ function mpState() {
     rolls: v.rolls,
     party: WST.party,
     shop: shopView(),
+    loot: lootView(),
     code: MP.code,
     ...(MP.backstage ? {} : { ink: inkPublic() }),
   };
@@ -415,6 +416,7 @@ function mpPushNow(syncConn = null) {
     rolls = JSON.stringify(RL.slice(0, 40)),
     party = JSON.stringify(WST.party),
     shop = JSON.stringify(shopView()),
+    loot = JSON.stringify(lootView()),
     prev = MP_SENT;
   const other =
     !prev ||
@@ -428,6 +430,7 @@ function mpPushNow(syncConn = null) {
     prev.rolls !== rolls ||
     prev.party !== party ||
     prev.shop !== shop ||
+    prev.loot !== loot ||
     JSON.stringify(prev.marks) !== JSON.stringify(cur.marks) ||
     JSON.stringify(prev.objs) !== JSON.stringify(cur.objs) ||
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
@@ -456,6 +459,7 @@ function mpPushNow(syncConn = null) {
   MP_SENT.rolls = rolls;
   MP_SENT.party = party;
   MP_SENT.shop = shop;
+  MP_SENT.loot = loot;
 }
 function mpPlayerSave() {
   if (!MP.me || MP.prole === 'spec') return;
@@ -709,6 +713,7 @@ function mpHostMsg(m, conn) {
   }
   if (m.type === 'hold') return holdHost(m, conn);
   if (m.type === 'shop') return shopHost(m, conn);
+  if (m.type === 'loot') return lootHost(m, conn);
   if (m.type === 'ink' || m.type === 'inkdel') return inkHost(m, conn);
   if (m.type === 'cur') return curHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
@@ -877,6 +882,11 @@ function mpClientMsg(m) {
     renderShop();
     return;
   }
+  if (m.type === 'lootr') {
+    lootMsg = typeof m.err === 'string' && m.err ? m.err.slice(0, 120) : L2('Taken.', 'Pris.');
+    renderLoot();
+    return;
+  }
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -995,6 +1005,7 @@ function mpClientMsg(m) {
   if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
   shopRecv(m.shop);
+  lootRecv(m.loot);
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
   if (CH.active && !CH.list.some(c => c.id === CH.active)) CH.active = null;
   C = CH.list.find(c => c.id === CH.active) || CH.list[0] || null;

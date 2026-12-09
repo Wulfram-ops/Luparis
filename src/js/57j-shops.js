@@ -167,6 +167,11 @@ function shopDeal(c, op, sid, iid, q) {
 function shopUndo() {
   const d = SHOPS.log[0];
   if (!d) return;
+  if (d.op === 'take' || d.op === 'share') {
+    SHOPS.log.shift();
+    lootUndo(d);
+    return lootDone();
+  }
   const c = CH.list.find(x => x.id === d.cid),
     s = shopById(d.sid),
     it = shopItem(d.iid);
@@ -263,7 +268,11 @@ ${
     .slice(0, 5)
     .map(d => {
       const c = CH.list.find(x => x.id === d.cid);
-      return `<li>${esc((c && c.name) || '?')} · ${d.op === 'buy' ? L2('bought', 'a acheté') : L2('sold', 'a vendu')} ${d.q} × ${esc(shopName(shopItem(d.iid)))} · ${moneyHtml(d.cost)}</li>`;
+      if (d.op === 'share')
+        return `<li>${L2('Coins shared', 'Pièces partagées')} · ${moneyHtml(d.cost)} × ${(d.ids || []).length}</li>`;
+      const verb =
+        { buy: L2('bought', 'a acheté'), sell: L2('sold', 'a vendu'), take: L2('took', 'a pris') }[d.op] || '';
+      return `<li>${esc((c && c.name) || '?')} · ${verb} ${d.q} × ${esc(shopName(shopItem(d.iid)))}${d.op === 'take' ? '' : ' · ' + moneyHtml(d.cost)}</li>`;
     })
     .join(
       '',

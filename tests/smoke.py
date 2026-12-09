@@ -606,6 +606,74 @@ def check_shops(browser, url: str) -> None:
     ctx.close()
 
 
+def check_loot(browser, url: str) -> None:
+    """WEB-020 (Fred, 9 December 2026): loot laid by hand or drawn from weighted tables, taken by the players, coins shared."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)
+    H("(lang = 'fr', applyLang(), 1)")
+    H("(() => { for (const [id, n] of [['lt-a', 'Aya'], ['lt-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); tokens.push({id: 'tk-' + id, x: 1, y: id === 'lt-a' ? 1 : 2, t: 'pj', cid: id, n: n[0], nm: n, esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}); } saveC(); save(); return 1; })()")
+    box = host.locator("#bt_box")
+    check("loot: the GM sees the Loot panel of the scene", host.locator("#play_pane_bt").is_visible())
+    box.locator("summary").click()
+    box.locator("[data-bt='tnew']").click()
+    box.locator("[data-bt='trow']").click()
+    box.locator("[data-btr='0'][data-f='iid']").select_option("pot-soin")
+    box.locator("[data-btr='0'][data-f='iid']").dispatch_event("change")
+    box.locator("#bt_tk").fill("3")
+    box.locator("#bt_tk").dispatch_event("change")
+    box.locator("#bt_lo").fill("10 po")
+    box.locator("#bt_lo").dispatch_event("change")
+    box.locator("#bt_hi").fill("10 po 1 pc")
+    box.locator("#bt_hi").dispatch_event("change")
+    box.locator("[data-bt='draw']").click()
+    check("loot: a table draw adds its items and coins between its bounds",
+          H("(() => { const c = lootOf().cur; return c.items.length === 1 && c.items[0].iid === 'pot-soin' && c.items[0].q === 3 && c.cu >= 100000 && c.cu <= 100001; })()") is True,
+          H("JSON.stringify(lootOf().cur)"))
+    H("(lootOf().cur.cu = 100001, renderLoot(), 1)")
+    box.locator("[data-bt='share']").click()
+    check("loot: the coins are shared in equal parts between the heroes at the table, the rest stays",
+          H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, invOf(CH.list.find(c => c.id === 'lt-b')).cu, lootOf().cur.cu].join()") == "50000,50000,1")
+    box.locator("[data-bt='undo']").click()
+    check("loot: a share can be cancelled", H("[invOf(CH.list.find(c => c.id === 'lt-a')).cu, lootOf().cur.cu].join()") == "0,100001")
+    # a player takes from the loot through the host
+    host.click('.tabs a[data-v="multijoueur"]')
+    host.locator("#mp_host").click()
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)
+    P(f"(lang = 'fr', applyLang(), rlOpen = false, rlRender(), mpJoin('{code}', {{me: 'lt-a', name: 'Aya'}}), 1)")
+    pl.wait_for_timeout(900)
+    check("loot: a player sees no Loot panel while it is hidden", not pl.locator("#play_pane_bt").is_visible())
+    H("(usGo('carte'), 1)")
+    host.locator("#bt_box [data-bt='open']").click()
+    pl.wait_for_timeout(900)
+    check("loot: the shown loot reaches the player, without the tables",
+          pl.locator("#play_pane_bt").is_visible() and P("LOOTV.items.length === 1 && LOOTV.items[0].q === 3 && !('tables' in LOOTV)") is True)
+    pl.locator("#bt_box [data-btake]").click()
+    pl.wait_for_timeout(900)
+    check("loot: a player takes one item: the host gives it and the loot goes down",
+          H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 1 and H("lootOf().cur.items[0].q") == 2
+          and P("invOf(CH.list.find(c => c.id === MP.me)).pot.soin") == 1 and "Aya prend 1 × Potion de soins" in H("RL[0].h"))
+    lid = H("lootOf().cur.items[0].id")
+    P(f"(mpSend({{type: 'loot', lid: '{lid}', q: 5, rid: 'x1'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), mpSend({{type: 'loot', lid: '{lid}', q: 1, rid: 'x2'}}), 1)")
+    pl.wait_for_timeout(700)
+    check("loot: never more than what is left, one answer per request", H("lootOf().cur.items[0].q") == 1 and H("invOf(CH.list.find(c => c.id === 'lt-a')).pot.soin") == 2)
+    host.locator("#bt_box [data-bt='open']").click()
+    pl.wait_for_timeout(700)
+    check("loot: hidden again, the player's panel goes away", not pl.locator("#play_pane_bt").is_visible())
+    check("loot: no page error", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def check_saved_maps(browser, url: str) -> None:
     """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -1905,6 +1973,7 @@ def run(chrome: str | None) -> None:
         check_player_modules(browser, url)
         check_money(browser, url)
         check_shops(browser, url)
+        check_loot(browser, url)
         check_map_files(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
