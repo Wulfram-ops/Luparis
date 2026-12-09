@@ -735,6 +735,30 @@ function tplTokens(T) {
     return false;
   });
 }
+// centre and radius of a token on screen, as drawTok0 draws it
+function tokDisc(k) {
+  const [vx, vy, hh, sc] = tokPlace(k),
+    [cx, cy] = scr(vx + 0.5, vy + 0.5, hh);
+  return [cx, cy, TW * 0.38 * (sc > 1 ? sc * 0.82 : sc)];
+}
+// WEB-008: every token caught in the template gets a ring of its colour (placed or still aimed)
+function tplRings(T, col) {
+  ctx.save();
+  ctx.lineWidth = Math.max(2, TW * 0.07);
+  ctx.setLineDash([Math.max(3, TW * 0.12), Math.max(2, TW * 0.08)]);
+  for (const k of tplTokens(T)) {
+    const [cx, cy, r] = tokDisc(k);
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 3, 0, 7);
+    ctx.stroke();
+    ctx.lineDashOffset = Math.max(2, TW * 0.08);
+    ctx.strokeStyle = `rgb(${col})`;
+    ctx.stroke();
+    ctx.lineDashOffset = 0;
+  }
+  ctx.restore();
+}
 function tplLabel(T) {
   const n = tplTokens(T).length;
   return `${tr(TPLK[T.k])} ${T.s} ft · ${n} ${L2(n === 1 ? 'target' : 'targets', n > 1 ? 'cibles' : 'cible')}`;
@@ -756,6 +780,7 @@ function drawTpl0(T, ghost) {
     poly(tileCorners(vx, vy, h), `rgba(${col},${ghost ? 0.2 : 0.3})`, `rgba(${col},.85)`, ghost ? 1 : 1.4);
   }
   if (T.x < 0 || T.y < 0 || T.x >= N || T.y >= N) return;
+  tplRings(T, col);
   const [cx, cy] = ctr(T);
   if (T.k === 'sphere') {
     const r = (T.s / 5) * TW * 0.72;

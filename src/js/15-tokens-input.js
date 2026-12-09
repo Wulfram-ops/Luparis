@@ -416,7 +416,8 @@ function tokCell(k, c) {
     }
   return bx === c.x && by === c.y;
 }
-function drawTokAt(k) {
+// where a token stands in view coordinates: centre of its footprint, height and scale
+function tokPlace(k) {
   const n = tfp(k);
   let sx = 0,
     sy = 0,
@@ -429,7 +430,10 @@ function drawTokAt(k) {
       hm = Math.max(hm, H[i][j]);
     }
   const hh = n === 1 && H[k.x][k.y] < 0 ? -0.5 : Math.max(hm, 0);
-  drawTok(k, sx / (n * n), sy / (n * n), hh, n === 1 && k.sz === 'T' ? 0.62 : n);
+  return [sx / (n * n), sy / (n * n), hh, n === 1 && k.sz === 'T' ? 0.62 : n];
+}
+function drawTokAt(k) {
+  drawTok(k, ...tokPlace(k));
 }
 function nextName(t) {
   const n = tokens.filter(k => k.t === t).length + 1;
