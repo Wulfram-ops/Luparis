@@ -526,6 +526,86 @@ def check_money(browser, url: str) -> None:
     ctx.close()
 
 
+def check_shops(browser, url: str) -> None:
+    """WEB-020 (Fred, 9 December 2026): the GM's catalogue and shops; players buy and sell, the host decides every deal."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)
+    H("(lang = 'fr', applyLang(), 1)")
+    H("(() => { const c = blankC(); c.id = 'shop-pj'; c.name = 'Brann'; invOf(c).cu = 30000; CH.list.push(c); saveC(); return 1; })()")
+    check("shops: the catalogue starts with the potions, armours and shields, without prices",
+          H("SHOPS.cat.some(x => x.ref === 'pot:soin') && SHOPS.cat.some(x => x.ref.startsWith('arm:')) && SHOPS.cat.every(x => x.p === 0)") is True)
+    box = host.locator("#mc_box")
+    check("shops: the GM sees the Merchant panel of the scene", host.locator("#play_pane_mc").is_visible())
+    box.locator("[data-mc='new']").click()
+    box.locator("#mc_name").fill("Échoppe de Lorna")
+    box.locator("#mc_name").dispatch_event("change")
+    box.locator("summary").click()
+    price = box.locator("[data-mccat='0'][data-f='p']")
+    price.fill("1 po 50 pa")
+    price.dispatch_event("change")
+    check("shops: a catalogue price is typed like the purse", H("SHOPS.cat[0].p") == 15000)
+    box.locator("#mc_add").select_option("pot-soin")
+    box.locator("[data-mc='add']").click()
+    box.locator("[data-mcst='0']").fill("2")
+    box.locator("[data-mcst='0']").dispatch_event("change")
+    box.locator("#mc_who").select_option("shop-pj")
+    box.locator("[data-mcq='bpot-soin']").fill("3")
+    box.locator("[data-mcbuy='pot-soin']").click()
+    check("shops: never more than the stock", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 30000 and "Stock" in box.locator(".mc-msg").inner_text())
+    box.locator("[data-mcq='bpot-soin']").fill("1")
+    box.locator("[data-mcbuy='pot-soin']").click()
+    check("shops: the GM sells to a hero: money out, potion in, stock down, noted in the Rolls",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 15000 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True
+          and "Brann achète 1 × Potion de soins" in H("RL[0].h"))
+    box.locator("[data-mc='undo']").click()
+    check("shops: the last deal can be cancelled",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 30000 && !v.pot.soin && SHOPS.list[0].stock[0].q === 2; })()") is True)
+    # a player buys and sells through the host
+    host.click('.tabs a[data-v="multijoueur"]')
+    host.locator("#mp_host").click()
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)
+    P(f"(lang = 'fr', applyLang(), mpJoin('{code}', {{me: 'shop-pj', name: 'Brann'}}), 1)")
+    pl.wait_for_timeout(900)
+    check("shops: a player sees no Merchant panel while no shop is open", not pl.locator("#play_pane_mc").is_visible())
+    host.click('.tabs a[data-v="monde"]')
+    H("(usGo('carte'), 1)")
+    host.locator("#mc_box [data-mc='open']").click()
+    pl.wait_for_timeout(900)
+    check("shops: an open shop reaches the player, with names and prices only",
+          pl.locator("#play_pane_mc").is_visible() and "Échoppe de Lorna" in pl.locator("#mc_box").inner_text()
+          and P("SHOPV.items.length === 1 && SHOPV.items[0].p === 15000 && !('cat' in SHOPV)") is True)
+    pl.locator("#mc_box [data-mcq='bpot-soin']").fill("2")
+    pl.locator("#mc_box [data-mcbuy='pot-soin']").click()
+    pl.wait_for_timeout(900)
+    check("shops: the player's purchase is decided by the host and comes back to the player",
+          H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 0
+          and P("(() => { const v = invOf(CH.list.find(c => c.id === MP.me)); return v.cu === 0 && v.pot.soin === 2; })()") is True)
+    P("(mpSend({type: 'shop', op: 'buy', sid: SHOPV.id, iid: 'pot-soin', q: 1, rid: 'same'}), mpSend({type: 'shop', op: 'buy', sid: SHOPV.id, iid: 'pot-soin', q: 1, rid: 'same'}), 1)")
+    pl.wait_for_timeout(700)
+    check("shops: no money, no stock, no double answer", H("invOf(CH.list.find(c => c.id === 'shop-pj')).pot.soin") == 2 and H("SHOPS.list[0].stock[0].q") == 0)
+    P("(rlOpen = false, rlRender(), 1)")  # the Rolls panel floats over the bottom of the side column
+    pl.locator("#mc_box [data-mcsell='pot-soin']").click()
+    pl.wait_for_timeout(900)
+    check("shops: selling gives back the buy-back rate (50 %) and puts the item back in stock",
+          H("(() => { const v = invOf(CH.list.find(c => c.id === 'shop-pj')); return v.cu === 7500 && v.pot.soin === 1 && SHOPS.list[0].stock[0].q === 1; })()") is True)
+    P("(() => { const c = CH.list.find(c => c.id === MP.me); invOf(c).cu = 999999; invOf(c).tx = 0; mpSendChar(); return 1; })()")
+    pl.wait_for_timeout(700)
+    check("shops: a sheet sent from before the last deal does not bring the old purse back", H("invOf(CH.list.find(c => c.id === 'shop-pj')).cu") == 7500)
+    check("shops: no page error", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def check_saved_maps(browser, url: str) -> None:
     """WEB-018 H: saving switches to the saved map; Update / Save a copy; "My maps" in the Play tab; picture cleanup."""
     ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
@@ -1824,6 +1904,7 @@ def run(chrome: str | None) -> None:
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
         check_money(browser, url)
+        check_shops(browser, url)
         check_map_files(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
