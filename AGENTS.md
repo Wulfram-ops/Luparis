@@ -108,6 +108,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - Rotation by quarter turns (`rot`), kept per player.
 - Play / Edit modes; the asset mover (`shift`); doors and levers that players can open; right-drag pans; wheel and keys zoom; no zoom, fit or quality buttons (Fred removed them).
 - Wounded monsters show a red ring and a drop of blood.
+- **Shared pencil** (`57h-ink.js`, WEB-008): the ✏ Pencil tool of Play mode (GM and players, never spectators) draws freehand strokes everyone sees. Points are kept in squares (`inkPt`/`inkScr`, any rotation); the host keeps `INK` per open map, checks players' strokes (`inkPts`, at most `INK_PTS` points, `INK_PER` strokes each, `INK_MAX` per map) and sends the whole list. Strokes are for the game only: never saved, never in undo or backups. Erase removes your own strokes; the GM's removes them all.
 - **Light lock on a dragged token** (`57g-hold.js`, WEB-005): whoever starts dragging a token holds it until release (at most `HOLD_TTL`, or until their tab leaves). The host decides (`holdHost`, `holdBlocks` refuses other players' moves); nobody else, the GM included, can grab it; everyone else sees « ✋ name » over it. Only ids and names travel, never a hidden token.
 - Area templates (circle, sphere, cone, line, cube) count their targets and ring every token they catch, placed or still being aimed (`tplRings`, WEB-008).
 - Map size up to 128×128 must stay in sync in multiplayer (messages are cut into 48 KB pieces).

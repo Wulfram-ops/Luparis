@@ -745,6 +745,7 @@ function drawOverlay() {
     poly(tileCorners(vx, vy, Math.max(H[hover.x][hover.y], 0)), 'rgba(192,112,58,.32)', '#c0703a', 2);
   }
   if (typeof drawTplGhost === 'function') drawTplGhost();
+  drawInkLive();
   if (typeof drawPlacePreview === 'function') drawPlacePreview();
   if (meas) drawMeas();
 }
@@ -1774,6 +1775,7 @@ function drawNow(partOk) {
   ctx.globalAlpha = 1;
   drawFloat();
   if (typeof drawTpls === 'function') drawTpls();
+  drawInks();
   drawMarks();
   drawFog();
   if (part) {

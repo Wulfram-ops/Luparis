@@ -719,6 +719,10 @@ cv.addEventListener('pointerdown', e => {
     tplClick(c);
     return;
   }
+  if (tool === 'ink' && e.button === 0 && c) {
+    if (inkDown(mx, my)) cv.setPointerCapture(e.pointerId);
+    return;
+  }
   // a player opens or closes a door, pulls a lever
   if (tool === 'move' && e.button === 0 && c && MP.role === 'player' && MP.prole !== 'spec' && tokAt(c) < 0) {
     const oi = objAt(c.x, c.y);
@@ -811,6 +815,7 @@ cv.addEventListener('pointermove', e => {
   const [mx, my] = pos(e),
     c = pick(mx, my);
   hover = c;
+  if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
     const k = [...held].pop();
     setH(c, KH[k]);
@@ -846,6 +851,7 @@ cv.addEventListener('pointermove', e => {
   else draw();
 });
 const end = () => {
+  if (inkUp()) return;
   if (drag !== null) setTimeout(draw, 0);
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);

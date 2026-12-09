@@ -553,6 +553,10 @@ function toolHint() {
       'Glisse un rectangle ou peins au pinceau pour révéler ou cacher. Les joueurs ne reçoivent rien de ce qui est sous le brouillard.',
     ],
     env: ['Paint a hazard with its DC.', 'Peins un danger avec son DD.'],
+    ink: [
+      'Draw on the scene: everyone sees it. Erase removes your strokes (the GM erases them all).',
+      'Dessine sur la scène : tout le monde le voit. Effacer retire tes traits (le MJ les efface tous).',
+    ],
     tpl: [
       'Circle, sphere, cube: one click. Cone, line: origin, then direction.',
       'Cercle, sphère, cube : un clic. Cône, ligne : origine, puis direction.',

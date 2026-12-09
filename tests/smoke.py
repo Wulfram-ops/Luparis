@@ -795,6 +795,40 @@ def check_two_screens(browser, url: str) -> None:
     first.wait_for_timeout(400)
     check("lock: once the GM lets go, the player can drag it again", first.evaluate(f"DBG(`holdFree({tok})`)") is True)
     host.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'hk1'), save()`)")
+    # WEB-008: shared annotations. The GM draws with the mouse, a player draws too; everyone sees both
+    host.evaluate("location.hash = '#carte'")
+    host.wait_for_timeout(300)
+    host.evaluate("DBG(`setMode('play'), setTool('ink')`)")
+    check("pencil: the tool and its Erase button show in Play", host.locator('#tools [data-t="ink"]').is_visible() and host.locator("#ink_clear").is_visible())
+    box = host.locator("#stage canvas").first.bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    host.mouse.move(cx - 60, cy)
+    host.mouse.down()
+    for i in range(1, 7):
+        host.mouse.move(cx - 60 + i * 20, cy + (i % 2) * 15)
+    host.mouse.up()
+    host.wait_for_timeout(300)
+    check("pencil: a mouse stroke becomes one GM stroke", host.evaluate("DBG(`inkShown().length === 1 && INK[0].by === '' && INK[0].p.length >= 4`)") is True)
+    first.wait_for_timeout(300)
+    check("pencil: the players receive the GM's stroke", first.evaluate("DBG(`INK.length === 1 && INK[0].by === ''`)") is True)
+    first.evaluate("location.hash = '#carte'")
+    first.wait_for_timeout(300)
+    first.evaluate("DBG(`inkDown(...scr(2, 2, 0)), inkMove(...scr(3, 2, 0)), inkMove(...scr(4, 3, 0)), inkUp()`)")
+    host.wait_for_timeout(400)
+    check("pencil: a player's stroke goes through the host, tagged with their character",
+          host.evaluate("DBG(`inkShown().filter(s => s.by === 'two-scr').length`)") == 1
+          and second.evaluate("DBG(`INK.length`)") == 2)
+    check("pencil: a stroke is kept in squares, whatever the rotation",
+          host.evaluate("DBG(`(()=>{const o=rot;try{const p=[2.5,3.25];return [0,1,2,3].every(r=>{rot=r;const q=inkPt(...inkScr(p));return Math.abs(q[0]-p[0])<0.02&&Math.abs(q[1]-p[1])<0.02})}finally{rot=o}})()`)") is True)
+    check("pencil: a broken stroke from a player is refused", host.evaluate("DBG(`inkPts([[1,1]]) === null && inkPts([[1,'x'],[2,2]]) === null`)") is True)
+    first.evaluate("DBG(`inkClear()`)")
+    host.wait_for_timeout(400)
+    check("pencil: a player's Erase removes only their strokes", host.evaluate("DBG(`inkShown().length === 1 && INK[0].by === ''`)") is True)
+    host.locator("#ink_clear").click()
+    first.wait_for_timeout(400)
+    check("pencil: the GM's Erase removes every stroke for everyone",
+          host.evaluate("DBG(`inkShown().length`)") == 0 and first.evaluate("DBG(`INK.length`)") == 0)
+    host.evaluate("DBG(`setTool('move')`)")
     # the active scene: backstage keeps the players on their scene while the GM prepares another one;
     # « Show the players » sends the open map and calls them to it
     HD = lambda js: host.evaluate("x => DBG(x)", js)  # noqa: E731

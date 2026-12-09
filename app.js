@@ -501,6 +501,8 @@ let N = 16,
   TPLS = [],
   TPLA = null,
   HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
+  INK = [], // WEB-008: shared annotations (57h-ink.js)
+  inkLive = null,
   ENV = {},
   CTX = null,
   CTXN = '',
@@ -1948,6 +1950,7 @@ function drawOverlay() {
     poly(tileCorners(vx, vy, Math.max(H[hover.x][hover.y], 0)), 'rgba(192,112,58,.32)', '#c0703a', 2);
   }
   if (typeof drawTplGhost === 'function') drawTplGhost();
+  drawInkLive();
   if (typeof drawPlacePreview === 'function') drawPlacePreview();
   if (meas) drawMeas();
 }
@@ -2977,6 +2980,7 @@ function drawNow(partOk) {
   ctx.globalAlpha = 1;
   drawFloat();
   if (typeof drawTpls === 'function') drawTpls();
+  drawInks();
   drawMarks();
   drawFog();
   if (part) {
@@ -5971,6 +5975,10 @@ cv.addEventListener('pointerdown', e => {
     tplClick(c);
     return;
   }
+  if (tool === 'ink' && e.button === 0 && c) {
+    if (inkDown(mx, my)) cv.setPointerCapture(e.pointerId);
+    return;
+  }
   // a player opens or closes a door, pulls a lever
   if (tool === 'move' && e.button === 0 && c && MP.role === 'player' && MP.prole !== 'spec' && tokAt(c) < 0) {
     const oi = objAt(c.x, c.y);
@@ -6063,6 +6071,7 @@ cv.addEventListener('pointermove', e => {
   const [mx, my] = pos(e),
     c = pick(mx, my);
   hover = c;
+  if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
     const k = [...held].pop();
     setH(c, KH[k]);
@@ -6098,6 +6107,7 @@ cv.addEventListener('pointermove', e => {
   else draw();
 });
 const end = () => {
+  if (inkUp()) return;
   if (drag !== null) setTimeout(draw, 0);
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
@@ -11459,6 +11469,8 @@ setTimeout(jrWake);
 // ---- 40-table.js
 Object.assign(T.en, {
   t_tpl: 'Zone',
+  t_ink: '✏ Pencil',
+  ink_clear: 'Erase',
   tpl_zones: 'Effect zones',
   mp_title: 'Multiplayer',
   map_templates: 'Map templates',
@@ -11557,6 +11569,8 @@ Object.assign(T.en, {
 });
 Object.assign(T.fr, {
   t_tpl: 'Zone',
+  t_ink: '✏ Crayon',
+  ink_clear: 'Effacer',
   tpl_zones: "Zones d'effet",
   mp_title: 'Multijoueur',
   map_templates: 'Modèles de cartes',
@@ -17235,6 +17249,10 @@ function toolHint() {
       'Glisse un rectangle ou peins au pinceau pour révéler ou cacher. Les joueurs ne reçoivent rien de ce qui est sous le brouillard.',
     ],
     env: ['Paint a hazard with its DC.', 'Peins un danger avec son DD.'],
+    ink: [
+      'Draw on the scene: everyone sees it. Erase removes your strokes (the GM erases them all).',
+      'Dessine sur la scène : tout le monde le voit. Effacer retire tes traits (le MJ les efface tous).',
+    ],
     tpl: [
       'Circle, sphere, cube: one click. Cone, line: origin, then direction.',
       'Cercle, sphère, cube : un clic. Cône, ligne : origine, puis direction.',
@@ -17966,7 +17984,7 @@ document.getElementById('img_card').addEventListener('contextmenu', e => {
 
 // ---- two modes on the map: Play (tokens, combat, zones) and Edit (terrain, objects, buildings)
 const MODE_T = {
-  play: ['move', 'measure', 'tpl', 'env'],
+  play: ['move', 'measure', 'tpl', 'ink', 'env'],
   edit: ['shift', 'up', 'down', 'flat', 'surf', 'env', 'obj', 'pref', 'mark', 'hide'],
 };
 function setMode(m, savePreference = true) {
@@ -19927,6 +19945,162 @@ function holdLabel(k, cx, cy, r) {
   ctx.fillText(tx, cx, y);
   ctx.restore();
 }
+// ---- 57h-ink.js
+// ---- WEB-008: shared annotations (« crayon d'annotation partagé », ROADMAP §2 « Carte de bataille »)
+// The ✏ Pencil tool draws freehand strokes on the scene; everyone at the table sees them. They belong to the
+// open map on the GM's side, live only for the game (never saved, never in undo) and go through the host, which
+// keeps the list and sends it whole. Erase removes your own strokes; the GM's Erase removes every stroke.
+// INK and inkLive live in 05-state.js: INK = [{ id, by: character id ('' = GM), m: map context (host only), p }].
+const INK_MAX = 200, // strokes on one map
+  INK_PER = 40, // strokes per player
+  INK_PTS = 400; // points per stroke
+const INK_COLS = ['#2b5c9c', '#3f7d3a', '#8a4fb0', '#b0662a', '#1f7f86', '#9c2f6b'];
+
+// screen position → point on the board, in squares (the same for every rotation)
+function inkPt(mx, my) {
+  const vx = (mx - ox) / TW,
+    vy = (my - oy) / TW,
+    p = [
+      [vx, vy],
+      [vy, N - vx],
+      [N - vx, N - vy],
+      [N - vy, vx],
+    ][rot] || [vx, vy];
+  return p.map(v => Math.round(Math.max(0, Math.min(N, v)) * 100) / 100);
+}
+function inkScr([x, y]) {
+  const v = [
+    [x, y],
+    [N - y, x],
+    [N - x, N - y],
+    [y, N - x],
+  ][rot] || [x, y];
+  return scr(v[0], v[1], 0);
+}
+function inkCol(by) {
+  if (!by) return '#8b1e12';
+  let h = 0;
+  for (const ch of String(by)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return INK_COLS[h % INK_COLS.length];
+}
+function inkKey() {
+  return CTX || '';
+}
+// a stroke as it may be kept: 2 to INK_PTS points inside the board
+function inkPts(p) {
+  if (!Array.isArray(p) || p.length < 2) return null;
+  const out = [];
+  for (const q of p.slice(0, INK_PTS)) {
+    if (!Array.isArray(q) || !Number.isFinite(+q[0]) || !Number.isFinite(+q[1])) return null;
+    out.push([
+      Math.max(0, Math.min(N, Math.round(+q[0] * 100) / 100)),
+      Math.max(0, Math.min(N, Math.round(+q[1] * 100) / 100)),
+    ]);
+  }
+  return out;
+}
+// the strokes everyone sees: those of the open map (the host's) or the list received from the host
+function inkShown() {
+  return MP.role === 'player' ? INK : INK.filter(s => s.m === inkKey());
+}
+function inkPublic() {
+  return inkShown().map(({ id, by, p }) => ({ id, by, p }));
+}
+function inkBroadcast() {
+  if (MP.role !== 'host' || MP.backstage) return;
+  mpSend({ type: 'ink', s: inkPublic() });
+}
+function inkKeep(by, p) {
+  const here = inkShown();
+  if (here.length >= INK_MAX || (by && here.filter(s => s.by === by).length >= INK_PER)) return false;
+  INK.push({ id: tid(), by, m: inkKey(), p });
+  return true;
+}
+function inkStroke(s, live) {
+  if (!s.p || s.p.length < 2) return;
+  const pts = s.p.map(inkScr);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2,
+      my = (pts[i][1] + pts[i + 1][1]) / 2;
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  ctx.lineTo(pts.at(-1)[0], pts.at(-1)[1]);
+  const w = Math.max(2, TW * 0.07);
+  ctx.strokeStyle = 'rgba(255,255,255,.8)';
+  ctx.lineWidth = w + 3;
+  ctx.stroke();
+  ctx.strokeStyle = inkCol(s.by);
+  ctx.globalAlpha = live ? 0.7 : 0.92;
+  ctx.lineWidth = w;
+  ctx.stroke();
+  ctx.restore();
+}
+function drawInks() {
+  for (const s of inkShown()) inkStroke(s);
+}
+function drawInkLive() {
+  if (inkLive) inkStroke({ by: MP.role === 'player' ? MP.me : '', p: inkLive.p }, true);
+}
+// pointer: start, extend and finish a stroke
+function inkDown(mx, my) {
+  if (MP.role === 'player' && (MP.prole === 'spec' || !MP.me)) return false;
+  inkLive = { p: [inkPt(mx, my)] };
+  return true;
+}
+function inkMove(mx, my) {
+  if (!inkLive) return false;
+  const q = inkPt(mx, my),
+    l = inkLive.p.at(-1);
+  if (Math.hypot(q[0] - l[0], q[1] - l[1]) >= 0.12 && inkLive.p.length < INK_PTS) inkLive.p.push(q);
+  return true;
+}
+function inkUp() {
+  if (!inkLive) return false;
+  const p = inkPts(inkLive.p);
+  inkLive = null;
+  if (p) {
+    if (MP.role === 'player') mpSend({ type: 'ink', p });
+    else if (inkKeep('', p)) inkBroadcast();
+  }
+  draw();
+  return true;
+}
+function inkClear() {
+  if (MP.role === 'player') {
+    if (MP.prole === 'spec') return;
+    INK = INK.filter(s => s.by !== MP.me);
+    mpSend({ type: 'inkdel' });
+  } else {
+    INK = INK.filter(s => s.m !== inkKey());
+    inkBroadcast();
+  }
+  draw();
+}
+// host: a player's stroke, or their « Erase »
+function inkHost(m, conn) {
+  if (!conn.me || conn.prole === 'spec') return;
+  if (m.type === 'inkdel') INK = INK.filter(s => !(s.by === conn.me && s.m === inkKey()));
+  else {
+    const p = inkPts(m.p);
+    if (!p || !inkKeep(conn.me, p)) return inkBroadcast();
+  }
+  inkBroadcast();
+  draw();
+}
+// player: the host's list
+function inkRecv(list) {
+  INK = (Array.isArray(list) ? list : [])
+    .slice(0, INK_MAX)
+    .map(s => s && { id: String(s.id || ''), by: String(s.by || ''), p: inkPts(s.p) })
+    .filter(s => s && s.p);
+  draw();
+}
+document.getElementById('ink_clear').addEventListener('click', inkClear);
 // ---- 58-mapgen.js
 // ---- a map from a sentence ("temple en ruines dans la forêt")
 // The sentence becomes a recipe (biome, scene, size, buildings, state, objects, hazards). Without an AI key the recipe
@@ -23200,6 +23374,7 @@ function mpShowScene() {
   MP.frozen = null;
   MP.sceneN = CTXN || '';
   mpPushNow();
+  inkBroadcast();
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
@@ -23214,6 +23389,7 @@ function mpState() {
     rolls: v.rolls,
     party: WST.party,
     code: MP.code,
+    ...(MP.backstage ? {} : { ink: inkPublic() }),
   };
 }
 // WebRTC drops messages that are too big (large maps, many characters): cut them into pieces
@@ -23553,7 +23729,7 @@ function mpHostMsg(m, conn) {
   if (conn.prole === 'spec') return;
   // backstage: the map the GM has open is not the players' scene; their map actions are refused and their
   // view is put back to the scene they see
-  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env'].includes(m.type)) {
+  if (MP.backstage && ['tokens', 'place', 'tpl', 'tpldel', 'obj', 'envarea', 'env', 'ink', 'inkdel'].includes(m.type)) {
     return mpSendRev(mpState(), conn);
   }
   if (m.type === 'create-char') {
@@ -23624,6 +23800,7 @@ function mpHostMsg(m, conn) {
     if (!id || conn.me !== id) return;
   }
   if (m.type === 'hold') return holdHost(m, conn);
+  if (m.type === 'ink' || m.type === 'inkdel') return inkHost(m, conn);
   // zones and effects laid by players: checked, tagged with their character, then shared
   if (m.type === 'tpl' && m.T && TPLC[m.T.k] && conn.me) {
     const T = m.T,
@@ -23780,6 +23957,7 @@ function mpClientMsg(m) {
     return;
   }
   if (m.type === 'hold') return holdRecv(m);
+  if (m.type === 'ink') return inkRecv(m.s);
   if (m.type === 'goscene') {
     sceneCall(typeof m.n === 'string' ? m.n.slice(0, 80) : '');
     return;
@@ -23895,6 +24073,7 @@ function mpClientMsg(m) {
   // the party's position on the world map is the GM's: every player sees the same flag
   WST.party = wGroups(m.party);
   wRender();
+  if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
   if (CH.active && !CH.list.some(c => c.id === CH.active)) CH.active = null;
@@ -23930,6 +24109,7 @@ function mpStop() {
   MP_SENT = null;
   HOLD.clear();
   clearTimeout(holdTimer);
+  INK = [];
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
   setTimeout(() => {
