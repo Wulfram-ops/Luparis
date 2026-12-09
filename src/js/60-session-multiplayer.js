@@ -561,10 +561,7 @@ function cleanProgression(incoming, current) {
     if (!integer(incoming.apex, 0, Math.max(current.apex || 0, tierLimit))) return null;
     patch.apex = incoming.apex;
   }
-  if (incoming.dv != null) {
-    if (![6, 8, 10, 12].includes(incoming.dv)) return null;
-    patch.dv = incoming.dv;
-  }
+  // hit dice no longer exist (Fred, 9 December): an incoming dv is ignored
   if (incoming.prof != null) {
     const p = incoming.prof;
     if (!integer(p.arm, 0, 3) || ![0, 1, false, true].includes(p.shd)) return null;
@@ -821,7 +818,7 @@ function mpHostMsg(m, conn) {
       syncCells(next);
       CH.list[i] = next;
       if (C && C.id === m.c.id) C = next;
-      // Recompute placed character tokens after changing their stats or hit die.
+      // Recompute placed character tokens after changing their stats.
       const d = derived(next);
       for (const k of tokens) {
         if (k.cid !== next.id) continue;

@@ -538,7 +538,7 @@ body.mode-edit:not(.mp-player) .map-edit-action{display:inline-flex}
 #play_workspace .hsel{flex-direction:row;align-items:center;gap:6px;padding:0;color:var(--muted);font-size:13px}
 #play_workspace .hside .hsel select{flex:1;min-height:30px}
 .play-combat-stats,.play-resources{display:grid;gap:5px}
-.play-combat-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.play-combat-stats{grid-template-columns:repeat(auto-fit,minmax(4.8em,1fr))}
 .play-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 3px;background:var(--panel)}
 .play-stat b,.play-resources .htrk b{font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums}
 .play-stat span,.play-stat small,.play-resources .htrk small{color:var(--muted);font-size:12px}

@@ -14,7 +14,7 @@ Source : https://luparis.fr/rules/en.html — text generated for AI assistants.
 
 #### Damage and boxes
 
-Below Minor: 0 boxes, but 1 Stamina (wear). Minor to Major: 1. Major: 2. Severe: 3.
+Below Minor: 0 boxes, but the damage adds to wear (total ≥ Major: 1 box). Minor to Major: 1. Major: 2. Severe: 3.
 
 At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before thresholds.
 
@@ -22,7 +22,7 @@ At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before 
 
 **Evasion** = 10 + Physical Finesse (armor cap) + shield.
 
-**Shield**: +1 to +3 Evasion depending on its size, no roll. Large shields cap Finesse like armor and allow Intercept.
+**Shield**: light, +1 or +2 Evasion; heavy, +2 or +3 armor value, caps Finesse like armor and allows Intercept.
 
 #### Effects and maneuvers
 
@@ -68,8 +68,6 @@ Example: an Aegis mage who projects an imposing aura during a negotiation uses S
 
 There are no classes. Each character spends XP on the schools of magic, weapon masteries and stats they want. Their stats tell their life story, whatever their people: no race gives a bonus.
 
-Everyone starts with a d6 hit die, then buys d8, d10 and d12 with XP.
-
 **Speed:** 6 tiles (30 ft) per turn. The Fleet-footed talent adds 2 tiles per rank (2 ranks, 40 XP each). Heavy armor costs 2 tiles.
 
 ### XP costs (v0.4)
@@ -83,11 +81,10 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 | Armor training: light, medium, heavy | 20, 40, 80 | 140 |
 | Shield training | 40 | 40 |
 | Tier in a discipline (school, weapon family or Apex), 1 to 5 | 40, 80, 160, 240, 320 | 840 |
-| Hit die d8, d10, d12 | 80, 160, 240 | 480 |
 
 **Armor and shield training:** like proficiencies in D&D. Wearing armor you are not trained for gives no armor value (your thresholds are those of an unarmored body) and −2 Evasion. A shield without training gives no bonus. Medium armor needs light training first, heavy armor needs medium.
 
-**Specialization:** your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix and a d8; a tank who takes the d12 settles for Tier 5 and Tier 3.
+**Specialization:** your disciplines are ranked by Tier. The highest costs normal price, the 2nd ×1.5, the 3rd ×2, every further one ×3. At level 20 (2,000 XP), that buys one discipline at Tier 5 and a second at Tier 4, with the matrix; a tank who raises Physical Resilience settles for Tier 5 and Tier 3.
 
 **Tier gates:** Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.
 
@@ -95,7 +92,7 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 
 Armor Class is gone. The attacker rolls d20 + bonus against the target's **Evasion**. On a hit, **armor** decides how much the blow costs.
 
-**Evasion = 10 + Physical Finesse (capped by armor) + shield + other bonuses.Armor value = the armor's base AC in D&D − 10.** It sets the Minor threshold and adds to the Major and Severe thresholds.
+**Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.Armor value = the armor's base AC in D&D − 10, + heavy shield.** It sets the Minor threshold and adds to the Major and Severe thresholds.
 
 | Armor | Category | Finesse in Evasion | Value |
 |---|---|---|---|
@@ -111,15 +108,15 @@ Armor Class is gone. The attacker rolls d20 + bonus against the target's **Evasi
 
 ### Shields
 
-A shield adds its bonus to Evasion, with no roll. The bigger it is, the more it protects and the more it gets in the way: large shields cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.
+A light shield adds its bonus to Evasion: it parries. A heavy shield adds its bonus to the armor value, so to all three thresholds: it absorbs. Heavy shields also cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.
 
-| Shield | Evasion | Finesse cap | Special |
+| Shield | Bonus | Finesse cap | Special |
 |---|---|---|---|
-| Buckler | +1 | — | Against melee only. Hand almost free: you can cast or hold an item |
-| Small shield | +1 | — | Light: no drawback, even to swim, climb or hide |
-| Heater shield | +2 | — | The standard shield |
-| Large shield | +3 | +2 | Intercept; disadvantage on Stealth |
-| Tower shield | +3 | +1 | Intercept; Plant it (bonus action): cover for you and one ally behind; speed −10 ft (3 m) while carried |
+| Buckler (light) | +1 Evasion | — | Against melee only. Hand almost free: you can cast or hold an item |
+| Small shield (light) | +1 Evasion | — | Light: no drawback, even to swim, climb or hide |
+| Heater shield (light) | +2 Evasion | — | The standard shield |
+| Large shield (heavy) | +2 armor | +2 | Intercept; disadvantage on Stealth |
+| Tower shield (heavy) | +3 armor | +1 | Intercept; Plant it (bonus action): cover for you and one ally behind; speed −10 ft (3 m) while carried |
 
 **Intercept (reaction):** when an adjacent ally is attacked, the attack targets your Evasion instead of theirs; if it hits, you take the blow. Once per round; each extra Intercept costs 1 Stamina.
 
@@ -129,33 +126,32 @@ There are no more hit points to subtract. Compare a blow's damage to the target'
 
 | Damage of the blow | Boxes lost |
 |---|---|
-| Below the Minor threshold | 0 (but wear applies) |
+| Below the Minor threshold | 0, but the damage adds to wear |
 | From Minor to Major | 1 |
 | Major or more | 2 |
 | Severe or more | 3 |
 
+Everything can be worked out in your head, with no hit die (decision of 9 December 2026):
+
 - **Minor threshold** = armor value
 
-- **Base** = maximum hit die value + level + Physical Resilience modifier
+- **Major threshold** = 6 + Physical Resilience + armor value
 
-- **Major threshold** = Base + armor value
+- **Severe threshold** = 1.5 × Major, rounded down
 
-- **Severe threshold** = 2 × Base + armor value
+- **Vitality boxes** = 2 + Physical Resilience + level ÷ 2 (rounded down)
 
-- **Vitality boxes** = 1 + (level × hit die ÷ 12), rounded up
+| Example | Major | Severe | Boxes |
+|---|---|---|---|
+| Mage, level 1, Physical Resilience 0, no armor | 6 | 9 | 2 |
+| Duelist, level 5, Physical Resilience +2, studded leather | 10 | 15 | 6 |
+| Tank, level 10, Physical Resilience +5, plate | 19 | 28 | 12 |
 
-| Level | d6 | d8 | d10 | d12 |
-|---|---|---|---|---|
-| 1 | 2 | 2 | 2 | 2 |
-| 5 | 4 | 5 | 6 | 6 |
-| 10 | 6 | 8 | 10 | 11 |
-| 20 | 11 | 15 | 18 | 21 |
-
-**Wear:** a blow stopped by armor costs no box, but it costs 1 Stamina. When Stamina is empty, each stopped blow costs a box. Nobody is invincible against numbers.
+**Wear:** a blow stopped by armor (below the Minor threshold) costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Major 19, stopped blows of 6, 7 and 8 make 21: 1 box, 2 left over. Nobody is invincible against numbers.
 
 **At 0 boxes:** the character falls unconscious and makes death saving throws, as in D&D.
 
-Calibration: at every level tested (1, 5 and 10), a character drops after as many attacks as in D&D, within 10%.
+Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1.2 to 1.4 times as many as a barbarian.
 
 ## 5. Mastery and magic
 
@@ -188,12 +184,12 @@ You buy one mastery per weapon family; it covers every weapon of that family. Th
 | Family | Examples | Special |
 |---|---|---|
 | Cutting weapons | Sword, axe, sabre, scimitar | **Sweep:** once per turn on a hit, a second enemy adjacent to the target and within reach may take half the weapon damage (rounded down), if the same attack also meets its Evasion. Infusions and maneuvers are not duplicated. |
-| Thrusting weapons | Rapier, dagger, shortsword, estoc | **Weak point:** if your attack exceeds the target’s Evasion by at least 5, add one weapon die to damage. This additional die is not doubled on a critical hit. |
+| Thrusting weapons | Rapier, dagger, shortsword, estoc | **Weak point:** if your attack exceeds the target’s Evasion by at least 5, add your Tier in the family to damage (+1 at Tier 1, +5 at Tier 5). This bonus is not doubled on a critical hit. |
 | Blunt weapons | Mace, hammer, flail, staff | **Armor break:** ignore up to 2 armor value, to a minimum of 0. Reduce the Minor, Major and Severe thresholds by that amount for this strike only. |
 | Polearms | Spear, halberd, glaive, pike | Proposal: reach, strikes at 10 ft (3 m) |
 | Ranged and thrown weapons | Bow, crossbow, javelin, sling | Ranged attacks |
-| Martial arts | Fists, feet, knees, elbows | Uses Physical Finesse. d6 with one hand busy, d8 with both hands free. Proposal: cannot be disarmed, and grabbing or tripping needs no weapon |
-| Natural weapons | Claws, fangs, horns, tail | Uses Physical Power. The die depends on the natural weapon's size, not on hands: small d6, medium d8, large d10, huge d12. Cannot be disarmed; tied to the people or a transformation |
+| Martial arts | Fists, feet, knees, elbows | No set cell: the gesture picks it (Physical Power to hit hard, Physical Finesse to aim). d6 with one hand busy, d8 with both hands free. Proposal: cannot be disarmed, and grabbing or tripping needs no weapon |
+| Natural weapons | Claws, fangs, horns, tail | No set cell: the gesture picks it, as for martial arts. The die depends on the natural weapon's size, not on hands: small d6, medium d8, large d10, huge d12. Cannot be disarmed; tied to the people or a transformation |
 
 | Size | Die |
 |---|---|
@@ -249,7 +245,7 @@ Stamina is the body's exhaustion, as Mana is the mind's. It refills completely o
 |---|---|---|---|---|---|
 | Stamina gained (total) | 1 | 3 | 7 | 12 | 18 |
 
-**Stamina pays for:** martial maneuvers, Intercepts beyond the first, wear, and an extra action on your turn (3 Stamina, for everyone). **It never pays** for spell effects.
+**Stamina pays for:** martial maneuvers, Intercepts beyond the first, and an extra action on your turn (3 Stamina, for everyone). **It never pays** for spell effects.
 
 | Maneuver | Value |
 |---|---|
@@ -317,11 +313,11 @@ The entity is yours to name: Asmodeus, the Queen of Thorns, a drowned god of Lup
 
 ### Expertise
 
-Pick a precise field: lockpicking, tracking, herbalism, the history of Luparis, sailing… Your checks in that field add +2, +4 then +6 (ranks 1 to 3, for 20, 40 then 80 XP). Buy it for as many fields as you like. It is the answer to "how good is my character at this", outside combat.
+Pick a precise field: lockpicking, tracking, herbalism, the history of Luparis, sailing… Your checks in that field add +2, +4 then +6 (ranks 1 to 3, for 20, 40 then 80 XP). Buy it for as many fields as you like. It is the answer to "how good is my character at this", outside combat. **At creation, two Expertise fields at rank 1 are free** (like the two skills of a D&D background): their 40 XP are not counted.
 
 ## 8. Rolls, DCs and conditions
 
-- **Attack roll** = d20 + cell modifier, against Evasion. **Damage** = Mastery dice + the modifier of that same cell. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.
+- **Attack roll** = d20 + cell modifier, against Evasion. **Damage** = Mastery dice + the modifier of that same cell. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting; martial arts and natural weapons suggest none. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.
 
 - **Spell or maneuver DC** = 8 + modifier of the cell used + Tier.
 
@@ -385,7 +381,7 @@ A condition lasts until the end of the target's next turn. With Persistence, the
 
 ## 9. Healing and rest
 
-You recover in three ways: rest, consumables and magic. D&D hit dice are no longer spent to heal; they only set thresholds and boxes.
+You recover in three ways: rest, consumables and magic. D&D hit dice are gone: Physical Resilience and level set thresholds and boxes.
 
 ### Rest
 

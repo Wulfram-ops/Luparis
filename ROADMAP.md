@@ -41,6 +41,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 | 4 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL : `llms.txt`, `ai/` faits | §1.5, §4 |
 | 5 | WEB-014 | Accessibilité, performance, dette technique | maintenance | PARTIEL : code mort isométrique retiré (1er déc.) ; panneau du pion de monstre = attaques Luparis (3 déc.) ; dégâts « en plus » du pion = fiche (3 déc.) ; menu du clic droit lisible en thème sombre, bandeau de gauche redimensionnable et sans ascenseur (5 déc.) | §2, §3 |
 | 5 | WEB-015 | Discord et intégrations | maintenance | PARTIEL : miroir du chat | `AGENTS.md` |
+| — | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.), pour un jour ; rien à concevoir avant qu'il le demande | À FAIRE | — |
 
 **Prochaines tâches conseillées** (rien n'empêche de les mener en parallèle) : WEB-001 (reporter WEB-R-001), WEB-003 lot D, WEB-006 (carte et fiche séparées) conçu avec WEB-007, WEB-005 (deuxième onglet d'un même joueur).
 

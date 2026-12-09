@@ -31,6 +31,23 @@ RULES = ROOT / "foundry" / "luparis-playtest" / "rules.json"
 SHARED_SCHOOLS = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", "harmonie"}
 
 
+# hero.*: free Expertise fields, Major = majorBase + Physical Resistance + armor, Severe = Major × severePct / 100
+# (rounded down), Vitality boxes = boxesBase + Physical Resistance + level / 2 (Fred, 9 December 2026)
+HERO_LIMITS = {"freeExpertise": (0, 4), "majorBase": (0, 20), "severePct": (100, 300), "boxesBase": (1, 10)}
+HERO_DEFAULT = {"freeExpertise": 0, "majorBase": 6, "severePct": 150, "boxesBase": 2}
+
+
+def valid_hero(hero) -> bool:
+    """Character-creation rules shared with Foundry (rules 0.1.3); older feeds have none."""
+    if hero is None:
+        return True
+    return (
+        isinstance(hero, dict)
+        and set(hero) <= set(HERO_LIMITS)
+        and all(type(v) is int and HERO_LIMITS[k][0] <= v <= HERO_LIMITS[k][1] for k, v in hero.items())
+    )
+
+
 def site_rules() -> dict:
     """Read the same wire format accepted by the installed Foundry playtest."""
     rules = json.loads(RULES.read_text(encoding="utf-8"))
@@ -45,6 +62,7 @@ def site_rules() -> dict:
         or type(rules.get("feetPerCell")) is not int or rules["feetPerCell"] != 5
         or not isinstance(dice, dict) or set(dice) != SHARED_SCHOOLS
         or any(type(n) is not int or n not in (4, 6, 8, 10, 12) for n in dice.values())
+        or not valid_hero(rules.get("hero"))
     ):
         sys.exit("Invalid Luparis rules feed")
     cur = rules.get("currency")
@@ -77,10 +95,12 @@ def build_app() -> str:
     rules = site_rules()
     meta = json.dumps({k: rules[k] for k in ("version", "base")}, separators=(",", ":"), sort_keys=True)
     dice = json.dumps(rules["spellDice"], separators=(",", ":"), sort_keys=True)
+    hero = json.dumps({**HERO_DEFAULT, **(rules.get("hero") or {})}, separators=(",", ":"), sort_keys=True)
     cur = json.dumps(rules["currency"], separators=(",", ":"), sort_keys=True, ensure_ascii=False)
     return (
         f"{HEADER}{import_line}const RULES_META = Object.freeze({meta});\n"
-        f"const SDIE = Object.freeze({dice});\nconst CUR = Object.freeze({cur});\n{prelude}{{\n{body}}}\n"
+        f"const SDIE = Object.freeze({dice});\nconst HERO = Object.freeze({hero});\n"
+        f"const CUR = Object.freeze({cur});\n{prelude}{{\n{body}}}\n"
     )
 
 

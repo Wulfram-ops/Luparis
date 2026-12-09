@@ -14,7 +14,7 @@ Source : https://luparis.fr/rules/fr.html — texte généré pour les assistant
 
 #### Dégâts et cases
 
-Sous le Mineur : 0 case, mais 1 Souffle (usure). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.
+Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Majeur : 1 case). Du Mineur au Majeur : 1. Majeur : 2. Sévère : 3.
 
 À 0 case : inconscient, jets contre la mort. Résistance et vulnérabilité s'appliquent avant les seuils.
 
@@ -22,7 +22,7 @@ Sous le Mineur : 0 case, mais 1 Souffle (usure). Du Mineur au Majeur : 1. Majeur
 
 **Esquive** = 10 + Finesse physique (plafond de l'armure) + bouclier.
 
-**Bouclier** : +1 à +3 d'Esquive selon sa taille, sans jet. Les grands boucliers plafonnent la Finesse comme une armure et permettent l'Interception.
+**Bouclier** : léger, +1 ou +2 d'Esquive ; lourd, +2 ou +3 de valeur d'armure, plafonne la Finesse comme une armure et permet l'Interception.
 
 #### Effets et manœuvres
 
@@ -68,8 +68,6 @@ Exemple : un mage de l'Égide qui projette une aura imposante pendant une négoc
 
 Il n'y a pas de classes. Chaque personnage achète en XP les écoles de magie, les maîtrises d'armes et les stats qu'il veut. Ses statistiques racontent son vécu, quel que soit son peuple : aucune race ne donne de bonus.
 
-Tout le monde commence avec un dé de vie d6. On achète ensuite d8, d10 puis d12 avec de l'XP.
-
 **Déplacement :** 6 cases (30 pieds) par tour. Le talent Pas rapide ajoute 2 cases par rang (2 rangs, 40 XP chacun). Une armure lourde retire 2 cases.
 
 ### Barème d'XP (v0.4)
@@ -83,11 +81,10 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 | Entraînement aux armures : légères, intermédiaires, lourdes | 20, 40, 80 | 140 |
 | Entraînement aux boucliers | 40 | 40 |
 | Tier d'une discipline (école, famille d'armes ou Apex), de 1 à 5 | 40, 80, 160, 240, 320 | 840 |
-| Dé de vie d8, d10, d12 | 80, 160, 240 | 480 |
 
 **Entraînement aux armures et aux boucliers :** comme les maîtrises de D&D. Porter une armure sans l'entraînement correspondant ne donne aucune valeur d'armure (les seuils sont ceux d'un corps sans armure) et −2 à l'Esquive. Un bouclier sans entraînement ne donne aucun bonus. Les armures intermédiaires demandent d'abord l'entraînement léger, les lourdes l'intermédiaire.
 
-**Spécialisation :** les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice et un d8 ; un tank qui prend le d12 se contente d'un Tier 5 et d'un Tier 3.
+**Spécialisation :** les disciplines sont classées par Tier. La plus haute coûte le prix normal, la 2e ×1,5, la 3e ×2, toutes les suivantes ×3. Au niveau 20 (2 000 XP), cela permet une discipline au Tier 5 et une deuxième au Tier 4, avec la matrice ; un tank qui pousse sa Résistance physique se contente d'un Tier 5 et d'un Tier 3.
 
 **Paliers de Tier :** Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17, comme les grands paliers de D&D.
 
@@ -95,7 +92,7 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 
 La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive** de la cible. S'il touche, l'**armure** détermine combien le coup coûte.
 
-**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10.** Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.
+**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.** Elle fixe le seuil Mineur et s'ajoute aux seuils Majeur et Sévère.
 
 | Armure | Catégorie | Finesse dans l'Esquive | Valeur |
 |---|---|---|---|
@@ -111,15 +108,15 @@ La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive*
 
 ### Boucliers
 
-Le bouclier ajoute son bonus à l'Esquive, sans jet. Plus il est grand, plus il protège, mais plus il gêne : les grands boucliers plafonnent la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.
+Un bouclier léger ajoute son bonus à l'Esquive : il pare. Un bouclier lourd ajoute son bonus à la valeur d'armure, donc aux trois seuils : il encaisse. Les boucliers lourds plafonnent aussi la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.
 
-| Bouclier | Esquive | Plafond de Finesse | Particularité |
+| Bouclier | Bonus | Plafond de Finesse | Particularité |
 |---|---|---|---|
-| Bocle | +1 | — | Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet |
-| Rondache | +1 | — | Léger : aucun malus, même pour nager, grimper ou se cacher |
-| Écu | +2 | — | Le bouclier standard |
-| Grand bouclier | +3 | +2 | Interception ; désavantage en Discrétion |
-| Pavois | +3 | +1 | Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte |
+| Bocle (léger) | +1 Esquive | — | Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet |
+| Rondache (léger) | +1 Esquive | — | Léger : aucun malus, même pour nager, grimper ou se cacher |
+| Écu (léger) | +2 Esquive | — | Le bouclier standard |
+| Grand bouclier (lourd) | +2 armure | +2 | Interception ; désavantage en Discrétion |
+| Pavois (lourd) | +3 armure | +1 | Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte |
 
 **Interception (réaction) :** quand un allié adjacent est attaqué, l'attaque vise ton Esquive à la place de la sienne ; si elle touche, c'est toi qui encaisses. Une fois par round ; chaque Interception de plus coûte 1 Souffle.
 
@@ -129,33 +126,32 @@ Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup 
 
 | Dégâts du coup | Cases perdues |
 |---|---|
-| Sous le seuil Mineur | 0 (mais l'usure s'applique) |
+| Sous le seuil Mineur | 0, mais les dégâts s'ajoutent à l'usure |
 | Du Mineur au Majeur | 1 |
 | Majeur ou plus | 2 |
 | Sévère ou plus | 3 |
 
+Tout se calcule de tête, sans dé de vie (décision du 9 décembre 2026) :
+
 - **Seuil Mineur** = valeur d'armure
 
-- **Base** = valeur maximale du dé de vie + niveau + mod. de Résistance physique
+- **Seuil Majeur** = 6 + Résistance physique + valeur d'armure
 
-- **Seuil Majeur** = Base + valeur d'armure
+- **Seuil Sévère** = 1,5 × Majeur, arrondi à l'inférieur
 
-- **Seuil Sévère** = 2 × Base + valeur d'armure
+- **Cases de Vitalité** = 2 + Résistance physique + niveau ÷ 2 (arrondi à l'inférieur)
 
-- **Cases de Vitalité** = 1 + (niveau × dé de vie ÷ 12), arrondi au supérieur
+| Exemple | Majeur | Sévère | Cases |
+|---|---|---|---|
+| Mage, niveau 1, Résistance physique 0, sans armure | 6 | 9 | 2 |
+| Bretteur, niveau 5, Résistance physique +2, cuir clouté | 10 | 15 | 6 |
+| Tank, niveau 10, Résistance physique +5, harnois | 19 | 28 | 12 |
 
-| Niveau | d6 | d8 | d10 | d12 |
-|---|---|---|---|---|
-| 1 | 2 | 2 | 2 | 2 |
-| 5 | 4 | 5 | 6 | 6 |
-| 10 | 6 | 8 | 10 | 11 |
-| 20 | 11 | 15 | 18 | 21 |
-
-**Usure :** un coup arrêté par l'armure ne coûte pas de case, mais il coûte 1 Souffle. Quand le Souffle est vide, chaque coup arrêté coûte une case. Personne n'est invincible face au nombre.
+**Usure :** un coup arrêté par l'armure (sous le seuil Mineur) ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Majeur 19, des coups arrêtés de 6, 7 et 8 font 21 : 1 case, il reste 2. Personne n'est invincible face au nombre.
 
 **À 0 case :** le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.
 
-Calibrage : à tous les niveaux testés (1, 5 et 10), un personnage tombe après autant d'attaques que dans D&D, à 10 % près.
+Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1,2 à 1,4 fois plus qu'un barbare.
 
 ## 5. Maîtrise et magie
 
@@ -188,12 +184,12 @@ On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes d
 | Famille | Exemples | Particularité |
 |---|---|---|
 | Armes de taille | Épée, hache, sabre, cimeterre | **Balayage :** une fois par tour, si tu touches, un second ennemi adjacent à la cible et à portée peut subir la moitié des dégâts de l’arme (arrondie à l’inférieur), si le même jet atteint aussi son Esquive. Les infusions et manœuvres ne sont pas dupliquées. |
-| Armes d'estoc | Rapière, dague, épée courte, estoc | **Point faible :** si ton jet d’attaque dépasse l’Esquive de la cible d’au moins 5, ajoute un dé de l’arme aux dégâts. Ce dé supplémentaire n’est pas doublé sur un critique. |
+| Armes d'estoc | Rapière, dague, épée courte, estoc | **Point faible :** si ton jet d’attaque dépasse l’Esquive de la cible d’au moins 5, ajoute ton Tier dans la famille aux dégâts (+1 au Tier 1, +5 au Tier 5). Ce bonus n’est pas doublé sur un critique. |
 | Armes contondantes | Masse, marteau, fléau, bâton | **Fracassement :** ignore jusqu’à 2 points de valeur d’armure, sans descendre sous 0. Les seuils Mineur, Majeur et Sévère sont réduits de cette même valeur pour ce coup uniquement. |
 | Armes d'hast | Lance, hallebarde, glaive, pique | Proposition : allonge, frappe à 10 pieds (3 m) |
 | Armes de tir et de jet | Arc, arbalète, javelot, fronde | Frappe à distance |
-| Arts martiaux | Poings, pieds, genoux, coudes | Utilise la Finesse physique. d6 avec une main occupée, d8 mains libres. Proposition : impossible à désarmer, et saisir ou renverser ne demande pas d'arme |
-| Armes naturelles | Griffes, crocs, cornes, queue | Utilise la Puissance physique. Le dé dépend de la taille de l'arme naturelle, pas des mains : petite d6, moyenne d8, grande d10, énorme d12. Impossible à désarmer ; liée au peuple ou à une transformation |
+| Arts martiaux | Poings, pieds, genoux, coudes | Aucune case imposée : le geste choisit la case (Puissance physique pour frapper fort, Finesse physique pour viser). d6 avec une main occupée, d8 mains libres. Proposition : impossible à désarmer, et saisir ou renverser ne demande pas d'arme |
+| Armes naturelles | Griffes, crocs, cornes, queue | Aucune case imposée : le geste choisit la case, comme pour les arts martiaux. Le dé dépend de la taille de l'arme naturelle, pas des mains : petite d6, moyenne d8, grande d10, énorme d12. Impossible à désarmer ; liée au peuple ou à une transformation |
 
 | Gabarit | Dé |
 |---|---|
@@ -249,7 +245,7 @@ Le Souffle est l'épuisement du corps, comme le Mana est celui de l'esprit. Il s
 |---|---|---|---|---|---|
 | Souffle apporté (cumulé) | 1 | 3 | 7 | 12 | 18 |
 
-**Le Souffle paie :** les manœuvres martiales, les Interceptions au-delà de la première, l'usure, et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). **Il ne paie jamais** les effets de sorts.
+**Le Souffle paie :** les manœuvres martiales, les Interceptions au-delà de la première et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). **Il ne paie jamais** les effets de sorts.
 
 | Manœuvre | Valeur |
 |---|---|
@@ -317,11 +313,11 @@ Le nom de l'entité est à toi : Asmodée, la Reine des ronces, un dieu noyé de
 
 ### Savoir-faire
 
-Choisis un domaine précis : crochetage, pistage, herboristerie, histoire de Luparis, navigation… Tes tests dans ce domaine ajoutent +2, +4 puis +6 (rangs 1 à 3, pour 20, 40 puis 80 XP). Achetable pour autant de domaines que tu veux. C'est la réponse à « mon personnage sait-il faire ça ? » hors combat.
+Choisis un domaine précis : crochetage, pistage, herboristerie, histoire de Luparis, navigation… Tes tests dans ce domaine ajoutent +2, +4 puis +6 (rangs 1 à 3, pour 20, 40 puis 80 XP). Achetable pour autant de domaines que tu veux. C'est la réponse à « mon personnage sait-il faire ça ? » hors combat. **À la création, deux Savoir-faire au rang 1 sont offerts** (comme les deux compétences d'un historique de D&D) : leurs 40 XP ne sont pas décomptés.
 
 ## 8. Jets, DD et états
 
-- **Jet d'attaque** = d20 + modificateur de la case, contre l'Esquive. **Dégâts** = dés de Maîtrise + modificateur de cette même case. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.
+- **Jet d'attaque** = d20 + modificateur de la case, contre l'Esquive. **Dégâts** = dés de Maîtrise + modificateur de cette même case. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc ; les arts martiaux et les armes naturelles n'en proposent pas. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.
 
 - **DD d'un sort ou d'une manœuvre** = 8 + modificateur de la case utilisée + Tier.
 
@@ -385,7 +381,7 @@ Un état dure jusqu'à la fin du prochain tour de la cible. Avec Persistance, el
 
 ## 9. Soins et repos
 
-On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D ne servent plus à se soigner ; ils ne définissent que les seuils et les cases.
+On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D n'existent plus : la Résistance physique et le niveau fixent les seuils et les cases.
 
 ### Repos
 
