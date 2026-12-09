@@ -1606,6 +1606,22 @@ def check_scene_layout(browser, url: str) -> None:
     boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
     check("the scene panels sit under the map, side by side",
           boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))
+    # the World tab on the same squares as Character › In play (Fred, 9 December)
+    aligned = ("(g => { const S = g.squareRows(), L = g.L, k = Object.keys(L), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];"
+               " return k.length > 2 && k.every(x => (L[x][1] - 1) % S === 0 && L[x][3] % S === 0) && k.every(x => k.every(y => x === y || !hit(L[x], L[y]))); })")
+    check("the scene panels sit on squares without overlapping", d(aligned + "(SQ_SCENE)"))
+    title = page.locator("#mo_card h3")
+    title.scroll_into_view_if_needed()
+    bb = title.bounding_box()
+    col0 = d("SQ_SCENE.L.mo[0]")
+    page.mouse.move(bb["x"] + 10, bb["y"] + 8)
+    page.mouse.down()
+    check("dragging a scene panel shows the square guides", page.locator("#play_aux .play-aux-body.gon").count() == 1)
+    page.mouse.move(bb["x"] + 10 - 4 * d("SQ_SCENE.squareRows()") * 8, bb["y"] + 8, steps=4)
+    page.mouse.up()
+    stored = json.loads(page.evaluate("localStorage.getItem('luparis-scene-grid-v1')") or "{}")
+    check("a scene panel moves by its title and its place is kept",
+          d("SQ_SCENE.L.mo[0]") != col0 and stored.get("table", {}).get("mo", [0])[0] == d("SQ_SCENE.L.mo[0]") and d(aligned + "(SQ_SCENE)"))
     check("the GM keeps the turn order buttons and values", page.locator("#in_gm").is_visible() and page.locator("#in_list .iv").count() == 3)
     before = d("JSON.stringify(INI)")
     d("(MP.role = 'player', document.body.classList.add('mp-player'), renderIni(), 1)")
@@ -1621,6 +1637,7 @@ def check_scene_layout(browser, url: str) -> None:
     cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
     check("the world map panels sit under the map",
           cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
+    check("the world map panels sit on the same squares", d(aligned.replace("k.length > 2", "k.length > 1") + "(SQ_WORLD)"))
     check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
     page.close()
 
