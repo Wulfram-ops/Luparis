@@ -12,7 +12,22 @@
 //   { t: 'ini' }                 initiative
 function favAll() {
   const o = lsGet('luparis-favs', {});
-  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  if (!lsGet('luparis-favs-v2', 0)) {
+    // Pressed hit left the lists (9 December): spell effect 1 and maneuver 0. Shift the saved indices once
+    // and drop a favourite that used it.
+    const gone = { cast: 1, man: 0 };
+    for (const id of Object.keys(o))
+      if (Array.isArray(o[id]))
+        o[id] = o[id]
+          .filter(f => !(f && f.t in gone && Array.isArray(f.fx) && f.fx.includes(gone[f.t])))
+          .map(f =>
+            f && f.t in gone && Array.isArray(f.fx) ? { ...f, fx: f.fx.map(i => (i > gone[f.t] ? i - 1 : i)) } : f,
+          );
+    lsSet('luparis-favs', o);
+    lsSet('luparis-favs-v2', 1);
+  }
+  return o;
 }
 function favOf(c) {
   const l = favAll()[c.id];

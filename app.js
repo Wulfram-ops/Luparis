@@ -12409,6 +12409,8 @@ const HLOG = [];
 try {
   handId = lsGet('luparis-hand', CH.list.length === 1 ? CH.list[0].id : null);
 } catch (e) {}
+// Pressed hit (+1 box) removed from spells and maneuvers after the 9 December playtest (Fred: too strong).
+// It was FX[1] and MAN[0]; favourites saved before are shifted once in favAll (42-play-cards.js).
 const FX = [
   [
     1,
@@ -12418,7 +12420,6 @@ const FX = [
       "Réaction quand une attaque te touche : +2 Esquive par point jusqu'à ton prochain tour, cette attaque comprise",
     ],
   ],
-  [1, ['Pressed hit', 'Coup appuyé'], ['+1 box on a hit', '+1 case si le sort touche']],
   [1, ['Offset', 'Déport'], ['Cast from another point', 'Lancer depuis un autre point']],
   [
     1,
@@ -12479,7 +12480,6 @@ const FXS = {
   ],
 };
 const MAN = [
-  [1, ['Pressed hit', 'Coup appuyé'], ['+1 box on a hit', '+1 case si le coup touche']],
   [2, ['Cleave', 'Clive'], ['One more adjacent foe (2 per target)', 'Un ennemi adjacent de plus (2 par cible)']],
   [1, ['Charge', 'Charge ou bond'], ['Move before striking', 'Se déplacer avant de frapper']],
   [1, ['Lunge', 'Allonge'], ['Strike further', 'Frapper plus loin']],
@@ -13390,7 +13390,22 @@ $('pl_res').addEventListener('click', e => {
 //   { t: 'ini' }                 initiative
 function favAll() {
   const o = lsGet('luparis-favs', {});
-  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  if (!lsGet('luparis-favs-v2', 0)) {
+    // Pressed hit left the lists (9 December): spell effect 1 and maneuver 0. Shift the saved indices once
+    // and drop a favourite that used it.
+    const gone = { cast: 1, man: 0 };
+    for (const id of Object.keys(o))
+      if (Array.isArray(o[id]))
+        o[id] = o[id]
+          .filter(f => !(f && f.t in gone && Array.isArray(f.fx) && f.fx.includes(gone[f.t])))
+          .map(f =>
+            f && f.t in gone && Array.isArray(f.fx) ? { ...f, fx: f.fx.map(i => (i > gone[f.t] ? i - 1 : i)) } : f,
+          );
+    lsSet('luparis-favs', o);
+    lsSet('luparis-favs-v2', 1);
+  }
+  return o;
 }
 function favOf(c) {
   const l = favAll()[c.id];

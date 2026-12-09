@@ -28,7 +28,7 @@ At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before 
 
 Total value ≤ Tier. Paid in Mana (spell) or Stamina (weapon).
 
-1: heavy blow, offset, movement, light control, heal (per box). 2: heavy control, persistence, extra target (each). 3: major control, area or whirlwind (successful save = half), extra action.
+1: offset, movement, light control, heal (per box). 2: heavy control, persistence, extra target (each). 3: major control, area or whirlwind (successful save = half), extra action.
 
 #### Rest
 
@@ -201,7 +201,6 @@ A versatile weapon is added once on the sheet: it gets two lines by default, one
 
 | Effect | Value |
 |---|---|
-| Heavy blow: if the spell hits, +1 box (once per spell) | 1 |
 | Offset: cast from another point | 1 |
 | Non-instant movement of yourself or a target (flight, a push…) | 1 |
 | Horizon only: teleporting yourself or a willing target (an ally); Multiply for each extra person, as when opening a portal | 2 |
@@ -248,7 +247,6 @@ Stamina is the body's exhaustion, as Mana is the mind's. It refills completely o
 
 | Maneuver | Value |
 |---|---|
-| Heavy blow: if the attack hits, +1 box | 1 |
 | Cleave: one more adjacent enemy | 2 per target |
 | Charge or leap: move before striking | 1 |
 | Throw or reach: strike farther | 1 |

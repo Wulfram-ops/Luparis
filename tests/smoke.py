@@ -457,13 +457,13 @@ def check_player_modules(browser, url: str) -> None:
     page.locator("#hand [data-favi='0']").click()
     check("favourites: one click plays the pinned weapon attack", D("RL.length") == min(40, n0 + 1) and w in D("RL[0].h"), D("RL[0] && RL[0].h"))
     # a pinned set of maneuvers is restored, then used (Breath spent)
-    D("(handSel[handChar().id + '_m'] = new Set([0]), renderHand(), 1)")
+    D("(handSel[handChar().id + '_m'] = new Set([1]), renderHand(), 1)")
     opt = D("favChoices(handChar()).findIndex(f => f.t === 'man')")
     page.locator("#hand [data-favadd]").select_option(value=str(opt))
     D("(handSel[handChar().id + '_m'] = new Set(), renderHand(), 1)")
     st0 = D("handChar().used.st || 0")
     page.locator("#hand [data-favi='1']").click()
-    check("favourites: a pinned maneuver set is restored and used", D("handChar().used.st || 0") > st0 and D("RL[0].h").find(D("tr(MAN[0][1])")) >= 0, D("RL[0].h"))
+    check("favourites: a pinned maneuver set is restored and used", D("handChar().used.st || 0") > st0 and D("RL[0].h").find(D("tr(MAN[1][1])")) >= 0, D("RL[0].h"))
     page.locator("#hand [data-favdel='0']").click()
     check("favourites: × removes a favourite (kept per character in this browser)",
           D("favOf(handChar()).length === 1 && favOf(handChar())[0].t === 'man' && !!lsGet('luparis-favs', {})[handChar().id]") is True)
@@ -2186,6 +2186,12 @@ def run(chrome: str | None) -> None:
             c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
             const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
             c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
+        # Pressed hit removed after the 9 December playtest; old favourites are shifted once
+        check("Pressed hit is gone and old favourites are shifted", D("""(()=>{const has=l=>l.some(f=>f[1][1]==='Coup appuyé');
+            localStorage.removeItem('luparis-favs-v2');const old=localStorage.getItem('luparis-favs');
+            localStorage.setItem('luparis-favs',JSON.stringify({x:[{t:'man',fx:[0,2]},{t:'man',fx:[3]},{t:'cast',k:'afflux',fx:[2]},{t:'ini'}]}));
+            const r=favAll().x;if(old==null)localStorage.removeItem('luparis-favs');else localStorage.setItem('luparis-favs',old);
+            return !has(FX)&&!has(MAN)&&r.length===3&&r[0].fx[0]===2&&r[1].fx[0]===1&&r[2].t==='ini'})()""") is True)
         # no multiclass surcharge (Fred, 9 December): two Tier 2 disciplines cost twice a Tier 2
         check("disciplines have no multiclass surcharge", D("""(()=>{const c=blankC();c.fam.taille=2;c.fam.estoc=2;c.apex=1;
             return discCost(c)===2*COST.tier[2]+COST.tier[1]&&COST.mult===undefined})()""") is True)

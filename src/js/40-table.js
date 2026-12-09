@@ -792,6 +792,8 @@ const HLOG = [];
 try {
   handId = lsGet('luparis-hand', CH.list.length === 1 ? CH.list[0].id : null);
 } catch (e) {}
+// Pressed hit (+1 box) removed from spells and maneuvers after the 9 December playtest (Fred: too strong).
+// It was FX[1] and MAN[0]; favourites saved before are shifted once in favAll (42-play-cards.js).
 const FX = [
   [
     1,
@@ -801,7 +803,6 @@ const FX = [
       "Réaction quand une attaque te touche : +2 Esquive par point jusqu'à ton prochain tour, cette attaque comprise",
     ],
   ],
-  [1, ['Pressed hit', 'Coup appuyé'], ['+1 box on a hit', '+1 case si le sort touche']],
   [1, ['Offset', 'Déport'], ['Cast from another point', 'Lancer depuis un autre point']],
   [
     1,
@@ -862,7 +863,6 @@ const FXS = {
   ],
 };
 const MAN = [
-  [1, ['Pressed hit', 'Coup appuyé'], ['+1 box on a hit', '+1 case si le coup touche']],
   [2, ['Cleave', 'Clive'], ['One more adjacent foe (2 per target)', 'Un ennemi adjacent de plus (2 par cible)']],
   [1, ['Charge', 'Charge ou bond'], ['Move before striking', 'Se déplacer avant de frapper']],
   [1, ['Lunge', 'Allonge'], ['Strike further', 'Frapper plus loin']],

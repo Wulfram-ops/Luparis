@@ -28,7 +28,7 @@ Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Maje
 
 Total des valeurs ≤ Tier. Payé en Mana (sort) ou en Souffle (arme).
 
-1 : coup appuyé, déport, déplacement, contrôle léger, soin (par case). 2 : contrôle lourd, persistance, cible en plus (par cible). 3 : contrôle majeur, zone ou tourbillon (sauvegarde réussie = moitié), action en plus.
+1 : déport, déplacement, contrôle léger, soin (par case). 2 : contrôle lourd, persistance, cible en plus (par cible). 3 : contrôle majeur, zone ou tourbillon (sauvegarde réussie = moitié), action en plus.
 
 #### Repos
 
@@ -201,7 +201,6 @@ Une arme polyvalente s'ajoute une seule fois sur la fiche : elle reçoit d'offic
 
 | Effet | Valeur |
 |---|---|
-| Coup appuyé : si le sort touche, +1 case (une fois par sort) | 1 |
 | Déport : lancer depuis un autre point | 1 |
 | Déplacement non instantané de soi ou d'une cible (vol, poussée…) | 1 |
 | Horizon seulement : téléportation de soi ou d'une cible consentante (un allié) ; Multiplication pour chaque personne en plus, comme pour ouvrir un portail | 2 |
@@ -248,7 +247,6 @@ Le Souffle est l'épuisement du corps, comme le Mana est celui de l'esprit. Il s
 
 | Manœuvre | Valeur |
 |---|---|
-| Coup appuyé : si le coup touche, +1 case | 1 |
 | Clive : un ennemi adjacent de plus | 2 par cible |
 | Charge ou bond : se déplacer avant de frapper | 1 |
 | Lancer ou allonge : frapper plus loin | 1 |
