@@ -92,7 +92,7 @@ Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage 
 
 La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'**Esquive** de la cible. S'il touche, l'**armure** détermine combien le coup coûte.
 
-**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.** Elle s'ajoute au seuil Mineur, donc aussi au Majeur.
+**Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.** Elle fixe le seuil Mineur et s'ajoute au seuil Majeur.
 
 | Armure | Catégorie | Finesse dans l'Esquive | Valeur |
 |---|---|---|---|
@@ -132,23 +132,23 @@ Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup 
 
 Deux seuils seulement, tout se calcule de tête, sans dé de vie (décisions du 9 décembre 2026) :
 
-- **Seuil Mineur** = 6 + Résistance physique + valeur d'armure
+- **Seuil Mineur** = valeur d'armure
 
-- **Seuil Majeur** = 1,5 × Mineur (arrondi à l'inférieur)
+- **Seuil Majeur** = 6 + Résistance physique + valeur d'armure
 
 - **Cases de Vitalité** = 2 + Résistance physique + niveau ÷ 3 (arrondi à l'inférieur)
 
 | Exemple | Mineur | Majeur | Cases |
 |---|---|---|---|
-| Mage, niveau 1, Résistance physique 0, sans armure | 6 | 9 | 2 |
-| Bretteur, niveau 5, Résistance physique +2, cuir clouté | 10 | 15 | 5 |
-| Tank, niveau 10, Résistance physique +5, harnois | 19 | 28 | 10 |
+| Mage, niveau 1, Résistance physique 0, sans armure | 0 | 6 | 2 |
+| Bretteur, niveau 5, Résistance physique +2, cuir clouté | 2 | 10 | 5 |
+| Tank, niveau 10, Résistance physique +5, harnois | 8 | 19 | 10 |
 
-**Usure :** un coup sous le seuil Mineur ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Mineur 19, Majeur 28, des coups de 12, 9 et 10 font 31 : 1 case, il reste 3. Personne n'est invincible face au nombre.
+**Usure :** un coup arrêté par l'armure (sous le seuil Mineur) ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Majeur 19, des coups arrêtés de 6, 7 et 8 font 21 : 1 case, il reste 2. Personne n'est invincible face au nombre.
 
 **À 0 case :** le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.
 
-Calibrage (simulation du 9 décembre au soir, monstre de FP égal au niveau) : un mage tombe après à peu près autant de coups que dans D&D ; un bretteur aussi à partir du niveau 5, mais il est bien plus solide au niveau 1, où les coups des petits monstres passent sous son Mineur ; un tank en armure lourde encaisse 2 à 3 fois plus de coups qu'un barbare de D&D (plus encore au niveau 1).
+Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1 à 1,2 fois plus qu'un barbare.
 
 ## 5. Maîtrise et magie
 

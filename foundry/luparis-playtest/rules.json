@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.1.6",
+  "version": "0.1.5",
   "base": "0769d7d",
   "critMultiplier": 2,
   "wearStamina": 1,
@@ -65,8 +65,7 @@
   },
   "hero": {
     "freeExpertise": 2,
-    "minorBase": 6,
-    "majorPct": 150,
+    "majorBase": 6,
     "boxesBase": 2,
     "boxesLevelDiv": 3
   }

@@ -92,7 +92,7 @@ Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,0
 
 Armor Class is gone. The attacker rolls d20 + bonus against the target's **Evasion**. On a hit, **armor** decides how much the blow costs.
 
-**Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.Armor value = the armor's base AC in D&D − 10, + heavy shield.** It adds to the Minor threshold, and so to the Major too.
+**Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.Armor value = the armor's base AC in D&D − 10, + heavy shield.** It sets the Minor threshold and adds to the Major threshold.
 
 | Armor | Category | Finesse in Evasion | Value |
 |---|---|---|---|
@@ -132,23 +132,23 @@ There are no more hit points to subtract. Compare a blow's damage to the target'
 
 Two thresholds only, everything worked out in your head, with no hit die (decisions of 9 December 2026):
 
-- **Minor threshold** = 6 + Physical Resilience + armor value
+- **Minor threshold** = armor value
 
-- **Major threshold** = 1.5 × Minor (rounded down)
+- **Major threshold** = 6 + Physical Resilience + armor value
 
 - **Vitality boxes** = 2 + Physical Resilience + level ÷ 3 (rounded down)
 
 | Example | Minor | Major | Boxes |
 |---|---|---|---|
-| Mage, level 1, Physical Resilience 0, no armor | 6 | 9 | 2 |
-| Duelist, level 5, Physical Resilience +2, studded leather | 10 | 15 | 5 |
-| Tank, level 10, Physical Resilience +5, plate | 19 | 28 | 10 |
+| Mage, level 1, Physical Resilience 0, no armor | 0 | 6 | 2 |
+| Duelist, level 5, Physical Resilience +2, studded leather | 2 | 10 | 5 |
+| Tank, level 10, Physical Resilience +5, plate | 8 | 19 | 10 |
 
-**Wear:** a blow below the Minor threshold costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Minor 19, Major 28, blows of 12, 9 and 10 make 31: 1 box, 3 left over. Nobody is invincible against numbers.
+**Wear:** a blow stopped by armor (below the Minor threshold) costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Major 19, stopped blows of 6, 7 and 8 make 21: 1 box, 2 left over. Nobody is invincible against numbers.
 
 **At 0 boxes:** the character falls unconscious and makes death saving throws, as in D&D.
 
-Calibration (simulation of 9 December, evening, monster CR equal to level): a mage goes down after about as many blows as in D&D; so does a duelist from level 5, though much sturdier at level 1, where small monsters' blows fall under their Minor; a tank in heavy armor takes 2 to 3 times as many blows as a D&D barbarian (even more at level 1).
+Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1 to 1.2 times as many as a barbarian.
 
 ## 5. Mastery and magic
 
