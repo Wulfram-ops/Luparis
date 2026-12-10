@@ -1657,6 +1657,8 @@ def check_scene_layout(browser, url: str) -> None:
     page.locator("#w_stage").wait_for(state="visible")
     # Fred, 10 December: no « Find » panel and no « Places » list; a flag is named, typed and removed in its own panel
     check("the world map has no Find panel and no Places list", page.locator("#w_q, #w_pins").count() == 0)
+    check("the world map's edges dissolve into the sea (Fred, 10 December)",
+          page.evaluate("getComputedStyle(document.getElementById('w_lo')).maskImage.includes('gradient')"))
     d("(WST.pins.push({ id: 'pe1', x: 50, y: 50, l: '', k: 'place' }), wShowPin('pe1'), 1)")
     page.fill("#w_sel [data-pl]", "Gué des loups")
     page.select_option("#w_sel [data-pk]", "ruin")
