@@ -78,6 +78,7 @@ def check_gm_studio(browser, url: str) -> None:
         D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
         page.fill("#c_folder_name", "Tyranny")
         page.locator("#c_folder_form button[type=submit]").click()
+        page.evaluate("document.querySelectorAll('details.campfolder').forEach(d => d.open = true)")  # folders start folded
         page.locator('[data-journal-open="Tyranny"]').click()
         page.fill("#cj_notes", "Secret : le dragon de Tlanoxa garde le sceau.")
         page.click("#cj_save_notes")
@@ -224,6 +225,7 @@ def check_campaign_journal(browser, url: str) -> None:
         page.fill("#c_folder_name", folder)
         page.locator("#c_folder_form button[type=submit]").click()
     journal = page.locator("#campaign_journal")
+    page.evaluate("document.querySelectorAll('details.campfolder').forEach(d => d.open = true)")  # folders start folded
     page.locator('[data-journal-open="Batheolia"]').click()
     page.fill("#cj_notes", "Renseignement confidentiel de l’autre campagne")
     page.click("#cj_save_notes")
@@ -305,6 +307,7 @@ def check_campaign_journal(browser, url: str) -> None:
           page.locator("#cj_ask").is_enabled() and "Préparer la rencontre" in page.input_value("#cj_plan"))
     page.click("#cj_close")
     page.reload()
+    page.evaluate("document.querySelectorAll('details.campfolder').forEach(d => d.open = true)")  # folders start folded
     page.locator('[data-journal-open="Vingeland"]').click()
     check("campaign journal: saved notes survive reloading", page.input_value("#cj_notes") == "L’émissaire attend à la tour.")
     page.locator('[data-cj-view="prep"]').click()
@@ -313,6 +316,7 @@ def check_campaign_journal(browser, url: str) -> None:
     page.click("#cj_close")
     check("campaign journal: renaming the campaign moves the journal",
           page.evaluate('DBG("renameCampaign(\'Vingeland\', \'Vingeland Nord\')")'))
+    page.evaluate("document.querySelectorAll('details.campfolder').forEach(d => d.open = true)")  # folders start folded
     page.locator('[data-journal-open="Vingeland Nord"]').click()
     check("campaign journal: renamed folder opens its existing notes", "attend à la tour" in page.input_value("#cj_notes"))
     page.evaluate('DBG("mpJoin(\'TEST42\', {role: \'spec\'})")')
@@ -835,6 +839,22 @@ def check_two_screens(browser, url: str) -> None:
     page.keyboard.press("Digit2")
     page.wait_for_timeout(100)
     check("number keys follow the four tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
+    # Fred, 10 December: the open tab's digit goes to its next view; the Compendium letters open its three pages
+    page.keyboard.press("Digit3")
+    page.wait_for_timeout(150)
+    page.keyboard.press("Digit3")
+    page.wait_for_timeout(150)
+    check("pressing the open tab's digit again goes to its next view (Rules → Bestiary)", page.evaluate("location.hash") == "#bestiaire")
+    page.keyboard.press("KeyE")
+    page.wait_for_timeout(150)
+    check("the third letter of the top row opens the Journal", page.evaluate("location.hash") == "#journal",
+          page.evaluate("location.hash"))
+    check("the rules' table of contents carries no shortcut", page.locator("#toc [data-kb]").count() == 0)
+    page.keyboard.press("Digit1")
+    page.wait_for_timeout(150)
+    page.keyboard.press("Digit1")
+    page.wait_for_timeout(150)
+    check("pressing 1 on the world map opens the scene", page.evaluate("location.hash") == "#carte")
     # Compendium = rules + bestiary; Options = preferences + the game (Fred, 5 December)
     page.click('.tabs a[data-v="regles"]')
     page.locator('#v-regles .cswitch a[data-cv="bestiaire"]').click()
@@ -1635,11 +1655,22 @@ def check_scene_layout(browser, url: str) -> None:
     d("(MP.role = '', document.body.classList.remove('mp-player'), renderIni(), 1)")
     page.goto(url + "?debug=1#monde")
     page.locator("#w_stage").wait_for(state="visible")
+    # Fred, 10 December: no « Find » panel and no « Places » list; a flag is named, typed and removed in its own panel
+    check("the world map has no Find panel and no Places list", page.locator("#w_q, #w_pins").count() == 0)
+    d("(WST.pins.push({ id: 'pe1', x: 50, y: 50, l: '', k: 'place' }), wShowPin('pe1'), 1)")
+    page.fill("#w_sel [data-pl]", "Gué des loups")
+    page.select_option("#w_sel [data-pk]", "ruin")
+    check("a flag is named and typed in its own panel",
+          d("(p => p.l === 'Gué des loups' && p.k === 'ruin')(WST.pins.find(x => x.id === 'pe1'))")
+          and page.locator("#w_sel h3").inner_text() == "Gué des loups")
+    page.wait_for_timeout(200)
     w = page.locator("#w_stage").bounding_box()
     cards = page.locator("#v-monde .mapwrap>.side>.card:visible")
     check("the world map panels sit under the map",
           cards.count() > 0 and all(cards.nth(i).bounding_box()["y"] >= w["y"] + w["height"] for i in range(cards.count())))
     check("the world map panels sit on the same squares", d(aligned.replace("k.length > 2", "k.length > 1") + "(SQ_WORLD)"))
+    page.locator("#w_sel [data-pr]").click()
+    check("a flag is removed from its own panel", d("!WST.pins.some(x => x.id === 'pe1')") and page.locator("#w_sel").is_hidden())
     check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
     page.close()
 
@@ -1745,8 +1776,10 @@ def check_campaign_atlas(browser, url: str, viewport=None) -> None:
         }};
       }`);
     }""")
-    page.fill("#w_q", "Sanctoria")
-    page.locator("#w_res button").first.click()
+    # the universal search finds the towns (Fred, 10 December: it replaces the « Find » panel)
+    page.keyboard.press("Control+k")
+    page.fill("#us_q", "Sanctoria")
+    page.locator("#us_res [data-usi]").filter(has_text="Sanctoria").first.click()
     town_id = page.evaluate("""DBG("wBurgs.find(b=>b.n==='Sanctoria').id")""")
     # Resolve the actual SVG marker at each click: closing the atlas can move it.
     marker = page.locator(f'#w_svg g.bg[data-id="{town_id}"] > text')
@@ -2095,6 +2128,7 @@ def check_char_owners(browser, url: str) -> None:
     check("owners: the host ignores changes sent for someone else's character", H("CH.list.find(c => c.id === 'ow-b').name") == "Bors")
     tom.click('.tabs a[data-v="fiche"]')
     tom.locator('[data-fv="sheet"]').click()
+    tom.locator('details.campfolder:has([data-open="ow-b"]) > summary').click()  # folders start folded
     tom.locator('[data-open="ow-b"]').click()
     tom.wait_for_timeout(200)
     check("owners: a player sees another character's sheet read only",
@@ -2203,7 +2237,7 @@ def run(chrome: str | None) -> None:
             return p.length===2&&p[0].iD===10&&p[0].pool==='st'&&p[0].iv===2&&p[1].iv===2&&p[1].pool==='mana'&&q.length===1})()""") is True)
 
         check("the World side panel cards can be reordered",
-              D("document.querySelectorAll('aside.side section.card.rmod').length >= 3"))
+              D("document.querySelectorAll('aside.side section.card.rmod').length >= 2"))  # Find and Places removed (Fred, 10 December)
 
         # every tab opens without a script error
         for tab in ("monde", "fiche", "regles", "multijoueur"):
@@ -3070,6 +3104,7 @@ def run(chrome: str | None) -> None:
         )
         page.click('.tabs a[data-v="fiche"]')
         page.locator('[data-fv="sheet"]').click()
+        page.evaluate("document.querySelectorAll('details.campfolder').forEach(d => d.open = true)")  # folders start folded
         card = page.locator("#v-fiche .cc").first
         card.scroll_into_view_if_needed()
         page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
@@ -3543,6 +3578,11 @@ def run(chrome: str | None) -> None:
         host.locator("#c_folder_form button[type=submit]").click()
         folder = host.locator('details[data-campfolder="Northern Expedition"]')
         check("empty campaign folder created", folder.count() == 1 and folder.locator(".cc").count() == 0)
+        check("campaign folders start folded (Fred, 10 December)", folder.get_attribute("open") is None)
+        folder.locator("summary").click()
+        host.evaluate("DBG('renderList()')")
+        check("an opened folder stays open after render, with « Create a character » at its bottom",
+              folder.get_attribute("open") is not None and folder.locator("form[data-newc] button[type=submit]").is_visible())
         folder.locator("summary").click()
         host.evaluate("DBG('renderList()')")
         check("folder stays collapsed after render", folder.get_attribute("open") is None)
@@ -3571,9 +3611,10 @@ def run(chrome: str | None) -> None:
         player.wait_for_function(pending_position)
         check("a pending token change reaches both players when the second joins", creator.evaluate(pending_position))
         creator.click('.tabs a[data-v="fiche"]')
-        creator.fill("#c_nn", "New Adventurer")
-        creator.fill("#c_nc", "Northern Expedition")
-        creator.locator("#c_nf button[type=submit]").click()
+        cfolder = creator.locator('details[data-campfolder="Northern Expedition"]')
+        cfolder.locator("summary").click()
+        cfolder.locator("form[data-newc] input").fill("New Adventurer")
+        cfolder.locator("form[data-newc] button[type=submit]").click()
         creator.wait_for_function("DBG(\"!!MP.me && CH.active===MP.me && !!C && C.name==='New Adventurer'\")")
         created_id = creator.evaluate("DBG('MP.me')")
         check("player creation is registered and automatically claimed", host.evaluate("id => DBG('CH.list.some(c=>c.id===' + JSON.stringify(id) + ')')", created_id))
