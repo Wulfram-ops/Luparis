@@ -1,190 +1,121 @@
 <h2 id="r-aide">Aide-mémoire</h2>
 <div class="cheat">
-<div class="ch"><h4>Attaque et DD</h4><p><b>Attaque</b> : d20 + case de la Matrice choisie selon la situation, contre l'Esquive (le Tier ne s'ajoute pas au toucher). Dégâts : Tier dés de l'arme ou de l'école de magie + la même case de la Matrice. 20 naturel : dés de Maîtrise doublés.</p><p><b>DD</b> : 8 + mod + Maîtrise. 10 facile, 15 moyen, 20 difficile, 25 très difficile, 30 quasi impossible.</p><p><b>Sauvegarde</b> : la menace fixe le domaine, le récit fixe l'intention (Résistance par défaut).</p></div>
-<div class="ch"><h4>Dégâts et cases</h4><p>Sous le Mineur : 0 case, mais les dégâts s'ajoutent à l'usure (cumul ≥ Majeur : 1 case). Du Mineur au Majeur : 1. Majeur ou plus : 2. Il n'y a que deux seuils.</p><p>À 0 case : inconscient, jets contre la mort. Résistance et vulnérabilité s'appliquent avant les seuils.</p></div>
-<div class="ch"><h4>Défense</h4><p><b>Esquive</b> = 10 + Finesse physique (plafond de l'armure) + bouclier.</p><p><b>Bouclier</b> : léger, +1 ou +2 d'Esquive ; lourd, +2 ou +3 de valeur d'armure, plafonne la Finesse comme une armure et permet l'Interception.</p></div>
-<div class="ch"><h4>Effets et manœuvres</h4><p>Total des valeurs ≤ Tier. Payé en Mana (sort) ou en Souffle (arme).</p><p>1 : coup appuyé, déport, déplacement, contrôle léger, soin (par case). 2 : contrôle lourd, persistance, cible en plus (par cible). 3 : contrôle majeur, zone ou tourbillon (sauvegarde réussie = moitié), action en plus.</p></div>
-<div class="ch"><h4>Repos</h4><p><b>Court (1 h)</b> : moitié des cases manquantes, tout le Souffle, pas de Mana.</p><p><b>Long (8 h)</b> : tout, et un niveau d'épuisement en moins.</p></div>
-<div class="ch"><h4>Distances et terrain</h4><p>1 case = 5 pieds (1,5 m). On compte les cases en ligne droite, sans diagonale : une case en diagonale coûte 2 cases, 10 pieds (7 cases sur un axe et 2 sur l’autre = 9 cases, 45 pieds) ; +5 pieds par niveau de hauteur.</p><p>+1 couvert partiel, +2 couvert, +3 infranchissable ; −1 difficile, −2 infranchissable.</p></div>
-<div class="ch wide"><h4>États</h4><dl class="cond">
-<dt>À terre</dt><dd>Rampe ; désavantage à ses attaques ; avantage au contact contre lui.</dd><dt>Agrippé</dt><dd>Vitesse 0.</dd><dt>Assourdi</dt><dd>N'entend plus.</dd>
-<dt>Aveuglé</dt><dd>Désavantage à ses attaques, avantage contre lui.</dd><dt>Charmé</dt><dd>N'attaque pas le charmeur.</dd><dt>Effrayé</dt><dd>Désavantage tant qu'il voit la source ; ne s'en approche pas.</dd>
-<dt>Empoisonné</dt><dd>Désavantage aux attaques et aux tests.</dd><dt>Entravé</dt><dd>Vitesse 0 ; désavantage aux attaques et sauvegardes physiques ; avantage contre lui.</dd><dt>Épuisement</dt><dd>−2 aux d20 et −5 pieds par niveau ; mort au 6.</dd>
-<dt>Étourdi</dt><dd>Neutralisé, rate ses sauvegardes physiques ; avantage contre lui.</dd><dt>Inconscient</dt><dd>Neutralisé, à terre ; un coup au contact est critique.</dd><dt>Invisible</dt><dd>Avantage à ses attaques, désavantage contre lui.</dd>
-<dt>Neutralisé</dt><dd>Aucune action ni réaction, donc pas d'Interception.</dd><dt>Paralysé</dt><dd>Neutralisé ; un coup au contact est critique.</dd><dt>Pétrifié</dt><dd>Neutralisé, résistance à tous les dégâts.</dd></dl></div>
+<div class="ch"><h4>Jets</h4><p><b>d20 + bonus contre un DD</b> : 10 facile, 15 moyen, 20 difficile, 25 très difficile, 30 quasi impossible. Bonus = carac + compétence, <b>+10 au plus</b>.</p><p>Échec ≤ DD−4 · <b>grise</b> DD−3 à DD−1 · nette DD à DD+4 · brillante DD+5 · exploit 20 naturel · <b>1 naturel = échec critique</b>, toujours.</p></div>
+<div class="ch"><h4>Combat</h4><p><b>2 PA</b> par tour (3 dès le niveau 13). Attaque 1 PA, sort de base 1 PA, sort de zone 2 PA. Infusion et Apex : 0 PA.</p><p>1 réaction gratuite par round ; un PA gardé en paie une de plus. Touche grise = <b>moitié des dégâts</b>.</p></div>
+<div class="ch"><h4>Défense</h4><p><b>Esquive</b> = 10 + Dextérité (plafonnée par l'armure).</p><p><b>Armure</b> : retire un montant <b>par dé</b> de l'attaque. Légère 0, intermédiaire 1 (Dex +3 max), lourde 2 (Dex +2 max), grand bouclier +1.</p></div>
+<div class="ch"><h4>Dégâts et PV</h4><p><b>Dégâts</b> = Maîtrise dés + carac.</p><p><b>PV</b> = Robustesse × 10, + Robustesse × 2 à chaque nouveau palier. Robustesse 2, 3 ou 4.</p></div>
+<div class="ch"><h4>Sauvegarde</h4><p>d20 + la Résistance qui colle à la menace (physique, mentale ou sociale), sans palier.</p><p>DD = 8 + carac de la source + son palier. <span class="st wip">à confirmer : 8 ou 10</span></p></div>
+<div class="ch"><h4>Distances</h4><p>1 case = 5 pieds (1,5 m). On compte les cases en ligne droite, sans diagonale : une case en diagonale coûte 2 cases, 10 pieds (7 cases sur un axe et 2 sur l’autre = 9 cases, 45 pieds) ; +5 pieds par niveau de hauteur.</p></div>
 </div>
-<p class="lead">Luparis se joue avec les règles de D&D 5.5. Ce livre ne décrit que ce qui change. Tout ce qui n'y figure pas reste la règle de D&D.</p>
-<h2 id="r-matrice">1. La Matrice des intentions</h2>
-<p>Les six caractéristiques de D&D sont remplacées par neuf cases : une intention (Puissance, Finesse, Résistance) appliquée à un domaine (Physique, Mental, Social). On annonce toujours l'intention d'abord : « Finesse physique », « Résistance mentale ». Chaque case a un modificateur, comme une caractéristique de D&D. C'est le contexte de l'action qui choisit la case, jamais l'école de magie.</p>
-<p><b>Six stats, neuf cases.</b> On achète six stats : les trois intentions et les trois domaines. Chaque case est la somme de son intention et de son domaine : Puissance physique = Puissance + Physique. Une stat part de 0 et peut descendre à −1. Être mauvais dans un domaine est un choix : descendre une stat à −1 rend 20 XP.</p>
-<p><b>Plafond par niveau :</b> stats jusqu'à +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15, sans plafond au-delà. L'XP reste la vraie limite : chaque +1 coûte le double du précédent.</p>
-<table><thead><tr><th></th><th>Physique</th><th>Mental</th><th>Social</th></tr></thead><tbody>
-<tr><th>Puissance</th><td>Force</td><td>Intelligence, sorts offensifs</td><td>Autorité, intimidation</td></tr>
-<tr><th>Finesse</th><td>Dextérité, Esquive</td><td>Perception, sorts subtils</td><td>Persuasion, tromperie</td></tr>
-<tr><th>Résistance</th><td>Constitution : seuils, Souffle</td><td>Volonté : Mana, résister à la magie</td><td>Sang-froid : résister à l'influence</td></tr></tbody></table>
-<p class="ex">Exemple : un mage de l'Égide qui projette une aura imposante pendant une négociation utilise la Puissance sociale. S'il forge un marteau de lumière pour frapper, il utilise la Puissance mentale.</p>
-<h2 id="r-perso">2. Le personnage</h2>
-<p>Il n'y a pas de classes. Chaque personnage achète en XP les écoles de magie, les maîtrises d'armes et les stats qu'il veut. Ses statistiques racontent son vécu, quel que soit son peuple : aucune race ne donne de bonus.</p>
-<p><b>Déplacement :</b> 6 cases (30 pieds) par tour. Le talent Pas rapide ajoute 2 cases par rang (2 rangs, 40 XP chacun). Une armure lourde retire 2 cases.</p>
-<h3>Barème d'XP (v0.4)</h3>
-<p>Le niveau vaut l'XP gagnée divisée par 100 : 150 XP pour créer un personnage de niveau 1, 2 000 au niveau 20. L'onglet Personnage fait tous les calculs.</p>
-<table><thead><tr><th>Achat</th><th>Coût de chaque palier</th><th>Total</th></tr></thead><tbody>
-<tr><td>Stat (intention ou domaine), chaque +1</td><td>20, 40, 80, 160, 320… (−1 rend 20)</td><td>+3 : 140, +5 : 620</td></tr><tr><td>Talent (chapitre 7), par rang</td><td>40, 80, 160 (Savoir-faire : 20, 40, 80)</td><td>—</td></tr><tr><td>Entraînement aux armures : légères, intermédiaires, lourdes</td><td>20, 40, 80</td><td>140</td></tr><tr><td>Entraînement aux boucliers</td><td>40</td><td>40</td></tr>
-<tr><td>Tier d'une discipline (école, famille d'armes ou Apex), de 1 à 5</td><td>40, 80, 160, 240, 320</td><td>840</td></tr>
-</tbody></table>
-<p><b>Entraînement aux armures et aux boucliers :</b> comme les maîtrises de D&D. Porter une armure sans l'entraînement correspondant ne donne aucune valeur d'armure (les seuils sont ceux d'un corps sans armure) et −2 à l'Esquive. Un bouclier sans entraînement ne donne aucun bonus. Les armures intermédiaires demandent d'abord l'entraînement léger, les lourdes l'intermédiaire.</p>
-<p><b>Pas de surcoût de multiclassage :</b> chaque discipline (école, famille d'armes, Apex) coûte le prix de son Tier, qu'elle soit la première ou la cinquième. Au niveau 20 (2 000 XP), une discipline au Tier 5 et une au Tier 4 coûtent 1 360 XP et laissent 640 XP pour la matrice ; on peut aussi s'étaler, par exemple trois disciplines au Tier 3 et deux au Tier 2 pour 1 080 XP.</p>
-<p><b>Paliers de Tier :</b> Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17, comme les grands paliers de D&D.</p>
-<h2 id="r-defense">3. Défense : Esquive et armure</h2>
-<p>La classe d'armure disparaît. L'attaquant lance d20 + bonus contre l'<b>Esquive</b> de la cible. S'il touche, l'<b>armure</b> détermine combien le coup coûte.</p>
-<p><b>Esquive = 10 + Finesse physique (plafonnée par l'armure) + bouclier léger + bonus divers.</b></p>
-<p><b>Valeur d'armure = CA de base de l'armure dans D&D − 10, + bouclier lourd.</b> Elle fixe le seuil Mineur et s'ajoute au seuil Majeur.</p>
-<table><thead><tr><th>Armure</th><th>Catégorie</th><th>Finesse dans l'Esquive</th><th class="r">Valeur</th></tr></thead><tbody>
-<tr><td>Aucune</td><td>—</td><td>max +5</td><td class="r">0</td></tr><tr><td>Cuir</td><td>Légère</td><td>max +5</td><td class="r">1</td></tr><tr><td>Cuir clouté</td><td>Légère</td><td>max +5</td><td class="r">2</td></tr>
-<tr><td>Chemise de mailles</td><td>Intermédiaire</td><td>max +2</td><td class="r">3</td></tr><tr><td>Cuirasse, écailles</td><td>Intermédiaire</td><td>max +2</td><td class="r">4</td></tr><tr><td>Demi-plate</td><td>Intermédiaire</td><td>max +2</td><td class="r">5</td></tr>
-<tr><td>Cotte de mailles</td><td>Lourde</td><td>max +1</td><td class="r">6</td></tr><tr><td>Clibanion</td><td>Lourde</td><td>max +1</td><td class="r">7</td></tr><tr><td>Harnois</td><td>Lourde</td><td>max +1</td><td class="r">8</td></tr></tbody></table>
-<h3>Boucliers</h3>
-<p>Un bouclier léger ajoute son bonus à l'Esquive : il pare. Un bouclier lourd ajoute son bonus à la valeur d'armure, donc aux deux seuils : il encaisse. Les boucliers lourds plafonnent aussi la Finesse physique qui compte dans l'Esquive, comme une armure (on garde le plafond le plus bas des deux). Un porteur d'armure lourde n'y perd rien : c'est le choix naturel du tank en armure ; le duelliste agile garde un petit bouclier.</p>
-<table><thead><tr><th>Bouclier</th><th class="r">Bonus</th><th>Plafond de Finesse</th><th>Particularité</th></tr></thead><tbody>
-<tr><td>Bocle (léger)</td><td class="r">+1 Esquive</td><td>—</td><td>Contre le corps à corps seulement. Main presque libre : on peut lancer un sort ou tenir un objet</td></tr>
-<tr><td>Rondache (léger)</td><td class="r">+1 Esquive</td><td>—</td><td>Léger : aucun malus, même pour nager, grimper ou se cacher</td></tr>
-<tr><td>Écu (léger)</td><td class="r">+2 Esquive</td><td>—</td><td>Le bouclier standard</td></tr>
-<tr><td>Grand bouclier (lourd)</td><td class="r">+2 armure</td><td>+2</td><td>Interception ; désavantage en Discrétion</td></tr>
-<tr><td>Pavois (lourd)</td><td class="r">+3 armure</td><td>+1</td><td>Interception ; Planter (action bonus) : abri pour soi et un allié derrière ; déplacement −10 pieds (3 m) tant qu'on le porte</td></tr></tbody></table>
-<p><b>Interception (réaction) :</b> quand un allié adjacent est attaqué, l'attaque vise ton Esquive à la place de la sienne ; si elle touche, c'est toi qui encaisses. Une fois par round ; chaque Interception de plus coûte 1 Souffle.</p>
-<h2 id="r-vitalite">4. Dégâts et Vitalité</h2>
-<p>Il n'y a plus de points de vie à soustraire. On compare les dégâts d'un coup aux seuils de la cible :</p>
-<table><thead><tr><th>Dégâts du coup</th><th class="r">Cases perdues</th></tr></thead><tbody>
-<tr><td>Sous le seuil Mineur</td><td class="r">0, mais les dégâts s'ajoutent à l'usure</td></tr><tr><td>Du Mineur au Majeur</td><td class="r">1</td></tr><tr><td>Majeur ou plus</td><td class="r">2</td></tr></tbody></table>
-<p>Deux seuils seulement, tout se calcule de tête, sans dé de vie (décisions du 9 décembre 2026) :</p>
-<ul><li><b>Seuil Mineur</b> = valeur d'armure</li><li><b>Seuil Majeur</b> = 6 + Résistance physique + valeur d'armure</li><li><b>Cases de Vitalité</b> = 2 + Résistance physique + niveau ÷ 3 (arrondi à l'inférieur)</li></ul>
-<table><thead><tr><th>Exemple</th><th class="r">Mineur</th><th class="r">Majeur</th><th class="r">Cases</th></tr></thead><tbody>
-<tr><td>Mage, niveau 1, Résistance physique 0, sans armure</td><td class="r">0</td><td class="r">6</td><td class="r">2</td></tr><tr><td>Bretteur, niveau 5, Résistance physique +2, cuir clouté</td><td class="r">2</td><td class="r">10</td><td class="r">5</td></tr><tr><td>Tank, niveau 10, Résistance physique +5, harnois</td><td class="r">8</td><td class="r">19</td><td class="r">10</td></tr></tbody></table>
-<p><b>Usure :</b> un coup arrêté par l'armure (sous le seuil Mineur) ne coûte pas de case, mais ses dégâts s'additionnent sur une piste d'usure. Chaque fois que le total atteint le seuil Majeur, on perd 1 case et on retire le Majeur du total. La piste revient à zéro à la fin du combat. Exemple : Majeur 19, des coups arrêtés de 6, 7 et 8 font 21 : 1 case, il reste 2. Personne n'est invincible face au nombre.</p>
-<p><b>À 0 case :</b> le personnage tombe inconscient et fait des jets de sauvegarde contre la mort, comme dans D&D.</p>
-<p class="note">Calibrage (simulation du 9 décembre, monstre de FP égal au niveau) : un mage ou un bretteur tombe après à peu près autant de coups que dans D&D ; un tank en armure lourde en encaisse 1 à 1,2 fois plus qu'un barbare.</p>
-<h2 id="r-maitrise">5. Maîtrise et magie</h2>
-<p>Sorts et armes suivent la même règle. Ta <b>Maîtrise</b> dans une école ou une arme est ton Tier, de 1 à 5. Elle donne le nombre de dés lancés ; ce que tu utilises donne le type de dé.</p>
-<ol><li><b>Attaque de base, gratuite.</b> Arme : Maîtrise × dé de l'arme + la case de la Matrice lancée pour l'attaque. Sort de base de l'école : Maîtrise × le dé de l'école + la case lancée pour le sort, d'habitude la Puissance mentale (voir le tableau des écoles).</li>
-<li><b>Effets.</b> Chaque effet vaut de 1 à 5. La somme des valeurs coûte autant de Mana et ne peut pas dépasser ton Tier dans l'école.</li>
-<li><b>Circonstances.</b> Un bonus ou un malus modifie la Maîtrise de ±1 : allié qui inspire, Rage, cible affaiblie ou aveuglée.</li></ol>
-<h3>Les écoles</h3><p>La magie agit sur la Toile, qui relie la matière et l'énergie, le Creuset (le plan physique, où vivent les corps) et les Songes (le plan spirituel, où résident les âmes). Chaque école est une <b>façon d'agir sur la Toile</b>, pas une famille d'éléments. Toutes les écoles lancent le d8 (sort de base et infusion). Ce qui les distingue, c'est leur <b>affinité</b> : un petit plus fidèle à leur fantaisie. Tout le reste est ouvert à toutes les écoles ; le récit dit comment chacune s'y prend. Aucune école n'en exige une autre : on peut apprendre l'Horizon sans jamais avoir touché à l'Afflux. Les sorts les plus complexes demandent parfois plusieurs écoles (un portail stable : Horizon et Afflux ; une vraie résurrection : Alchimie et Eidolon) ; leurs règles restent à écrire.</p>
-<table><thead><tr><th>École</th><th>Dé</th><th>Affinité</th><th>Domaine</th></tr></thead><tbody>
-<tr><td>Afflux</td><td>d8</td><td>Ses sorts ignorent 2 points de valeur d'armure</td><td>Canalise l'énergie des Songes vers le Creuset : destruction, comme l'évocation</td></tr>
-<tr><td>Mirage</td><td>d8</td><td>Contrôle lourd 1, contrôle majeur 2</td><td>Agit sur l'empreinte de la pensée dans la Toile (perception, processus mentaux) : dégâts psychiques, illusions, peur et charme</td></tr>
-<tr><td>Eidolon</td><td>d8</td><td>Persistance 1</td><td>Agit sur les filaments qui ancrent l'âme à son enveloppe : malédictions et purification</td></tr>
-<tr><td>Égide</td><td>d8</td><td>Bouclier d'Égide 1</td><td>Condense l'énergie jusqu'à lui donner des propriétés solides : boucliers, armes invoquées</td></tr>
-<tr><td>Alchimie</td><td>d8</td><td>Soin : 2 cases par point</td><td>Restructure la forme, l'apparence et la composition de la matière : transmutation et guérison</td></tr>
-<tr><td>Horizon</td><td>d8</td><td>Déport 0 (gratuit) ; seule école à pouvoir téléporter</td><td>Déforme la géométrie de la Toile, sans former de nœuds : téléportation, portails, ralentir le temps</td></tr>
-<tr><td>Harmonie</td><td>d8</td><td>Multiplication 1 par cible</td><td>Crée et propage des ondes et des résonances dans la Toile : bardes, influence sur le champ de bataille</td></tr></tbody></table>
-<h3>Maîtrises d'armes</h3><p>On achète une maîtrise par famille d'armes ; elle vaut pour toutes les armes de la famille. Le gabarit de l'arme donne le dé. Le sort de base de chaque école utilise son propre dé (tableau ci-dessous). Les passifs Balayage, Point faible et Fracassement sont gratuits et actifs dès le Tier 1 de leur famille.</p>
-<table><thead><tr><th>Famille</th><th>Exemples</th><th>Particularité</th></tr></thead><tbody><tr><td>Armes de taille</td><td>Épée, hache, sabre, cimeterre</td><td><b>Balayage :</b> une fois par tour, si tu touches, un second ennemi adjacent à la cible et à portée peut subir la moitié des dégâts de l’arme (arrondie à l’inférieur), si le même jet atteint aussi son Esquive. Les infusions et manœuvres ne sont pas dupliquées.</td></tr><tr><td>Armes d'estoc</td><td>Rapière, dague, épée courte, estoc</td><td><b>Point faible :</b> si ton jet d’attaque dépasse l’Esquive de la cible d’au moins 5, ajoute ton Tier dans la famille aux dégâts (+1 au Tier 1, +5 au Tier 5). Ce bonus n’est pas doublé sur un critique.</td></tr><tr><td>Armes contondantes</td><td>Masse, marteau, fléau, bâton</td><td><b>Fracassement :</b> ignore jusqu’à 2 points de valeur d’armure, sans descendre sous 0. Les seuils Mineur et Majeur sont réduits de cette même valeur pour ce coup uniquement.</td></tr><tr><td>Armes d'hast</td><td>Lance, hallebarde, glaive, pique</td><td>Proposition : allonge, frappe à 10 pieds (3 m)</td></tr><tr><td>Armes de tir et de jet</td><td>Arc, arbalète, javelot, fronde</td><td>Frappe à distance</td></tr><tr><td>Arts martiaux</td><td>Poings, pieds, genoux, coudes</td><td>Aucune case imposée : le geste choisit la case (Puissance physique pour frapper fort, Finesse physique pour viser). d6 avec une main occupée, d8 mains libres. Proposition : impossible à désarmer, et saisir ou renverser ne demande pas d'arme</td></tr><tr><td>Armes naturelles</td><td>Griffes, crocs, cornes, queue</td><td>Aucune case imposée : le geste choisit la case, comme pour les arts martiaux. Le dé dépend de la taille de l'arme naturelle, pas des mains : petite d6, moyenne d8, grande d10, énorme d12. Impossible à désarmer ; liée au peuple ou à une transformation</td></tr></tbody></table>
-<table><thead><tr><th>Gabarit</th><th>Dé</th></tr></thead><tbody><tr><td>Arme à une main</td><td>d6</td></tr><tr><td>Arme polyvalente tenue à une main</td><td>d8</td></tr><tr><td>Arme polyvalente tenue à deux mains</td><td>d10</td></tr><tr><td>Arme à deux mains</td><td>d12</td></tr></tbody></table>
-<p>Une arme polyvalente s'ajoute une seule fois sur la fiche : elle reçoit d'office deux lignes, à une main (d8) et à deux mains (d10).</p>
-<h3>Effets de sorts</h3>
-<table><thead><tr><th>Effet</th><th class="r">Valeur</th></tr></thead><tbody>
-<tr><td>Coup appuyé : si le sort touche, +1 case (une fois par sort)</td><td class="r">1</td></tr><tr><td>Déport : lancer depuis un autre point</td><td class="r">1</td></tr><tr><td>Déplacement non instantané de soi ou d'une cible (vol, poussée…)</td><td class="r">1</td></tr><tr><td>Horizon seulement : téléportation de soi ou d'une cible consentante (un allié) ; Multiplication pour chaque personne en plus, comme pour ouvrir un portail</td><td class="r">2</td></tr><tr><td>Horizon seulement : téléportation d'une cible ennemie, qui fait un jet de sauvegarde</td><td class="r">3</td></tr>
-<tr><td>Multiplication : une cible de plus</td><td class="r">2 par cible</td></tr><tr><td>Contrôle léger : repousser, ralentir</td><td class="r">1</td></tr><tr><td>Contrôle lourd : plaquer, entraver, aveugler</td><td class="r">2</td></tr><tr><td>Contrôle majeur : étourdir, paralyser</td><td class="r">3</td></tr>
-<tr><td>Bouclier réflexe (réaction) : +2 Esquive par point jusqu'à ton prochain tour</td><td class="r">1 par +2</td></tr><tr><td>Persistance ou mur : l'effet dure 1 minute</td><td class="r">2</td></tr><tr><td>Zone : toutes les créatures dans 20 pieds (6 m) ; comme dans D&D, une sauvegarde réussie fait subir la moitié des dégâts</td><td class="r">3</td></tr></tbody></table>
-<p class="ex">Exemple : un mage de l'Alchimie de Tier 2 lance son pic de terre gratuitement : avec une Puissance mentale de +3, il inflige 2d8 + 3. Le plaquer sous la roche est un effet de valeur 2 : il coûte 2 Mana. Plaquer + Zone (2 + 3 = 5) demande le Tier 5.</p>
-<h3>Bouclier réflexe</h3>
-<p><b>Réaction, payée en Mana :</b> quand une attaque te touche, tu dresses un bouclier. Chaque point de Mana donne +2 à ton Esquive jusqu'au début de ton prochain tour, contre cette attaque aussi : si l'Esquive dépasse maintenant le jet, l'attaque rate. Au plus ton Tier dans l'école en points, une réaction par round. Pas de jet.</p>
-<p>Chaque école le dresse à sa façon : l'Afflux dévie le coup d'une décharge, l'Égide condense un écu de lumière, l'Alchimie durcit la peau en pierre, l'Horizon ralentit le coup qui arrive, le Mirage fait frapper un double, l'Harmonie fait vibrer l'air pour détourner la lame, l'Eidolon tire sur le fil de l'arme. <b>L'Égide</b> en fait sa spécialité : +3 par point, et elle peut le dresser sur un allié à 9 m (30 pieds).</p>
-<h3>Mana</h3>
-<p>Le Mana vient des Tiers achetés dans les écoles : chaque école en apporte selon son Tier, et on additionne les écoles. Un martial qui touche à une école n'en tire que 2 à 6 points. Sa récupération est décrite au chapitre Soins et repos.</p>
-<table><thead><tr><th>Tier dans l'école</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">4</th><th class="r">5</th></tr></thead><tbody><tr><td>Mana apporté (cumulé)</td><td class="r">2</td><td class="r">6</td><td class="r">14</td><td class="r">24</td><td class="r">36</td></tr></tbody></table>
-<p><b>Bonus de Résistance mentale :</b> + modificateur × la moitié du plus haut Tier en magie, arrondie à l'inférieur.</p>
-<p class="note">Repères pour un mage pur : niveau 1, 2 Mana ; niveau 5 (Tiers 3 et 1), 16 ; niveau 10 (Tiers 3, 3 et 2), 34 ; niveau 20 (Tiers 5, 4 et 3), 74. C'est la journée d'un magicien de D&D à 15 % près.</p>
-<h2 id="r-souffle">6. Le Souffle</h2>
-<p>Le Souffle est l'épuisement du corps, comme le Mana est celui de l'esprit. Il se recharge entièrement au repos court.</p>
-<p><b>Réserve = la somme du Souffle apporté par chaque famille d'armes maîtrisée + modificateur de Résistance physique.</b> Un mage pur n'a que son modificateur.</p>
-<table><thead><tr><th>Tier dans la famille</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">4</th><th class="r">5</th></tr></thead><tbody><tr><td>Souffle apporté (cumulé)</td><td class="r">1</td><td class="r">3</td><td class="r">7</td><td class="r">12</td><td class="r">18</td></tr></tbody></table>
-<p><b>Le Souffle paie :</b> les manœuvres martiales, les Interceptions au-delà de la première et l'action supplémentaire dans le tour (3 Souffle, pour tout le monde). <b>Il ne paie jamais</b> les effets de sorts.</p>
-<table><thead><tr><th>Manœuvre</th><th class="r">Valeur</th></tr></thead><tbody>
-<tr><td>Coup appuyé : si le coup touche, +1 case</td><td class="r">1</td></tr><tr><td>Clive : un ennemi adjacent de plus</td><td class="r">2 par cible</td></tr><tr><td>Charge ou bond : se déplacer avant de frapper</td><td class="r">1</td></tr>
-<tr><td>Lancer ou allonge : frapper plus loin</td><td class="r">1</td></tr><tr><td>Bousculer, brise-garde</td><td class="r">1</td></tr><tr><td>Désarmer, renverser, immobiliser</td><td class="r">2</td></tr>
-<tr><td>Posture tenue : un effet maintenu 1 minute</td><td class="r">2</td></tr><tr><td>Tourbillon : tous les ennemis adjacents</td><td class="r">3</td></tr><tr><td>Interception supplémentaire dans le round</td><td class="r">1</td></tr><tr><td>Action supplémentaire dans le tour</td><td class="r">3</td></tr></tbody></table>
-<p class="ex">Au niveau 5, un guerrier au Tier 3 en armes de taille et au Tier 1 en armes de tir, avec +3 de Résistance physique, a 11 Souffle par combat, soit 33 sur une journée avec deux repos courts. Un mage a 19 Mana pour toute la journée : il frappe fort une fois, le guerrier tient la distance.</p>
-<h3>Apex</h3><p>L'Apex est une puissance physique anormale : ce n'est pas de la magie, mais ce n'est pas normal non plus. C'est une discipline martiale, rangée avec les familles d'armes sur la fiche : il s'achète par Tier comme elles (mêmes coûts en XP et mêmes paliers de niveau) et se paie en Souffle.</p><ul><li><b>Souffle :</b> chaque Tier d'Apex ajoute du Souffle exactement comme une famille d'armes (1, 3, 7, 12, 18 cumulés).</li><li><b>Armure naturelle = 2 × Tier d'Apex</b> (de 2 à 10). Elle ne se cumule pas avec l'armure portée : on garde la meilleure valeur. L'armure naturelle ne plafonne jamais l'Esquive.</li><li><b>Infusion :</b> l'Apex peut infuser un coup d'arme (voir ci-dessous) ; chaque point coûte 1 Souffle et ajoute le dé de l'arme utilisée (d6 à d12), affiché sur la fiche.</li></ul>
-<h3>Infusion (v0.3)</h3><p>Un personnage qui maîtrise à la fois une famille d'armes et une source de puissance peut infuser son coup : le coup inflige des dégâts en plus. L'infusion a une valeur de 1 jusqu'à ton Tier dans la source, et <b>chaque point coûte 1 Mana</b> (une école) <b>ou 1 Souffle</b> (l'Apex) et ajoute <b>un dé</b> : le dé de dégâts de l'école (d8) pour une école, le dé de l'arme pour l'Apex. C'est payé au moment de déclarer l'attaque, même si le coup rate ; les dés en plus s'ajoutent aux dégâts de ce coup. La source est une école de magie (un alchimiste augmente le tranchant ou la densité de sa lame, un adepte de l'Égide enrobe sa masse d'énergie solidifiée) ou l'Apex (un coup porté avec une force démesurée). <b>Jusqu'à deux infusions par coup</b>, de deux sources différentes (deux écoles, ou une école et l'Apex), chacune payée séparément.</p><p><b>Les types de dégâts viennent du récit.</b> À la création du personnage, le joueur et le MJ fixent ensemble ce que son école peut produire : l'Égide, énergie solidifiée, aura du mal à infliger autre chose que des dégâts de force, contondants ou physiques ; un praticien de l'Afflux peut infliger des dégâts de force, de feu ou radiants, selon son lore et ce qu'il sait faire. La scène peut resserrer ou élargir ces limites.</p>
-<h2 id="r-talents">7. Talents</h2>
-<p>Les talents sont les capacités de classe de D&D, à la carte. On les achète en XP comme le reste, autant qu'on veut, tant que le récit suit : une Rage a besoin d'une raison de se mettre en rage, un Compagnon d'une rencontre. Le rang 2 s'ouvre au niveau 5, le rang 3 au niveau 11. Sauf mention, un talent coûte 40, 80 puis 160 XP par rang.</p>
-<h3>Martiaux</h3><table><thead><tr><th>Talent</th><th>Effet</th><th>XP par rang</th></tr></thead><tbody>
-<tr><td><b>Coup en traître</b></td><td><b>Rang 1 :</b> Une fois par tour, quand tu touches en Finesse physique une cible contre qui tu as l'avantage, ou qu'un allié menace au contact : +1 dé de Maîtrise.<br><b>Rang 2 :</b> +2 dés de Maîtrise à la place.<br><b>Rang 3 :</b> +3 dés de Maîtrise à la place.</td><td>40, 80, 160</td></tr>
-<tr><td><b>Second souffle</b></td><td><b>Rang 1 :</b> Action bonus, une fois par repos court : tu regagnes 1 case et 2 Souffle.<br><b>Rang 2 :</b> 2 cases et 4 Souffle, deux fois par repos court.<br><i>Prérequis : Résistance +3</i></td><td>40, 80</td></tr>
-<tr><td><b>Esquive instinctive</b></td><td>Réaction quand un coup que tu vois venir te touche, 2 Souffle : ses dégâts sont divisés par deux avant les seuils. Une fois par round.<br><i>Prérequis : Finesse +3</i></td><td>80</td></tr>
-<tr><td><b>Pas rapide</b></td><td><b>Rang 1 :</b> +2 cases de déplacement.<br><b>Rang 2 :</b> +4 cases de déplacement au total.</td><td>40, 40</td></tr>
-</tbody></table>
-<h3>Liens et pactes</h3><table><thead><tr><th>Talent</th><th>Effet</th><th>XP par rang</th></tr></thead><tbody>
-<tr><td><b>Compagnon</b></td><td><b>Rang 1 :</b> Une bête liée à toi (Bestiaire, FP 1/4 au plus). Elle agit à ton initiative sur ton ordre (action bonus) ; sinon elle se défend seulement. Si elle meurt, une autre répond à un rituel de 8 heures.<br><b>Rang 2 :</b> FP 1 au plus ; tu partages ses sens par une action.<br><b>Rang 3 :</b> FP 3 au plus ; elle agit seule, sans ordre.</td><td>40, 80, 160</td></tr>
-<tr><td><b>Pacte</b></td><td><b>Rang 1 :</b> Tu es lié à une entité rencontrée dans le récit. Faveurs : rang + 1 par repos long. Une Faveur paie 2 Mana ou 2 Souffle d'un coût, donne +1 Maîtrise à un jet (avant de lancer) ou appelle un don de ton entité. Chaque Faveur dépensée ajoute 1 Dette. Don de rang 1 de ton entité.<br><b>Rang 2 :</b> Don de rang 2 de ton entité.<br><b>Rang 3 :</b> Don de rang 3 de ton entité ; ton seuil de Dette monte de 2.</td><td>40, 80, 160</td></tr>
-</tbody></table>
-<p><b>Dette.</b> Chaque Faveur dépensée ajoute 1 Dette. Le MJ peut dépenser 1 Dette à tout moment pour une complication : une vision, un ordre, une marque visible, un rival qui flaire le pacte. Quand la Dette atteint 3 × ton rang (+2 au rang 3), l'entité la réclame : un service à rendre. Tant qu'il n'est pas rendu, tu n'as plus de Faveurs ; une fois rendu, la Dette retombe à 0. Refuser rompt le pacte : le talent est perdu, l'XP avec, et l'entité s'en souvient.</p>
-<table><thead><tr><th>Entité</th><th>Rang 1</th><th>Rang 2</th><th>Rang 3</th></tr></thead><tbody><tr><td><b>Fiélon</b><br><i>Marchés infernaux, feu et ambition.</i></td><td>Quand tu fais tomber un ennemi à 0 case, tu regagnes 2 Souffle ou 2 Mana.</td><td>Résistance au feu.</td><td>1 Faveur quand tu touches : le coup coûte 1 case de plus (une fois par round).</td></tr><tr><td><b>Fée</b><br><i>Caprices, enchantements et vieux serments.</i></td><td>1 Faveur : contrôle léger (repoussé ou ralenti) sur une créature visible, sans jet d'attaque, sauvegarde mentale contre ton DD.</td><td>Avantage contre l'état charmé ; la magie ne peut pas t'endormir.</td><td>Réaction, 1 Faveur, quand tu perds une case : tu deviens invisible jusqu'à la fin de ton prochain tour.</td></tr><tr><td><b>Grand Ancien</b><br><i>Murmures venus d'au-delà des étoiles.</i></td><td>Télépathie avec toute créature à 30 pieds qui parle une langue.</td><td>Avantage contre charmé et effrayé ; résistance aux dégâts psychiques.</td><td>1 Faveur : une créature visible est effrayée ou charmée jusqu'à la fin de son prochain tour (Résistance mentale contre ton DD).</td></tr><tr><td><b>Céleste</b><br><i>Une lumière éclatante et exigeante.</i></td><td>1 Faveur, action bonus : un allié à 30 pieds regagne 1 case.</td><td>Résistance aux dégâts radiants ; tu émets de la lumière à volonté.</td><td>2 Faveurs, action : un allié à 0 case à 30 pieds se relève avec 2 cases.</td></tr><tr><td><b>Les Morts</b><br><i>Spectres, liches et tombeaux oubliés.</i></td><td>Tu vois les esprits et peux poser trois questions à un cadavre une fois par repos long.</td><td>Résistance aux dégâts nécrotiques ; avantage contre l'état empoisonné.</td><td>Une fois par repos long, quand tu tombes à 0 case, tu restes debout avec 1 case jusqu'à la fin de ton prochain tour, puis tu tombes.</td></tr><tr><td><b>Dragon ancien</b><br><i>Un dragon plus vieux que les royaumes.</i></td><td>Écailles draconiques : armure naturelle 2 (on garde la meilleure entre armure naturelle et portée).</td><td>1 Faveur, action : souffle en cône de 15 pieds, ton rang × d8 dégâts de l'élément de ton dragon, Finesse physique pour moitié.</td><td>2 Faveurs, action bonus : des ailes pour 1 minute (vol à ta vitesse).</td></tr></tbody></table>
-<p>Le nom de l'entité est à toi : Asmodée, la Reine des ronces, un dieu noyé de Luparis. Le tableau en donne la nature.</p>
-<h3>Savoir-faire</h3><p>Choisis un domaine précis : crochetage, pistage, herboristerie, histoire de Luparis, navigation… Tes tests dans ce domaine ajoutent +2, +4 puis +6 (rangs 1 à 3, pour 20, 40 puis 80 XP). Achetable pour autant de domaines que tu veux. C'est la réponse à « mon personnage sait-il faire ça ? » hors combat. <b>À la création, deux Savoir-faire au rang 1 sont offerts</b> (comme les deux compétences d'un historique de D&D) : leurs 40 XP ne sont pas décomptés.</p>
-<h2 id="r-jets">8. Jets, DD et états</h2>
-<ul><li><b>Jet d'attaque</b> = d20 + modificateur de la case, contre l'Esquive. <b>Dégâts</b> = dés de Maîtrise + modificateur de cette même case. La famille d'arme propose une case par défaut, par exemple la Puissance physique pour la taille ou la Finesse physique pour l'estoc ; les arts martiaux et les armes naturelles n'en proposent pas. Avec l'accord du MJ, une feinte peut utiliser la Finesse mentale ou une charge intimidante la Puissance sociale. Sur un 20 naturel, on double les dés de Maîtrise.</li><li><b>DD d'un sort ou d'une manœuvre</b> = 8 + modificateur de la case utilisée + Tier.</li><li><b>DD d'un effet laissé sur le terrain</b> (flammes, acide, glace, toiles…) = 10 + Résistance de son auteur, dans le domaine que le récit désigne (physique, mental ou social). Sur la carte, le DD se règle à côté de l'outil Effet.</li><li><b>Relief sur la battle map :</b> une case d'élévation 1 est un terrain difficile ; l'élévation 2 demande un saut ou une escalade ; l'élévation 3 demande un saut en hauteur (réservé aux personnages assez forts), le vol ou un jet d'escalade. Le saut utilise la Puissance physique, l'escalade la Puissance ou la Finesse physique, au DD fixé par le MJ.</li><li><b>Résistance et vulnérabilité</b> divisent ou doublent les dégâts avant la comparaison aux seuils.</li></ul>
-<h3>Sauvegardes</h3>
-<table><thead><tr><th>Sauvegarde D&D</th><th>Domaine Luparis</th></tr></thead><tbody>
-<tr><td>Force, Dextérité, Constitution</td><td>Physique</td></tr><tr><td>Intelligence, Sagesse</td><td>Mental</td></tr><tr><td>Charisme</td><td>Social</td></tr></tbody></table>
-<p><b>L'intention dépend du récit.</b> La menace fixe le domaine ; la façon dont le joueur décrit sa réaction fixe l'intention. Par défaut, c'est la Résistance. Plonger hors d'une explosion : Finesse physique. Tenir face à une poussée : Puissance physique. Encaisser un poison : Résistance physique. Démasquer une illusion : Finesse mentale. Le MJ valide si la description colle à la situation.</p>
-<h3>Difficultés</h3>
-<table><thead><tr><th class="r">DD</th><th>Difficulté</th></tr></thead><tbody><tr><td class="r">10</td><td>Facile</td></tr><tr><td class="r">15</td><td>Moyen</td></tr><tr><td class="r">20</td><td>Difficile</td></tr><tr><td class="r">25</td><td>Très difficile</td></tr><tr><td class="r">30</td><td>Quasi impossible</td></tr></tbody></table>
-<h3>Effets de contrôle</h3>
-<p>Un état dure jusqu'à la fin du prochain tour de la cible. Avec Persistance, elle refait sa sauvegarde à la fin de chacun de ses tours.</p>
-<table><thead><tr><th>Effet</th><th class="r">Valeur</th><th>États possibles</th></tr></thead><tbody>
-<tr><td>Contrôle léger</td><td class="r">1</td><td>Repoussé de 10 pieds (3 m), ou ralenti (−10 pieds de vitesse)</td></tr><tr><td>Contrôle lourd</td><td class="r">2</td><td>À terre, agrippé, entravé, aveuglé, assourdi, effrayé, charmé</td></tr><tr><td>Contrôle majeur</td><td class="r">3</td><td>Étourdi, paralysé</td></tr></tbody></table>
-<p><b>Pas de dégâts sur la durée :</b> brûlure, saignement ou poison qui ronge se traduisent par un seul coup, ou par l'état empoisonné.</p>
-<h3>Les états</h3>
-<table><thead><tr><th>État</th><th>Effet</th></tr></thead><tbody>
-<tr><td>Agrippé</td><td>Vitesse 0. Désavantage aux attaques contre d'autres cibles que celle qui l'agrippe. Se libérer : action, jet Physique contre le DD.</td></tr>
-<tr><td>À terre</td><td>Se déplace en rampant ; se relever coûte la moitié du déplacement. Désavantage à ses attaques. Avantage aux attaques au contact contre lui, désavantage à distance.</td></tr>
-<tr><td>Assourdi</td><td>N'entend plus ; échoue à ce qui demande l'ouïe.</td></tr>
-<tr><td>Aveuglé</td><td>Échoue à ce qui demande la vue. Désavantage à ses attaques, avantage aux attaques contre lui.</td></tr>
-<tr><td>Charmé</td><td>Ne peut pas attaquer celui qui l'a charmé, qui a l'avantage sur ses jets sociaux contre lui.</td></tr>
-<tr><td>Effrayé</td><td>Désavantage à ses jets tant qu'il voit la source ; ne peut pas s'en approcher volontairement.</td></tr>
-<tr><td>Empoisonné</td><td>Désavantage aux jets d'attaque et aux tests.</td></tr>
-<tr><td>Entravé</td><td>Vitesse 0. Désavantage à ses attaques et à ses sauvegardes physiques ; avantage aux attaques contre lui.</td></tr>
-<tr><td>Épuisement</td><td>Niveaux 1 à 6 : chaque niveau donne −2 à tous les d20 et −5 pieds de vitesse. Au niveau 6, la mort. Un repos long retire un niveau.</td></tr>
-<tr><td>Étourdi</td><td>Neutralisé. Échoue à ses sauvegardes physiques ; avantage aux attaques contre lui.</td></tr>
-<tr><td>Inconscient</td><td>Neutralisé et à terre, lâche ce qu'il tient. Échoue à ses sauvegardes physiques ; avantage contre lui, et un coup au contact est critique.</td></tr>
-<tr><td>Invisible</td><td>Avantage à ses attaques, désavantage aux attaques contre lui, tant qu'on ne le localise pas.</td></tr>
-<tr><td>Neutralisé</td><td>Aucune action, action bonus ni réaction : il ne peut donc pas parer.</td></tr>
-<tr><td>Paralysé</td><td>Neutralisé, vitesse 0. Échoue à ses sauvegardes physiques ; avantage contre lui, et un coup au contact est critique.</td></tr>
-<tr><td>Pétrifié</td><td>Changé en pierre et neutralisé ; résistance à tous les dégâts.</td></tr></tbody></table>
-<h2 id="r-soins">9. Soins et repos</h2>
-<p>On récupère de trois façons : le repos, les consommables et la magie. Les dés de vie de D&D n'existent plus : la Résistance physique et le niveau fixent les seuils et les cases.</p>
-<h3>Repos</h3>
-<table><thead><tr><th>Repos</th><th>Durée</th><th>Cases de Vitalité</th><th>Mana</th><th>Souffle</th></tr></thead><tbody>
-<tr><td>Court</td><td>1 heure</td><td>La moitié des cases manquantes (arrondie au supérieur)</td><td>Rien (le Mana ne revient qu'au repos long)</td><td>Tout</td></tr>
-<tr><td>Long</td><td>8 heures</td><td>Tout</td><td>Tout</td><td>Tout, et un niveau d'épuisement en moins</td></tr></tbody></table>
-<h3>Consommables</h3>
-<table><thead><tr><th>Consommable</th><th>Effet</th></tr></thead><tbody>
-<tr><td>Potion de soins</td><td>1 case</td></tr><tr><td>Potion de soins supérieure</td><td>2 cases</td></tr><tr><td>Potion de soins majeure</td><td>3 cases</td></tr><tr><td>Potion de soins suprême</td><td>5 cases</td></tr>
-<tr><td>Repas chaud (pendant un repos court)</td><td>1 case de plus que le repos</td></tr><tr><td>Tonique de vigueur</td><td>3 Souffle (proposition)</td></tr><tr><td>Élixir de Mana</td><td>2, 6 ou 14 Mana selon sa qualité (à confirmer)</td></tr></tbody></table>
-<h3>Magie de soin</h3>
-<p>L'Alchimie soigne en refermant la chair ; l'Harmonie fait résonner la régénération naturelle. Le soin est un effet comme les autres, payé en Mana et plafonné par le Tier.</p>
-<table><thead><tr><th>Effet</th><th class="r">Valeur</th><th>Écoles</th></tr></thead><tbody>
-<tr><td>Stabiliser une créature à 0 case</td><td class="r">0</td><td>Alchimie, Harmonie (sort de base)</td></tr>
-<tr><td>Soin : la cible regagne 1 case</td><td class="r">1 par case</td><td>Alchimie, Harmonie</td></tr>
-<tr><td>Chant de repos : pendant un repos court, le groupe regagne 1 case de plus</td><td class="r">1</td><td>Harmonie, hors combat</td></tr></tbody></table>
-<p>Un soin se combine avec les autres effets : Soin + Déport pour soigner à distance, Soin + Zone pour soigner tout le groupe (valeur 4). Une créature à 0 case qui regagne une case reprend conscience.</p>
-<p class="ex">L'Égide protège plutôt qu'elle ne soigne. Bouclier d'Égide, valeur 2 : jusqu'à ton prochain tour, un allié réduit de 1 les dégâts qu'il subit (cases / points de Vitalité).</p>
-<h2 id="r-mj">10. Chapitre du MJ</h2>
-<h3>Convertir un monstre de D&D</h3>
-<p>Esquive = CA du monstre. Seuils, cases et Maîtrise suivent son FP en continu, sans saut entre les paliers. Le Bestiaire de ce site fait le calcul automatiquement.</p>
-<ul><li><b>Mineur</b> = 0 (pas de valeur d'armure) ; <b>Majeur</b> = 7 + FP (arrondi).</li><li><b>Cases</b> = PV ÷ (4 + FP), arrondi, au moins 1.</li><li><b>Tier de Maîtrise de ses attaques</b> = 1 + FP ÷ 4,5, arrondi, entre 1 et 5 (FP 1 : 1, FP 5 : 2, FP 10 : 3, FP 15 : 4, FP 17 et plus : 5).</li></ul><p class="ex">Exemple : un ogre (FP 2, 59 PV) : Majeur 9, 10 cases, Tier 1. Un jeune dragon rouge (FP 10, 178 PV) : Majeur 17, 13 cases, Tier 3.</p>
-<h3>Le reste de la fiche</h3>
-<ul><li><b>Caractéristiques</b> : Puissance physique = FOR, Finesse physique = DEX, Résistance physique = CON ; Puissance mentale = INT, Finesse mentale = moyenne INT et SAG, Résistance mentale = SAG ; Puissance et Finesse sociales = CHA, Résistance sociale = moyenne SAG et CHA (modificateurs). Le monstre a ensuite <b>6 caractéristiques comme un joueur</b> : Puissance, Finesse et Résistance en ligne, Physique, Mental et Social en colonne ; chaque case de sa matrice = sa ligne + sa colonne. Les six sont choisies pour coller au plus près de ces neuf valeurs, en privilégiant la colonne physique et les cases avec lesquelles il attaque.</li><li><b>Sauvegardes maîtrisées</b> : FOR, DEX, CON donnent le domaine physique ; INT, SAG le mental ; CHA le social. On y ajoute le Tier.</li><li><b>Attaques et DD</b> : comme les personnages, le monstre touche avec son modificateur seul (le bonus de maîtrise de D&D disparaît) ; DD = 8 + modificateur + Tier. Dégâts des armes : Tier dés du dé de l'arme + la case de la Matrice utilisée pour toucher (le même modificateur que l'attaque).</li><li><b>Souffles et capacités à recharge</b> : le MJ choisit la recharge, de 1 à 3 tours. Dégâts = Tier dés par tour de recharge : à chaque tour, 1 × Tier dés ; avec 3 tours de recharge (comme dans D&D), 3 × Tier dés. Un dragon de Tier 5 souffle 5d6 à chaque tour, ou 15d6 tous les 3 tours. La recharge baisse d'un tour au début de chacun de ses tours.</li><li><b>Autres dégâts</b> (auras, poisons, dégâts en plus d'un coup) : on garde les dés de D&D. Comparés aux seuils, ils coûtent au plus 2 cases.</li><li><b>Distances</b> en cases (5 pieds = 1 case) ; <b>soins et PV</b> en cases (PV ÷ (4 + FP)).</li><li>Un état « pour 1 minute, nouvelle sauvegarde à chaque tour » devient un état <b>persistant</b>.</li><li>Dans Luparis, <b>tous les dragons sont chaotiques neutres</b>.</li></ul>
-<h3>Incantation</h3>
-<p>Un monstre qui lance des sorts utilise les mêmes règles qu'un personnage : sa <b>Puissance mentale</b> est le modificateur de ses sorts. Chaque école qu'il connaît a un Tier ; sa frappe de base est un d20 + Puissance mentale et inflige le Tier de l'école en dés d8 + sa Puissance mentale, et le DD de ses effets est 8 + Puissance mentale + le Tier de l'école. Le Mana et les effets partagés du répertoire suivent le chapitre 5. L'attaque de sort innée d'un monstre suit aussi cette règle.</p>
-<h3>Arbitrer un effet imprévu</h3>
-<p>Cherche le sort de D&D qui ressemble le plus à l'idée du joueur. Son niveau donne la valeur : niveaux 1 à 3, même valeur ; 4 et 5, valeur 4 ; 6 et plus, valeur 5.</p>
-<h3>Terrain</h3>
+<p class="lead">Luparis se joue au d20, sans classes, avec peu de choses à suivre : des points de vie, une Esquive, une armure, du mana ou du Souffle. Quand ce livre ne dit rien, le MJ tranche, en prenant D&D 5e comme repère.</p>
+<p class="state"><b>État des règles : nouvelle base du 10 décembre 2026, à tester en jeu.</b> Ce qui n'est pas marqué est décidé. <span class="st prop">proposition</span> : idée pas encore validée. <span class="st wip">à finir</span> : sujet ouvert. Les fiches de personnage du site suivent encore l'ancien système (seuils, cases, XP) jusqu'à leur mise à jour.</p>
+<h2 id="r-matrice">1. Les caractéristiques</h2>
+<p>Un personnage a <b>neuf caractéristiques</b>, rangées en matrice : un domaine (Physique, Mental, Social) croisé avec une manière d'agir (Puissance, Finesse, Résistance). C'est la situation qui choisit la case : soulever une herse, c'est Puissance physique ; repérer un piège, Finesse mentale.</p>
+<table><thead><tr><th></th><th>Puissance</th><th>Finesse</th><th>Résistance</th></tr></thead><tbody>
+<tr><th>Physique</th><td>Force</td><td>Dextérité, Esquive</td><td>Encaisser poison, fatigue, étreinte</td></tr>
+<tr><th>Mental</th><td>Intelligence, savoir</td><td>Sagesse, perception, investigation</td><td>Résister à la magie, à la peur</td></tr>
+<tr><th>Social</th><td>Intimidation, autorité</td><td>Persuasion, tromperie</td><td>Résister à l'influence, au charme</td></tr></tbody></table>
+<p>La colonne <b>Résistance</b> sert aux jets de sauvegarde.</p>
+<ul><li><b>Création</b> : 5 points à répartir dans les neuf cases. <span class="st wip">à finir : peut-on descendre une case sous 0 ?</span></li><li><b>Plafond</b> : +5 par case au niveau maximal. <span class="st prop">proposition</span> +3 en Novice et Adepte, +4 en Maître et Légende, +5 en Mythe.</li></ul>
+<h3>Voie d'incantation et voie martiale</h3>
+<p>Les écoles de magie ne sont liées à aucune caractéristique. À la création, chaque personnage choisit <b>la case avec laquelle il lance ses sorts</b>, selon ce qu'il est : l'érudit en Puissance mentale, celui qui prie les esprits ou qui a un pacte en Finesse sociale, le druide qui commande à la nature en Puissance sociale. Cette case sert à tous ses sorts. Le combattant fait de même pour ses armes (la brute en Puissance physique, le duelliste en Finesse physique). Un talent peut changer une voie ou en ajouter une.</p>
+<h2 id="r-perso">2. Niveaux et progression</h2>
+<p>Il n'y a pas de classes : mage, bruiseur, tank ou hybride sont des façons de construire un personnage. Le niveau va de <b>1 à 30</b>, en cinq paliers.</p>
+<table><thead><tr><th>Palier</th><th>Niveaux</th><th>Valeur</th></tr></thead><tbody>
+<tr><td>Novice</td><td>1–6</td><td>1</td></tr><tr><td>Adepte</td><td>7–12</td><td>2</td></tr><tr><td>Maître</td><td>13–18</td><td>3</td></tr><tr><td>Légende</td><td>19–24</td><td>4</td></tr><tr><td>Mythe</td><td>25–30</td><td>5</td></tr></tbody></table>
+<p><b>Montée de niveau</b> : le MJ l'annonce aux grands moments de l'histoire. Il n'y a pas d'XP à gagner ni à dépenser. À chaque niveau, on fait <b>un choix</b> :</p>
+<ul><li>+1 rang dans une école de magie, une arme ou un geste martial ;</li><li>+1 Maîtrise (un dé de dégâts de plus) ;</li><li>un talent ;</li><li>+1 dans une caractéristique.</li></ul>
+<p><span class="st prop">proposition</span> Un rang ne dépasse pas la valeur du palier ; la Maîtrise ne dépasse pas palier + 1.</p>
+<p>Apprendre au fil de l'histoire (un maître, un grimoire, un pacte) reste possible, comme un événement : c'est le MJ qui l'offre.</p>
+<h3>Robustesse et points de vie</h3>
+<p>La <b>Robustesse</b> dit combien un personnage encaisse : 2 (fragile, souvent le mage), 3 (hybride), 4 (bruiseur ou tank ; c'est l'armure qui fait le tank).</p>
+<p><b>PV = Robustesse × 10</b>, puis <b>+ Robustesse × 2</b> à chaque nouveau palier (niveaux 7, 13, 19 et 25).</p>
+<table><thead><tr><th>Robustesse</th><th>Novice</th><th>Adepte</th><th>Maître</th><th>Légende</th><th>Mythe</th></tr></thead><tbody>
+<tr><td>2</td><td>20</td><td>24</td><td>28</td><td>32</td><td>36</td></tr><tr><td>3</td><td>30</td><td>36</td><td>42</td><td>48</td><td>54</td></tr><tr><td>4</td><td>40</td><td>48</td><td>56</td><td>64</td><td>72</td></tr></tbody></table>
+<p>Repère : un mage tombe en 2 attaques, un bruiseur en 4, un tank en 6 au plus. <span class="st wip">à finir : comment on choisit sa Robustesse</span></p>
+<h3 id="r-monnaie">Équipement et monnaie</h3>
+<p>Quatre pièces, chacune vaut <b>100 de la précédente</b> : 100 pièces de cuivre (pc) = 1 pièce d'argent (pa), 100 pa = 1 pièce d'or (po), 100 po = 1 luparium (L). Les prix sont donnés en po ; ceux des marchands suivent les règles officielles (SRD) : 1 po de Luparis = 1 po du SRD. La bourse se tient sur la fiche. <b>Il n'y a pas d'encombrement</b> : le poids d'une armure se paie en Esquive.</p>
+<h2 id="r-jets">3. Les jets</h2>
+<ul><li>Un test : <b>d20 + carac + compétence</b> contre un DD. Le bonus total ne dépasse jamais +10. Sans pression, on peut <b>prendre 10</b> au lieu de lancer.</li><li>Une attaque : <b>d20 + carac de sa voie + rang</b> de l'arme ou de l'école, contre l'Esquive de la cible. <span class="st prop">proposition</span></li><li>Avantage et désavantage : on lance deux d20 et on garde le meilleur ou le pire.</li></ul>
+<h3>Le spectre de réussite</h3>
+<table><thead><tr><th>Résultat</th><th>Jet</th><th>Ce qui se passe</th></tr></thead><tbody>
+<tr><td>Échec critique</td><td>1 naturel</td><td>Toujours un échec, et ça tourne mal.</td></tr>
+<tr><td>Échec</td><td>DD − 4 ou moins</td><td>Raté.</td></tr>
+<tr><td>Réussite grise</td><td>DD − 3 à DD − 1</td><td>Réussi, avec une conséquence (la serrure cède, mais bruyamment). En combat : touché, <b>moitié des dégâts</b>.</td></tr>
+<tr><td>Réussite nette</td><td>DD à DD + 4</td><td>Réussi.</td></tr>
+<tr><td>Réussite brillante</td><td>DD + 5 et plus</td><td>Réussi, avec un petit plus.</td></tr>
+<tr><td>Exploit</td><td>20 naturel</td><td>Le meilleur résultat possible. En combat : coup critique, dés de dégâts doublés.</td></tr></tbody></table>
+<p class="ex">Chance de réussir, grise comprise : (24 + bonus − DD) ÷ 20. Avec +5 contre DD 15 : 70 %.</p>
+<h3>Jets de sauvegarde</h3>
+<p>On lance <b>d20 + la Résistance qui colle à la menace</b> : se libérer d'une étreinte, Résistance physique ; tenir face à une illusion, Résistance mentale. On n'ajoute pas son palier. Le DD vaut <b>8 + la carac de la source qui colle + son palier</b> (une empoignade de monstre : 8 + sa Puissance physique + son palier). <span class="st wip">à confirmer : base 8 ou 10</span></p>
+<p><span class="st prop">proposition</span> Talent « Résistance aguerrie » : ajouter son palier aux sauvegardes d'une Résistance.</p>
+<h3>États</h3>
+<dl class="cond">
+<dt>À terre</dt><dd>Rampe ; désavantage à ses attaques ; avantage au contact contre lui.</dd><dt>Agrippé</dt><dd>Ne se déplace plus.</dd><dt>Assourdi</dt><dd>N'entend plus.</dd>
+<dt>Aveuglé</dt><dd>Désavantage à ses attaques, avantage contre lui.</dd><dt>Charmé</dt><dd>N'attaque pas le charmeur.</dd><dt>Effrayé</dt><dd>Désavantage tant qu'il voit la source ; ne s'en approche pas.</dd>
+<dt>Empoisonné</dt><dd>Désavantage aux attaques et aux tests.</dd><dt>Entravé</dt><dd>Ne se déplace plus ; désavantage aux attaques et aux sauvegardes physiques ; avantage contre lui.</dd><dt>Épuisement</dt><dd>−2 aux d20 et −1 case de déplacement par niveau ; mort au 6.</dd>
+<dt>Étourdi</dt><dd>Neutralisé, rate ses sauvegardes physiques ; avantage contre lui.</dd><dt>Inconscient</dt><dd>Neutralisé, à terre ; un coup au contact est critique.</dd><dt>Invisible</dt><dd>Avantage à ses attaques, désavantage contre lui.</dd>
+<dt>Neutralisé</dt><dd>Aucun PA ni réaction.</dd><dt>Paralysé</dt><dd>Neutralisé ; un coup au contact est critique.</dd><dt>Pétrifié</dt><dd>Neutralisé, résistance à tous les dégâts.</dd></dl>
+<h2 id="r-combat">4. Le tour de combat</h2>
+<p>Chacun agit à son tour avec des <b>points d'action (PA)</b>. <span class="st wip">à finir : initiative ; en attendant, d20 + Dextérité</span></p>
+<table><thead><tr><th></th><th>PA par tour</th><th>Réactions</th></tr></thead><tbody>
+<tr><td>Héros, niveaux 1–12</td><td>2</td><td>1</td></tr><tr><td>Héros, niveau 13 et plus</td><td>3</td><td>1</td></tr>
+<tr><td>Monstre normal</td><td>2</td><td>1</td></tr><tr><td>Mini-boss</td><td>3</td><td>1</td></tr><tr><td>Boss</td><td>4</td><td>2</td></tr></tbody></table>
+<ul><li><b>Attaque</b> : 1 PA. Une deuxième attaque dans le même tour fait <b>−5 aux dégâts</b> (pas au toucher). <span class="st prop">proposition : moitié des dégâts à la place</span></li><li><b>Sort de base</b> : 1 PA. <b>Sort de zone</b> : 2 PA. Les plus grands sorts coûtent 3 PA.</li><li><b>Infusion et Apex</b> : 0 PA ; ils se paient déjà en mana ou en Souffle.</li><li><b>Hâte</b> et effets semblables : +1 PA. <span class="st prop">proposition : 4 PA au plus</span></li><li><b>Réaction</b> : une gratuite par round (attaque d'opportunité, parade, contresort, s'interposer). Chaque PA gardé à la fin de son tour paie une réaction de plus jusqu'à son tour suivant.</li></ul>
+<p><span class="st prop">proposition</span> Se déplacer jusqu'à sa vitesse (6 cases) : 1 PA. Se mettre en garde : 1 PA, +2 Esquive jusqu'à son tour suivant. S'interposer : prendre le coup à la place d'un allié adjacent, avec sa propre armure.</p>
+<h3>Distances et terrain</h3>
+<p>1 case = 5 pieds (1,5 m). On compte les cases en ligne droite, sans diagonale : une case en diagonale coûte 2 cases, 10 pieds (7 cases sur un axe et 2 sur l’autre = 9 cases, 45 pieds) ; +5 pieds par niveau de hauteur.</p>
 <p>Sur la carte tactique : +1 couvert partiel, +2 couvert, +3 obstacle infranchissable ; −1 terrain difficile, −2 infranchissable.</p>
-<h3 id="r-monnaie">Monnaie</h3>
-<p>Quatre pièces, chacune vaut <b>100 de la précédente</b> : 100 pièces de cuivre (pc) = 1 pièce d'argent (pa), 100 pa = 1 pièce d'or (po), 100 po = 1 luparium (L). Les prix des règles et du monde sont donnés en po. Les prix suggérés aux marchands suivent les règles officielles (SRD) : 1 po de Luparis = 1 po du SRD, donc 1 pa du SRD = 10 pa et 1 pc du SRD = 1 pa ; les armures, plus nombreuses à Luparis, sont rangées par ordre de protection. La bourse d'un personnage se tient sur sa fiche ; il n'y a ni poids ni encombrement.</p>
+<h2 id="r-defense">5. Défense : Esquive et armure</h2>
+<p>Esquiver et encaisser sont deux choses séparées. L'<b>Esquive</b> dit si l'on est touché ; l'<b>armure</b> réduit ce qui passe.</p>
+<p><b>Esquive = 10 + Dextérité</b>, plafonnée par l'armure portée.</p>
+<table><thead><tr><th>Armure</th><th>Réduction par dé de l'attaque</th><th>Dextérité dans l'Esquive</th></tr></thead><tbody>
+<tr><td>Aucune ou légère</td><td>0</td><td>entière</td></tr><tr><td>Intermédiaire</td><td>1</td><td>+3 au plus</td></tr><tr><td>Lourde</td><td>2</td><td>+2 au plus</td></tr><tr><td>Grand bouclier (en plus)</td><td>+1</td><td></td></tr></tbody></table>
+<p class="ex">Un ogre frappe un tank en armure lourde pour 2d8 + 4 = 13. Deux dés : l'armure retire 4. Le tank perd 9 PV.</p>
+<ul><li><b>Porter une armure lourde</b> demande une formation, prise comme talent. Pas d'armure lourde à la création. Un tank paie sa solidité : on n'est pas tank et grand frappeur à la fois.</li><li><span class="st prop">proposition</span> Un dé réduit par l'armure fait toujours au moins 1 ; le bonus fixe n'est pas réduit.</li><li><span class="st wip">à finir</span> Petits boucliers ; armures lourdes enchantées.</li></ul>
+<h2 id="r-pv">6. Dégâts, soins et repos</h2>
+<p><b>Dégâts = Maîtrise dés + carac</b>. La <b>Maîtrise</b> est le nombre de dés : elle monte avec les niveaux, et un allié peut l'augmenter un moment. Le dé dépend de l'arme ou du geste. <span class="st wip">à finir : taille des dés</span></p>
+<ul><li>Les types de dégâts sont ceux de D&D (tranchant, feu, nécrotique…) ; résistance = moitié, vulnérabilité = double.</li><li>Les dégâts de plusieurs écoles ne s'additionnent pas sur un même sort.</li></ul>
+<h3>À 0 PV</h3>
+<p><span class="st wip">à finir</span> KO et mort. En attendant : à 0 PV, on tombe inconscient et on fait des jets contre la mort comme dans D&D.</p>
+<h3>Soins et repos</h3>
+<p><span class="st wip">à finir</span> En attendant : un soin reprend le sort ou la potion de D&D le plus proche, avec ses dés ajustés au palier (Novice tels quels, Adepte ×¾, Maître et au-delà moitié des dés). Repos court (1 h) : tout le Souffle. Repos long (8 h) : tous les PV et le mana, et un niveau d'épuisement en moins.</p>
+<h2 id="r-maitrise">7. La magie</h2>
+<p>Huit écoles. Chacune a son type de dégâts.</p>
+<table><thead><tr><th>École</th><th>Dégâts</th><th>Ce qu'elle touche</th></tr></thead><tbody>
+<tr><td><b>Afflux</b></td><td>Force</td><td>Les courants d'énergie brute, sans élément.</td></tr>
+<tr><td><b>Prisme</b></td><td>Feu, froid, foudre, acide</td><td>Les éléments.</td></tr>
+<tr><td><b>Creuset</b></td><td>Physiques</td><td>La matière, transformée par la magie.</td></tr>
+<tr><td><b>Égide</b></td><td>Radiant (sacré)</td><td>La protection et la lumière.</td></tr>
+<tr><td><b>Eidolon</b></td><td>Nécrotique</td><td>Les morts et les âmes.</td></tr>
+<tr><td><b>Mirage</b></td><td>Psychique</td><td>Les esprits et les illusions.</td></tr>
+<tr><td><b>Harmonie</b></td><td>Sonique</td><td>Les ondes et les vibrations.</td></tr>
+<tr><td><b>Horizon</b></td><td>Espace-temps</td><td>L'espace et le temps. Rien n'y résiste, sauf les créatures du temps.</td></tr></tbody></table>
+<h3>Lancer un sort</h3>
+<ul><li>Le joueur <b>décrit l'effet</b> qu'il veut ; son <b>rang</b> dans l'école en fixe la limite. Un effet plus coûteux que le rang est impossible.</li><li>Le sort se lance avec la <b>voie d'incantation</b> du personnage (chapitre 1) et coûte du <b>mana</b>.</li><li>Le <b>mana</b> vient des rangs d'écoles. <span class="st prop">proposition : 2 × la somme des rangs</span></li><li><b>Infusion</b> : ajoute un effet ou un type de dégâts à une attaque, jamais de dés. Deux infusions sur un même coup sont permises, plus cher. <span class="st wip">à finir : le coût</span></li></ul>
+<p><span class="st wip">à finir</span> La grille des effets par rang (dégâts, zone, portée, durée, mana), avec des sorts d'exemple. En attendant, on garde les sorts et les coûts en mana de la fiche du site. Pour un effet imprévu, le MJ cherche le sort de D&D le plus proche.</p>
+<h2 id="r-souffle">8. Armes, gestes et Souffle</h2>
+<p>Le combattant progresse comme le mage : il prend des <b>rangs</b> dans ses armes et ses <b>gestes</b> (frapper, parer, projeter, désarmer…). Ses techniques se paient en <b>Souffle</b>, qui vient de ses rangs martiaux, comme le mana vient des écoles. Un hybride a les deux.</p>
+<ul><li><b>Apex</b> : la grande technique du combattant ; elle se paie en Souffle, jamais en mana, et ne coûte pas de PA.</li><li>Un combattant peut aussi tout miser sur la Maîtrise (plus de dés) au lieu d'apprendre des techniques.</li></ul>
+<p><span class="st wip">à finir</span> La grille des gestes et des techniques au rang 1.</p>
+<h2 id="r-talents">9. Talents</h2>
+<p>Un talent est un des choix possibles à chaque niveau. La liste est <b>commune et ouverte</b> : tout le monde y pioche, sans classe ni prérequis de classe. Exemples déjà prévus : la formation au port d'armure intermédiaire ou lourde, changer ou ajouter une voie d'incantation ou martiale.</p>
+<p><span class="st wip">à finir</span> La liste des talents. Ceux qui sont encore sur la fiche du site appartiennent à l'ancien système (achats en XP).</p>
+<h2 id="r-mj">10. Chapitre du MJ</h2>
+<p class="state"><span class="st wip">à finir</span> <b>L'équilibrage des monstres est en cours.</b> Les chiffres ci-dessous sont la dernière version testée en simulation, pas une règle arrêtée. Le Bestiaire du site affiche encore les valeurs de l'ancien système.</p>
+<h3>Ce qui est fixé</h3>
+<ul><li>Les valeurs d'un monstre dépendent de <b>son palier</b>, jamais du groupe en face.</li><li>Un combat ordinaire dure <b>environ 3 rounds</b> ; un boss, <b>6 à 8</b>.</li><li><b>Budget de rencontre en places</b> : un héros = 1 place. Sbire ½, normal 1, mini-boss 2, boss 4.</li><li>Souffles, sorts et soins de monstres : les dés de D&D, ajustés au palier (Novice tels quels, Adepte ×¾, Maître et au-delà moitié des dés). Les attaques d'arme ne changent pas.</li></ul>
+<h3>Valeurs des monstres <span class="st wip">à finir</span></h3>
+<table><thead><tr><th>Palier</th><th>Esquive normal</th><th>Mini-boss</th><th>Boss agile</th><th>Boss cuirassé</th><th>Toucher normal</th><th>Toucher mini-boss et boss</th><th>PV normal</th></tr></thead><tbody>
+<tr><td>Novice</td><td>13</td><td>14</td><td>16</td><td>14</td><td>+3</td><td>+4</td><td>40</td></tr>
+<tr><td>Adepte</td><td>14</td><td>15</td><td>17</td><td>15</td><td>+3</td><td>+4</td><td>48</td></tr>
+<tr><td>Maître</td><td>16</td><td>17</td><td>19</td><td>17</td><td>+4</td><td>+5</td><td>56</td></tr>
+<tr><td>Légende</td><td>17</td><td>18</td><td>20</td><td>18</td><td>+4</td><td>+5</td><td>64</td></tr>
+<tr><td>Mythe</td><td>19</td><td>20</td><td>22</td><td>20</td><td>+5</td><td>+6</td><td>72</td></tr></tbody></table>
+<ul><li>PV : sbire ¼ d'un normal, mini-boss 2,5 fois, <b>boss 9 fois</b> ; un boss fait au plus 2 attaques par tour, ses autres PA servent à bouger, se défendre et lancer ses capacités. Le boss cuirassé réduit 2 par dé.</li><li>Difficulté : facile 0,5 à 0,75 fois le nombre de héros en places, normale 1, dure 1,25, mortelle 1,5. Un boss seul compte 5 places. Un palier d'écart : ×1,5 ou ÷1,5.</li></ul>
+<h3>Convertir un monstre de D&D <span class="st prop">proposition</span></h3>
+<ul><li>Niveau = 1,5 × FP, ce qui donne son palier. PV, dés et attaques de la Multiattaque inchangés ; Esquive et toucher : la table ci-dessus.</li><li>Armure : CA − 10 − Dex. De 0 à 2, aucune ; de 3 à 5, 1 par dé ; 6 et plus, 2 par dé.</li><li>Fiche en une ligne : <i>Nom — palier, niveau (FP) — PV — Esquive — armure par dé — toucher : dés + fixe (× attaques) — PA — spécial</i>.</li><li>Dans Luparis, <b>tous les dragons sont chaotiques neutres</b>.</li></ul>
+<p class="small">Les monstres du Bestiaire viennent du System Reference Document 5.1 de Wizards of the Coast, sous licence <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>, convertis pour Luparis.</p>
 <h2 id="r-guilde">11. Guilde des Aventuriers</h2>
 <h3>Contrat d'affiliation</h3>
 <p>La compagnie s'inscrit auprès d'une intendance ou d'une succursale de la Guilde. Le registre indique le nom de la compagnie, ses membres, son représentant, sa succursale d'origine et son rang. Elle verse <b>10 PO de frais de dossier collectifs</b> à l'inscription et à chaque changement de composition ou rattachement à une autre compagnie. Chaque opération entraîne un seul paiement par compagnie concernée. Les frais sont ponctuels.</p>
@@ -193,12 +124,12 @@
 <h3>Rangs et récompenses</h3>
 <p>Une nouvelle compagnie commence au rang D. Le niveau indique l'expérience conseillée et le danger décrit le risque de la mission. Les montants sont des <b>récompenses brutes pour toute la compagnie</b>. Le MJ ajuste la somme à l'économie locale, à la durée et aux frais prévisibles. Il peut relever une récompense qui couvrirait à peine les dépenses indispensables.</p>
 <table><thead><tr><th scope="col">Rang</th><th scope="col">Niveau indicatif</th><th scope="col">Récompense brute</th><th scope="col">Danger</th></tr></thead><tbody>
-<tr><th scope="row">D</th><td>1–2</td><td>10–50 PO</td><td>Faible</td></tr>
-<tr><th scope="row">C</th><td>3–4</td><td>50–200 PO</td><td>Modéré</td></tr>
-<tr><th scope="row">B</th><td>5–8</td><td>200–1 000 PO</td><td>Important</td></tr>
-<tr><th scope="row">A</th><td>9–12</td><td>1 000–5 000 PO</td><td>Mortel</td></tr>
-<tr><th scope="row">S</th><td>13–16</td><td>5 000–25 000 PO</td><td>Catastrophique</td></tr>
-<tr><th scope="row">SS</th><td>17–20</td><td>Sur négociation</td><td>Menace existentielle</td></tr>
+<tr><th scope="row">D</th><td>1–3</td><td>10–50 PO</td><td>Faible</td></tr>
+<tr><th scope="row">C</th><td>4–6</td><td>50–200 PO</td><td>Modéré</td></tr>
+<tr><th scope="row">B</th><td>7–12 (Adepte)</td><td>200–1 000 PO</td><td>Important</td></tr>
+<tr><th scope="row">A</th><td>13–18 (Maître)</td><td>1 000–5 000 PO</td><td>Mortel</td></tr>
+<tr><th scope="row">S</th><td>19–24 (Légende)</td><td>5 000–25 000 PO</td><td>Catastrophique</td></tr>
+<tr><th scope="row">SS</th><td>25–30 (Mythe)</td><td>Sur négociation</td><td>Menace existentielle</td></tr>
 <tr><th scope="row">SSS</th><td>Hors barème</td><td>Unique, sur négociation</td><td>Menace hors échelle</td></tr>
 </tbody></table>
 <p>La compagnie peut demander le rang suivant après trois commissions validées à son rang. La Guilde examine les rapports, la fiabilité du groupe et sa capacité à gérer le danger du rang supérieur. Le MJ peut demander une mission probatoire. <b>SSS — Unique</b> est une distinction exceptionnelle réservée aux aventuriers légendaires, hors progression ordinaire. Le MJ fixe les conditions d'attribution et négocie chaque commission SSS au cas par cas.</p>
@@ -217,8 +148,8 @@
 <p>Le propriétaire du site crée les campagnes. Chaque membre d'une campagne a un rôle, choisi par le propriétaire : <b>MJ</b> ou <b>joueur</b>.</p>
 <p>On rejoint une campagne par une <b>invitation</b> : un lien à usage unique, valable 14 jours. Une fois utilisé, le lien n'ouvre plus rien.</p>
 <p>Chaque personnage en ligne est dans <b>une seule campagne à la fois</b> (ou aucune). Le joueur choisit cette campagne sur la fiche complète de son personnage.</p>
-<p>L'XP d'un personnage est donnée par le MJ de la campagne.</p>
+<p>Le niveau d'un personnage est donné par le MJ de la campagne.</p>
 <p>Si un même personnage est modifié sur deux appareils, <b>la version en ligne gagne</b> : votre version est gardée en « copie locale ». Rien n'est jamais effacé en silence.</p>
 <p>Le <b>journal des joueurs</b> (Compendium › Journal) est partagé par toute la campagne : chaque membre, joueur comme MJ, peut ajouter, modifier ou supprimer une note. Chaque note garde son historique, et une note supprimée part à la corbeille, d'où n'importe qui peut la restaurer.</p>
-<h2 id="r-avenir">13. À venir</h2>
-<ul class="todo"><li>Équilibrage du barème d'XP après les premiers tests</li><li>Magie utilitaire hors combat (Tier 0)</li><li>D'autres talents après les premières séances</li><li>Simulation des profils armure légère, deux armes et archer</li></ul>
+<h2 id="r-avenir">13. À finir</h2>
+<ul class="todo"><li>Base du DD de sauvegarde (8 ou 10) et deuxième attaque (−5 ou moitié des dégâts)</li><li>Initiative et déplacement en PA</li><li>Choix de la Robustesse, création sur une page</li><li>KO, mort, soins et repos</li><li>Taille des dés d'armes et de gestes ; petits boucliers</li><li>Grille des effets de magie et des techniques martiales par rang ; coût des infusions</li><li>Liste des talents</li><li>Équilibrage des monstres et quelques monstres prêts à jouer</li><li>Mise à jour des fiches de personnage et du Bestiaire du site sur ces règles</li></ul>

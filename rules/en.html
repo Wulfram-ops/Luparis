@@ -1,190 +1,121 @@
 <h2 id="r-aide">Cheat sheet</h2>
 <div class="cheat">
-<div class="ch"><h4>Attacks and DCs</h4><p><b>Attack</b>: d20 + the Matrix cell that fits the situation, against Evasion (Tier is not added to hit). Damage: Tier dice of the weapon or magic school + the same Matrix cell. Natural 20: double the Mastery dice.</p><p><b>DC</b>: 8 + mod + Mastery. 10 easy, 15 medium, 20 hard, 25 very hard, 30 nearly impossible.</p><p><b>Save</b>: the threat sets the domain, the story sets the intent (Resilience by default).</p></div>
-<div class="ch"><h4>Damage and boxes</h4><p>Below Minor: 0 boxes, but the damage adds to wear (total ≥ Major: 1 box). Minor to Major: 1. Major or more: 2. There are only two thresholds.</p><p>At 0 boxes: unconscious, death saves. Resistance and vulnerability apply before thresholds.</p></div>
-<div class="ch"><h4>Defense</h4><p><b>Evasion</b> = 10 + Physical Finesse (armor cap) + shield.</p><p><b>Shield</b>: light, +1 or +2 Evasion; heavy, +2 or +3 armor value, caps Finesse like armor and allows Intercept.</p></div>
-<div class="ch"><h4>Effects and maneuvers</h4><p>Total value ≤ Tier. Paid in Mana (spell) or Stamina (weapon).</p><p>1: heavy blow, offset, movement, light control, heal (per box). 2: heavy control, persistence, extra target (each). 3: major control, area or whirlwind (successful save = half), extra action.</p></div>
-<div class="ch"><h4>Rest</h4><p><b>Short (1 h)</b>: half the missing boxes, all Stamina, no Mana.</p><p><b>Long (8 h)</b>: everything, and one less level of exhaustion.</p></div>
-<div class="ch"><h4>Distance and terrain</h4><p>1 tile = 5 ft (1.5 m). Count tiles in straight lines, never diagonally: a diagonal step costs 2 tiles, 10 ft (7 tiles along one axis and 2 along the other = 9 tiles, 45 ft); +5 ft per height level.</p><p>+1 half cover, +2 cover, +3 impassable; −1 difficult, −2 impassable.</p></div>
-<div class="ch wide"><h4>Conditions</h4><dl class="cond">
-<dt>Blinded</dt><dd>Disadvantage on its attacks, advantage against it.</dd><dt>Charmed</dt><dd>Can't attack the charmer.</dd><dt>Deafened</dt><dd>Can't hear.</dd>
-<dt>Exhaustion</dt><dd>−2 to d20s and −5 ft per level; death at 6.</dd><dt>Frightened</dt><dd>Disadvantage while it sees the source; can't approach it.</dd><dt>Grappled</dt><dd>Speed 0.</dd>
-<dt>Incapacitated</dt><dd>No actions or reactions, so no Intercept.</dd><dt>Invisible</dt><dd>Advantage on its attacks, disadvantage against it.</dd><dt>Paralyzed</dt><dd>Incapacitated; a melee hit is a critical.</dd>
-<dt>Petrified</dt><dd>Incapacitated, resistance to all damage.</dd><dt>Poisoned</dt><dd>Disadvantage on attacks and checks.</dd><dt>Prone</dt><dd>Crawls; disadvantage on its attacks; advantage on melee against it.</dd>
-<dt>Restrained</dt><dd>Speed 0; disadvantage on attacks and Physical saves; advantage against it.</dd><dt>Stunned</dt><dd>Incapacitated, fails Physical saves; advantage against it.</dd><dt>Unconscious</dt><dd>Incapacitated, prone; a melee hit is a critical.</dd></dl></div>
+<div class="ch"><h4>Rolls</h4><p><b>d20 + bonus against a DC</b>: 10 easy, 15 medium, 20 hard, 25 very hard, 30 nearly impossible. Bonus = stat + skill, <b>+10 at most</b>.</p><p>Failure ≤ DC−4 · <b>grey</b> DC−3 to DC−1 · clean DC to DC+4 · brilliant DC+5 · feat on a natural 20 · <b>natural 1 = critical failure</b>, always.</p></div>
+<div class="ch"><h4>Combat</h4><p><b>2 AP</b> per turn (3 from level 13). Attack 1 AP, basic spell 1 AP, area spell 2 AP. Infusion and Apex: 0 AP.</p><p>1 free reaction per round; each AP kept pays for one more. A grey hit deals <b>half damage</b>.</p></div>
+<div class="ch"><h4>Defence</h4><p><b>Evasion</b> = 10 + Dexterity (capped by armour).</p><p><b>Armour</b> removes an amount <b>per die</b> of the attack. Light 0, medium 1 (Dex +3 max), heavy 2 (Dex +2 max), great shield +1.</p></div>
+<div class="ch"><h4>Damage and HP</h4><p><b>Damage</b> = Mastery dice + stat.</p><p><b>HP</b> = Toughness × 10, + Toughness × 2 at each new tier. Toughness 2, 3 or 4.</p></div>
+<div class="ch"><h4>Saves</h4><p>d20 + the Resilience that fits the threat (Physical, Mental or Social), without your tier.</p><p>DC = 8 + the source's stat + its tier. <span class="st wip">to confirm: 8 or 10</span></p></div>
+<div class="ch"><h4>Distances</h4><p>1 tile = 5 ft (1.5 m). Tiles are counted in straight lines, never diagonally: a diagonal step costs 2 tiles, 10 ft (7 tiles along one axis and 2 along the other = 9 tiles, 45 ft); +5 ft per height level.</p></div>
 </div>
-<p class="lead">Luparis plays with the D&D 5.5 rules. This book only describes what changes. Anything not written here stays the D&D rule.</p>
-<h2 id="r-matrice">1. The Matrix of Intents</h2>
-<p>The six D&D ability scores are replaced by nine cells: an intent (Power, Finesse, Resilience) applied to a domain (Physical, Mental, Social). Always name the intent with its domain: Physical Finesse, Mental Resilience. Each cell has a modifier, like a D&D ability. The context of the action picks the cell, never the school of magic.</p>
-<p><b>Six stats, nine cells.</b> You buy six stats: the three intents and the three domains. Each cell is the sum of its intent and its domain: Physical Power = Power + Physical. A stat starts at 0 and can drop to −1. Being bad at something is a choice: lowering a stat to −1 gives back 20 XP.</p>
-<p><b>Cap by level:</b> stats up to +3 until level 5, +5 until level 10, +7 until level 15, no cap beyond. XP stays the real limit: each +1 costs double the previous one.</p>
-<table><thead><tr><th></th><th>Physical</th><th>Mental</th><th>Social</th></tr></thead><tbody>
-<tr><th>Power</th><td>Strength</td><td>Intellect, offensive spells</td><td>Authority, intimidation</td></tr>
-<tr><th>Finesse</th><td>Dexterity, Evasion</td><td>Perception, subtle spells</td><td>Persuasion, deception</td></tr>
-<tr><th>Resilience</th><td>Constitution: thresholds, Stamina</td><td>Willpower: Mana, resisting magic</td><td>Composure: resisting influence</td></tr></tbody></table>
-<p class="ex">Example: an Aegis mage who projects an imposing aura during a negotiation uses Social Power. If they forge a hammer of light to strike, they use Mental Power.</p>
-<h2 id="r-perso">2. The character</h2>
-<p>There are no classes. Each character spends XP on the schools of magic, weapon masteries and stats they want. Their stats tell their life story, whatever their people: no race gives a bonus.</p>
-<p><b>Speed:</b> 6 tiles (30 ft) per turn. The Fleet-footed talent adds 2 tiles per rank (2 ranks, 40 XP each). Heavy armor costs 2 tiles.</p>
-<h3>XP costs (v0.4)</h3>
-<p>Level equals XP earned divided by 100: 150 XP to create a level 1 character, 2,000 at level 20. The Character tab does all the math.</p>
-<table><thead><tr><th>Purchase</th><th>Cost of each step</th><th>Total</th></tr></thead><tbody>
-<tr><td>Stat (intent or domain), each +1</td><td>20, 40, 80, 160, 320… (−1 gives back 20)</td><td>+3: 140, +5: 620</td></tr><tr><td>Talent (chapter 7), per rank</td><td>40, 80, 160 (Expertise: 20, 40, 80)</td><td>—</td></tr><tr><td>Armor training: light, medium, heavy</td><td>20, 40, 80</td><td>140</td></tr><tr><td>Shield training</td><td>40</td><td>40</td></tr>
-<tr><td>Tier in a discipline (school, weapon family or Apex), 1 to 5</td><td>40, 80, 160, 240, 320</td><td>840</td></tr>
-</tbody></table>
-<p><b>Armor and shield training:</b> like proficiencies in D&D. Wearing armor you are not trained for gives no armor value (your thresholds are those of an unarmored body) and −2 Evasion. A shield without training gives no bonus. Medium armor needs light training first, heavy armor needs medium.</p>
-<p><b>No multiclass surcharge:</b> every discipline (school, weapon family, Apex) costs its Tier price, whether it is your first or your fifth. At level 20 (2,000 XP), one discipline at Tier 5 and one at Tier 4 cost 1,360 XP and leave 640 XP for the matrix; you can also spread out, for example three disciplines at Tier 3 and two at Tier 2 for 1,080 XP.</p>
-<p><b>Tier gates:</b> Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17, like D&D's major tiers.</p>
-<h2 id="r-defense">3. Defense: Evasion and armor</h2>
-<p>Armor Class is gone. The attacker rolls d20 + bonus against the target's <b>Evasion</b>. On a hit, <b>armor</b> decides how much the blow costs.</p>
-<p><b>Evasion = 10 + Physical Finesse (capped by armor) + light shield + other bonuses.</b></p>
-<p><b>Armor value = the armor's base AC in D&D − 10, + heavy shield.</b> It sets the Minor threshold and adds to the Major threshold.</p>
-<table><thead><tr><th>Armor</th><th>Category</th><th>Finesse in Evasion</th><th class="r">Value</th></tr></thead><tbody>
-<tr><td>None</td><td>—</td><td>max +5</td><td class="r">0</td></tr><tr><td>Leather</td><td>Light</td><td>max +5</td><td class="r">1</td></tr><tr><td>Studded leather</td><td>Light</td><td>max +5</td><td class="r">2</td></tr>
-<tr><td>Chain shirt</td><td>Medium</td><td>max +2</td><td class="r">3</td></tr><tr><td>Breastplate, scale mail</td><td>Medium</td><td>max +2</td><td class="r">4</td></tr><tr><td>Half plate</td><td>Medium</td><td>max +2</td><td class="r">5</td></tr>
-<tr><td>Chain mail</td><td>Heavy</td><td>max +1</td><td class="r">6</td></tr><tr><td>Splint</td><td>Heavy</td><td>max +1</td><td class="r">7</td></tr><tr><td>Plate</td><td>Heavy</td><td>max +1</td><td class="r">8</td></tr></tbody></table>
-<h3>Shields</h3>
-<p>A light shield adds its bonus to Evasion: it parries. A heavy shield adds its bonus to the armor value, so to both thresholds: it absorbs. Heavy shields also cap the Physical Finesse that counts toward Evasion, like armor (keep the lower of the two caps). Someone in heavy armor loses nothing: it is the armored tank's natural pick; the nimble duelist keeps a small shield.</p>
-<table><thead><tr><th>Shield</th><th class="r">Bonus</th><th>Finesse cap</th><th>Special</th></tr></thead><tbody>
-<tr><td>Buckler (light)</td><td class="r">+1 Evasion</td><td>—</td><td>Against melee only. Hand almost free: you can cast or hold an item</td></tr>
-<tr><td>Small shield (light)</td><td class="r">+1 Evasion</td><td>—</td><td>Light: no drawback, even to swim, climb or hide</td></tr>
-<tr><td>Heater shield (light)</td><td class="r">+2 Evasion</td><td>—</td><td>The standard shield</td></tr>
-<tr><td>Large shield (heavy)</td><td class="r">+2 armor</td><td>+2</td><td>Intercept; disadvantage on Stealth</td></tr>
-<tr><td>Tower shield (heavy)</td><td class="r">+3 armor</td><td>+1</td><td>Intercept; Plant it (bonus action): cover for you and one ally behind; speed −10 ft (3 m) while carried</td></tr></tbody></table>
-<p><b>Intercept (reaction):</b> when an adjacent ally is attacked, the attack targets your Evasion instead of theirs; if it hits, you take the blow. Once per round; each extra Intercept costs 1 Stamina.</p>
-<h2 id="r-vitalite">4. Damage and Vitality</h2>
-<p>There are no more hit points to subtract. Compare a blow's damage to the target's thresholds:</p>
-<table><thead><tr><th>Damage of the blow</th><th class="r">Boxes lost</th></tr></thead><tbody>
-<tr><td>Below the Minor threshold</td><td class="r">0, but the damage adds to wear</td></tr><tr><td>From Minor to Major</td><td class="r">1</td></tr><tr><td>Major or more</td><td class="r">2</td></tr></tbody></table>
-<p>Two thresholds only, everything worked out in your head, with no hit die (decisions of 9 December 2026):</p>
-<ul><li><b>Minor threshold</b> = armor value</li><li><b>Major threshold</b> = 6 + Physical Resilience + armor value</li><li><b>Vitality boxes</b> = 2 + Physical Resilience + level ÷ 3 (rounded down)</li></ul>
-<table><thead><tr><th>Example</th><th class="r">Minor</th><th class="r">Major</th><th class="r">Boxes</th></tr></thead><tbody>
-<tr><td>Mage, level 1, Physical Resilience 0, no armor</td><td class="r">0</td><td class="r">6</td><td class="r">2</td></tr><tr><td>Duelist, level 5, Physical Resilience +2, studded leather</td><td class="r">2</td><td class="r">10</td><td class="r">5</td></tr><tr><td>Tank, level 10, Physical Resilience +5, plate</td><td class="r">8</td><td class="r">19</td><td class="r">10</td></tr></tbody></table>
-<p><b>Wear:</b> a blow stopped by armor (below the Minor threshold) costs no box, but its damage adds up on a wear track. Each time the total reaches the Major threshold, you lose 1 box and take the Major off the total. The track goes back to zero at the end of the fight. Example: Major 19, stopped blows of 6, 7 and 8 make 21: 1 box, 2 left over. Nobody is invincible against numbers.</p>
-<p><b>At 0 boxes:</b> the character falls unconscious and makes death saving throws, as in D&D.</p>
-<p class="note">Calibration (simulation of 9 December, a monster of CR equal to the level): a mage or a duelist drops after about as many blows as in D&D; a tank in heavy armor takes 1 to 1.2 times as many as a barbarian.</p>
-<h2 id="r-maitrise">5. Mastery and magic</h2>
-<p>Spells and weapons follow the same rule. Your <b>Mastery</b> in a school or a weapon is your Tier, from 1 to 5. It sets how many dice you roll; what you use sets the die type.</p>
-<ol><li><b>Basic attack, free.</b> Weapon: Mastery × weapon die + the Matrix cell rolled for the attack. School's basic spell: Mastery × the school's die + the cell rolled for the spell, usually Mental Power (see the table of schools).</li>
-<li><b>Effects.</b> Each effect is worth 1 to 5. The total costs that much Mana and cannot exceed your Tier in the school.</li>
-<li><b>Circumstances.</b> A bonus or a penalty changes Mastery by ±1: an inspiring ally, Rage, a weakened or blinded target.</li></ol>
-<h3>The schools</h3><p>Magic acts on the Web (la Toile), which binds matter and energy, the Crucible (the physical plane, home of bodies) and the Dreams (the spiritual plane, where souls dwell). Each school is a <b>way of acting on the Web</b>, not a family of elements. Every school rolls the d8 (basic spell and infusion). What sets them apart is their <b>affinity</b>: a small edge true to their fantasy. Everything else is open to every school; the story says how each one does it. No school requires another: you can learn Horizon without ever touching Surge. The most complex spells sometimes need several schools (a stable portal: Horizon and Surge; a true resurrection: Alchemy and Eidolon); their rules are still to be written.</p>
-<table><thead><tr><th>School</th><th>Die</th><th>Affinity</th><th>Domain</th></tr></thead><tbody>
-<tr><td>Surge</td><td>d8</td><td>Its spells ignore 2 points of armor value</td><td>Channels energy from the Dreams into the Crucible: destruction, like evocation</td></tr>
-<tr><td>Mirage</td><td>d8</td><td>Heavy control 1, major control 2</td><td>Acts on the imprint of thought in the Web (perception, mental processes): psychic damage, illusions, fear and charm</td></tr>
-<tr><td>Eidolon</td><td>d8</td><td>Persistence 1</td><td>Acts on the threads that anchor the soul to its vessel: curses and purification</td></tr>
-<tr><td>Aegis</td><td>d8</td><td>Aegis ward 1</td><td>Condenses energy until it takes on solid properties: shields, summoned weapons</td></tr>
-<tr><td>Alchemy</td><td>d8</td><td>Heal: 2 boxes per point</td><td>Reshapes the form, appearance and make-up of matter: transmutation and healing</td></tr>
-<tr><td>Horizon</td><td>d8</td><td>Offset 0 (free); the only school that can teleport</td><td>Warps the geometry of the Web without tying knots: teleportation, portals, slowing time</td></tr>
-<tr><td>Harmony</td><td>d8</td><td>Multiply 1 per target</td><td>Creates and spreads waves and resonances through the Web: bards, shaping the battlefield</td></tr></tbody></table>
-<h3>Weapon masteries</h3><p>You buy one mastery per weapon family; it covers every weapon of that family. The weapon's size sets the die. Each school's basic spell uses its own die (table below). Sweep, Weak point and Armor break are free and active from Tier 1 of their family.</p>
-<table><thead><tr><th>Family</th><th>Examples</th><th>Special</th></tr></thead><tbody><tr><td>Cutting weapons</td><td>Sword, axe, sabre, scimitar</td><td><b>Sweep:</b> once per turn on a hit, a second enemy adjacent to the target and within reach may take half the weapon damage (rounded down), if the same attack also meets its Evasion. Infusions and maneuvers are not duplicated.</td></tr><tr><td>Thrusting weapons</td><td>Rapier, dagger, shortsword, estoc</td><td><b>Weak point:</b> if your attack exceeds the target’s Evasion by at least 5, add your Tier in the family to damage (+1 at Tier 1, +5 at Tier 5). This bonus is not doubled on a critical hit.</td></tr><tr><td>Blunt weapons</td><td>Mace, hammer, flail, staff</td><td><b>Armor break:</b> ignore up to 2 armor value, to a minimum of 0. Reduce the Minor and Major thresholds by that amount for this strike only.</td></tr><tr><td>Polearms</td><td>Spear, halberd, glaive, pike</td><td>Proposal: reach, strikes at 10 ft (3 m)</td></tr><tr><td>Ranged and thrown weapons</td><td>Bow, crossbow, javelin, sling</td><td>Ranged attacks</td></tr><tr><td>Martial arts</td><td>Fists, feet, knees, elbows</td><td>No set cell: the gesture picks it (Physical Power to hit hard, Physical Finesse to aim). d6 with one hand busy, d8 with both hands free. Proposal: cannot be disarmed, and grabbing or tripping needs no weapon</td></tr><tr><td>Natural weapons</td><td>Claws, fangs, horns, tail</td><td>No set cell: the gesture picks it, as for martial arts. The die depends on the natural weapon's size, not on hands: small d6, medium d8, large d10, huge d12. Cannot be disarmed; tied to the people or a transformation</td></tr></tbody></table>
-<table><thead><tr><th>Size</th><th>Die</th></tr></thead><tbody><tr><td>One-handed weapon</td><td>d6</td></tr><tr><td>Versatile weapon held in one hand</td><td>d8</td></tr><tr><td>Versatile weapon held in two hands</td><td>d10</td></tr><tr><td>Two-handed weapon</td><td>d12</td></tr></tbody></table>
-<p>A versatile weapon is added once on the sheet: it gets two lines by default, one hand (d8) and two hands (d10).</p>
-<h3>Spell effects</h3>
-<table><thead><tr><th>Effect</th><th class="r">Value</th></tr></thead><tbody>
-<tr><td>Heavy blow: if the spell hits, +1 box (once per spell)</td><td class="r">1</td></tr><tr><td>Offset: cast from another point</td><td class="r">1</td></tr><tr><td>Non-instant movement of yourself or a target (flight, a push…)</td><td class="r">1</td></tr><tr><td>Horizon only: teleporting yourself or a willing target (an ally); Multiply for each extra person, as when opening a portal</td><td class="r">2</td></tr><tr><td>Horizon only: teleporting an enemy target, which makes a saving throw</td><td class="r">3</td></tr>
-<tr><td>Split: one more target</td><td class="r">2 per target</td></tr><tr><td>Light control: push, slow</td><td class="r">1</td></tr><tr><td>Heavy control: pin, restrain, blind</td><td class="r">2</td></tr><tr><td>Major control: stun, paralyze</td><td class="r">3</td></tr>
-<tr><td>Reflex shield (reaction): +2 Evasion per point until your next turn</td><td class="r">1 per +2</td></tr><tr><td>Persistence or wall: the effect lasts 1 minute</td><td class="r">2</td></tr><tr><td>Area: every creature within 20 ft (6 m); as in D&D, a successful save takes half damage</td><td class="r">3</td></tr></tbody></table>
-<p class="ex">Example: a Tier 2 Alchemy mage casts their earth spike for free: with Mental Power +3, it deals 2d8 + 3. Pinning the target under rock is a value 2 effect: it costs 2 Mana. Pin + Area (2 + 3 = 5) needs Tier 5.</p>
-<h3>Reflex shield</h3>
-<p><b>Reaction, paid in Mana:</b> when an attack hits you, you raise a shield. Each point of Mana gives +2 Evasion until the start of your next turn, against this attack too: if your Evasion now beats the roll, the attack misses. At most your Tier in the school in points, one reaction per round. No roll.</p>
-<p>Each school raises it its own way: Surge deflects the blow with a discharge, Aegis condenses a shield of light, Alchemy hardens the skin into stone, Horizon slows the incoming blow, Mirage makes it strike a double, Harmony makes the air ring to turn the blade, Eidolon pulls on the weapon's thread. <b>Aegis</b> makes it its specialty: +3 per point, and it can raise it on an ally within 30 ft (9 m).</p>
-<h3>Mana</h3>
-<p>Mana comes from the Tiers bought in schools: each school adds Mana by its Tier, and schools add up. A martial character who dabbles in one school only gets 2 to 6 points. Recovery is covered in the Healing and rest chapter.</p>
-<table><thead><tr><th>Tier in the school</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">4</th><th class="r">5</th></tr></thead><tbody><tr><td>Mana gained (total)</td><td class="r">2</td><td class="r">6</td><td class="r">14</td><td class="r">24</td><td class="r">36</td></tr></tbody></table>
-<p><b>Mental Resilience bonus:</b> + modifier × half your highest Tier in magic, rounded down.</p>
-<p class="note">Benchmarks for a pure mage: level 1, 2 Mana; level 5 (Tiers 3 and 1), 16; level 10 (Tiers 3, 3 and 2), 34; level 20 (Tiers 5, 4 and 3), 74. That is a D&D wizard's day, within 15%.</p>
-<h2 id="r-souffle">6. Stamina</h2>
-<p>Stamina is the body's exhaustion, as Mana is the mind's. It refills completely on a short rest.</p>
-<p><b>Pool = the Stamina gained from each weapon family you master + Physical Resilience modifier.</b> A pure mage only has their modifier.</p>
-<table><thead><tr><th>Tier in the family</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">4</th><th class="r">5</th></tr></thead><tbody><tr><td>Stamina gained (total)</td><td class="r">1</td><td class="r">3</td><td class="r">7</td><td class="r">12</td><td class="r">18</td></tr></tbody></table>
-<p><b>Stamina pays for:</b> martial maneuvers, Intercepts beyond the first, and an extra action on your turn (3 Stamina, for everyone). <b>It never pays</b> for spell effects.</p>
-<table><thead><tr><th>Maneuver</th><th class="r">Value</th></tr></thead><tbody>
-<tr><td>Heavy blow: if the attack hits, +1 box</td><td class="r">1</td></tr><tr><td>Cleave: one more adjacent enemy</td><td class="r">2 per target</td></tr><tr><td>Charge or leap: move before striking</td><td class="r">1</td></tr>
-<tr><td>Throw or reach: strike farther</td><td class="r">1</td></tr><tr><td>Shove, guard break</td><td class="r">1</td></tr><tr><td>Disarm, trip, grapple</td><td class="r">2</td></tr>
-<tr><td>Held stance: an effect kept for 1 minute</td><td class="r">2</td></tr><tr><td>Whirlwind: every adjacent enemy</td><td class="r">3</td></tr><tr><td>Extra Intercept this round</td><td class="r">1</td></tr><tr><td>Extra action this turn</td><td class="r">3</td></tr></tbody></table>
-<p class="ex">At level 5, a fighter at Tier 3 in cutting weapons and Tier 1 in ranged weapons, with +3 Physical Resilience, has 11 Stamina per fight, 33 over a day with two short rests. A mage has 19 Mana for the whole day: the mage hits hard once, the fighter goes the distance.</p>
-<h3>Apex</h3><p>The Apex is abnormal physical power: it is not magic, but it is not normal either. It is a martial discipline, listed with the weapon families on the sheet: it is bought by Tier like them (same XP costs and Tier gates) and paid in Breath.</p><ul><li><b>Breath:</b> each Apex Tier adds Breath exactly like a weapon family (1, 3, 7, 12, 18 cumulative).</li><li><b>Natural armor = 2 × Apex Tier</b> (2 to 10). It does not stack with worn armor: keep the better value. Natural armor never limits Evasion.</li><li><b>Infusion:</b> the Apex can infuse a weapon strike (see below); each point costs 1 Breath and adds the die of the weapon used (d6 to d12), shown on the sheet.</li></ul>
-<h3>Infusion (v0.3)</h3><p>A character who masters both a weapon family and a source of power can infuse the strike: the strike deals extra damage. The infusion has a value from 1 up to your Tier in the source, and <b>each point costs 1 Mana</b> (a school) <b>or 1 Breath</b> (the Apex) and adds <b>one die</b>: the school's damage die (d8) for a school, the weapon's die for the Apex. Paid when the attack is declared, even on a miss; the extra dice are added to that strike's damage. The source is a magic school (an alchemist sharpens or densifies a cutting blade, an Aegis adept wraps a mace in solidified energy) or the Apex (a blow struck with outrageous strength). <b>Up to two infusions per strike</b>, from two different sources (two schools, or a school and the Apex), each paid separately.</p><p><b>Damage types come from the story.</b> At character creation, the player and the GM agree on what the character's school can produce: Aegis, being solidified energy, will hardly deal anything but force, bludgeoning or physical damage; a Surge adept may deal force, fire or radiant damage, depending on their lore and what they know how to do. The scene can tighten or widen those limits.</p>
-<h2 id="r-talents">7. Talents</h2>
-<p>Talents are the class features of D&D, sold à la carte. Buy them with XP like everything else, as many as you like, as long as the story follows: a Rage needs a reason to rage, a Companion needs to be met. Rank 2 is open from level 5, rank 3 from level 11. Unless noted, a talent costs 40, 80 then 160 XP per rank.</p>
-<h3>Martial</h3><table><thead><tr><th>Talent</th><th>Effect</th><th>XP per rank</th></tr></thead><tbody>
-<tr><td><b>Sneak strike</b></td><td><b>Rank 1:</b> Once per turn, when you hit with Physical Finesse a target you have advantage against, or that an ally threatens in melee: +1 Mastery die.<br><b>Rank 2:</b> +2 Mastery dice instead.<br><b>Rank 3:</b> +3 Mastery dice instead.</td><td>40, 80, 160</td></tr>
-<tr><td><b>Second wind</b></td><td><b>Rank 1:</b> Bonus action, once per short rest: regain 1 box and 2 Stamina.<br><b>Rank 2:</b> 2 boxes and 4 Stamina, twice per short rest.<br><i>Requires: Resilience +3</i></td><td>40, 80</td></tr>
-<tr><td><b>Uncanny dodge</b></td><td>Reaction when a hit you can see lands, 2 Stamina: its damage is halved before the thresholds. Once per round.<br><i>Requires: Finesse +3</i></td><td>80</td></tr>
-<tr><td><b>Fleet-footed</b></td><td><b>Rank 1:</b> +2 tiles of movement.<br><b>Rank 2:</b> +4 tiles of movement in total.</td><td>40, 40</td></tr>
-</tbody></table>
-<h3>Bonds and pacts</h3><table><thead><tr><th>Talent</th><th>Effect</th><th>XP per rank</th></tr></thead><tbody>
-<tr><td><b>Companion</b></td><td><b>Rank 1:</b> A beast bound to you (Bestiary, CR 1/4 or less). It acts on your initiative when you command it (bonus action); otherwise it only defends itself. If it dies, a new one answers an 8-hour ritual.<br><b>Rank 2:</b> CR 1 or less; you share its senses as an action.<br><b>Rank 3:</b> CR 3 or less; it acts on its own without a command.</td><td>40, 80, 160</td></tr>
-<tr><td><b>Pact</b></td><td><b>Rank 1:</b> You are bound to an entity met in the story. Favors: rank + 1 per long rest. Spend a Favor to pay 2 Mana or 2 Stamina of a cost, to gain +1 Mastery on a roll (before rolling), or to call on a gift of your entity. Each Favor spent adds 1 Debt. Rank 1 gift of your entity.<br><b>Rank 2:</b> Rank 2 gift of your entity.<br><b>Rank 3:</b> Rank 3 gift of your entity; your Debt threshold rises by 2.</td><td>40, 80, 160</td></tr>
-</tbody></table>
-<p><b>Debt.</b> Each Favor spent adds 1 Debt. The GM may spend 1 Debt at any time for a complication: a vision, an order, a visible mark, a rival who smells the pact. When Debt reaches 3 × your rank (+2 at rank 3), the entity calls it in: a service to perform. Until it is done, you have no Favors; once it is done, Debt goes back to 0. Refusing breaks the pact: the talent is lost, the XP with it, and the entity remembers.</p>
-<table><thead><tr><th>Entity</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th></tr></thead><tbody><tr><td><b>Fiend</b><br><i>Infernal bargains, fire and ambition.</i></td><td>When you drop an enemy to 0 boxes, regain 2 Stamina or 2 Mana.</td><td>Resistance to fire.</td><td>1 Favor when you hit: the blow costs 1 more box (once per round).</td></tr><tr><td><b>Archfey</b><br><i>Whims, glamour and old oaths.</i></td><td>1 Favor: light control (pushed or slowed) on a creature you see, no roll to hit, Mental save against your DC.</td><td>Advantage against charmed; you cannot be put to sleep by magic.</td><td>Reaction, 1 Favor, when you lose a box: you become invisible until the end of your next turn.</td></tr><tr><td><b>Great Old One</b><br><i>Whispers from beyond the stars.</i></td><td>Telepathy with any creature within 30 ft that speaks a language.</td><td>Advantage against charmed and frightened; resistance to psychic damage.</td><td>1 Favor: a creature you see is frightened or charmed until the end of its next turn (Mental Resilience against your DC).</td></tr><tr><td><b>Celestial</b><br><i>A bright and demanding light.</i></td><td>1 Favor, bonus action: an ally within 30 ft regains 1 box.</td><td>Resistance to radiant damage; you shed light at will.</td><td>2 Favors, action: an ally at 0 boxes within 30 ft gets up with 2 boxes.</td></tr><tr><td><b>The Dead</b><br><i>Ghosts, liches and forgotten tombs.</i></td><td>You see spirits and can ask a corpse three questions once per long rest.</td><td>Resistance to necrotic damage; advantage against poisoned.</td><td>Once per long rest, when you drop to 0 boxes, you stay up with 1 box until the end of your next turn, then fall.</td></tr><tr><td><b>Elder dragon</b><br><i>A wyrm older than kingdoms.</i></td><td>Draconic scales: natural armor 2 (keep the better of natural and worn armor).</td><td>1 Favor, action: breath in a 15 ft cone, your rank × d8 damage of your dragon's element, Physical Finesse save for half.</td><td>2 Favors, bonus action: wings for 1 minute (flight at your speed).</td></tr></tbody></table>
-<p>The entity is yours to name: Asmodeus, the Queen of Thorns, a drowned god of Luparis. The table gives its kind.</p>
-<h3>Expertise</h3><p>Pick a precise field: lockpicking, tracking, herbalism, the history of Luparis, sailing… Your checks in that field add +2, +4 then +6 (ranks 1 to 3, for 20, 40 then 80 XP). Buy it for as many fields as you like. It is the answer to "how good is my character at this", outside combat. <b>At creation, two Expertise fields at rank 1 are free</b> (like the two skills of a D&amp;D background): their 40 XP are not counted.</p>
-<h2 id="r-jets">8. Rolls, DCs and conditions</h2>
-<ul><li><b>Attack roll</b> = d20 + cell modifier, against Evasion. <b>Damage</b> = Mastery dice + the modifier of that same cell. The weapon family suggests a default cell, such as Physical Power for cutting or Physical Finesse for thrusting; martial arts and natural weapons suggest none. With the GM's agreement, a feint can use Mental Finesse and an intimidating charge can use Social Power. On a natural 20, double the Mastery dice.</li><li><b>Spell or maneuver DC</b> = 8 + modifier of the cell used + Tier.</li><li><b>DC of an effect left on the ground</b> (flames, acid, ice, webs…) = 10 + its author's Resilience, in the domain the story points to (physical, mental or social). On the map, set the DC next to the Effect tool.</li><li><b>Elevation on the battle map:</b> a tile at elevation 1 is difficult terrain; elevation 2 needs a jump or a climb; elevation 3 needs a high jump (only characters strong enough), flight or a climbing check. A jump uses Physical Power, a climb Physical Power or Finesse, DC set by the GM.</li><li><b>Resistance and vulnerability</b> halve or double damage before comparing it to thresholds.</li></ul>
+<p class="lead">Luparis is played with a d20, without classes, with little to track: hit points, an Evasion, an armour, Mana or Stamina. When this book is silent, the GM decides, with D&amp;D 5e as a guide.</p>
+<p class="state"><b>Status of the rules: new base of 10 December 2026, to be tested in play.</b> What is not marked is decided. <span class="st prop">proposal</span>: idea not validated yet. <span class="st wip">to finish</span>: open topic. The site's character sheets still follow the old system (thresholds, boxes, XP) until they are updated.</p>
+<h2 id="r-matrice">1. Stats</h2>
+<p>A character has <b>nine stats</b>, laid out as a matrix: a field (Physical, Mental, Social) crossed with a way of acting (Power, Finesse, Resilience). The situation picks the cell: lifting a portcullis is Physical Power; spotting a trap, Mental Finesse.</p>
+<table><thead><tr><th></th><th>Power</th><th>Finesse</th><th>Resilience</th></tr></thead><tbody>
+<tr><th>Physical</th><td>Strength</td><td>Dexterity, Evasion</td><td>Withstand poison, fatigue, a grip</td></tr>
+<tr><th>Mental</th><td>Intelligence, knowledge</td><td>Wisdom, perception, investigation</td><td>Resist magic, fear</td></tr>
+<tr><th>Social</th><td>Intimidation, authority</td><td>Persuasion, deception</td><td>Resist influence, charm</td></tr></tbody></table>
+<p>The <b>Resilience</b> column is used for saving throws.</p>
+<ul><li><b>Creation</b>: 5 points to spread over the nine cells. <span class="st wip">to finish: can a cell go below 0?</span></li><li><b>Cap</b>: +5 per cell at the highest level. <span class="st prop">proposal</span> +3 at Novice and Adept, +4 at Master and Legend, +5 at Myth.</li></ul>
+<h3>Casting path and martial path</h3>
+<p>Schools of magic are tied to no stat. At creation, each character picks <b>the cell they cast their spells with</b>, from who they are: the scholar with Mental Power, someone who prays to spirits or keeps a pact with Social Finesse, the druid who commands nature with Social Power. That cell is used for all their spells. A fighter does the same for their weapons (the brute with Physical Power, the duellist with Physical Finesse). A talent can change a path or add one.</p>
+<h2 id="r-perso">2. Levels and advancement</h2>
+<p>There are no classes: mage, bruiser, tank or hybrid are ways of building a character. Levels go from <b>1 to 30</b>, in five tiers.</p>
+<table><thead><tr><th>Tier</th><th>Levels</th><th>Value</th></tr></thead><tbody>
+<tr><td>Novice</td><td>1–6</td><td>1</td></tr><tr><td>Adept</td><td>7–12</td><td>2</td></tr><tr><td>Master</td><td>13–18</td><td>3</td></tr><tr><td>Legend</td><td>19–24</td><td>4</td></tr><tr><td>Myth</td><td>25–30</td><td>5</td></tr></tbody></table>
+<p><b>Levelling up</b>: the GM announces it at the story's big moments. There is no XP to earn or spend. At each level, make <b>one choice</b>:</p>
+<ul><li>+1 rank in a school of magic, a weapon or a martial gesture;</li><li>+1 Mastery (one more damage die);</li><li>a talent;</li><li>+1 to a stat.</li></ul>
+<p><span class="st prop">proposal</span> A rank never exceeds the tier value; Mastery never exceeds tier + 1.</p>
+<p>Learning through the story (a master, a grimoire, a pact) is still possible, as an event: the GM offers it.</p>
+<h3>Toughness and hit points</h3>
+<p><b>Toughness</b> says how much a character can take: 2 (frail, often the mage), 3 (hybrid), 4 (bruiser or tank; armour is what makes the tank).</p>
+<p><b>HP = Toughness × 10</b>, then <b>+ Toughness × 2</b> at each new tier (levels 7, 13, 19 and 25).</p>
+<table><thead><tr><th>Toughness</th><th>Novice</th><th>Adept</th><th>Master</th><th>Legend</th><th>Myth</th></tr></thead><tbody>
+<tr><td>2</td><td>20</td><td>24</td><td>28</td><td>32</td><td>36</td></tr><tr><td>3</td><td>30</td><td>36</td><td>42</td><td>48</td><td>54</td></tr><tr><td>4</td><td>40</td><td>48</td><td>56</td><td>64</td><td>72</td></tr></tbody></table>
+<p>Rule of thumb: a mage falls after 2 attacks, a bruiser after 4, a tank after 6 at most. <span class="st wip">to finish: how Toughness is chosen</span></p>
+<h3 id="r-monnaie">Gear and money</h3>
+<p>Four coins, each worth <b>100 of the previous one</b>: 100 copper pieces (cp) = 1 silver piece (sp), 100 sp = 1 gold piece (gp), 100 gp = 1 luparium (L). Prices are given in gp; merchants' prices follow the official rules (SRD): 1 Luparis gp = 1 SRD gp. The purse is kept on the sheet. <b>There is no encumbrance</b>: the weight of an armour is paid in Evasion.</p>
+<h2 id="r-jets">3. Rolls</h2>
+<ul><li>A check: <b>d20 + stat + skill</b> against a DC. The total bonus never exceeds +10. Without pressure, you may <b>take 10</b> instead of rolling.</li><li>An attack: <b>d20 + your path's stat + rank</b> in the weapon or school, against the target's Evasion. <span class="st prop">proposal</span></li><li>Advantage and disadvantage: roll two d20s and keep the higher or the lower.</li></ul>
+<h3>The range of success</h3>
+<table><thead><tr><th>Result</th><th>Roll</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Critical failure</td><td>natural 1</td><td>Always a failure, and things go wrong.</td></tr>
+<tr><td>Failure</td><td>DC − 4 or less</td><td>Missed.</td></tr>
+<tr><td>Grey success</td><td>DC − 3 to DC − 1</td><td>Done, with a cost (the lock gives, but loudly). In combat: a hit, <b>half damage</b>.</td></tr>
+<tr><td>Clean success</td><td>DC to DC + 4</td><td>Done.</td></tr>
+<tr><td>Brilliant success</td><td>DC + 5 and more</td><td>Done, with a little extra.</td></tr>
+<tr><td>Feat</td><td>natural 20</td><td>The best possible result. In combat: a critical hit, damage dice doubled.</td></tr></tbody></table>
+<p class="ex">Chance of success, grey included: (24 + bonus − DC) ÷ 20. With +5 against DC 15: 70%.</p>
 <h3>Saving throws</h3>
-<table><thead><tr><th>D&D save</th><th>Luparis domain</th></tr></thead><tbody>
-<tr><td>Strength, Dexterity, Constitution</td><td>Physical</td></tr><tr><td>Intelligence, Wisdom</td><td>Mental</td></tr><tr><td>Charisma</td><td>Social</td></tr></tbody></table>
-<p><b>The intent comes from the story.</b> The threat sets the domain; how the player describes their reaction sets the intent. Resilience is the default. Diving away from an explosion: Physical Finesse. Holding firm against a shove: Physical Power. Enduring a poison: Physical Resilience. Seeing through an illusion: Mental Finesse. The GM confirms the description fits the situation.</p>
-<h3>Difficulty</h3>
-<table><thead><tr><th class="r">DC</th><th>Difficulty</th></tr></thead><tbody><tr><td class="r">10</td><td>Easy</td></tr><tr><td class="r">15</td><td>Medium</td></tr><tr><td class="r">20</td><td>Hard</td></tr><tr><td class="r">25</td><td>Very hard</td></tr><tr><td class="r">30</td><td>Nearly impossible</td></tr></tbody></table>
-<h3>Control effects</h3>
-<p>A condition lasts until the end of the target's next turn. With Persistence, the target repeats its save at the end of each of its turns.</p>
-<table><thead><tr><th>Effect</th><th class="r">Value</th><th>Possible conditions</th></tr></thead><tbody>
-<tr><td>Light control</td><td class="r">1</td><td>Pushed 10 ft (3 m), or slowed (−10 ft speed)</td></tr><tr><td>Heavy control</td><td class="r">2</td><td>Prone, grappled, restrained, blinded, deafened, frightened, charmed</td></tr><tr><td>Major control</td><td class="r">3</td><td>Stunned, paralyzed</td></tr></tbody></table>
-<p><b>No damage over time:</b> burning, bleeding or gnawing poison become a single hit, or the poisoned condition.</p>
+<p>Roll <b>d20 + the Resilience that fits the threat</b>: breaking free of a grip, Physical Resilience; holding firm against an illusion, Mental Resilience. You do not add your tier. The DC is <b>8 + the source's fitting stat + its tier</b> (a monster's grapple: 8 + its Physical Power + its tier). <span class="st wip">to confirm: base 8 or 10</span></p>
+<p><span class="st prop">proposal</span> Talent "Seasoned resilience": add your tier to the saves of one Resilience.</p>
 <h3>Conditions</h3>
-<table><thead><tr><th>Condition</th><th>Effect</th></tr></thead><tbody>
-<tr><td>Blinded</td><td>Fails anything that needs sight. Disadvantage on its attacks, advantage on attacks against it.</td></tr>
-<tr><td>Charmed</td><td>Can't attack the charmer, who has advantage on social checks against it.</td></tr>
-<tr><td>Deafened</td><td>Can't hear; fails anything that needs hearing.</td></tr>
-<tr><td>Exhaustion</td><td>Levels 1 to 6: each level gives −2 to every d20 and −5 ft speed. Level 6 is death. A long rest removes one level.</td></tr>
-<tr><td>Frightened</td><td>Disadvantage on its rolls while it sees the source; can't willingly move closer to it.</td></tr>
-<tr><td>Grappled</td><td>Speed 0. Disadvantage on attacks against anyone but the grappler. Escape: action, Physical check against the DC.</td></tr>
-<tr><td>Incapacitated</td><td>No action, bonus action or reaction, so it can't Intercept.</td></tr>
-<tr><td>Invisible</td><td>Advantage on its attacks, disadvantage on attacks against it, as long as it isn't located.</td></tr>
-<tr><td>Paralyzed</td><td>Incapacitated, speed 0. Fails Physical saves; advantage against it, and a melee hit is a critical.</td></tr>
-<tr><td>Petrified</td><td>Turned to stone and incapacitated; resistance to all damage.</td></tr>
-<tr><td>Poisoned</td><td>Disadvantage on attack rolls and checks.</td></tr>
-<tr><td>Prone</td><td>Crawls; standing up costs half its movement. Disadvantage on its attacks. Advantage on melee attacks against it, disadvantage at range.</td></tr>
-<tr><td>Restrained</td><td>Speed 0. Disadvantage on its attacks and Physical saves; advantage on attacks against it.</td></tr>
-<tr><td>Stunned</td><td>Incapacitated. Fails Physical saves; advantage on attacks against it.</td></tr>
-<tr><td>Unconscious</td><td>Incapacitated and prone, drops what it holds. Fails Physical saves; advantage against it, and a melee hit is a critical.</td></tr></tbody></table>
-<h2 id="r-soins">9. Healing and rest</h2>
-<p>You recover in three ways: rest, consumables and magic. D&D hit dice are gone: Physical Resilience and level set thresholds and boxes.</p>
-<h3>Rest</h3>
-<table><thead><tr><th>Rest</th><th>Duration</th><th>Vitality boxes</th><th>Mana</th><th>Stamina</th></tr></thead><tbody>
-<tr><td>Short</td><td>1 hour</td><td>Half the missing boxes (rounded up)</td><td>None (Mana only comes back on a long rest)</td><td>All</td></tr>
-<tr><td>Long</td><td>8 hours</td><td>All</td><td>All</td><td>All, and one less level of exhaustion</td></tr></tbody></table>
-<h3>Consumables</h3>
-<table><thead><tr><th>Consumable</th><th>Effect</th></tr></thead><tbody>
-<tr><td>Potion of healing</td><td>1 box</td></tr><tr><td>Potion of greater healing</td><td>2 boxes</td></tr><tr><td>Potion of superior healing</td><td>3 boxes</td></tr><tr><td>Potion of supreme healing</td><td>5 boxes</td></tr>
-<tr><td>Hot meal (during a short rest)</td><td>1 more box than the rest gives</td></tr><tr><td>Vigor tonic</td><td>3 Stamina (proposal)</td></tr><tr><td>Mana elixir</td><td>2, 6 or 14 Mana by quality (to be confirmed)</td></tr></tbody></table>
-<h3>Healing magic</h3>
-<p>Alchemy heals by closing the flesh; Harmony makes natural regeneration resonate. Healing is an effect like any other, paid in Mana and capped by Tier.</p>
-<table><thead><tr><th>Effect</th><th class="r">Value</th><th>Schools</th></tr></thead><tbody>
-<tr><td>Stabilize a creature at 0 boxes</td><td class="r">0</td><td>Alchemy, Harmony (basic spell)</td></tr>
-<tr><td>Heal: the target regains 1 box</td><td class="r">1 per box</td><td>Alchemy, Harmony</td></tr>
-<tr><td>Resting song: during a short rest, the party regains 1 more box</td><td class="r">1</td><td>Harmony, out of combat</td></tr></tbody></table>
-<p>Healing combines with other effects: Heal + Offset to heal at range, Heal + Area to heal the whole party (value 4). A creature at 0 boxes that regains a box wakes up.</p>
-<p class="ex">The Aegis protects rather than heals. Aegis shield, value 2: until your next turn, an ally reduces the damage they take by 1 (boxes / Vitality points).</p>
-<h2 id="r-mj">10. Game Master's chapter</h2>
-<h3>Converting a D&D monster</h3>
-<p>Evasion = the monster's AC. Thresholds, boxes and Mastery follow its CR smoothly, with no jumps between tiers. The Bestiary on this site does the math automatically.</p>
-<ul><li><b>Minor</b> = 0 (no armor value); <b>Major</b> = 7 + CR (rounded).</li><li><b>Boxes</b> = HP ÷ (4 + CR), rounded, at least 1.</li><li><b>Mastery Tier of its attacks</b> = 1 + CR ÷ 4.5, rounded, between 1 and 5 (CR 1: 1, CR 5: 2, CR 10: 3, CR 15: 4, CR 17+: 5).</li></ul><p class="ex">Example: an ogre (CR 2, 59 HP): Major 9, 10 boxes, Tier 1. A young red dragon (CR 10, 178 HP): Major 17, 13 boxes, Tier 3.</p>
-<h3>The rest of the stat block</h3>
-<ul><li><b>Abilities</b>: Physical Power = STR, Physical Finesse = DEX, Physical Resilience = CON; Mental Power = INT, Mental Finesse = average of INT and WIS, Mental Resilience = WIS; Social Power and Finesse = CHA, Social Resilience = average of WIS and CHA (modifiers). The monster then has <b>6 stats like a player</b>: Power, Finesse and Resilience as rows, Physical, Mental and Social as columns; each cell of its matrix = its row + its column. The six are picked to match these nine values as closely as possible, favouring the Physical column and the cells it attacks with.</li><li><b>Proficient saves</b>: STR, DEX, CON give the Physical domain; INT, WIS the Mental; CHA the Social. Add the Tier.</li><li><b>Attacks and DCs</b>: like characters, a monster hits with its modifier only (the D&D proficiency bonus is dropped); DC = 8 + modifier + Tier. Weapon damage: Tier dice of the weapon die + the Matrix cell used to hit (the same modifier as the attack).</li><li><b>Breaths and recharge abilities</b>: the GM chooses the recharge, 1 to 3 turns. Damage = Tier dice per turn of recharge: every turn, 1 × Tier dice; with 3 turns of recharge (as in D&D), 3 × Tier dice. A Tier 5 dragon breathes 5d6 every turn, or 15d6 every 3 turns. The recharge drops by one turn at the start of each of its turns.</li><li><b>Other damage</b> (auras, poisons, extra damage on a hit) keeps its D&D dice. Compared to thresholds, it costs at most 2 boxes.</li><li><b>Distances</b> in tiles (5 ft = 1 tile); <b>healing and hit points</b> in boxes (HP ÷ (4 + CR)).</li><li>A condition "for 1 minute, save again each turn" becomes a <b>persistent</b> condition.</li><li>In Luparis, <b>every dragon is chaotic neutral</b>.</li></ul>
-<h3>Spellcasting</h3>
-<p>A monster that casts spells uses the same rules as a character: its <b>Mental Power</b> is the spell modifier. Each school it knows has a Tier; its basic strike is d20 + Mental Power and deals the school Tier in d8 dice + its Mental Power, and the DC of its effects is 8 + Mental Power + the school Tier. Mana and the shared repertoire effects follow chapter 5. A monster's innate spell attack follows this rule too.</p>
-<h3>Ruling an unexpected effect</h3>
-<p>Find the D&D spell closest to the player's idea. Its level gives the value: levels 1 to 3, same value; 4 and 5, value 4; 6 and up, value 5.</p>
-<h3>Terrain</h3>
-<p>On the tactical map: +1 half cover, +2 cover, +3 impassable obstacle; −1 difficult terrain, −2 impassable.</p>
-<h3 id="r-monnaie">Money</h3>
-<p>Four coins, each worth <b>100 of the previous one</b>: 100 copper pieces (cp) = 1 silver piece (sp), 100 sp = 1 gold piece (gp), 100 gp = 1 luparium (L). Prices in the rules and the world are given in gp. Suggested merchant prices follow the official rules (SRD): 1 Luparis gp = 1 SRD gp, so 1 SRD sp = 10 sp and 1 SRD cp = 1 sp; armours, more finely graded in Luparis, are priced in order of protection. A character's purse is kept on their sheet; there is no weight or encumbrance.</p>
+<dl class="cond">
+<dt>Blinded</dt><dd>Disadvantage on its attacks, advantage against it.</dd><dt>Charmed</dt><dd>Can't attack the charmer.</dd><dt>Deafened</dt><dd>Can't hear.</dd>
+<dt>Exhaustion</dt><dd>−2 to d20s and −1 tile of movement per level; death at 6.</dd><dt>Frightened</dt><dd>Disadvantage while it sees the source; can't approach it.</dd><dt>Grappled</dt><dd>Can't move.</dd>
+<dt>Incapacitated</dt><dd>No AP and no reactions.</dd><dt>Invisible</dt><dd>Advantage on its attacks, disadvantage against it.</dd><dt>Paralyzed</dt><dd>Incapacitated; a melee hit is a critical.</dd>
+<dt>Petrified</dt><dd>Incapacitated, resistance to all damage.</dd><dt>Poisoned</dt><dd>Disadvantage on attacks and checks.</dd><dt>Prone</dt><dd>Crawls; disadvantage on its attacks; advantage on melee against it.</dd>
+<dt>Restrained</dt><dd>Can't move; disadvantage on attacks and Physical saves; advantage against it.</dd><dt>Stunned</dt><dd>Incapacitated, fails Physical saves; advantage against it.</dd><dt>Unconscious</dt><dd>Incapacitated, prone; a melee hit is a critical.</dd></dl>
+<h2 id="r-combat">4. The combat turn</h2>
+<p>Everyone acts on their turn with <b>action points (AP)</b>. <span class="st wip">to finish: initiative; meanwhile, d20 + Dexterity</span></p>
+<table><thead><tr><th></th><th>AP per turn</th><th>Reactions</th></tr></thead><tbody>
+<tr><td>Hero, levels 1–12</td><td>2</td><td>1</td></tr><tr><td>Hero, level 13 and up</td><td>3</td><td>1</td></tr>
+<tr><td>Normal monster</td><td>2</td><td>1</td></tr><tr><td>Mini-boss</td><td>3</td><td>1</td></tr><tr><td>Boss</td><td>4</td><td>2</td></tr></tbody></table>
+<ul><li><b>Attack</b>: 1 AP. A second attack in the same turn deals <b>−5 damage</b> (not to hit). <span class="st prop">proposal: half damage instead</span></li><li><b>Basic spell</b>: 1 AP. <b>Area spell</b>: 2 AP. The greatest spells cost 3 AP.</li><li><b>Infusion and Apex</b>: 0 AP; they are already paid in Mana or Stamina.</li><li><b>Haste</b> and similar effects: +1 AP. <span class="st prop">proposal: 4 AP at most</span></li><li><b>Reaction</b>: one free per round (opportunity attack, parry, counterspell, stepping in). Each AP kept at the end of your turn pays for one more reaction until your next turn.</li></ul>
+<p><span class="st prop">proposal</span> Moving up to your speed (6 tiles): 1 AP. Taking guard: 1 AP, +2 Evasion until your next turn. Stepping in: take the blow instead of an adjacent ally, with your own armour.</p>
+<h3>Distances and terrain</h3>
+<p>1 tile = 5 ft (1.5 m). Tiles are counted in straight lines, never diagonally: a diagonal step costs 2 tiles, 10 ft (7 tiles along one axis and 2 along the other = 9 tiles, 45 ft); +5 ft per height level.</p>
+<p>On the battle map: +1 partial cover, +2 cover, +3 impassable obstacle; −1 difficult terrain, −2 impassable.</p>
+<h2 id="r-defense">5. Defence: Evasion and armour</h2>
+<p>Dodging and taking a blow are two separate things. <b>Evasion</b> says whether you are hit; <b>armour</b> reduces what gets through.</p>
+<p><b>Evasion = 10 + Dexterity</b>, capped by the armour worn.</p>
+<table><thead><tr><th>Armour</th><th>Reduction per die of the attack</th><th>Dexterity in Evasion</th></tr></thead><tbody>
+<tr><td>None or light</td><td>0</td><td>full</td></tr><tr><td>Medium</td><td>1</td><td>+3 at most</td></tr><tr><td>Heavy</td><td>2</td><td>+2 at most</td></tr><tr><td>Great shield (on top)</td><td>+1</td><td></td></tr></tbody></table>
+<p class="ex">An ogre hits a tank in heavy armour for 2d8 + 4 = 13. Two dice: the armour removes 4. The tank loses 9 HP.</p>
+<ul><li><b>Wearing heavy armour</b> takes training, taken as a talent. No heavy armour at creation. A tank pays for their sturdiness: you are not a tank and a heavy hitter at once.</li><li><span class="st prop">proposal</span> A die reduced by armour always deals at least 1; the flat bonus is not reduced.</li><li><span class="st wip">to finish</span> Small shields; enchanted heavy armours.</li></ul>
+<h2 id="r-pv">6. Damage, healing and rest</h2>
+<p><b>Damage = Mastery dice + stat</b>. <b>Mastery</b> is the number of dice: it rises with levels, and an ally can raise it for a while. The die depends on the weapon or the gesture. <span class="st wip">to finish: die sizes</span></p>
+<ul><li>Damage types are those of D&amp;D (slashing, fire, necrotic…); resistance = half, vulnerability = double.</li><li>Damage from several schools does not add up on one spell.</li></ul>
+<h3>At 0 HP</h3>
+<p><span class="st wip">to finish</span> Knock-out and death. Meanwhile: at 0 HP you fall unconscious and make death saves as in D&amp;D.</p>
+<h3>Healing and rest</h3>
+<p><span class="st wip">to finish</span> Meanwhile: a heal uses the closest D&amp;D spell or potion, its dice adjusted to the tier (Novice as is, Adept ×¾, Master and above half the dice). Short rest (1 h): all Stamina. Long rest (8 h): all HP and Mana, and one level of exhaustion less.</p>
+<h2 id="r-maitrise">7. Magic</h2>
+<p>Eight schools. Each has its own damage type.</p>
+<table><thead><tr><th>School</th><th>Damage</th><th>What it touches</th></tr></thead><tbody>
+<tr><td><b>Surge</b> (Afflux)</td><td>Force</td><td>Currents of raw energy, without element.</td></tr>
+<tr><td><b>Prism</b> (Prisme)</td><td>Fire, cold, lightning, acid</td><td>The elements.</td></tr>
+<tr><td><b>Crucible</b> (Creuset)</td><td>Physical</td><td>Matter, transformed by magic.</td></tr>
+<tr><td><b>Aegis</b> (Égide)</td><td>Radiant (holy)</td><td>Protection and light.</td></tr>
+<tr><td><b>Eidolon</b></td><td>Necrotic</td><td>The dead and souls.</td></tr>
+<tr><td><b>Mirage</b></td><td>Psychic</td><td>Minds and illusions.</td></tr>
+<tr><td><b>Harmony</b> (Harmonie)</td><td>Thunder</td><td>Waves and vibrations.</td></tr>
+<tr><td><b>Horizon</b></td><td>Space-time</td><td>Space and time. Nothing resists it, except creatures of time.</td></tr></tbody></table>
+<h3>Casting a spell</h3>
+<ul><li>The player <b>describes the effect</b> they want; their <b>rank</b> in the school sets its limit. An effect costlier than the rank is impossible.</li><li>The spell is cast with the character's <b>casting path</b> (chapter 1) and costs <b>Mana</b>.</li><li><b>Mana</b> comes from school ranks. <span class="st prop">proposal: 2 × the sum of the ranks</span></li><li><b>Infusion</b>: adds an effect or a damage type to an attack, never dice. Two infusions on one blow are allowed, at a higher cost. <span class="st wip">to finish: the cost</span></li></ul>
+<p><span class="st wip">to finish</span> The grid of effects per rank (damage, area, range, duration, Mana), with example spells. Meanwhile, the spells and Mana costs of the site's sheet are kept. For an unexpected effect, the GM looks for the closest D&amp;D spell.</p>
+<h2 id="r-souffle">8. Weapons, gestures and Stamina</h2>
+<p>A fighter advances like a mage: they take <b>ranks</b> in their weapons and their <b>gestures</b> (strike, parry, throw, disarm…). Their techniques are paid in <b>Stamina</b>, which comes from their martial ranks, as Mana comes from schools. A hybrid has both.</p>
+<ul><li><b>Apex</b>: the fighter's great technique; it is paid in Stamina, never in Mana, and costs no AP.</li><li>A fighter may also put everything into Mastery (more dice) instead of learning techniques.</li></ul>
+<p><span class="st wip">to finish</span> The grid of gestures and techniques at rank 1.</p>
+<h2 id="r-talents">9. Talents</h2>
+<p>A talent is one of the choices offered at each level. The list is <b>shared and open</b>: everyone picks from it, with no class or class requirement. Examples already planned: training to wear medium or heavy armour, changing or adding a casting or martial path.</p>
+<p><span class="st wip">to finish</span> The list of talents. Those still on the site's sheet belong to the old system (bought with XP).</p>
+<h2 id="r-mj">10. GM chapter</h2>
+<p class="state"><span class="st wip">to finish</span> <b>Monster balance is in progress.</b> The figures below are the latest version tested in simulation, not a settled rule. The site's Bestiary still shows the old system's values.</p>
+<h3>What is settled</h3>
+<ul><li>A monster's values depend on <b>its tier</b>, never on the group facing it.</li><li>An ordinary fight lasts <b>about 3 rounds</b>; a boss, <b>6 to 8</b>.</li><li><b>Encounter budget in seats</b>: one hero = 1 seat. Minion ½, normal 1, mini-boss 2, boss 4.</li><li>Monsters' breaths, spells and heals: the D&amp;D dice, adjusted to the tier (Novice as is, Adept ×¾, Master and above half the dice). Weapon attacks do not change.</li></ul>
+<h3>Monster values <span class="st wip">to finish</span></h3>
+<table><thead><tr><th>Tier</th><th>Evasion, normal</th><th>Mini-boss</th><th>Agile boss</th><th>Armoured boss</th><th>To hit, normal</th><th>To hit, mini-boss and boss</th><th>HP, normal</th></tr></thead><tbody>
+<tr><td>Novice</td><td>13</td><td>14</td><td>16</td><td>14</td><td>+3</td><td>+4</td><td>40</td></tr>
+<tr><td>Adept</td><td>14</td><td>15</td><td>17</td><td>15</td><td>+3</td><td>+4</td><td>48</td></tr>
+<tr><td>Master</td><td>16</td><td>17</td><td>19</td><td>17</td><td>+4</td><td>+5</td><td>56</td></tr>
+<tr><td>Legend</td><td>17</td><td>18</td><td>20</td><td>18</td><td>+4</td><td>+5</td><td>64</td></tr>
+<tr><td>Myth</td><td>19</td><td>20</td><td>22</td><td>20</td><td>+5</td><td>+6</td><td>72</td></tr></tbody></table>
+<ul><li>HP: minion ¼ of a normal, mini-boss 2.5 times, <b>boss 9 times</b>; a boss makes at most 2 attacks per turn, its other AP move, defend and use its abilities. The armoured boss reduces 2 per die.</li><li>Difficulty: easy 0.5 to 0.75 times the number of heroes in seats, normal 1, hard 1.25, deadly 1.5. A lone boss counts as 5 seats. One tier of difference: ×1.5 or ÷1.5.</li></ul>
+<h3>Converting a D&amp;D monster <span class="st prop">proposal</span></h3>
+<ul><li>Level = 1.5 × CR, which gives its tier. HP, dice and Multiattack unchanged; Evasion and to hit: the table above.</li><li>Armour: AC − 10 − Dex. From 0 to 2, none; 3 to 5, 1 per die; 6 and more, 2 per die.</li><li>One-line sheet: <i>Name — tier, level (CR) — HP — Evasion — armour per die — to hit: dice + flat (× attacks) — AP — special</i>.</li><li>In Luparis, <b>all dragons are chaotic neutral</b>.</li></ul>
+<p class="small">The Bestiary's monsters come from the System Reference Document 5.1 by Wizards of the Coast, under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a> licence, converted for Luparis.</p>
 <h2 id="r-guilde">11. Adventurers' Guild</h2>
 <h3>Affiliation agreement</h3>
 <p>A company registers with a Guild office or branch. The register records the company's name, members, representative, home branch and rank. It pays a <b>10 GP company filing fee</b> on registration and whenever its membership changes or it joins another company. Each filing incurs one payment per affected company. Filing fees are one-off charges.</p>
@@ -193,12 +124,12 @@
 <h3>Ranks and rewards</h3>
 <p>A new company starts at Rank D. The level suggests how experienced the group should be, and danger describes the risk of the mission. Each amount is the <b>gross reward for the whole company</b>. The GM adjusts it for the local economy, mission length and expected expenses. They may raise a reward that would barely cover essential expenses.</p>
 <table><thead><tr><th scope="col">Rank</th><th scope="col">Suggested level</th><th scope="col">Gross reward</th><th scope="col">Danger</th></tr></thead><tbody>
-<tr><th scope="row">D</th><td>1–2</td><td>10–50 GP</td><td>Low</td></tr>
-<tr><th scope="row">C</th><td>3–4</td><td>50–200 GP</td><td>Moderate</td></tr>
-<tr><th scope="row">B</th><td>5–8</td><td>200–1,000 GP</td><td>High</td></tr>
-<tr><th scope="row">A</th><td>9–12</td><td>1,000–5,000 GP</td><td>Deadly</td></tr>
-<tr><th scope="row">S</th><td>13–16</td><td>5,000–25,000 GP</td><td>Catastrophic</td></tr>
-<tr><th scope="row">SS</th><td>17–20</td><td>Negotiated</td><td>Existential threat</td></tr>
+<tr><th scope="row">D</th><td>1–3</td><td>10–50 GP</td><td>Low</td></tr>
+<tr><th scope="row">C</th><td>4–6</td><td>50–200 GP</td><td>Moderate</td></tr>
+<tr><th scope="row">B</th><td>7–12 (Adept)</td><td>200–1,000 GP</td><td>High</td></tr>
+<tr><th scope="row">A</th><td>13–18 (Master)</td><td>1,000–5,000 GP</td><td>Deadly</td></tr>
+<tr><th scope="row">S</th><td>19–24 (Legend)</td><td>5,000–25,000 GP</td><td>Catastrophic</td></tr>
+<tr><th scope="row">SS</th><td>25–30 (Myth)</td><td>Negotiated</td><td>Existential threat</td></tr>
 <tr><th scope="row">SSS</th><td>Outside the scale</td><td>Unique, negotiated</td><td>Beyond the scale</td></tr>
 </tbody></table>
 <p>The company may apply for the next rank after three approved commissions at its current rank. The Guild reviews its reports, reliability and ability to handle the dangers of the higher rank. The GM may require a trial commission. <b>SSS — Unique</b> is an exceptional distinction for legendary adventurers outside ordinary advancement. The GM sets the terms for awarding it and negotiates each SSS commission individually.</p>
@@ -217,8 +148,8 @@
 <p>The site owner creates the campaigns. Each campaign member has a role, chosen by the owner: <b>GM</b> or <b>player</b>.</p>
 <p>You join a campaign by an <b>invitation</b>: a single-use link, valid for 14 days. Once it has been used, the link is done.</p>
 <p>Each online character is in <b>one campaign at a time</b> (or none). The player picks that campaign on the character's full sheet.</p>
-<p>A character's XP is given by the campaign GM.</p>
+<p>A character's level is given by the campaign GM.</p>
 <p>If the same character is changed on two devices, <b>the online version wins</b>: your version is kept as a "local copy". Nothing is ever deleted silently.</p>
 <p>The <b>players' journal</b> (Compendium › Journal) is shared by the whole campaign: every member, player or GM, can add, edit or delete a note. Each note keeps its history, and a deleted note goes to the bin, where anyone can restore it.</p>
-<h2 id="r-avenir">13. Coming next</h2>
-<ul class="todo"><li>Balancing the XP costs after the first tests</li><li>Out-of-combat utility magic (Tier 0)</li><li>More talents after the first sessions</li><li>Simulating light armor, two-weapon and archer builds</li></ul>
+<h2 id="r-avenir">13. To finish</h2>
+<ul class="todo"><li>Base of the save DC (8 or 10) and the second attack (−5 or half damage)</li><li>Initiative and movement in AP</li><li>Choosing Toughness, character creation on one page</li><li>Knock-out, death, healing and rest</li><li>Weapon and gesture die sizes; small shields</li><li>Grid of magic effects and martial techniques per rank; cost of infusions</li><li>List of talents</li><li>Monster balance and a few monsters ready to play</li><li>Updating the site's character sheets and Bestiary to these rules</li></ul>

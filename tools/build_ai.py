@@ -48,6 +48,7 @@ class MD(HTMLParser):
         self.rows: list[list[str]] = []
         self.cell: str | None = None
         self.head_rows = 0
+        self.spans: list[bool] = []
 
     def flush(self, prefix: str = ""):
         t = re.sub(r"\s+", " ", self.buf).strip()
@@ -80,6 +81,10 @@ class MD(HTMLParser):
             self._emit("**")
         if tag in ("i", "em"):
             self._emit("*")
+        if tag == "span":  # status tags of the rules (proposal / to finish) become [tag]
+            self.spans.append("st" in (a.get("class") or "").split())
+            if self.spans[-1]:
+                self._emit("[")
         if tag == "a" and a.get("href", "").startswith("http"):
             self._link = a["href"]
 
@@ -99,6 +104,8 @@ class MD(HTMLParser):
             self._emit("**")
         if tag in ("i", "em"):
             self._emit("*")
+        if tag == "span" and self.spans and self.spans.pop():
+            self._emit("]")
         if tag in ("td", "th") and self.row is not None and self.cell is not None:
             self.row.append(re.sub(r"\s+", " ", self.cell).strip().replace("|", "\\|"))
             self.cell = None

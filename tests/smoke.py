@@ -413,6 +413,14 @@ def check_rail_and_menu(browser, url: str) -> None:
     check("map distances are Manhattan: no diagonal shortcut", md == [9, 2, 3], str(md))
     rules_fr = page.evaluate("fetch('rules/fr.html').then(r => r.text())")
     rules_en = page.evaluate("fetch('rules/en.html').then(r => r.text())")
+    # Compendium rebuilt from the base of 10 December 2026 (Fred): nothing left of the thresholds, boxes, wear,
+    # Vitality, Coup appuyé or the old school name; what is not decided carries a visible tag
+    old_words = ["Vitalité", "Coup appuyé", "Majeur", "usure", "Alchimie", "Tier", "Vitality", "Major", "Alchemy", "boxes left"]
+    left = [w for w in old_words if w in rules_fr or (w in rules_en and w != "Tier")]
+    check("the rules (FR and EN) keep nothing of the old system", not left, str(left))
+    check("the rules (FR and EN) mark proposals and open topics",
+          'class="st prop"' in rules_fr and 'class="st wip"' in rules_fr and 'class="st prop"' in rules_en and 'class="st wip"' in rules_en
+          and "PV = Robustesse × 10" in rules_fr and "HP = Toughness × 10" in rules_en)
     check("the rules (FR and EN) say a diagonal step costs 2 tiles",
           "sans diagonale" in rules_fr and "45 pieds" in rules_fr and "never diagonally" in rules_en
           and "diagonales comprises" not in rules_fr and "diagonals included" not in rules_en)
@@ -2519,8 +2527,8 @@ def run(chrome: str | None) -> None:
         check("rules loaded on demand", page.locator("#rbody h2").count() >= 10)
         original_lang = page.locator("#langs button[aria-pressed=true]").get_attribute("data-lang")
         for lang, title, fee, attack_rule in (
-            ("fr", "Guilde des Aventuriers", "10 PO de frais de dossier collectifs", "Jet d'attaque = d20 + modificateur de la case,"),
-            ("en", "Adventurers' Guild", "10 GP company filing fee", "Attack roll = d20 + cell modifier,"),
+            ("fr", "Guilde des Aventuriers", "10 PO de frais de dossier collectifs", "Une attaque : d20 + carac de sa voie + rang"),
+            ("en", "Adventurers' Guild", "10 GP company filing fee", "An attack: d20 + your path's stat + rank"),
         ):
             page.locator(f'#langs button[data-lang="{lang}"]').dispatch_event("click")
             toc = page.locator('#toc [data-to="r-guilde"]').filter(has_text=title)
@@ -2533,8 +2541,8 @@ def run(chrome: str | None) -> None:
                 == ["D", "C", "B", "A", "S", "SS", "SSS"],
             )
             check(
-                f"attack rule ({lang}): the detailed chapter matches the Matrix-only attack roll",
-                page.locator("#r-jets + ul > li").first.inner_text().startswith(attack_rule),
+                f"attack rule ({lang}): the Rolls chapter gives the attack of the 10 December base",
+                page.locator("#r-jets + ul > li").nth(1).inner_text().startswith(attack_rule),
             )
         for lang, title in (("fr", "Comptes et campagnes"), ("en", "Accounts and campaigns")):
             page.locator(f'#langs button[data-lang="{lang}"]').dispatch_event("click")
