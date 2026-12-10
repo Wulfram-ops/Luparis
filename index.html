@@ -27,14 +27,14 @@
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=4fba145dbd">
+<link rel="stylesheet" href="css/luparis.css?v=52bb25eb8a">
 </head>
 <body>
 <header class="rail">
  <div class="rail-top"><h1 data-i18n="title"></h1><button type="button" id="rail_mini" class="rail-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <!-- tab icons: Elder Futhark runes (Fred, 9 December) — World ᚱ Raidō (the journey), Character ᛗ Mannaz (the person),
-      Compendium ᚨ Ansuz (the word and knowledge), Options ᚷ Gebo (the exchange, the pact between players) -->
- <nav class="tabs"><a href="#monde" data-v="monde"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l7 4.5L8 12l8 9"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v18M18 3v18M6 3l12 9M18 3L6 12"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l8 5M8 10l8 5"/></svg><span data-i18n="tab_comp"></span></a><a href="#multijoueur" data-v="multijoueur"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3l14 18M19 3L5 21"/></svg><span data-i18n="tab_opts"></span></a></nav>
+      Compendium ᚨ Ansuz (the word and knowledge), Wiki ᛟ Othala (the shared inheritance), Options ᚷ Gebo (the exchange, the pact between players) -->
+ <nav class="tabs"><a href="#monde" data-v="monde"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l7 4.5L8 12l8 9"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v18M18 3v18M6 3l12 9M18 3L6 12"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l8 5M8 10l8 5"/></svg><span data-i18n="tab_comp"></span></a><a href="#wiki" data-v="wiki"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l6 6-6 6-6-6zM9 12l-5 9M15 12l5 9"/></svg><span data-i18n="tab_wiki"></span></a><a href="#multijoueur" data-v="multijoueur"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3l14 18M19 3L5 21"/></svg><span data-i18n="tab_opts"></span></a></nav>
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
  <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" aria-pressed="false" hidden></button><button type="button" id="studio_files" hidden></button></div>
 </header>
@@ -229,7 +229,7 @@
 </details>
 </section>
 <section id="v-bestiaire" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
 <div class="band" id="pbest" hidden></div>
 <div class="band">
   <div class="bhead"><h2 data-i18n="tab_best"></h2><span class="small" id="bcount"></span></div>
@@ -329,12 +329,11 @@
   </details>
 </div></div><datalist id="c_camps"></datalist>
 </section>
-<section id="v-journal" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
-<div class="band jr" id="jr_box"></div>
+<section id="v-wiki" class="view" hidden>
+<div class="band jr wk" id="jr_box"></div>
 </section>
 <section id="v-regles" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
 <section class="card" id="rules_draft" hidden></section>
 <div class="book"><nav class="toc" id="toc"></nav><article class="page" id="rbody"></article></div>
 </section>
@@ -452,6 +451,6 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="module" src="app.js?v=0e444a5926"></script>
+<script type="module" src="app.js?v=506607574c"></script>
 </body>
 </html>

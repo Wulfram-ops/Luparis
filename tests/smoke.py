@@ -835,19 +835,19 @@ def check_two_screens(browser, url: str) -> None:
     page.wait_for_function("typeof window.DBG === 'function'")
     D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
     tabs = page.evaluate("[...document.querySelectorAll('.tabs a')].map(a => a.dataset.v)")
-    check("four tabs: World, Character, Compendium, Options", tabs == ["monde", "fiche", "regles", "multijoueur"], str(tabs))
+    check("five tabs: World, Character, Compendium, Wiki, Options", tabs == ["monde", "fiche", "regles", "wiki", "multijoueur"], str(tabs))
     page.keyboard.press("Digit2")
     page.wait_for_timeout(100)
-    check("number keys follow the four tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
+    check("number keys follow the tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
     # Fred, 10 December: the open tab's digit goes to its next view; the Compendium letters open its three pages
     page.keyboard.press("Digit3")
     page.wait_for_timeout(150)
     page.keyboard.press("Digit3")
     page.wait_for_timeout(150)
     check("pressing the open tab's digit again goes to its next view (Rules → Bestiary)", page.evaluate("location.hash") == "#bestiaire")
-    page.keyboard.press("KeyE")
+    page.keyboard.press("Digit4")
     page.wait_for_timeout(150)
-    check("the third letter of the top row opens the Journal", page.evaluate("location.hash") == "#journal",
+    check("4 opens the players' Wiki (its own tab, Fred 10 December)", page.evaluate("location.hash") == "#wiki",
           page.evaluate("location.hash"))
     check("the rules' table of contents carries no shortcut", page.locator("#toc [data-kb]").count() == 0)
     page.keyboard.press("Digit1")
@@ -1484,9 +1484,9 @@ def check_player_journal(browser, url: str) -> None:
     page.goto(url + "?debug=1#journal")
     page.wait_for_function("typeof DBG === 'function'")
     page.wait_for_timeout(200)
-    check("journal: in the Compendium tab, asks to sign in without an account",
-          page.locator("#v-journal").is_visible() and page.locator('[data-jr="signin"]').is_visible()
-          and page.locator('.tabs a[data-v="regles"][aria-current]').count() == 1)
+    check("wiki: the old #journal address opens the Wiki tab, which asks to sign in without an account",
+          page.locator("#v-wiki").is_visible() and page.locator('[data-jr="signin"]').is_visible()
+          and page.locator('.tabs a[data-v="wiki"][aria-current]').count() == 1)
     page.evaluate(f"""() => {{ window.__mk = {FAKE_SB};
       const sb = window.__mk({{ campaigns: [{{ id: 'k1', name: 'Tyranny', archived: false }}],
         members: [{{ campaign_id: 'k1', user_id: 'lea', role: 'player' }}, {{ campaign_id: 'k1', user_id: 'tom', role: 'player' }}],
@@ -1529,11 +1529,34 @@ def check_player_journal(browser, url: str) -> None:
     page.wait_for_timeout(400)
     check("journal: an earlier version is restored from the history",
           page.evaluate("window.__cdb.journal_entries[0].body") == "Un troll garde le pont. <b>gras</b>")
+    # Fred, 10 December: a wiki like Obsidian: folders from « Folder/Page », [[links]], backlinks, Markdown
+    page.locator('[data-jr="new"]').click()
+    page.fill("#jr_title", "Lieux/Sanctoria")
+    page.fill("#jr_body", "# Ville\nOn y passe par **[[Le pont]]**.\n- un marché\n- [[Le temple]]")
+    check("wiki: the editor shows a live preview", page.locator("#wk_prev h3").count() == 1
+          and page.locator("#wk_prev strong .wk-link").count() == 1)
+    page.locator("#jr_form button[type=submit]").click()
+    page.wait_for_timeout(400)
+    check("wiki: a « Folder/Page » title files the page in a folder of the tree",
+          page.locator('.wk-tree details[data-wkdir="Lieux"] [data-jsel]').count() == 1)
+    check("wiki: the page is written in Markdown (heading, list, bold)",
+          page.locator(".jr-body h3").count() == 1 and page.locator(".jr-body li").count() == 2
+          and page.locator(".jr-body strong").count() == 1)
+    check("wiki: a link to a page not written yet is marked", page.locator('.jr-body .wk-missing[data-wl="Le temple"]').count() == 1
+          and page.locator('.jr-body .wk-link[data-wl="Le pont"]:not(.wk-missing)').count() == 1)
+    page.locator('.jr-body [data-wl="Le pont"]').click()
+    check("wiki: a [[link]] opens its page, which lists the pages that link to it",
+          page.locator(".jr-note h3").inner_text() == "Le pont" and "Sanctoria" in page.locator(".wk-back").inner_text())
+    page.locator('.wk-back [data-jsel]').click()
+    page.locator('.jr-body [data-wl="Le temple"]').click()
+    check("wiki: a link to a missing page starts writing it",
+          page.locator("#jr_title").input_value() == "Le temple")
+    page.locator('[data-jr="cancel"]').click()
     page.locator('[data-jsel="j1"]').click()
     page.locator('[data-jr="del"]').click()
     page.wait_for_timeout(400)
     check("journal: deleting puts the note in the bin",
-          page.evaluate("!!window.__cdb.journal_entries[0].deleted_at") and page.locator(".jr-list").count() == 0
+          page.evaluate("!!window.__cdb.journal_entries[0].deleted_at") and page.locator('.jr-list [data-jsel="j1"]').count() == 0
           and "(1)" in page.locator('[data-jr="bin"]').inner_text())
     page.locator('[data-jr="bin"]').click()
     page.locator('[data-jsel="j1"]').click()
@@ -1606,7 +1629,7 @@ def check_square_grid(browser, url: str) -> None:
 
 def check_scene_layout(browser, url: str) -> None:
     """Fred, 9 December: the turn order runs across as one strip and belongs to the GM; the scene and world map
-    panels line up under their map; the four tabs carry runes. Fred, 10 December: the strip sits under the map, and
+    panels line up under their map; the tabs carry runes. Fred, 10 December: the strip sits under the map, and
     the map leaves room for it on the first screen."""
     page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     page.goto(url + "?debug=1#carte")
@@ -1673,7 +1696,7 @@ def check_scene_layout(browser, url: str) -> None:
     check("the world map panels sit on the same squares", d(aligned.replace("k.length > 2", "k.length > 1") + "(SQ_WORLD)"))
     page.locator("#w_sel [data-pr]").click()
     check("a flag is removed from its own panel", d("!WST.pins.some(x => x.id === 'pe1')") and page.locator("#w_sel").is_hidden())
-    check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
+    check("the five tabs carry runes", page.locator(".tabs a svg.rune").count() == 5)
     page.close()
 
 
@@ -3070,7 +3093,7 @@ def run(chrome: str | None) -> None:
         page.locator("#mode_play").click()
         check("Play mode is back", D("document.body.classList.contains('mode-play')"))
         check("AI generation is specific to edit mode", not page.locator("#map_ai_open").is_visible())
-        page.keyboard.press("4")
+        page.keyboard.press("5")
         page.locator("#v-multijoueur").wait_for(state="visible")
         check("multiplayer has its own tab", page.locator("#mp_host").is_visible() and not page.locator("#play_workspace").is_visible())
         # WEB-016: the address without a tab opens the world map

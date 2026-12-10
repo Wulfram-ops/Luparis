@@ -278,8 +278,8 @@ function kbRows() {
     ];
   } else if (v === 'monde') {
     r[1] = [...document.querySelectorAll('#w_tools button')].filter(b => b.getClientRects().length);
-  } else if (v === 'regles' || v === 'bestiaire' || v === 'journal') {
-    // Compendium (Fred, 10 December): the letters open Rules, Bestiary and Journal, not the table of contents
+  } else if (v === 'regles' || v === 'bestiaire') {
+    // Compendium (Fred, 10 December): the letters open Rules and Bestiary, not the table of contents
     r[1] = [...document.querySelectorAll(`#v-${v} .cswitch a`)];
     if (v === 'bestiaire') r[2] = ['q', 'ft', 'fh', 'fmin', 'fma'].map(id => $(id)).filter(Boolean);
   } else if (v === 'fiche') {
@@ -316,7 +316,7 @@ document.addEventListener(
       if (a) {
         e.preventDefault();
         // the tab already open: its digit goes to the tab's next view (World map ⇄ Scene, In play ⇄ Sheet,
-        // Rules → Bestiary → Journal), Fred 10 December
+        // Rules ⇄ Bestiary), Fred 10 December
         const sw = a.hasAttribute('aria-current')
           ? [...document.querySelectorAll(`#v-${activeView()} .bar :is(.wswitch a, .cswitch a, .fswitch button)`)]
           : [];

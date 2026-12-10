@@ -877,3 +877,24 @@ body.studio-owner:not(.studio-active) #w_sel label:has(.studio-world-edit),body.
 .studio-world-read{display:none;white-space:pre-wrap}body.studio-owner:not(.studio-active) .studio-world-read:not(:empty){display:block}body.mp-player #studio_files{display:none!important}
 .studio-inline-action[hidden]{display:none!important}
 .mcl,.mcc{list-style:none;margin:6px 0;padding:0}.mcl li{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:4px 0;border-top:1px dashed var(--line)}.mcl li>span:first-child{flex:1 1 8em;min-width:0}.mcl li>*{flex:none}:is(#mc_box,#bt_box) input,:is(#mc_box,#bt_box) select{min-height:30px;padding:2px 6px;margin:0;font-size:14px;width:auto}:is(#mc_box,#bt_box) .mcl input{width:3.6em}:is(#mc_box,#bt_box) button{min-height:30px;padding:0 8px}:is(#mc_box,#bt_box) .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}:is(#mc_box,#bt_box) .row label{display:flex;flex-direction:row;gap:4px;align-items:center;margin:0}#mc_sel,#mc_add{flex:1 1 10em;min-width:0}#mc_name{width:11em}#mc_buy{width:4.2em}.mcc li{display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:4px;margin-bottom:4px}:is(#mc_box,#bt_box) .mcc input{min-width:0;width:100%}.mc-msg:empty{display:none}.mc-msg{color:var(--acc)}.mc-log ol{margin:4px 0;padding-left:18px}.mc-log h4{margin:8px 0 2px}.btr li{grid-template-columns:3fr 1fr 1fr auto}#bt_cu{width:9em}#bt_lo,#bt_hi{width:7em}#bt_tn{width:10em}#bt_tk{width:4em}#bt_add,#bt_tsel{flex:1 1 9em;min-width:0}
+/* the players' Wiki (Fred, 10 December: like Obsidian or LegendKeeper) */
+.wk .jr-side{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 40px);overflow:auto;border-right:1px solid var(--line);padding-right:12px}
+.wk .jr-q input{width:100%}
+.wk .wk-tree,.wk .wk-tree ul{list-style:none;margin:0;padding:0}.wk .wk-tree ul{padding-left:14px;border-left:1px solid var(--line);margin-left:6px}
+.wk .wk-tree li{margin:1px 0}.wk .wk-tree summary{cursor:pointer;font-weight:600;padding:3px 4px;border-radius:6px}.wk .wk-tree summary:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.wk .wk-tree button{width:100%;display:block;text-align:left;padding:3px 8px;border:0;border-radius:6px;background:transparent;min-height:0;font-weight:400}
+.wk .wk-tree button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.wk .wk-tree button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.wk .wk-bin{align-self:flex-start;margin-top:4px}
+.wk .wk-md{white-space:normal}.wk .wk-md p{margin:0 0 .7em}.wk .wk-md :is(h3,h4,h5,h6){margin:1em 0 .35em}.wk .wk-md ul,.wk .wk-md ol{margin:0 0 .7em;padding-left:22px}
+.wk .wk-md blockquote{margin:0 0 .7em;padding:4px 12px;border-left:3px solid var(--acc);color:var(--muted)}.wk .wk-md pre{overflow:auto;padding:8px;border:1px solid var(--line);border-radius:8px}
+.wk .wk-md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.wk .wk-link{color:var(--acc);text-decoration:none;border-bottom:1px solid currentColor}.wk .wk-link.wk-missing{border-bottom-style:dotted;opacity:.75}
+.wk .wk-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.wk .wk-split label{display:flex;flex-direction:column;gap:4px}
+.wk .wk-split .wk-md{margin:4px 0 0;padding:10px 12px;border:1px dashed var(--line);border-radius:9px;min-height:260px}
+@media (max-width:900px){.wk .wk-split{grid-template-columns:1fr}.wk .jr-side{position:static;max-height:none;border-right:0;padding-right:0}}
+.wk .wk-back{margin-top:18px;padding-top:10px;border-top:1px solid var(--line)}.wk .wk-back h4{margin:0 0 6px}.wk .wk-back ul,.wk .wk-recent{margin:0;padding-left:18px}
+.wk .linkish{border:0;background:none;padding:0;min-height:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit}
+.wk .wk-help{margin-top:12px}.wk .wk-help summary{cursor:pointer;color:var(--muted)}
+.wk .wk-crumbs{margin:0}
+.wk .wk-tree details{border:0;background:none;padding:0;margin:0;box-shadow:none;border-radius:0}.wk .wk-tree details[open]>summary{margin-bottom:2px}
+.wk .jr-edit label>span,.wk .wk-split>div>span{align-self:flex-start;text-align:left}

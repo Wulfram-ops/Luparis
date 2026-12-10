@@ -268,7 +268,7 @@ const T = {
     tab_opts: 'Options',
     opt_title: 'Preferences',
     camp_title: 'Online campaigns',
-    tab_journal: 'Journal',
+    tab_wiki: 'Wiki',
     sk_ocamp: 'Online campaign',
     opt_lang: 'Language',
     opt_units: 'Distances',
@@ -375,7 +375,7 @@ const T = {
     tab_opts: 'Options',
     opt_title: 'Préférences',
     camp_title: 'Campagnes en ligne',
-    tab_journal: 'Journal',
+    tab_wiki: 'Wiki',
     sk_ocamp: 'Campagne en ligne',
     opt_lang: 'Langue',
     opt_units: 'Distances',
@@ -8624,7 +8624,8 @@ $('reset').onclick = e => {
   }
 };
 // Fred, 5 December: the Compendium tab holds the rules and the bestiary, the Options tab the preferences and the game
-const VIEW_ALIAS = { compendium: 'regles', options: 'multijoueur' };
+// the players' journal became the Wiki tab (Fred, 10 December): old #journal links open it
+const VIEW_ALIAS = { compendium: 'regles', options: 'multijoueur', journal: 'wiki' };
 function activeView() {
   const h = location.hash.slice(1),
     key = VIEW_ALIAS[h] || h;
@@ -8638,7 +8639,7 @@ function route() {
   if (v === 'bestiaire' && BDIRTY) renderB();
   if (v === 'regles') rules();
   // the scene (#carte) is a view of the World tab (Fred, 5 December: no Play tab)
-  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' || v === 'journal' ? 'regles' : v;
+  const tab = v === 'carte' ? 'monde' : v === 'bestiaire' ? 'regles' : v;
   for (const a of document.querySelectorAll('.cswitch a')) a.classList.toggle('on', a.dataset.cv === v);
   for (const a of document.querySelectorAll('.tabs a'))
     (a.toggleAttribute('aria-current', a.dataset.v === tab),
@@ -11346,16 +11347,31 @@ $('camp_box').addEventListener('click', e => {
   if (button) campRecoveryDialog(button.dataset.campRecovery);
 });
 // ---- 39-journal.js
-// ---- WEB-022: the players' shared journal, Compendium tab › Journal (#journal) ----
-// Fred, 6 December 2026: like a wiki. Every member of an online campaign (players and GMs) adds, edits and
-// deletes every note of that campaign; each change keeps the previous version (journal_history, written by the
-// database), deleted notes go to a bin anyone restores from. Reachable outside the sessions, from any device.
-// Rules and history are the database's (supabase/migrations/…_journal_joueurs.sql). Note bodies are shown as
-// text, never as HTML. This is not the GM's private campaign journal (63-campaign-journal.js).
+// ---- WEB-022: the players' Wiki, its own tab (#wiki; #journal still opens it) ----
+// Fred, 10 December 2026: a « Wiki » page like Obsidian or LegendKeeper, that the players fill as they want.
+// It is the former players' journal (Fred, 6 December: like a wiki), same online pages: every member of an
+// online campaign (players and GMs) adds, edits and deletes every page; each change keeps the previous version
+// (journal_history, written by the database), deleted pages go to a bin anyone restores from. Reachable outside
+// the sessions, from any device. Rules and history are the database's (supabase/migrations/…_journal_joueurs.sql).
+// « Folder/Page » titles make the tree; [[Page]] links, backlinks. Pages are written in a small Markdown (wkMd)
+// built on escaped text: a page never carries HTML of its own. This is not the GM's private campaign journal
+// (63-campaign-journal.js).
 const JR_CAMP = 'luparis-journal-camp';
-const JR = { camp: '', list: [], sel: '', edit: null, q: '', bin: false, hist: null, msg: '', busy: false, t: 0 };
+const JR = {
+  camp: '',
+  list: [],
+  sel: '',
+  edit: null,
+  q: '',
+  bin: false,
+  hist: null,
+  msg: '',
+  busy: false,
+  t: 0,
+  shut: new Set(),
+};
 
-const jrShown = () => typeof activeView === 'function' && activeView() === 'journal';
+const jrShown = () => typeof activeView === 'function' && activeView() === 'wiki';
 const jrWho = u => (u && CAMP.names[u]) || L2('someone', 'quelqu’un');
 const jrDate = d => (d ? new Date(d).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) : '');
 const jrCamps = () => (CLOUD.user ? campMine().filter(c => !c.archived) : []);
@@ -11377,7 +11393,7 @@ async function jrLoad() {
     .from('journal_entries')
     .select('id, title, body, created_by, created_at, updated_by, updated_at, deleted_at, rev')
     .eq('campaign_id', camp);
-  if (error) JR.msg = L2('Could not read the journal.', 'Impossible de lire le journal.');
+  if (error) JR.msg = L2('Could not read the wiki.', 'Impossible de lire le wiki.');
   else JR.list = (data || []).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   jrRender();
 }
@@ -11396,7 +11412,7 @@ async function jrRun(f, ok) {
   else if (ok) JR.msg = ok;
   return r;
 }
-// save the open editor: a new note, or a change made on the revision we read
+// save the open editor: a new page, or a change made on the revision we read
 async function jrSave() {
   const e = JR.edit;
   if (!e) return;
@@ -11412,7 +11428,7 @@ async function jrSave() {
     if (!r || r.error || !r.data) return jrRender();
     JR.sel = r.data.id;
     JR.edit = null;
-    JR.msg = L2('Note saved.', 'Note enregistrée.');
+    JR.msg = L2('Page saved.', 'Page enregistrée.');
     return jrLoad();
   }
   const r = await jrRun(sb =>
@@ -11425,27 +11441,159 @@ async function jrSave() {
     const cur = JR.list.find(x => x.id === e.id);
     if (cur) e.rev = cur.rev;
     JR.msg = L2(
-      'Someone changed this note while you were writing. Your text is still here; saving again keeps it (their version stays in the history).',
-      'Quelqu’un a modifié cette note pendant que tu écrivais. Ton texte est toujours là ; enregistre à nouveau pour le garder (sa version reste dans l’historique).',
+      'Someone changed this page while you were writing. Your text is still here; saving again keeps it (their version stays in the history).',
+      'Quelqu’un a modifié cette page pendant que tu écrivais. Ton texte est toujours là ; enregistre à nouveau pour le garder (sa version reste dans l’historique).',
     );
     return jrRender();
   }
   JR.edit = null;
-  JR.msg = L2('Note saved.', 'Note enregistrée.');
+  JR.msg = L2('Page saved.', 'Page enregistrée.');
   jrLoad();
 }
+
+// ---- the Wiki's pages: « Folder/Page » titles make the tree, [[Page]] links, backlinks, a small Markdown ----
+const wkKey = t =>
+  String(t || '')
+    .trim()
+    .toLowerCase();
+const wkLeaf = t => {
+  const p = String(t || '').split('/');
+  return p[p.length - 1].trim();
+};
+const wkName = x => (x && x.title) || L2('(untitled)', '(sans titre)');
+// a [[link]] names a page by its whole title or by its last part (« [[Sanctoria]] » finds « Lieux/Sanctoria »)
+function wkFind(name) {
+  const k = wkKey(name),
+    live = JR.list.filter(x => !x.deleted_at);
+  return live.find(x => wkKey(x.title) === k) || live.find(x => wkKey(wkLeaf(x.title)) === k) || null;
+}
+const wkLinks = body => [...String(body || '').matchAll(/\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g)].map(m => m[1].trim());
+const wkBacklinks = cur =>
+  JR.list.filter(x => !x.deleted_at && x.id !== cur.id && wkLinks(x.body).some(n => wkFind(n) === cur));
+// inline marks, on text that is already escaped: links, code, bold, italics
+function wkInline(t) {
+  const codes = [];
+  t = t.replace(/`([^`\n]+)`/g, (m, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  t = t.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, (m, n, lab) => {
+    const name = n.trim(),
+      hit = wkFind(
+        name
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'"),
+      );
+    return `<a href="#wiki" class="wk-link${hit ? '' : ' wk-missing'}" data-wl="${name}"${hit ? '' : ` title="${L2('Page not written yet: click to write it', 'Page pas encore écrite : clique pour l’écrire')}"`}>${(lab || '').trim() || name}</a>`;
+  });
+  t = t.replace(
+    /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+  );
+  t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>');
+  return t.replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${codes[i]}</code>`);
+}
+// headings, lists, quotes, rules and code blocks; everything else is paragraphs (one line break kept)
+function wkMd(src) {
+  const lines = esc(src).replace(/\r/g, '').split('\n'),
+    out = [];
+  let para = [],
+    list = null,
+    quote = [];
+  const flush = () => {
+    if (para.length) out.push(`<p>${para.map(wkInline).join('<br>')}</p>`);
+    if (list) out.push(`<${list.tag}>${list.items.map(i => `<li>${wkInline(i)}</li>`).join('')}</${list.tag}>`);
+    if (quote.length) out.push(`<blockquote>${quote.map(wkInline).join('<br>')}</blockquote>`);
+    para = [];
+    list = null;
+    quote = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^```/.test(l)) {
+      flush();
+      const code = [];
+      while (++i < lines.length && !/^```/.test(lines[i])) code.push(lines[i]);
+      out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      continue;
+    }
+    let m;
+    if (!l.trim()) flush();
+    else if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) {
+      flush();
+      const n = Math.min(m[1].length + 2, 6);
+      out.push(`<h${n}>${wkInline(m[2])}</h${n}>`);
+    } else if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) {
+      flush();
+      out.push('<hr>');
+    } else if ((m = /^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/.exec(l))) {
+      const tag = m[1] ? 'ol' : 'ul';
+      if (para.length || quote.length || (list && list.tag !== tag)) flush();
+      list = list || { tag, items: [] };
+      list.items.push(m[2]);
+    } else if ((m = /^&gt;\s?(.*)$/.exec(l))) {
+      if (para.length || list) flush();
+      quote.push(m[1]);
+    } else {
+      if (list || quote.length) flush();
+      para.push(l);
+    }
+  }
+  flush();
+  return out.join('');
+}
+// the tree of pages: « a/b/c » puts the page c in the folder b of the folder a; folders stay open unless shut
+function wkTree(pages) {
+  const root = { dirs: new Map(), pages: [] };
+  for (const x of pages) {
+    const parts = String(x.title || '')
+      .split('/')
+      .map(s => s.trim())
+      .filter(Boolean);
+    let node = root,
+      path = '';
+    for (const d of parts.slice(0, -1)) {
+      path += (path ? '/' : '') + d;
+      const k = d.toLowerCase();
+      if (!node.dirs.has(k)) node.dirs.set(k, { name: d, path, dirs: new Map(), pages: [] });
+      node = node.dirs.get(k);
+    }
+    node.pages.push(x);
+  }
+  const by = (a, b) => a.localeCompare(b, lang, { sensitivity: 'base', numeric: true });
+  const draw = node =>
+    [...node.dirs.values()]
+      .sort((a, b) => by(a.name, b.name))
+      .map(
+        d =>
+          `<li><details data-wkdir="${esc(d.path)}"${JR.shut.has(d.path) ? '' : ' open'}><summary>${esc(d.name)}</summary><ul>${draw(d)}</ul></details></li>`,
+      )
+      .join('') +
+    node.pages
+      .sort((a, b) => by(wkLeaf(a.title) || '', wkLeaf(b.title) || ''))
+      .map(
+        x =>
+          `<li><button type="button" data-jsel="${esc(x.id)}"${x.id === JR.sel ? ' aria-pressed="true"' : ''}>${esc(wkLeaf(x.title) || L2('(untitled)', '(sans titre)'))}</button></li>`,
+      )
+      .join('');
+  return `<ul class="jr-list wk-tree">${draw(root)}</ul>`;
+}
+const wkHelp = () =>
+  `<details class="wk-help"><summary>${L2('How to write', 'Comment écrire')}</summary><ul class="small"><li>${L2('<code>Places/Sanctoria</code> as a title puts the page in the folder Places.', '<code>Lieux/Sanctoria</code> en titre range la page dans le dossier Lieux.')}</li><li>${L2('<code>[[Sanctoria]]</code> links to a page; a link to a page not written yet is shown dotted: click it to write it.', '<code>[[Sanctoria]]</code> fait un lien vers une page ; un lien vers une page pas encore écrite est en pointillé : clique dessus pour l’écrire.')}</li><li><code># ${L2('Heading', 'Titre')}</code> · <code>**${L2('bold', 'gras')}**</code> · <code>*${L2('italics', 'italique')}*</code> · <code>- ${L2('list', 'liste')}</code> · <code>&gt; ${L2('quote', 'citation')}</code> · <code>---</code></li></ul></details>`;
 
 function jrRender() {
   const B = $('jr_box');
   if (!B) return;
+  const H = L2('Group wiki', 'Wiki du groupe');
   const msg = JR.msg ? `<p class="small jr-msg" aria-live="polite">${esc(JR.msg)}</p>` : '';
   if (!CLOUD.user) {
-    B.innerHTML = `<h2>${L2('Group journal', 'Journal du groupe')}</h2><p>${L2('The group journal lives online, shared by everyone in your campaign: sign in to read and write it.', 'Le journal du groupe est en ligne, partagé par toute ta campagne : connecte-toi pour le lire et y écrire.')}</p><div class="row"><button type="button" class="go" data-jr="signin">${L2('Sign in', 'Se connecter')}</button></div>`;
+    B.innerHTML = `<h2>${H}</h2><p>${L2('The wiki lives online, shared by everyone in your campaign: each one writes what they want, as they want. Sign in to read and write it.', 'Le wiki est en ligne, partagé par toute ta campagne : chacun y écrit ce qu’il veut, comme il veut. Connecte-toi pour le lire et y écrire.')}</p><div class="row"><button type="button" class="go" data-jr="signin">${L2('Sign in', 'Se connecter')}</button></div>`;
     return;
   }
   const camps = jrCamps();
   if (!camps.length) {
-    B.innerHTML = `<h2>${L2('Group journal', 'Journal du groupe')}</h2><p class="small">${L2('You are in no online campaign yet: the owner sends you an invitation link (Options tab).', 'Tu n’es dans aucune campagne en ligne pour l’instant : le propriétaire t’envoie un lien d’invitation (onglet Options).')}</p>`;
+    B.innerHTML = `<h2>${H}</h2><p class="small">${L2('You are in no online campaign yet: the owner sends you an invitation link (Options tab).', 'Tu n’es dans aucune campagne en ligne pour l’instant : le propriétaire t’envoie un lien d’invitation (onglet Options).')}</p>`;
     return;
   }
   const dis = JR.busy ? ' disabled' : '',
@@ -11454,38 +11602,80 @@ function jrRender() {
     q = JR.q.trim().toLowerCase(),
     shown = (JR.bin ? bin : live).filter(x => !q || (x.title + '\n' + x.body).toLowerCase().includes(q));
   if (JR.sel && !JR.edit && !JR.list.some(x => x.id === JR.sel)) JR.sel = '';
-  const head = `<div class="jr-head"><h2>${L2('Group journal', 'Journal du groupe')}</h2>${
+  const head = `<div class="jr-head"><h2>${H}</h2>${
     camps.length > 1
       ? `<label><span class="vh">${L2('Campaign', 'Campagne')}</span><select id="jr_camp">${camps.map(c => `<option value="${esc(c.id)}"${c.id === JR.camp ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`
       : `<span class="small">${esc(camps[0].name)}</span>`
-  }<label class="jr-q"><span class="vh">${L2('Search the journal', 'Chercher dans le journal')}</span><input id="jr_q" type="search" value="${esc(JR.q)}" placeholder="${L2('Search…', 'Chercher…')}"></label><button type="button" class="go" data-jr="new"${dis}>${L2('+ New note', '+ Nouvelle note')}</button><button type="button" data-jr="bin" aria-pressed="${JR.bin}">${L2('Bin', 'Corbeille')} (${bin.length})</button><button type="button" data-jr="reload" aria-label="${L2('Reload', 'Recharger')}" title="${L2('Reload', 'Recharger')}">↻</button></div>`;
-  const list = shown.length
-    ? `<ul class="jr-list">${shown.map(x => `<li><button type="button" data-jsel="${esc(x.id)}"${x.id === JR.sel ? ' aria-pressed="true"' : ''}><b>${esc(x.title || L2('(untitled)', '(sans titre)'))}</b><span class="small">${esc(jrWho(x.updated_by))} · ${esc(jrDate(x.updated_at))}</span></button></li>`).join('')}</ul>`
-    : `<p class="small">${JR.bin ? L2('The bin is empty.', 'La corbeille est vide.') : q ? L2('No note matches.', 'Aucune note ne correspond.') : L2('No note yet. Write the first one: what you saw, who you met, what you want to do next.', 'Aucune note pour l’instant. Écris la première : ce que vous avez vu, qui vous avez rencontré, ce que vous voulez faire ensuite.')}</p>`;
+  }<button type="button" class="go" data-jr="new"${dis}>${L2('+ New page', '+ Nouvelle page')}</button><button type="button" data-jr="reload" aria-label="${L2('Reload', 'Recharger')}" title="${L2('Reload', 'Recharger')}">↻</button></div>`;
+  // the side: search, the tree (or what the search finds, or the bin), the bin's switch
+  const found = q || JR.bin;
+  const list = !shown.length
+    ? `<p class="small">${JR.bin ? L2('The bin is empty.', 'La corbeille est vide.') : q ? L2('No page matches.', 'Aucune page ne correspond.') : L2('No page yet. Write the first one: a place, a character, what you want to do next.', 'Aucune page pour l’instant. Écris la première : un lieu, un personnage, ce que vous voulez faire ensuite.')}</p>`
+    : found
+      ? `<ul class="jr-list wk-found">${shown.map(x => `<li><button type="button" data-jsel="${esc(x.id)}"${x.id === JR.sel ? ' aria-pressed="true"' : ''}><b>${esc(wkName(x))}</b><span class="small">${esc(jrWho(x.updated_by))} · ${esc(jrDate(x.updated_at))}</span></button></li>`).join('')}</ul>`
+      : wkTree(shown);
+  const side = `<nav class="jr-side wk-side" aria-label="${L2('Wiki pages', 'Pages du wiki')}"><label class="jr-q"><span class="vh">${L2('Search the wiki', 'Chercher dans le wiki')}</span><input id="jr_q" type="search" value="${esc(JR.q)}" placeholder="${L2('Search…', 'Chercher…')}"></label>${list}<button type="button" class="wk-bin" data-jr="bin" aria-pressed="${JR.bin}">${L2('Bin', 'Corbeille')} (${bin.length})</button></nav>`;
   let main = '';
   const e = JR.edit,
     cur = JR.list.find(x => x.id === JR.sel);
   if (e)
-    main = `<form id="jr_form" class="jr-edit"><label><span>${L2('Title', 'Titre')}</span><input id="jr_title" maxlength="120" value="${esc(e.title)}"></label><label><span>${L2('Note', 'Note')}</span><textarea id="jr_body" rows="14" maxlength="20000">${esc(e.body)}</textarea></label><div class="row"><button type="submit" class="go"${dis}>${L2('Save', 'Enregistrer')}</button><button type="button" data-jr="cancel">${L2('Cancel', 'Annuler')}</button></div></form>`;
+    main = `<form id="jr_form" class="jr-edit"><label><span>${L2('Title', 'Titre')} <small class="muted">${L2('« Folder/Page » to file it in a folder', '« Dossier/Page » pour la ranger dans un dossier')}</small></span><input id="jr_title" maxlength="120" value="${esc(e.title)}"></label><div class="wk-split"><label><span>${L2('Page', 'Page')}</span><textarea id="jr_body" rows="16" maxlength="20000" spellcheck="true">${esc(e.body)}</textarea></label><div><span class="small muted">${L2('Preview', 'Aperçu')}</span><div class="jr-body wk-md" id="wk_prev">${wkMd(e.body)}</div></div></div>${wkHelp()}<div class="row"><button type="submit" class="go"${dis}>${L2('Save', 'Enregistrer')}</button><button type="button" data-jr="cancel">${L2('Cancel', 'Annuler')}</button></div></form>`;
   else if (cur && JR.hist)
-    main = `<div class="jr-note"><h3>${esc(cur.title || L2('(untitled)', '(sans titre)'))} · ${L2('history', 'historique')}</h3>${
+    main = `<div class="jr-note"><h3>${esc(wkName(cur))} · ${L2('history', 'historique')}</h3>${
       JR.hist.length
-        ? `<ol class="jr-hist">${JR.hist.map(h => `<li><details><summary>${esc(jrDate(h.edited_at))} · ${esc(jrWho(h.edited_by))}${h.deleted_at ? ` · ${L2('in the bin', 'dans la corbeille')}` : ''} · <b>${esc(h.title || L2('(untitled)', '(sans titre)'))}</b></summary><div class="jr-body">${esc(h.body)}</div><button type="button" data-jrest="${esc(String(h.id))}"${dis}>${L2('Restore this version', 'Rétablir cette version')}</button></details></li>`).join('')}</ol>`
+        ? `<ol class="jr-hist">${JR.hist.map(h => `<li><details><summary>${esc(jrDate(h.edited_at))} · ${esc(jrWho(h.edited_by))}${h.deleted_at ? ` · ${L2('in the bin', 'dans la corbeille')}` : ''} · <b>${esc(h.title || L2('(untitled)', '(sans titre)'))}</b></summary><div class="jr-body wk-md">${wkMd(h.body)}</div><button type="button" data-jrest="${esc(String(h.id))}"${dis}>${L2('Restore this version', 'Rétablir cette version')}</button></details></li>`).join('')}</ol>`
         : `<p class="small">${L2('No earlier version.', 'Aucune version précédente.')}</p>`
-    }<div class="row"><button type="button" data-jr="close">${L2('Back to the note', 'Retour à la note')}</button></div></div>`;
-  else if (cur)
-    main = `<article class="jr-note"><h3>${esc(cur.title || L2('(untitled)', '(sans titre)'))}</h3><p class="small">${L2('Written by', 'Écrite par')} ${esc(jrWho(cur.created_by))} · ${esc(jrDate(cur.created_at))}${cur.rev ? ` · ${L2('changed by', 'modifiée par')} ${esc(jrWho(cur.updated_by))} · ${esc(jrDate(cur.updated_at))}` : ''}</p><div class="jr-body">${esc(cur.body)}</div><div class="row">${
+    }<div class="row"><button type="button" data-jr="close">${L2('Back to the page', 'Retour à la page')}</button></div></div>`;
+  else if (cur) {
+    const parts = String(cur.title || '')
+        .split('/')
+        .map(s => s.trim())
+        .filter(Boolean),
+      back = wkBacklinks(cur);
+    main = `<article class="jr-note">${parts.length > 1 ? `<p class="small muted wk-crumbs">${parts.slice(0, -1).map(esc).join(' › ')}</p>` : ''}<h3>${esc(wkLeaf(cur.title) || L2('(untitled)', '(sans titre)'))}</h3><p class="small">${L2('Written by', 'Écrite par')} ${esc(jrWho(cur.created_by))} · ${esc(jrDate(cur.created_at))}${cur.rev ? ` · ${L2('changed by', 'modifiée par')} ${esc(jrWho(cur.updated_by))} · ${esc(jrDate(cur.updated_at))}` : ''}</p><div class="jr-body wk-md">${wkMd(cur.body)}</div><div class="row">${
       cur.deleted_at
         ? `<button type="button" class="go" data-jr="restore"${dis}>${L2('Take back from the bin', 'Sortir de la corbeille')}</button>`
         : `<button type="button" class="go" data-jr="edit"${dis}>${L2('Edit', 'Modifier')}</button><button type="button" data-jr="del"${dis}>${L2('Put in the bin', 'Mettre à la corbeille')}</button>`
-    }<button type="button" data-jr="hist">${L2('History', 'Historique')}</button></div></article>`;
-  else
-    main = `<p class="small">${L2('Everyone in the campaign reads and changes every note; nothing is lost: each change keeps the previous version.', 'Tout le monde dans la campagne lit et modifie chaque note ; rien ne se perd : chaque changement garde la version précédente.')}</p>`;
-  B.innerHTML =
-    head + msg + `<div class="jr-cols"><nav class="jr-side">${list}</nav><div class="jr-main">${main}</div></div>`;
+    }<button type="button" data-jr="hist">${L2('History', 'Historique')}</button></div>${
+      back.length
+        ? `<section class="wk-back"><h4>${L2('Pages that link here', 'Pages qui mènent ici')}</h4><ul>${back.map(x => `<li><button type="button" class="linkish" data-jsel="${esc(x.id)}">${esc(wkName(x))}</button></li>`).join('')}</ul></section>`
+        : ''
+    }</article>`;
+  } else {
+    const recent = live
+      .slice()
+      .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
+      .slice(0, 6);
+    main = `<p>${L2('Everyone in the campaign writes what they want, as they want, and changes every page; nothing is lost: each change keeps the previous version.', 'Toute la campagne écrit ce qu’elle veut, comme elle veut, et modifie chaque page ; rien ne se perd : chaque changement garde la version précédente.')}</p>${
+      recent.length
+        ? `<h4>${L2('Last changes', 'Derniers changements')}</h4><ul class="wk-recent">${recent.map(x => `<li><button type="button" class="linkish" data-jsel="${esc(x.id)}">${esc(wkName(x))}</button> <span class="small muted">${esc(jrWho(x.updated_by))} · ${esc(jrDate(x.updated_at))}</span></li>`).join('')}</ul>`
+        : ''
+    }${wkHelp()}`;
+  }
+  B.innerHTML = head + msg + `<div class="jr-cols">${side}<div class="jr-main">${main}</div></div>`;
+}
+// open a page by name (a [[link]]), or start writing it when it does not exist yet
+function wkOpen(name) {
+  const hit = wkFind(name);
+  JR.hist = null;
+  JR.msg = '';
+  JR.bin = false;
+  if (hit) {
+    JR.sel = hit.id;
+    return jrRender();
+  }
+  JR.edit = { id: '', rev: 0, title: name, body: '' };
+  jrRender();
+  $('jr_body').focus();
 }
 
 $('jr_box').addEventListener('click', async ev => {
+  const wl = ev.target.closest('[data-wl]');
+  if (wl) {
+    ev.preventDefault();
+    if (!JR.edit) wkOpen(wl.dataset.wl);
+    return;
+  }
   const s = ev.target.closest('[data-jsel]');
   if (s) {
     if (JR.edit) return;
@@ -11524,7 +11714,10 @@ $('jr_box').addEventListener('click', async ev => {
     return jrRender();
   }
   if (k === 'new') {
-    JR.edit = { id: '', rev: 0, title: '', body: '' };
+    // a new page starts in the folder of the page on screen
+    const at = cur && !cur.deleted_at ? String(cur.title || '') : '',
+      dir = at.includes('/') ? at.slice(0, at.lastIndexOf('/') + 1) : '';
+    JR.edit = { id: '', rev: 0, title: dir, body: '' };
     JR.bin = false;
     jrRender();
     return $('jr_title').focus();
@@ -11587,7 +11780,26 @@ $('jr_box').addEventListener('input', ev => {
     q.focus();
     q.setSelectionRange(pos, pos);
   } else if (JR.edit && ev.target.id === 'jr_title') JR.edit.title = ev.target.value;
-  else if (JR.edit && ev.target.id === 'jr_body') JR.edit.body = ev.target.value;
+  else if (JR.edit && ev.target.id === 'jr_body') {
+    JR.edit.body = ev.target.value;
+    const pv = $('wk_prev');
+    if (pv) pv.innerHTML = wkMd(JR.edit.body);
+  }
+});
+// a folder shut stays shut while the page is open; Ctrl+S saves the page being written
+$('jr_box').addEventListener(
+  'toggle',
+  ev => {
+    const d = ev.target.closest && ev.target.closest('[data-wkdir]');
+    if (d && d === ev.target) JR.shut[d.open ? 'delete' : 'add'](d.dataset.wkdir);
+  },
+  true,
+);
+$('jr_box').addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's' && JR.edit) {
+    ev.preventDefault();
+    jrSave();
+  }
 });
 $('jr_box').addEventListener('change', ev => {
   if (ev.target.id !== 'jr_camp') return;
@@ -15727,8 +15939,8 @@ function kbRows() {
     ];
   } else if (v === 'monde') {
     r[1] = [...document.querySelectorAll('#w_tools button')].filter(b => b.getClientRects().length);
-  } else if (v === 'regles' || v === 'bestiaire' || v === 'journal') {
-    // Compendium (Fred, 10 December): the letters open Rules, Bestiary and Journal, not the table of contents
+  } else if (v === 'regles' || v === 'bestiaire') {
+    // Compendium (Fred, 10 December): the letters open Rules and Bestiary, not the table of contents
     r[1] = [...document.querySelectorAll(`#v-${v} .cswitch a`)];
     if (v === 'bestiaire') r[2] = ['q', 'ft', 'fh', 'fmin', 'fma'].map(id => $(id)).filter(Boolean);
   } else if (v === 'fiche') {
@@ -15765,7 +15977,7 @@ document.addEventListener(
       if (a) {
         e.preventDefault();
         // the tab already open: its digit goes to the tab's next view (World map ⇄ Scene, In play ⇄ Sheet,
-        // Rules → Bestiary → Journal), Fred 10 December
+        // Rules ⇄ Bestiary), Fred 10 December
         const sw = a.hasAttribute('aria-current')
           ? [...document.querySelectorAll(`#v-${activeView()} .bar :is(.wswitch a, .cswitch a, .fswitch button)`)]
           : [];
