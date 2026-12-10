@@ -778,11 +778,13 @@ body:is(.mp-player,.mp-spec) #mem_open,#savebox button[hidden]{display:none!impo
    battle map with the table panels on its right; the Character tab switches between « In play » and the full sheet */
 .wswitch a,.cswitch a,.fswitch button{padding:6px 14px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--panel);font-weight:600}
 .wswitch a.on,.cswitch a.on,.fswitch button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-/* Scene (Fred, 9 December): the turn order runs across above the map, the table panels line up under the map
-   (never one long column beside it); on a wide screen they sit on the square grid (57j-square-grids.js) */
+/* Scene (Fred, 9 December): the turn order runs across as one strip, the table panels line up under the map
+   (never one long column beside it); on a wide screen they sit on the square grid (57j-square-grids.js).
+   Fred, 10 December: the turn order strip sits right under the map, and the map is a little shorter so that the
+   strip stays on the first screen of a 1920×1080 display */
 .scene-wrap{display:flex;flex-direction:column;gap:8px;margin:6px max(1vw,8px) 0}
 #scene_wrap #play_pane_in{padding-block:6px}#scene_wrap #play_pane_in::before{display:none}
-#scene_wrap #stage{flex:none;height:calc(100vh - 170px)!important;min-height:360px}
+#scene_wrap #stage{flex:none;height:calc(100vh - 240px)!important;min-height:360px}
 .scene-side .play-aux-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;align-items:start}
 .scene-side .play-aux-pane[hidden]{display:none}
 @media(max-width:900px){#scene_wrap #stage{height:62vh!important}}

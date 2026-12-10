@@ -1585,8 +1585,9 @@ def check_square_grid(browser, url: str) -> None:
 
 
 def check_scene_layout(browser, url: str) -> None:
-    """Fred, 9 December: the turn order runs across above the map and belongs to the GM; the scene and world map
-    panels line up under their map; the four tabs carry runes."""
+    """Fred, 9 December: the turn order runs across as one strip and belongs to the GM; the scene and world map
+    panels line up under their map; the four tabs carry runes. Fred, 10 December: the strip sits under the map, and
+    the map leaves room for it on the first screen."""
     page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     page.goto(url + "?debug=1#carte")
     page.locator("#stage").wait_for(state="visible")
@@ -1599,10 +1600,11 @@ def check_scene_layout(browser, url: str) -> None:
     stage = page.locator("#stage").bounding_box()
     mids = page.locator("#in_list li").evaluate_all("l => l.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })")
     strip = page.locator("#play_pane_in").bounding_box()
-    check("the turn order is one horizontal strip above the map",
-          len(mids) == 3 and max(mids) - min(mids) <= 3 and strip["y"] + strip["height"] <= stage["y"] + 1,
+    check("the turn order is one horizontal strip under the map, visible without scrolling",
+          len(mids) == 3 and max(mids) - min(mids) <= 3 and strip["y"] >= stage["y"] + stage["height"] - 1
+          and strip["y"] + strip["height"] <= 900,
           f"{mids} {strip} {stage}")
-    panes = page.locator("#play_aux .play-aux-pane:not([hidden]):not(#play_pane_in)")
+    panes = page.locator("#play_aux .play-aux-pane:not([hidden])")
     boxes = [panes.nth(i).bounding_box() for i in range(panes.count())]
     check("the scene panels sit under the map, side by side",
           boxes and all(b["y"] >= stage["y"] + stage["height"] for b in boxes) and len({round(b["y"]) for b in boxes}) < len(boxes))

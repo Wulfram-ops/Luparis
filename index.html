@@ -27,7 +27,7 @@
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=43f11821c3">
+<link rel="stylesheet" href="css/luparis.css?v=234699f440">
 </head>
 <body>
 <header class="rail">
@@ -202,14 +202,14 @@
 <form class="ctxbar" id="savebox" hidden><label class="scn"><span data-i18n="save_name"></span> <input id="save_n" maxlength="80" size="40"></label><button type="submit" class="go" id="save_upd" hidden></button><button type="submit" class="go" id="save_new" data-i18n="save"></button><button type="submit" id="save_copy" hidden></button><button type="button" id="save_cancel" data-i18n="cancel"></button></form>
 <div class="grp" id="biomes" hidden></div>
 <div id="scene_wrap" class="scene-wrap">
-  <div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
-    <div class="row" id="in_gm"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
-    <p class="small" id="in_round"></p><div id="in_xp" hidden></div><ol class="ini" id="in_list"></ol></section>
-</div>
   <div class="play-map-column">
     <div class="stage" id="stage" tabindex="-1" aria-labelledby="play_map_label"><canvas id="cv"></canvas><div id="info"></div></div>
     <h2 id="play_map_label" class="vh" data-play-i18n="play_map"></h2>
   </div>
+  <div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
+    <div class="row" id="in_gm"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
+    <p class="small" id="in_round"></p><div id="in_xp" hidden></div><ol class="ini" id="in_list"></ol></section>
+</div>
     <aside id="play_aux" class="play-aux scene-side">
       <div class="play-aux-body"><div class="play-aux-pane" id="play_pane_pa" data-play-pane="pa"><section class="card" id="pa_card"><h3 data-play-i18n="pa_title"></h3><ol class="mos pas" id="pa_list"></ol></section></div>
 <div class="play-aux-pane" id="play_pane_mo" data-play-pane="mo"><section class="card" id="mo_card"><h3 data-play-i18n="mo_title"></h3><ol class="mos" id="mo_list"></ol></section></div>
