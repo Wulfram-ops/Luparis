@@ -108,14 +108,14 @@ function savePrefs(sync = true) {
 $('langs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  lang = b.dataset.lang;
+  langSet(b.dataset.lang);
   savePrefs();
   applyLang();
 });
 $('units').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  unit = b.dataset.u;
+  unitSet(b.dataset.u);
   savePrefs();
   applyLang();
 });

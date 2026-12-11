@@ -783,9 +783,6 @@ function tokHp(k, dl) {
   draw();
   renderTok();
 }
-function L2(en, fr) {
-  return lang === 'fr' ? fr : en;
-}
 const lastInf = {};
 let handId = null;
 try {
