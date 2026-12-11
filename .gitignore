@@ -8,6 +8,3 @@ node_modules/
 
 # captures d'écran des tests de séance (WEB-005 B) : non commitées
 tests/screenshots/
-
-# sortie du smoke test (consigne Cline)
-smoke.log
