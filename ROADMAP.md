@@ -16,7 +16,7 @@ Principe d'interface : **sobre et minimaliste, sans défilement pour trouver l'u
 - Chaque commit cite son numéro (`WEB-006 : …`) et met à jour la ligne de son chantier ici, **en une ou deux phrases** : le détail va dans la PR, pas dans ce fichier.
 - Un chantier est fini quand sa **recette** (plus bas) est vérifiée par un test (`tests/smoke.py`, `tests/supabase/`) ou, à défaut, décrite dans le compte rendu.
 
-## Priorités (dans l'ordre)
+## Priorités (dans l'ordre ; proposées par Claude le 11 décembre, à confirmer par Fred)
 
 1. **WEB-001 : passer la fiche, le bestiaire et Foundry sur la base de règles du 10 décembre.** Le livre de règles FR/EN est déjà réécrit (PR 72) ; le reste du site suit encore l'ancien système. Ce qui est marqué « proposition » ou « à finir » dans les règles attend Fred.
 2. **WEB-014 : découpe du code en modules** (en cours dans un autre fil, voir `docs/plan-modules-es.md`), sans changer le comportement du site.
