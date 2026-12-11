@@ -115,8 +115,10 @@ def main() -> int:
             # the player has no sheet in a fresh browser: create one, as a new player would
             if pl.locator("#mp_me option").count() <= 1:
                 pl.click('.tabs a[data-v="fiche"]')
-                pl.fill("#c_nn", "Aelis")
-                pl.locator("#c_nf button[type=submit]").click()
+                nocamp = pl.locator('details[data-campfolder=""]')
+                nocamp.locator("summary").click()
+                nocamp.locator("form[data-newc] input").fill("Aelis")
+                nocamp.locator("form[data-newc] button[type=submit]").click()
                 until(pl, "CH.list.some(c => c.name === 'Aelis' && !MP.createPending)", 20000)
                 pl.click('.tabs a[data-v="multijoueur"]')
             sel = pl.locator("#mp_me")

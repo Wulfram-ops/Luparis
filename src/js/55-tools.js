@@ -259,6 +259,25 @@ function usItems() {
       },
     });
   }
+  // the world map's countries, towns and places (Fred, 10 December: this search replaces the « Find » panel)
+  for (const [k, L] of [
+    ['s', wStates],
+    ['b', wBurgs],
+    ['m', wMarks],
+  ])
+    for (const x of L)
+      I.push({
+        ty: k === 's' ? ty('Country', 'Pays') : k === 'b' ? ty('Town', 'Ville') : ty('Place', 'Lieu'),
+        n: x.n,
+        d: k === 'b' ? x.s || '' : '',
+        go: () => {
+          usGo('monde');
+          setTimeout(() => {
+            wCenter(x.x, x.y, k === 's' ? 500 : 200);
+            if (k !== 's' && x.g) wShow(x.g);
+          }, 60);
+        },
+      });
   for (const c of CH.list)
     I.push({
       ty: ty('Character', 'Personnage'),
@@ -436,6 +455,15 @@ function usRender() {
   document.getElementById('us_q').setAttribute('aria-activedescendant', R.length ? 'us_o' + USI : '');
 }
 function usOpen() {
+  // the world map's places are part of the index too: load the map once in the background
+  if (!wStarted)
+    initWorld().then(() => {
+      const dl = document.getElementById('usdlg');
+      if (dl && dl.open) {
+        US = usItems();
+        usRender();
+      }
+    });
   // the rules are part of the index: load them once in the background, then refresh the list
   if (rulesShown !== lang) {
     const r = rules(true);
@@ -494,8 +522,8 @@ function usOpen() {
   USI = 0;
   const q = d.querySelector('#us_q');
   q.placeholder = L2(
-    'Search monsters, objects, effects, tokens, notes, settings…',
-    'Rechercher monstres, objets, effets, tokens, notes, réglages…',
+    'Search towns, places, monsters, objects, effects, tokens, notes, settings…',
+    'Rechercher villes, lieux, monstres, objets, effets, tokens, notes, réglages…',
   );
   q.setAttribute('aria-label', q.placeholder);
   q.value = '';
