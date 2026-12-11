@@ -10,9 +10,26 @@ Contrainte de départ : `tools/build_site.py` enferme tous les fichiers après `
 `import { TAL, TALG, STANCES, SFC, PATR } from './src/js/30-talents-data.js?v=<empreinte>';`
 où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` ne change rien (`git status` identique), `--check` reste vert, `node --check app.js` passe, smoke test = **All checks passed.** (254 OK).
 
-**En pause (4 déc. 2026, choix de Fred)** : la suite attend la fin des tests de jeu. À la reprise, choisir un fichier qui n'utilise rien du bloc et qui n'enveloppe aucune fonction d'un autre fichier (`37-xp-log.js` ne convient pas : il enveloppe `saveC`).
+**Pause (4 → 11 déc. 2026, choix de Fred)** pendant les tests de jeu. Reprise le 11 déc. à la demande de Fred.
+
+**Lot 1 — fait (11 déc. 2026)** : la mécanique générale et trois modules feuilles.
+- Tout fichier de `src/js/modules/` est un module. `tools/build_site.py` lit ce qu'il exporte et écrit `import { … } from './src/js/modules/x.js';` en tête de `app.js` : le reste du site appelle ces noms comme avant.
+- Les versions anti-cache passent par une **import map** dans `index.html` (`"./src/js/modules/x.js": "./src/js/modules/x.js?v=<empreinte>"`). Ainsi `app.js` et les modules qui s'importent entre eux demandent tous la même adresse : une seule copie de chaque module, rechargée quand il change. `30-talents-data.js` passe aussi par elle.
+- Garde-fou `tools/js_modules.py`, lancé par `build_site.py` (donc aussi par la CI avec `--check`) : refuse un module qui utilise un nom du bloc sans l'importer, un module qui exporte un nom que le bloc déclare encore, et toute réaffectation dans le bloc d'un nom venu d'un module (un import est en lecture seule). Lecture légère du code (commentaires et chaînes retirés), pas un vrai analyseur : une fausse alerte se règle en renommant la variable locale.
+- Modules : `storage.js` (`lsGet`, `lsSet`, `TABLE_DISPLAY`, `LS_SCHEMA`, migration du stockage), `dom.js` (`$`, `esc`), `random.js` (`rnd`, `mulberry`, `seedOf`). Smoke test : 622 OK comme `main`, `session_reelle.py` 22 OK.
+
+## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
+
+Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
+
+1. **Lot 2 — outils purs de la carte** : catalogue d'objets (`12-assets.js`), modèles de cartes (`59-map-presets.js`), tables de rendu de `10-render.js`, lecture de phrase du générateur (`MG_*`), noms de fichiers de cartes. Pas la fiche ni le Bestiaire tant qu'ils passent aux règles v2 (conflits évités).
+2. **Lot 3 — la langue** (`lang`, `L2`, `t`) : un module avec `setLang()`, car presque tous les fichiers en dépendent. C'est la clé qui débloque la suite.
+3. **Lot 4 — l'état partagé** : les variables de `05-state.js` deviennent les champs d'un seul objet exporté. Gros changement mécanique, fait en plusieurs PR.
+4. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
+5. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 
 Règles :
 - Un module n'utilise que ce qu'il importe.
 - Une fonction réécrite par un autre fichier (`f = wrapper(f)`) ne sort pas en module tant que le wrapper n'est pas déplacé.
 - Le multijoueur est en dernier.
+- Copie de relecture (artifact) : à chaque republication, copier aussi `src/js/modules/` et garder l'import map de `index.html` (ou retirer ses `?v=`).
