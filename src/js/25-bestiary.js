@@ -1,9 +1,4 @@
 ro.observe(stage);
-const esc = v =>
-  String(v ?? '').replace(
-    /[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  );
 const FPS = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
 const DEFSZ = {
   Kobold: 'S',
@@ -222,7 +217,6 @@ function saveMon() {
   lsSet('luparis-bestiary-v2', MON);
   if (typeof renderPlace === 'function') renderPlace();
 }
-const $ = id => document.getElementById(id);
 const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
 function fillSel() {
   const types = [...new Set(MON.map(m => m.type))].sort((a, b) => tyName(a).localeCompare(tyName(b), lang));
