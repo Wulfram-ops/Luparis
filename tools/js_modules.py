@@ -187,17 +187,7 @@ def block_names(files: list[Path]) -> set[str]:
 def module_problems(path: Path, block: set[str]) -> list[str]:
     """Names of the block that this module uses without declaring or importing them."""
     code = strip(path.read_text(encoding="utf-8"))
-    own: set[str] = set()
-    for m in re.finditer(rf"\b(?:function\s*\*?|class|const|let|var)\s+({IDENT})", code):
-        own.add(m.group(1))
-    for m in re.finditer(r"\b(?:const|let|var)\s*[\[{]([^=;]*)[\]}]\s*=", code):
-        own.update(re.findall(IDENT, m.group(1)))
-    for m in re.finditer(r"\(([^()]*)\)\s*(?:=>|\{)", code):
-        own.update(re.findall(IDENT, m.group(1)))
-    for m in re.finditer(rf"({IDENT})\s*=>", code):
-        own.add(m.group(1))
-    for m in re.finditer(r"\bimport\s*\{([^}]*)\}", code):
-        own.update(p.split(" as ")[-1].strip() for p in m.group(1).split(",") if p.strip())
+    own = declared(code)
     used = set()
     for m in re.finditer(rf"(?<![\w$.])({IDENT})(?![\w$])", code):
         after = code[m.end() : m.end() + 3].lstrip()
@@ -208,17 +198,38 @@ def module_problems(path: Path, block: set[str]) -> list[str]:
     return sorted((used & block) - own)
 
 
+def declared(code: str) -> set[str]:
+    """Every name the (stripped) code declares itself: variables, functions, parameters, imports."""
+    own: set[str] = set()
+    for m in re.finditer(rf"\b(?:function\s*\*?|class|const|let|var)\s+({IDENT})", code):
+        own.add(m.group(1))
+    for m in re.finditer(rf",\s*\n\s*({IDENT})\s*=(?![=>])", code):
+        own.add(m.group(1))  # next declarator of a multi-line const/let/var
+    for m in re.finditer(r"\b(?:const|let|var)\s*[\[{]([^=;]*)[\]}]\s*=", code):
+        own.update(re.findall(IDENT, m.group(1)))
+    for m in re.finditer(r"\(([^()]*)\)\s*(?:=>|\{)", code):
+        own.update(re.findall(IDENT, m.group(1)))
+    for m in re.finditer(rf"({IDENT})\s*=>", code):
+        own.add(m.group(1))
+    for m in re.finditer(r"\bimport\s*\{([^}]*)\}", code):
+        own.update(p.split(" as ")[-1].strip() for p in m.group(1).split(",") if p.strip())
+    return own
+
+
 def reassigned(files: list[Path], names: set[str]) -> list[str]:
     """'file: name' for every assignment, in the block, to a name a module exports."""
     found = []
     for f in files:
         code = strip(f.read_text(encoding="utf-8"))
+        # a name the file also declares for itself (local variable, parameter) is that local one:
+        # those files are left to the browser, which refuses the assignment (strict mode, smoke test)
+        local = declared(code)
         for m in re.finditer(rf"(?<![\w$.])({IDENT})\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|\?\?|&&|\|\|)?=(?![=>])", code):
-            if m.group(1) in names:
+            if m.group(1) in names and m.group(1) not in local:
                 found.append(f"{f.name}: {m.group(1)}")
         for m in re.finditer(rf"(?:\+\+|--)\s*({IDENT})|(?<![\w$.])({IDENT})\s*(?:\+\+|--)", code):
             name = m.group(1) or m.group(2)
-            if name in names:
+            if name in names and name not in local:
                 found.append(f"{f.name}: {name}")
     return found
 

@@ -44,7 +44,7 @@ Read this whole file before changing anything. It lists what the site must keep 
 - **Edit `src/js/*.js`, never `app.js`.** `python3 tools/build_site.py` concatenates them (name order) into `app.js` and stamps cache-busting versions into `index.html`. All files after `00-prelude.js` share **one block scope**: a function declared in one file is visible in all the others, and later files may wrap earlier functions (`renderHand = wrapper(renderHand)`).  `app.js` runs in **strict mode** (step 1 of the ES-module plan, `docs/plan-modules-es.md`): declare every variable, and from outside the page (tests) reach a function through `DBG`, not as a `window` global.
 - Talents come from `tools/talents.py` (`python3 tools/talents.py` regenerates `src/js/30-talents-data.js`; run it again after formatting).
 - Format the JS files you touch with `npx --yes prettier@3 --write <files>`.
-- Every visible string goes through `L2('English', 'Français')`, `t('key')` (tables in `05-state.js` / `40-table.js`) or `data-i18n` / `data-play-i18n`. Content rendered from JS must be re-rendered when the language changes (see `setLang` in `50-ui.js`).
+- Every visible string goes through `L2('English', 'Français')`, `t('key')` (table `T` in the module `src/js/modules/i18n.js`, completed by some files such as `37-xp-log.js`) or `data-i18n` / `data-play-i18n`. Change the language or the unit only with `langSet()` / `unitSet()`. Content rendered from JS must be re-rendered when the language changes (see `applyLang` in `50-ui.js`).
 - `?debug=1` exposes `DBG('expression')` for tests and debugging.
 
 ## Checks before every commit

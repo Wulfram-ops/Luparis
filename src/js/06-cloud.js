@@ -140,8 +140,8 @@ function cloudPrefsApply(merged) {
       const nl = merged.prefs.lang === 'fr' ? 'fr' : 'en',
         nu = merged.prefs.unit === 'm' ? 'm' : 'ft';
       if (typeof lang !== 'undefined' && (lang !== nl || unit !== nu)) {
-        lang = nl;
-        unit = nu;
+        langSet(nl);
+        unitSet(nu);
         langChanged = true;
       }
       lsSet('luparis-prefs', { lang: nl, unit: nu });

@@ -455,7 +455,7 @@ def check_player_modules(browser, url: str) -> None:
     page.goto(url + "?debug=1#fiche")
     page.wait_for_function("typeof DBG === 'function'")
     D = lambda x: page.evaluate("x => DBG(x)", x)
-    D("(lang = 'fr', applyLang(), fSetView('play'), handId = CH.list.find(c => c.weapons && c.weapons.length).id, renderHand(), playUsePreset('combat'), 1)")
+    D("(langSet('fr'), applyLang(), fSetView('play'), handId = CH.list.find(c => c.weapons && c.weapons.length).id, renderHand(), playUsePreset('combat'), 1)")
     page.wait_for_timeout(300)
     check("player modules: Favourites, Conditions and Dice are grid modules",
           D("['c:k-fav', 'c:k-cond', 'c:k-dice'].every(k => gEl(k) && GL[k])") is True)
@@ -515,7 +515,7 @@ def check_money(browser, url: str) -> None:
     check("money: amounts are read in French and English, a bare number in gold",
           D("[moneyParse('2 po 50 pa'), moneyParse('3gp 5sp 7cp'), moneyParse('1 L'), moneyParse('12'), moneyParse('2 cuivres'), moneyParse('abc')].join()")
           == "25000,30507,1000000,120000,2,")
-    D("(lang = 'fr', applyLang(), 1)")
+    D("(langSet('fr'), applyLang(), 1)")
     check("money: shown highest coin first, empty coins left out", D("moneyText(1023004567)") == "1023 L 45 pa 67 pc", D("moneyText(1023004567)"))
     check("money: the old handfuls, bags and chests start again at zero",
           D("(() => { const c = {inv: {gold: {h: 3, b: 2, c: 1}}}; const v = invOf(c); return v.cu === 0 && !('gold' in v); })()") is True)
@@ -553,7 +553,7 @@ def check_shops(browser, url: str) -> None:
     host.goto(url + "?debug=1&local=1#carte")
     host.wait_for_function("typeof DBG === 'function'")
     H = lambda x: host.evaluate("x => DBG(x)", x)
-    H("(lang = 'fr', applyLang(), 1)")
+    H("(langSet('fr'), applyLang(), 1)")
     H("(() => { const c = blankC(); c.id = 'shop-pj'; c.name = 'Brann'; invOf(c).cu = 30000; CH.list.push(c); saveC(); return 1; })()")
     check("shops: the catalogue starts with the potions, armours, shields and everyday gear at the suggested prices (1 po = 1 SRD gp)",
           H("[SHOPS.cat.find(x => x.ref === 'pot:soin').p, SHOPS.cat.find(x => x.ref === 'arm:harn').p, SHOPS.cat.find(x => x.ref === 'gear:torch').p, SHOPS.cat.find(x => x.ref === 'gear:ration').p].join()") == "500000,15000000,100,5000")
@@ -597,7 +597,7 @@ def check_shops(browser, url: str) -> None:
     pl.goto(url + "?debug=1&local=1#carte")
     pl.wait_for_function("typeof DBG === 'function'")
     P = lambda x: pl.evaluate("x => DBG(x)", x)
-    P(f"(lang = 'fr', applyLang(), mpJoin('{code}', {{me: 'shop-pj', name: 'Brann'}}), 1)")
+    P(f"(langSet('fr'), applyLang(), mpJoin('{code}', {{me: 'shop-pj', name: 'Brann'}}), 1)")
     pl.wait_for_timeout(900)
     check("shops: a player sees no Merchant panel while no shop is open", not pl.locator("#play_pane_mc").is_visible())
     host.click('.tabs a[data-v="monde"]')
@@ -643,7 +643,7 @@ def check_loot(browser, url: str) -> None:
     host.goto(url + "?debug=1&local=1#carte")
     host.wait_for_function("typeof DBG === 'function'")
     H = lambda x: host.evaluate("x => DBG(x)", x)
-    H("(lang = 'fr', applyLang(), 1)")
+    H("(langSet('fr'), applyLang(), 1)")
     H("(() => { for (const [id, n] of [['lt-a', 'Aya'], ['lt-b', 'Bors']]) { const c = blankC(); c.id = id; c.name = n; CH.list.push(c); tokens.push({id: 'tk-' + id, x: 1, y: id === 'lt-a' ? 1 : 2, t: 'pj', cid: id, n: n[0], nm: n, esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}); } saveC(); save(); return 1; })()")
     box = host.locator("#bt_box")
     check("loot: the GM sees the Loot panel of the scene", host.locator("#play_pane_bt").is_visible())
@@ -678,7 +678,7 @@ def check_loot(browser, url: str) -> None:
     pl.goto(url + "?debug=1&local=1#carte")
     pl.wait_for_function("typeof DBG === 'function'")
     P = lambda x: pl.evaluate("x => DBG(x)", x)
-    P(f"(lang = 'fr', applyLang(), rlOpen = false, rlRender(), mpJoin('{code}', {{me: 'lt-a', name: 'Aya'}}), 1)")
+    P(f"(langSet('fr'), applyLang(), rlOpen = false, rlRender(), mpJoin('{code}', {{me: 'lt-a', name: 'Aya'}}), 1)")
     pl.wait_for_timeout(900)
     check("loot: a player sees no Loot panel while it is hidden", not pl.locator("#play_pane_bt").is_visible())
     H("(usGo('carte'), 1)")
@@ -1772,7 +1772,7 @@ def check_world_gestures(browser, url) -> None:
     cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [a, b]})
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     check("world gestures: pinch still zooms", touch.evaluate("DBG('WV.w')") < width_before)
-    touch.evaluate("""DBG("lang='fr'; wRender()")""")
+    touch.evaluate("""DBG("langSet('fr'); wRender()")""")
     check("world gestures: French help names the touch gesture",
           "Pince pour zoomer" in touch.locator("#w_info").inner_text())
     mobile.close()

@@ -24,14 +24,17 @@ où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` n
 - `mapgen-words.js` : le vocabulaire du générateur (`MG_WORDS`, directions, nombres, zones, corrections…), qui importe `OBJT` et `ENVT` du catalogue : premier module qui en importe un autre.
 - Garde-fou renforcé : un module doit aussi importer ce qui vient d'un autre module ; les `${…}` des gabarits sont bien lus comme du code.
 
+**Lot 3 — fait (11 déc. 2026)** : la langue.
+- `i18n.js` : `lang` et `unit` (lus en direct partout), `L2`, `t` et sa table `T`, `tr`, `LI`, `num`, `TY`, `tyName`. Seuls `langSet()` et `unitSet()` les changent (Options, préférences en ligne) ; les tests passent par `langSet('fr')`.
+- Garde-fou : une variable locale du même nom qu'un import (`t`, `T`…) n'est plus prise pour une réaffectation. Vérification complémentaire faite avec une vraie analyse de portée (eslint-scope) : aucune écriture du bloc sur un nom importé.
+
 ## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
 
 Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
 
-1. **Lot 3 — la langue** (`lang`, `L2`, `t`) : un module avec `setLang()`, car presque tous les fichiers en dépendent. C'est la clé qui débloque la suite.
-2. **Lot 4 — l'état partagé** : les variables de `05-state.js` deviennent les champs d'un seul objet exporté. Gros changement mécanique, fait en plusieurs PR.
-3. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
-4. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
+1. **Lot 4 — l'état partagé** : les variables de `05-state.js` deviennent les champs d'un seul objet exporté. Gros changement mécanique, fait en plusieurs PR.
+2. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
+3. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 
 Règles :
 - Un module n'utilise que ce qu'il importe.
