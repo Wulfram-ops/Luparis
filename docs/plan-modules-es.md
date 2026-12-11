@@ -18,15 +18,20 @@ où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` n
 - Garde-fou `tools/js_modules.py`, lancé par `build_site.py` (donc aussi par la CI avec `--check`) : refuse un module qui utilise un nom du bloc sans l'importer, un module qui exporte un nom que le bloc déclare encore, et toute réaffectation dans le bloc d'un nom venu d'un module (un import est en lecture seule). Lecture légère du code (commentaires et chaînes retirés), pas un vrai analyseur : une fausse alerte se règle en renommant la variable locale.
 - Modules : `storage.js` (`lsGet`, `lsSet`, `TABLE_DISPLAY`, `LS_SCHEMA`, migration du stockage), `dom.js` (`$`, `esc`), `random.js` (`rnd`, `mulberry`, `seedOf`). Smoke test : 622 OK comme `main`, `session_reelle.py` 22 OK.
 
+**Lot 2 — fait (11 déc. 2026)** : les données pures de la carte.
+- `map-catalogue.js` : ce qui peut se trouver sur une carte, objets (`OBJT`, `OBJ_WC`), catalogue WEB-024 (`ASSETS`, `ASSET_FAM`, `assetFind`, `assetBrief` ; l'ancien `12-assets.js` a disparu) et dangers (`ENVT`).
+- `map-presets.js` : les modèles de cartes (`MAP_PRESETS`).
+- `mapgen-words.js` : le vocabulaire du générateur (`MG_WORDS`, directions, nombres, zones, corrections…), qui importe `OBJT` et `ENVT` du catalogue : premier module qui en importe un autre.
+- Garde-fou renforcé : un module doit aussi importer ce qui vient d'un autre module ; les `${…}` des gabarits sont bien lus comme du code.
+
 ## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
 
 Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
 
-1. **Lot 2 — outils purs de la carte** : catalogue d'objets (`12-assets.js`), modèles de cartes (`59-map-presets.js`), tables de rendu de `10-render.js`, lecture de phrase du générateur (`MG_*`), noms de fichiers de cartes. Pas la fiche ni le Bestiaire tant qu'ils passent aux règles v2 (conflits évités).
-2. **Lot 3 — la langue** (`lang`, `L2`, `t`) : un module avec `setLang()`, car presque tous les fichiers en dépendent. C'est la clé qui débloque la suite.
-3. **Lot 4 — l'état partagé** : les variables de `05-state.js` deviennent les champs d'un seul objet exporté. Gros changement mécanique, fait en plusieurs PR.
-4. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
-5. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
+1. **Lot 3 — la langue** (`lang`, `L2`, `t`) : un module avec `setLang()`, car presque tous les fichiers en dépendent. C'est la clé qui débloque la suite.
+2. **Lot 4 — l'état partagé** : les variables de `05-state.js` deviennent les champs d'un seul objet exporté. Gros changement mécanique, fait en plusieurs PR.
+3. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
+4. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 
 Règles :
 - Un module n'utilise que ce qu'il importe.

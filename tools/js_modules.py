@@ -58,7 +58,7 @@ def strip(js: str) -> str:
                 out.append("`")
                 return i + 1
             elif c == "$" and js.startswith("${", i):
-                out.append("${")
+                out.append("  ")  # the ${ … } parts are code: kept, their braces blanked
                 stack.append(depth)
                 return i + 2
             else:
@@ -109,7 +109,7 @@ def strip(js: str) -> str:
         elif c == "}":
             if stack and stack[-1] == depth:
                 stack.pop()
-                out.append("}")
+                out.append(" ")
                 i = template(i + 1)
             else:
                 depth -= 1
@@ -228,15 +228,17 @@ def check(modules: list[Path], block_files: list[Path], extra_block: set[str]) -
     block = block_names(block_files) | extra_block
     problems = []
     exported: set[str] = set()
-    for m in modules:
-        names = exports(m.read_text(encoding="utf-8"))
+    by_module = {m: exports(m.read_text(encoding="utf-8")) for m in modules}
+    for names in by_module.values():
         exported.update(names)
+    for m, names in by_module.items():
         clash = sorted(set(names) & block)
         if clash:
             problems.append(f"{m.name} exports names the block declares again: {', '.join(clash)}")
-        missing = module_problems(m, block - set(names))
+        # the names of app.js: the block's and the other modules' (to be imported, never used as globals)
+        missing = module_problems(m, (block | exported) - set(names))
         if missing:
-            problems.append(f"{m.name} uses names of app.js it does not import: {', '.join(missing)}")
+            problems.append(f"{m.name} uses names of app.js or of another module it does not import: {', '.join(missing)}")
     for r in reassigned(block_files, exported):
         problems.append(f"{r} is given a new value, but it comes from a module (read-only)")
     return problems

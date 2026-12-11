@@ -19,7 +19,7 @@ Principe d'interface : **sobre et minimaliste, sans défilement pour trouver l'u
 ## Priorités (dans l'ordre ; proposées par Claude le 11 décembre, à confirmer par Fred)
 
 1. **WEB-001 : passer la fiche, le bestiaire et Foundry sur la base de règles du 10 décembre.** Le livre de règles FR/EN est déjà réécrit (PR 72) ; le reste du site suit encore l'ancien système. Ce qui est marqué « proposition » ou « à finir » dans les règles attend Fred.
-2. **WEB-014 : découpe du code en modules** (en cours dans un autre fil, voir `docs/plan-modules-es.md`), sans changer le comportement du site.
+2. **WEB-014 : découpe du code en modules** (en cours, voir `docs/plan-modules-es.md`), sans changer le comportement du site.
 3. **Retours du playtest** : confirmer en séance réelle WEB-002, WEB-005 et WEB-007 (ordinateur et téléphone, avec et sans compte, vrai PeerJS) ; les régressions bloquantes passent avant tout le reste.
 4. **WEB-004 lots F et G** : état de partie par campagne en ligne, puis reprise des données de Fred (essai sur une fiche fictive d'abord).
 5. **WEB-024** : blueprint v2, assets v2 et règles de composition pour l'IA. **WEB-008** : brouillard révélé par la vision des héros (attend la réponse de Fred).
@@ -43,7 +43,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-011 | Journal de campagne et IA du MJ (Studio) | VALIDÉ | PARTIEL | Fait : connecteur IA locale, journal, mémoire, propositions. Reste : audio local avec consentement, traitements reprenables, wiki PNJ/factions/quêtes/chronologie, mesures sur le vrai LM Studio |
 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; publication à cadrer | EN COURS | Brouillon local des dés de magie seulement, écarté par Fred comme direction. Conception proposée : [`docs/regles-modifiables.md`](docs/regles-modifiables.md), à valider avec Fred |
 | WEB-013 | Exports IA, Drive, lore publiable | DEMANDÉ ; extensions À ARBITRER | PARTIEL | `llms.txt` et `ai/` faits ; exports vers Drive et partie publique du lore à concevoir avec Fred |
-| WEB-014 | Accessibilité, performance, dette technique | maintenance | EN COURS | Découpe en modules (autre fil) ; voir « Dette technique » plus bas |
+| WEB-014 | Accessibilité, performance, dette technique | maintenance | EN COURS | Découpe en modules ES : lots 1 et 2 faits (stockage, page, hasard, données de la carte), suite dans `docs/plan-modules-es.md` ; voir « Dette technique » plus bas |
 | WEB-015 | Discord et intégrations | maintenance | PARTIEL | Miroir du chat public en place |
 | WEB-016 | Espaces Jeu / Studio, administration sans code | VALIDÉ (principe) | PARTIEL | Fait : bascule Jeu/Studio sur les mêmes écrans, titres des règles modifiables sur place, aperçu de la population et de l'image d'une ville, clés IA dans le Studio, thèmes. Reste : éditer d'autres blocs, publication explicite depuis une source commune, transfert des outils d'édition de Monde dans Studio. Studio réservé à Fred, jamais au rôle MJ |
 | WEB-017 | Nomenclature magique | VALIDÉ | FAIT | Fred est revenu à « Creuset » le 10 déc. et prévoit 8 écoles (dont Prisme) : à reporter dans le site avec WEB-001 ; termes anglais à valider |
