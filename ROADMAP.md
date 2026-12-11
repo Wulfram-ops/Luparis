@@ -21,7 +21,7 @@ Les numéros WEB-xxx viennent de la feuille de route fonctionnelle de Fred (`14_
 
 | Phase | ID | Sujet | Statut | État technique | Détails |
 |---|---|---|---|---|---|
-| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : WEB-R-001 reporté le 30/11 (dégâts = dés + case de la Matrice partout, Bouclier d'Égide −1) ; **simulations des deux sens refaites (1er déc., `tools/sim_combat.py`) ; constats à arbitrer par Fred** | §0.1, §0.2 |
+| 0 | WEB-001 | Équilibrage et cohérence des règles | VALIDÉ | PARTIEL : WEB-R-001 reporté le 30/11 (dégâts = dés + case de la Matrice partout, Bouclier d'Égide −1) ; **simulations des deux sens refaites (1er déc., `tools/sim_combat.py`) ; constats à arbitrer par Fred** ; **10 déc. : nouvelle base (d20 et spectre de réussite, PV par Robustesse, armure par dé, tour en PA, 30 niveaux en 5 paliers, 8 écoles) ; livre de règles FR/EN réécrit depuis zéro, chaque point non décidé marqué « proposition » ou « à finir » ; la fiche, le bestiaire et Foundry suivent encore l'ancien système** | §0.1, §0.2 |
 | 0 | WEB-002 | Recette joueurs, régressions, retour en haut | DEMANDÉ | DÉPLOYÉ (ff6c8c2) ; à confirmer en séance | §4 |
 | 0 | WEB-017 | Creuset → Alchimie, écoles alignées sur le canon | VALIDÉ | DÉPLOYÉ (c676794) | §4 |
 | 1 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | lots A, B, C, D, E, H, I faits (E le 6 déc. : campagnes du propriétaire, invitations par lien, rôles, campagne d'un personnage ; I le 7 déc. : chapitre « 12. Comptes et campagnes » des règles, FR et EN) | §1.4 |
