@@ -508,7 +508,8 @@ if (!CH || !Array.isArray(CH.list) || !CH.list.length) {
 CH.folders = [
   ...new Set([...(Array.isArray(CH.folders) ? CH.folders : []), ...CH.list.map(c => c.camp)].filter(validCampaignName)),
 ];
-const closedCampaignFolders = new Set(lsGet('luparis-camp-folders-closed', []) || []);
+// campaign folders start folded (Fred, 10 December): only the ones opened by hand are remembered as open
+const openCampaignFolders = new Set(lsGet('luparis-camp-folders-open', []) || []);
 for (const c of CH.list) {
   if (!c.prof) c.prof = { arm: armNeed(c.armor || 'none'), shd: c.shield && c.shield !== 'none' ? 1 : 0 };
   if (c.sch && c.sch.apex != null) {
@@ -760,8 +761,8 @@ function deleteCampaign(name) {
     delete o[name];
     campsPut(o);
   }
-  closedCampaignFolders.delete(name);
-  lsSet('luparis-camp-folders-closed', [...closedCampaignFolders]);
+  openCampaignFolders.delete(name);
+  lsSet('luparis-camp-folders-open', [...openCampaignFolders]);
   saveC();
   renderSheet();
 }
@@ -780,8 +781,8 @@ function renameCampaign(from, to) {
     delete o[from];
     campsPut(o);
   }
-  if (closedCampaignFolders.delete(from)) closedCampaignFolders.add(to);
-  lsSet('luparis-camp-folders-closed', [...closedCampaignFolders]);
+  if (openCampaignFolders.delete(from)) openCampaignFolders.add(to);
+  lsSet('luparis-camp-folders-open', [...openCampaignFolders]);
   saveC();
   renderSheet();
   return true;
@@ -797,21 +798,26 @@ function campaignFolderOptions(current) {
 function renderList() {
   // keep what is open or closed on screen right now: the toggle event may not have fired yet
   for (const d of document.querySelectorAll('details[data-campfolder]')) {
-    if (d.open) closedCampaignFolders.delete(d.dataset.campfolder);
-    else closedCampaignFolders.add(d.dataset.campfolder);
+    if (d.open) openCampaignFolders.add(d.dataset.campfolder);
+    else openCampaignFolders.delete(d.dataset.campfolder);
   }
+  // each folder ends with its own « New character » form (Fred, 10 December): keep what is being typed in it
+  const typed = {};
+  for (const f of document.querySelectorAll('form[data-newc]')) typed[f.dataset.newc] = f.elements.n.value;
   const groups = [...campaignFolders(), ''],
     folderName = $('c_folder_name') ? $('c_folder_name').value : '',
     pending = MP.role === 'player' ? MP.createPending : null,
-    nn = pending ? pending.c.name : $('c_nn') ? $('c_nn').value : '',
-    nc = pending ? pending.c.camp : $('c_nc') ? $('c_nc').value : '',
     blocked = MP.role === 'player' && (!MP.got || MP.prole === 'spec' || !!pending);
+  if (pending) {
+    typed[pending.c.camp || ''] = pending.c.name;
+    openCampaignFolders.add(pending.c.camp || '');
+  }
   $('c_camps').innerHTML = campaignFolders()
     .map(x => opt(x, x))
     .join('');
   $('c_listv').innerHTML =
     `<div class="bhead"><h2>${t('sk_chars')}</h2><span class="small">${t('sk_nchars')(CH.list.length)}</span></div>${CLOUD.user && MP.role !== 'player' ? `<p class="small cloud-status">☁ ${L2('Signed in', 'Connecté')} · ${CH.list.filter(c => c.cloud && c.cloud.owner === CLOUD.user.id).length}/${CH.list.filter(c => !c.demo).length} ${L2('characters saved online', 'personnages enregistrés en ligne')}</p>` : ''}
- <form class="newc" id="c_nf"><label>${t('sk_name')}<input id="c_nn" maxlength="60" required></label><label>${t('sk_camp')}<input id="c_nc" maxlength="60" list="c_camps"></label><div class="row"><button class="go" type="submit"${blocked ? ' disabled' : ''}>${t('sk_create')}</button></div></form><p class="small" id="c_create_msg" aria-live="polite">${MP.role === 'player' ? esc(pending ? L2('Registering the character with the GM…', 'Enregistrement du personnage auprès du MJ…') : MP.createMessage || '') : ''}</p>` +
+ <p class="small" id="c_create_msg" aria-live="polite">${MP.role === 'player' ? esc(pending ? L2('Registering the character with the GM…', 'Enregistrement du personnage auprès du MJ…') : MP.createMessage || '') : ''}</p>` +
     (MP.role !== 'player'
       ? `<form class="row campfolderform" id="c_folder_form"><label>${L2('New campaign folder', 'Nouveau dossier de campagne')} <input id="c_folder_name" maxlength="60" required></label><button type="submit">+ ${L2('Create folder', 'Créer le dossier')}</button><span class="small">${L2('Moving to a campaign with a recorded XP total adopts that total.', 'Déplacer vers une campagne ayant un total XP enregistré applique ce total.')}</span><span id="c_folder_msg" class="small" aria-live="polite"></span></form>`
       : '') +
@@ -822,7 +828,7 @@ function renderList() {
           .filter(c => (c.camp || '') === g)
           .sort((a, b) => (a.name || '').localeCompare(b.name || '', lang));
         return (
-          `<details class="campfolder" data-campfolder="${esc(g)}"${closedCampaignFolders.has(g) ? '' : ' open'}><summary><span class="cf-title">${esc(g || t('sk_nocamp'))}</span><span class="pill">${t('sk_nchars')(members.length)}</span>${g && MP.role !== 'player' ? `<button type="button" class="cf-del" data-campdel="${esc(g)}" title="${L2('Delete this campaign (its characters are kept, without campaign)', 'Supprimer cette campagne (ses personnages sont gardés, sans campagne)')}" aria-label="${L2('Delete the campaign', 'Supprimer la campagne')} ${esc(g)}">🗑</button>` : ''}</summary>${
+          `<details class="campfolder" data-campfolder="${esc(g)}"${openCampaignFolders.has(g) ? ' open' : ''}><summary><span class="cf-title">${esc(g || t('sk_nocamp'))}</span><span class="pill">${t('sk_nchars')(members.length)}</span>${g && MP.role !== 'player' ? `<button type="button" class="cf-del" data-campdel="${esc(g)}" title="${L2('Delete this campaign (its characters are kept, without campaign)', 'Supprimer cette campagne (ses personnages sont gardés, sans campagne)')}" aria-label="${L2('Delete the campaign', 'Supprimer la campagne')} ${esc(g)}">🗑</button>` : ''}</summary>${
             g && journalAvailable()
               ? `<button type="button" class="cj-open" data-journal-open="${esc(g)}">${L2('Campaign journal', 'Journal de campagne')}</button>`
               : ''
@@ -834,13 +840,11 @@ function renderList() {
             })
             .join('') +
           (members.length ? '' : `<p class="small">${L2('Empty folder', 'Dossier vide')}</p>`) +
-          '</div></details>'
+          `</div><form class="newc cf-new" data-newc="${esc(g)}"><label>${L2('New character', 'Nouveau personnage')}<input name="n" maxlength="60" required value="${esc(typed[g] || '')}" placeholder="${esc(t('sk_name'))}"></label><button class="go" type="submit"${blocked ? ' disabled' : ''}>+ ${L2('Create a character', 'Créer un personnage')}</button></form></details>`
         );
       })
       .join('') +
     '</div>';
-  $('c_nn').value = nn;
-  $('c_nc').value = nc;
   if ($('c_folder_name')) $('c_folder_name').value = folderName;
 }
 function renderSheet() {
@@ -1223,9 +1227,9 @@ fiche.addEventListener(
   e => {
     const folder = e.target;
     if (!folder.isConnected || !folder.matches('details[data-campfolder]')) return;
-    if (folder.open) closedCampaignFolders.delete(folder.dataset.campfolder);
-    else closedCampaignFolders.add(folder.dataset.campfolder);
-    lsSet('luparis-camp-folders-closed', [...closedCampaignFolders]);
+    if (folder.open) openCampaignFolders.add(folder.dataset.campfolder);
+    else openCampaignFolders.delete(folder.dataset.campfolder);
+    lsSet('luparis-camp-folders-open', [...openCampaignFolders]);
   },
   true,
 );
@@ -1609,13 +1613,13 @@ fiche.addEventListener('submit', e => {
     if (x) campAward(e.target.dataset.cxf, x, b.value.trim() || L2('Manual', 'Manuel'));
     return;
   }
-  if (e.target.id !== 'c_nf') return;
+  if (!e.target.matches('form[data-newc]')) return;
   e.preventDefault();
-  const n = $('c_nn').value.trim();
+  const n = e.target.elements.n.value.trim();
   if (!n) return;
   const c = blankC();
   c.name = n;
-  c.camp = $('c_nc').value.trim();
+  c.camp = e.target.dataset.newc;
   if (c.camp && !validCampaignName(c.camp)) return;
   if (MP.role === 'player') {
     mpCreateCharacter(c);

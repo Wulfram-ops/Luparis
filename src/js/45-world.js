@@ -639,20 +639,6 @@ function wRender() {
     const mi = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * MI_PX);
     $('w_info').textContent = t('w_trip')(mi, Math.round(mi * 1.609), Math.max(1, Math.ceil(mi / 24)));
   }
-  const L = $('w_pins');
-  if (L.contains(document.activeElement)) return;
-  L.innerHTML = WST.pins.length
-    ? WST.pins
-        .map(
-          (p, i) =>
-            `<li><select data-pk="${i}" aria-label="${esc(t('w_kind'))}">${Object.keys(PIN)
-              .map(k => opt(k, t('w_pk')[k], k === (p.k || 'place')))
-              .join(
-                '',
-              )}</select><input data-pl="${i}" value="${esc(p.l || '')}" placeholder="${esc(t('w_pk')[p.k || 'place'])}" aria-label="${esc(t('w_name'))} ${i + 1}">${p.mid ? `<button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open', 'Ouvrir')}</button>` : ''}<button type="button" data-pc="${i}">${t('w_center')}</button><button type="button" data-pr="${i}" aria-label="${esc(t('w_rm'))}">×</button></li>`,
-        )
-        .join('')
-    : `<li class="small">${t('w_nopins')}</li>`;
 }
 const PIN = {
   place: { c: '#2e5f96', d: ['M-2.5,0 A2.5,2.5 0 1 1 2.5,0 A2.5,2.5 0 1 1 -2.5,0'] },
@@ -958,8 +944,7 @@ function wUp(e) {
     wSave();
     if (document.activeElement) document.activeElement.blur();
     wRender();
-    const ins = $('w_pins').querySelectorAll('input');
-    if (ins.length) ins[ins.length - 1].focus();
+    wShowPin(WST.pins[WST.pins.length - 1].id, true);
     return;
   }
   const pg = d.t && d.t.closest && d.t.closest('.wpin');
@@ -1025,7 +1010,9 @@ async function wLoreImg(id) {
     f.hidden = false;
   }
 }
-function wShowPin(pid) {
+// a flag's name, kind and removal live in its own panel (Fred, 10 December: no « Places » list under the map,
+// the flags on the map are enough and the towns get their own Compendium page)
+function wShowPin(pid, focus) {
   const p = WST.pins.find(x => x.id === pid);
   if (!p) return;
   const S = $('w_sel'),
@@ -1033,9 +1020,41 @@ function wShowPin(pid) {
     id = 'pin:' + p.id,
     name = p.l || t('w_pk')[k];
   S.hidden = false;
-  S.innerHTML = `<h3>${esc(name)}</h3><p class="small">${esc(t('w_pk')[k])}</p>${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : MP.role !== 'player' && k !== 'bmap' ? `<div class="row" style="margin-top:8px"><button type="button" data-pgen="${esc(p.id)}" title="${L2('Generate a battle map from this place: its kind and description are used', 'Générer une carte de bataille à partir de ce lieu : son type et sa description sont repris')}">${L2('Generate its battle map', 'Générer sa carte de bataille')}</button></div>` : ''}`;
+  const edit = `<div class="row wpinedit"><select data-pk="${esc(p.id)}" aria-label="${esc(t('w_kind'))}">${Object.keys(
+    PIN,
+  )
+    .map(x => opt(x, t('w_pk')[x], x === k))
+    .join(
+      '',
+    )}</select><input data-pl="${esc(p.id)}" maxlength="40" value="${esc(p.l || '')}" placeholder="${esc(t('w_pk')[k])}" aria-label="${esc(t('w_name'))}"><button type="button" data-pr="${esc(p.id)}">${esc(t('w_rm'))}</button></div>`;
+  S.innerHTML = `<h3>${esc(name)}</h3>${edit}${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : MP.role !== 'player' && k !== 'bmap' ? `<div class="row" style="margin-top:8px"><button type="button" data-pgen="${esc(p.id)}" title="${L2('Generate a battle map from this place: its kind and description are used', 'Générer une carte de bataille à partir de ce lieu : son type et sa description sont repris')}">${L2('Generate its battle map', 'Générer sa carte de bataille')}</button></div>` : ''}`;
   wLoreImg(id);
+  if (focus) S.querySelector('[data-pl]').focus();
 }
+$('w_sel').addEventListener('input', e => {
+  const p = e.target.dataset.pl && WST.pins.find(x => x.id === e.target.dataset.pl);
+  if (!p) return;
+  p.l = e.target.value.slice(0, 40);
+  $('w_sel').querySelector('h3').textContent = p.l || t('w_pk')[PIN[p.k] ? p.k : 'place'];
+  wSave();
+  wRender();
+});
+$('w_sel').addEventListener('change', e => {
+  const p = e.target.dataset.pk && WST.pins.find(x => x.id === e.target.dataset.pk);
+  if (!p) return;
+  p.k = e.target.value;
+  wSave();
+  wRender();
+  wShowPin(p.id);
+});
+$('w_sel').addEventListener('click', e => {
+  const b = e.target.closest('[data-pr]');
+  if (!b) return;
+  WST.pins = WST.pins.filter(x => x.id !== b.dataset.pr);
+  wSave();
+  wRender();
+  $('w_sel').hidden = true;
+});
 $('w_sel').addEventListener('change', async e => {
   const inp = e.target.closest('[data-wimg]');
   if (!inp || !inp.files || !inp.files[0]) return;
@@ -1258,85 +1277,6 @@ $('w_groups').addEventListener('change', e => {
 setTimeout(() => renderMem());
 window.addEventListener('hashchange', () => {
   if (location.hash === '#monde') renderMem();
-});
-$('w_pins').addEventListener('input', e => {
-  const i = e.target.dataset.pl;
-  if (i == null) return;
-  WST.pins[+i].l = e.target.value.slice(0, 40);
-  wSave();
-  wRender();
-});
-$('w_pins').addEventListener('change', e => {
-  const i = e.target.dataset.pk;
-  if (i == null) return;
-  WST.pins[+i].k = e.target.value;
-  wSave();
-  e.target.blur();
-  wRender();
-});
-$('w_pins').addEventListener('focusout', () =>
-  setTimeout(() => {
-    if (!$('w_pins').contains(document.activeElement)) wRender();
-  }, 0),
-);
-$('w_pins').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.pmo) {
-    openMem(b.dataset.pmo);
-    return;
-  }
-  if (b.dataset.pc != null) {
-    const p = WST.pins[+b.dataset.pc];
-    wCenter(p.x, p.y, 260);
-  } else if (b.dataset.pr != null) {
-    WST.pins.splice(+b.dataset.pr, 1);
-    wSave();
-    wRender();
-  }
-});
-function wFind() {
-  const q = $('w_q').value.trim().toLowerCase(),
-    R = $('w_res');
-  if (!q || !WS) {
-    R.innerHTML = '';
-    return;
-  }
-  const hits = [
-    ...wStates.filter(x => x.n.toLowerCase().includes(q)).map(x => ({ k: 's', x })),
-    ...wBurgs.filter(x => x.n.toLowerCase().includes(q)).map(x => ({ k: 'b', x })),
-    ...wMarks.filter(x => x.n.toLowerCase().includes(q)).map(x => ({ k: 'm', x })),
-  ].slice(0, 10);
-  R.innerHTML =
-    hits
-      .map(
-        (h, i) =>
-          `<button type="button" data-wi="${i}"><span>${esc(h.x.n)}</span><small>${h.k === 's' ? esc(t('w_state')) : h.k === 'b' ? esc(h.x.s || '') : ''}</small></button>`,
-      )
-      .join('') || `<p class="small">${t('pl_none')}</p>`;
-  R._hits = hits;
-}
-$('w_q').addEventListener('input', wFind);
-$('w_q').addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    const b = $('w_res').querySelector('button');
-    if (b) b.click();
-  }
-});
-$('w_res').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const h = $('w_res')._hits[+b.dataset.wi];
-  if (!h) return;
-  wCenter(h.x.x, h.x.y, h.k === 's' ? 500 : 200);
-  if (h.k !== 's') {
-    if (WT === 'edit' && h.k === 'b') {
-      wSel = h.x.id;
-      wEdit();
-      wRender();
-    } else wShow(h.x.g);
-  }
 });
 new ResizeObserver(() => {
   if (WS && !$('v-monde').hidden) wApply();
