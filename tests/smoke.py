@@ -2723,6 +2723,10 @@ def run(chrome: str | None) -> None:
         pk = json.loads(D("""(()=>{const pic='data:image/jpeg;base64,'+'QUJD+/'.repeat(500000),o={type:'state',x:'é"\\\\ü'.repeat(30000),pic},
             P=mpPieces(o),st={},b=P.map(p=>new TextEncoder().encode(JSON.stringify(p)).length);let r=null;for(const p of P)r=mpJoinPiece(st,p)||r;
             return JSON.stringify({n:P.length,max:Math.max(...b),ok:!!(r&&r.pic===pic&&r.x===o.x)})})()"""))
+        # Fred, 9 December evening (real PeerJS): a message rebuilt from its pieces goes through every wrapper; the
+        # battle map picture ('bmap', handled by a wrapper) only ever comes in pieces and was dropped after rebuilding
+        check("a battle map picture that arrives in pieces reaches the player",
+              D("(()=>{const P=mpPieces({type:'bmap',id:'tchunk1',d:'data:image/png;base64,'+'QUJD'.repeat(20000)});for(const p of P)mpClientMsg(p);const ok=P.length>3&&!!MIMGD.tchunk1;delete MIMGD.tchunk1;return ok})()") is True)
         check("every multiplayer piece stays under PeerJS's 16 300 bytes, and a big picture comes back whole",
               pk["max"] < 16300 and pk["ok"] is True and pk["n"] > 100, str(pk))
 

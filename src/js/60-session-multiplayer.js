@@ -335,7 +335,10 @@ function mpJoinPiece(store, m) {
 }
 function mpSend(o, conn) {
   if (MP.local) {
-    MP.bc && MP.bc.postMessage(JSON.stringify({ ...o, from: MP.uid, ...(conn && conn.uid ? { to: conn.uid } : {}) }));
+    // cut into pieces like PeerJS, so that the tests in ?local=1 go through the same path
+    if (MP.bc)
+      for (const p of mpPieces(o))
+        MP.bc.postMessage(JSON.stringify({ ...p, from: MP.uid, ...(conn && conn.uid ? { to: conn.uid } : {}) }));
     return;
   }
   if (MP.role === 'host') {
@@ -669,9 +672,10 @@ function mpYou(conn, msg) {
 }
 function mpHostMsg(m, conn) {
   conn = conn || {};
+  // a message rebuilt from its pieces goes through the whole chain again: later files wrap mpHostMsg and must see it
   if (m && m.type === 'chunk') {
     m = mpJoinPiece((conn._pieces = conn._pieces || {}), m);
-    if (!m) return;
+    return m && m.type !== 'chunk' ? mpHostMsg(m, conn) : undefined;
   }
   if (m.type === 'resync') {
     const now = Date.now();
@@ -937,9 +941,11 @@ function mpLastFresh() {
   return l;
 }
 function mpClientMsg(m) {
+  // same as the host: the rebuilt message goes through every wrapper (the battle map picture 'bmap' is handled by
+  // one, and only ever arrives in pieces: without this the players saw the grid of an imported map, never its picture)
   if (m && m.type === 'chunk') {
     m = mpJoinPiece((MP.pieces = MP.pieces || {}), m);
-    if (!m) return;
+    return m && m.type !== 'chunk' ? mpClientMsg(m) : undefined;
   }
   if (m.type === 'closed') {
     MP.closed = true;
