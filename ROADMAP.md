@@ -278,6 +278,12 @@ L'assistant IA du MJ — brainstorm, anticipation, mémoire narrative, propositi
 
 ## 3. Dette technique (WEB-014)
 
+### Relecture du 11 décembre 2026 (Claude, revue complète demandée par Fred)
+- **Fait** : prototype Python du Studio MJ (`gm_studio.py`, sa page, sa notice, son test) et note de l'ancien onglet Jeu (`docs/layout-presets.md`) déplacés dans `archives/` (voir `archives/README.md`) ; consignes Cline (`.clinerules/`) archivées, Fred n'utilise plus Cline.
+- **État** : `build_site.py --check`, `talents.py --check`, `srd_luparis.py --check`, `validate_data.py`, `build_ai.py --check` et ruff passent ; `smoke.py` : 603 OK, « All checks passed. » Le code isométrique est bien retiré (`ISO()` reste pour le test).
+- **À faire après la fusion des PR ouvertes (68 à 72)**, pour ne pas rouvrir de conflits dans `app.js` : retirer six déclarations que plus rien n'appelle (`tokCell`, `inArea`, `pickTool` dans `15-tokens-input.js`, `SCN_ORDER` dans `20-scenes.js`, `HLOG` et `TKLOG` dans `40-table.js`) ; formater `63-campaign-journal.js` (seul fichier hors Prettier) ; vérifier une à une les ~35 classes CSS que rien ne semble utiliser (plusieurs sont construites dans le code, comme `co-${id}` ou `ly-${k}`).
+- **À trancher avec Fred** : `tools/sim_combat.py` et `docs/equilibrage-combat.md` simulent l'ancien système (seuils, d8 partout) ; à archiver quand la base du 10 décembre remplacera les règles du site. `ROADMAP.md` dépasse 65 Ko : déplacer les chantiers finis dans une archive. Une cinquantaine de branches distantes déjà fusionnées restent sur GitHub.
+
 ### Relecture du 26 novembre (Claude)
 - **Corrigé** : code mort de l'ancienne main de cartes (repli au clic, glisser pour réordonner, `hSaveOrder`, boutons `hfold`/`hmv`) retiré de `40-table.js` ; règle CSS associée retirée.
 - **Corrigé** : `fadeCells` parcourait tous les objets pour chaque case testée ; un ensemble est construit une fois par dessin.
