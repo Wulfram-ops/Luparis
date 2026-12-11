@@ -399,24 +399,6 @@ function tokAnchor(k) {
     }
   return [bx, by];
 }
-function tokCell(k, c) {
-  const n = tfp(k);
-  if (n === 1) return k.x === c.x && k.y === c.y;
-  let bx = -1,
-    by = -1,
-    bs = -1;
-  for (let i = k.x; i < k.x + n; i++)
-    for (let j = k.y; j < k.y + n; j++) {
-      const [vx, vy] = view(i, j),
-        sc = (vx + vy) * 1000 + vx;
-      if (sc > bs) {
-        bs = sc;
-        bx = i;
-        by = j;
-      }
-    }
-  return bx === c.x && by === c.y;
-}
 // where a token stands in view coordinates: centre of its footprint, height and scale
 function tokPlace(k) {
   const n = tfp(k);
@@ -643,15 +625,6 @@ cv.addEventListener(
   { passive: false },
 );
 const AREA_T = new Set(['up', 'down', 'flat', 'env', 'surf']);
-function inArea(c, ar) {
-  return (
-    ar &&
-    c.x >= Math.min(ar.a.x, ar.b.x) &&
-    c.x <= Math.max(ar.a.x, ar.b.x) &&
-    c.y >= Math.min(ar.a.y, ar.b.y) &&
-    c.y <= Math.max(ar.a.y, ar.b.y)
-  );
-}
 // effects laid by a player: on empty squares or their own; the same area again removes them
 function envAreaApply(ar, k, dc, by) {
   const x0 = Math.max(0, Math.min(ar.a.x, ar.b.x)),
@@ -1068,10 +1041,6 @@ function setH(c, v) {
   H[c.x][c.y] = v;
   if (v < 0) F[c.x][c.y] = 0;
   if (v === -2) tokens = tokens.filter(k => !covers(k, c.x, c.y));
-}
-function pickTool(t) {
-  const b = document.querySelector(`#tools button[data-t="${t}"]`);
-  if (b) b.click();
 }
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;

@@ -1638,30 +1638,6 @@ function leaveTown() {
   finishCtx(null);
 }
 window.lupOpenTown = openTown;
-const SCN_ORDER = [
-  'forest_road',
-  'forest_clearing',
-  'bandit_camp',
-  'snow_forest',
-  'mtn_bend',
-  'mtn_pass',
-  'cave',
-  'dungeon',
-  'ruins',
-  'graveyard',
-  'river_ford',
-  'bridge',
-  'marsh_walk',
-  'oasis',
-  'lava_field',
-  'crossroads',
-  'farmland',
-  'tavern',
-  'outskirts',
-  'village_square',
-  'docks',
-  'free',
-];
 function runScene() {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
