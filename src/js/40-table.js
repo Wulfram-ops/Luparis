@@ -788,7 +788,6 @@ function L2(en, fr) {
 }
 const lastInf = {};
 let handId = null;
-const HLOG = [];
 try {
   handId = lsGet('luparis-hand', CH.list.length === 1 ? CH.list[0].id : null);
 } catch (e) {}
@@ -1497,8 +1496,7 @@ document.getElementById('hand').addEventListener('click', e => {
   }
 });
 
-const TKLOG = [],
-  TKCRIT = {};
+const TKCRIT = {};
 function parseAtk(txt) {
   const out = [],
     body = txt.replace(/^[^:]*?(Attacks?|Attaques?)\s*:\s*/i, '');

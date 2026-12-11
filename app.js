@@ -5658,24 +5658,6 @@ function tokAnchor(k) {
     }
   return [bx, by];
 }
-function tokCell(k, c) {
-  const n = tfp(k);
-  if (n === 1) return k.x === c.x && k.y === c.y;
-  let bx = -1,
-    by = -1,
-    bs = -1;
-  for (let i = k.x; i < k.x + n; i++)
-    for (let j = k.y; j < k.y + n; j++) {
-      const [vx, vy] = view(i, j),
-        sc = (vx + vy) * 1000 + vx;
-      if (sc > bs) {
-        bs = sc;
-        bx = i;
-        by = j;
-      }
-    }
-  return bx === c.x && by === c.y;
-}
 // where a token stands in view coordinates: centre of its footprint, height and scale
 function tokPlace(k) {
   const n = tfp(k);
@@ -5902,15 +5884,6 @@ cv.addEventListener(
   { passive: false },
 );
 const AREA_T = new Set(['up', 'down', 'flat', 'env', 'surf']);
-function inArea(c, ar) {
-  return (
-    ar &&
-    c.x >= Math.min(ar.a.x, ar.b.x) &&
-    c.x <= Math.max(ar.a.x, ar.b.x) &&
-    c.y >= Math.min(ar.a.y, ar.b.y) &&
-    c.y <= Math.max(ar.a.y, ar.b.y)
-  );
-}
 // effects laid by a player: on empty squares or their own; the same area again removes them
 function envAreaApply(ar, k, dc, by) {
   const x0 = Math.max(0, Math.min(ar.a.x, ar.b.x)),
@@ -6327,10 +6300,6 @@ function setH(c, v) {
   H[c.x][c.y] = v;
   if (v < 0) F[c.x][c.y] = 0;
   if (v === -2) tokens = tokens.filter(k => !covers(k, c.x, c.y));
-}
-function pickTool(t) {
-  const b = document.querySelector(`#tools button[data-t="${t}"]`);
-  if (b) b.click();
 }
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
@@ -8033,30 +8002,6 @@ function leaveTown() {
   finishCtx(null);
 }
 window.lupOpenTown = openTown;
-const SCN_ORDER = [
-  'forest_road',
-  'forest_clearing',
-  'bandit_camp',
-  'snow_forest',
-  'mtn_bend',
-  'mtn_pass',
-  'cave',
-  'dungeon',
-  'ruins',
-  'graveyard',
-  'river_ford',
-  'bridge',
-  'marsh_walk',
-  'oasis',
-  'lava_field',
-  'crossroads',
-  'farmland',
-  'tavern',
-  'outskirts',
-  'village_square',
-  'docks',
-  'free',
-];
 function runScene() {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
@@ -12621,7 +12566,6 @@ function L2(en, fr) {
 }
 const lastInf = {};
 let handId = null;
-const HLOG = [];
 try {
   handId = lsGet('luparis-hand', CH.list.length === 1 ? CH.list[0].id : null);
 } catch (e) {}
@@ -13330,8 +13274,7 @@ document.getElementById('hand').addEventListener('click', e => {
   }
 });
 
-const TKLOG = [],
-  TKCRIT = {};
+const TKCRIT = {};
 function parseAtk(txt) {
   const out = [],
     body = txt.replace(/^[^:]*?(Attacks?|Attaques?)\s*:\s*/i, '');
@@ -27820,7 +27763,7 @@ $('cj_stop').onclick = () => journalRun?.abort();
 
 function journalParts(text, limit) {
   const parts = [];
-  for (let start = 0; start < text.length;) {
+  for (let start = 0; start < text.length; ) {
     let end = Math.min(start + limit, text.length);
     if (end < text.length) {
       const line = text.lastIndexOf('\n', end - 1);
