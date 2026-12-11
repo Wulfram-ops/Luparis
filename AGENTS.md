@@ -30,10 +30,10 @@ Read this whole file before changing anything. It lists what the site must keep 
 - Characters received from players during a game land in the GM's list and are sent under the GM's account; lot E (owner gives characters to players) is where they get their real owner.
 
 ## Lore and project memory (private, never in this repository)
-- Fred's lore and project memory live in Google Drive, `99_LUPARIS/01_MEMOIRE` (Markdown, one file per subject; start with `00_README_AI.md` and `00_INDEX.md`). The site roadmap as Fred sees it is `14_WEBSITE_ROADMAP.md` there (WEB-xxx ids). Nothing from that folder is published here or in `ai/`.
+- Fred's lore and project memory live in Google Drive, `99_LUPARIS/01_MEMOIRE` (Markdown, one file per subject; start with `00_README_AI.md` and `00_INDEX.md`). The site roadmap as Fred sees it is `13_SITE_ROADMAP.md` there (WEB-xxx ids). Nothing from that folder is published here or in `ai/`.
 
 ## Picking work
-- Work is numbered **WEB-xxx** (Fred's functional roadmap). The ordered table, short specs and acceptance criteria are at the top of `ROADMAP.md`: start there.
+- Work is numbered **WEB-xxx** (Fred's functional roadmap). `ROADMAP.md` is short on purpose: priorities, one row per WEB-xxx (status, state, what is left) and acceptance criteria. Start there. The full history up to 11 December 2026 (long specs, balance runs, code reviews) is frozen in `archives/roadmap/ROADMAP-2026-12-11.md`; old « ROADMAP §x » references in code comments point to its sections (mapping table at the end of `ROADMAP.md`).
 - Only code what is VALIDÉ or DEMANDÉ; ask Fred first for PROPOSITION / À ARBITRER items.
 - Start every commit message with its id (`WEB-006 : …`) and update that row of the table in the same commit.
 
@@ -121,7 +121,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - **Imported battle map pictures** (`57b-battlemap-import.js`) go to each connection once, before the state that names them; a change of picture always sends a full state (`mpPushNow` compares `img`). A player missing the picture of the scene asks again (`bmapq`, after `MIMG_ASK` ms); the GM answers only with the picture of the scene the players see.
 - **Fog of war** (`57d-fog.js`, WEB-008, Fred): the GM's 🌫 Fog tool reveals or hides with a rectangle or a 1/3/5-square brush, plus "Cover all", "Reveal all" and "Players' view". `FOG` is null or N×N of 0/1, saved as `fog` (N strings) with the map and in undo. `fogView`, called first by `mpView`, never sends players what lies under the fog: terrain flattened, monsters, objects, markers, hazards and zones left out (and out of initiative); players' own tokens stay. Players see opaque ink, the GM a light veil.
 
-### Accounts and campaigns (ROADMAP §1.4, planned with Supabase, decided by Fred on 28 November)
+### Accounts and campaigns (`docs/comptes-en-ligne.md`, ex-ROADMAP §1.4, Supabase, decided by Fred on 28 November)
 - Only the owner (Fred) creates campaigns and gives roles; a role (GM or player) is per campaign.
 - A GM reads GM notes of their own campaigns only, enforced by the database (RLS), not just hidden.
 - A character belongs to its player and sits in one campaign at a time (or none); the player moves it freely between campaigns they belong to. The owner may create a character, edit it and give it to a player.
@@ -132,7 +132,7 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 - `src/js/06-cloud.js`: the Supabase library (pinned version, SRI hash) is loaded only when someone signs in or already has a session; the session lives in `sb-luparis-auth`, outside the `luparis-` prefix, so it never goes into a backup. Sign-in uses the PKCE flow (`?code=`), which leaves the `#tab` routing alone.
 - The site is served at https://luparis.fr/ (file `CNAME`, DNS at OVH); the old github.io address redirects there.
 
-### Local AI and GM Studio (ROADMAP §1.3 bis)
+### Local AI and GM Studio (ex-ROADMAP §1.3 bis, see `archives/roadmap/ROADMAP-2026-12-11.md`)
 - One connector, `src/js/61-local-ai.js` (`laiChat`, `laiEmbed`, `laiDiscover`, `laiEnsure`): loopback addresses only (`laiEndpoint`), token in memory only, never a cloud fallback without the GM asking. The map generator tries it first when it is configured.
 - GM Studio (`src/js/64-gm-studio.js`) lives in the campaign journal, GM only. Four states for campaign facts: canon, secret, planned, hypothesis; **nothing becomes canon without the GM's confirmation**. Proposals change nothing until accepted; every applied change goes to the history and can be undone.
 - Transcripts and sources are sent to the model as data with the anti-injection rule; model output is shown with `textContent` and validated before use. The memory index (vectors) stays in IndexedDB `luparis-memory`, out of backups and Supabase.
@@ -189,5 +189,5 @@ Each point below was asked for by Fred. Most are covered by `tests/smoke.py`; ke
 
 ## When you finish
 
-- Update `ROADMAP.md` (what was done, what is next, technical debt you noticed).
+- Update `ROADMAP.md`: the row of your WEB-xxx in one or two sentences (state, what is left), priorities and technical debt if they changed. Details go in the PR, not in `ROADMAP.md`, which must stay short; never edit the archive in `archives/roadmap/`.
 - If you add a fundamental feature, add it to this file and to the smoke test.

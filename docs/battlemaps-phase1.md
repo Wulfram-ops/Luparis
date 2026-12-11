@@ -31,7 +31,7 @@ Scène d'exemple de la spec (« ruine de pierre en forêt, chemin, feu de camp a
 5. **Grille** peinte dans la même image que le terrain : elle n'est pas une couche indépendante.
 6. **Métadonnées** : `OBJT` n'a qu'un nom (et un état pour portes, coffres, leviers). Rien sur le couvert, la vision, la lumière, les biomes, l'empreinte. L'IA reçoit la liste entière.
 7. **Édition** : pas de Rétablir ; la palette d'objets n'est pas rangée par famille.
-8. **Performances** : construction d'une grande carte ≈ 2 s en 64×64 (ROADMAP §2) ; la peinture se fait une fois, puis la carte est réutilisée : bonne base pour les ordinateurs modestes.
+8. **Performances** : construction d'une grande carte ≈ 2 s en 64×64 (ancienne ROADMAP §2, voir `archives/roadmap/ROADMAP-2026-12-11.md`) ; la peinture se fait une fois, puis la carte est réutilisée : bonne base pour les ordinateurs modestes.
 
 ## 2. Choix techniques ouverts et recommandation
 
