@@ -1,6 +1,6 @@
 # Supabase : comptes, campagnes et rôles (lot A)
 
-Ce dossier contient la base de données en ligne prévue dans `ROADMAP.md` §1.4 : les tables, et surtout les **règles de sécurité appliquées par la base elle-même**. Même quelqu'un qui fouille le code du site ne peut pas les contourner.
+Ce dossier contient la base de données en ligne prévue dans [`docs/comptes-en-ligne.md`](../docs/comptes-en-ligne.md) (ancienne section §1.4 de `ROADMAP.md`) : les tables, et surtout les **règles de sécurité appliquées par la base elle-même**. Même quelqu'un qui fouille le code du site ne peut pas les contourner.
 
 ## Les règles (décidées par Fred le 28 novembre 2026)
 

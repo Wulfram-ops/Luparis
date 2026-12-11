@@ -57,7 +57,7 @@ Les mêmes vérifications tournent sur GitHub à chaque push (`.github/workflows
 | `srd-monsters.json` | Créatures du SRD 5.1 converties aux règles Luparis, plus des PNJ génériques |
 | `srd-details.json` | Texte original des fiches SRD (anglais), chargé à l'ouverture d'une fiche |
 | `srd-luparis.json` | Fiches SRD converties aux règles Luparis (EN/FR), chargées à l'ouverture d'une fiche |
-| `ROADMAP.md` | Feuille de route : prochaines étapes, améliorations, dette technique |
+| `ROADMAP.md` | Feuille de route courte : priorités, état de chaque chantier WEB-xxx, recettes, dette technique (historique dans `archives/roadmap/`) |
 | `AGENTS.md` | Consignes pour les IA qui modifient le site : règles du propriétaire, vérifications, fonctionnalités à ne pas perdre |
 
 ### Outils (`tools/`)
