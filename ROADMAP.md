@@ -35,7 +35,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | FAIT (lots A, B, C, D, E, H, I) | Le propriétaire ne crée pas encore un personnage pour un joueur depuis l'écran des campagnes (la base le permet). Contrat et lots : [`docs/comptes-en-ligne.md`](docs/comptes-en-ligne.md) |
 | WEB-004 | État de campagne en ligne, reprise des données locales | VALIDÉ | EN COURS | Aperçu et sauvegarde avant reprise faits ; lots F (état de partie par campagne) et G (reprise des données de Fred) |
 | WEB-005 | Multijoueur fiable et confidentialité | VALIDÉ | PARTIEL | Fait : rôles, reconnexion, envoi par différences, verrou d'un pion tenu, curseurs, images de battlemap en morceaux, personnage lié à son joueur. Reste : sélections des autres, révisions par objet, identité liée au compte, grandes cartes. Relevé du 11 déc. (à décider par Fred) : l'hôte envoie à chaque joueur toute la liste de personnages du MJ (à filtrer), pas de validation d'arrivée ni d'expulsion définitive |
-| WEB-006 | Plus d'onglet Jeu : Scène dans Monde, « En jeu » dans Personnage | VALIDÉ | FAIT | Plusieurs scènes préparées d'avance (liste de scènes) |
+| WEB-006 | Plus d'onglet Jeu : Scène dans Monde, « En jeu » dans Personnage | VALIDÉ | FAIT | Vues renommées Monde / Scènes (12 déc.). Reste : plusieurs scènes préparées d'avance (liste de scènes) ; Monde à la LegendKeeper (index, lieux reliés au Wiki, zones) |
 | WEB-007 | Second écran par un deuxième onglet | VALIDÉ | FAIT | Second écran du MJ non géré (il peut rejoindre en spectateur) |
 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | Fait : brouillard manuel, Manhattan, pions entourés dans un gabarit, crayon partagé. Reste : vision des héros, gabarits de zone encore en distance euclidienne, intérieurs et portes de Taverne/Village, roche des souterrains, effets animés, redessin partiel du rectangle (liste détaillée dans l'historique, §2) |
 | WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL | Fait : historique et annulation des achats d'XP, plusieurs groupes sur la carte du monde. Reste : rencontres prêtes avec difficulté, trajets. Le passage aux règles v2 (sans XP à dépenser) changera l'historique d'XP |
@@ -51,10 +51,11 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-019 | Calendrier et horloge de campagne | VALIDÉ (principe, brainstorm du 4 déc.) | À FAIRE | À préciser avec Fred (graphies, 325 jours, date de référence, saisons, lunes) avant tout code |
 | WEB-020 | Inventaires, monnaie, marchands, butin | VALIDÉ | FAIT (9 déc.) | Sans encombrement (vote des joueurs) |
 | WEB-021 | Encyclopédie et graphe des connexions | VALIDÉ (principe) | PARTIEL | Le Wiki (WEB-022) en couvre la base ; graphe, statuts et secrets MJ à préciser |
-| WEB-022 | Wiki des joueurs | VALIDÉ | FAIT | Relier le wiki aux lieux |
+| WEB-022 | Wiki des joueurs | VALIDÉ | FAIT | Fusionné dans la vue Monde (12 déc., à la LegendKeeper) : une ville ou un repère et une page du même nom s'ouvrent l'un l'autre. Reste : zones, secrets MJ, fiches de lieux encore locales au MJ |
 | WEB-023 | Assistant IA pour les joueurs | VALIDÉ (principe) | À FAIRE | Nom, fournisseurs gratuits, confidentialité à décider avec Fred |
 | WEB-024 | Générateur de battlemaps (lavis natif) | VALIDÉ | EN COURS | Phases 1 et 2 A-C faites ; reste blueprint v2, assets v2, règles de composition pour l'IA. Spec : `docs/battlemaps-vision.md`, `docs/battlemaps-phase1.md`, `docs/battlemaps-phase2.md` |
 | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.) | À FAIRE | Rien à concevoir avant qu'il le demande |
+| WEB-026 | HUD joueur de la scène active | IDÉE de Fred (12 déc., brief d'Ulf et maquette) | À FAIRE | Gardé sur la roadmap, pas à développer tout de suite : barre fine avec Rechercher et Options, trois modules flottants déplaçables (ressources et Matrice, cartes d'actions, Sacs), accès « Monde » en haut à droite. Après la fiche en règles v2 (WEB-001) |
 
 ## Recettes (critères de fin)
 

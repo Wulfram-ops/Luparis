@@ -1,4 +1,6 @@
-// ---- WEB-022: the players' Wiki, its own tab (#wiki; #journal still opens it) ----
+// ---- WEB-022: the players' Wiki, under the world map in the World view (#wiki and the old #journal open it) ----
+// Fred, 12 December: the World view works like LegendKeeper (the lore, the places, the characters beside the map):
+// a town or a named flag opens its page (same name as the page's last part), a page opens its place on the map.
 // Fred, 10 December 2026: a « Wiki » page like Obsidian or LegendKeeper, that the players fill as they want.
 // It is the former players' journal (Fred, 6 December: like a wiki), same online pages: every member of an
 // online campaign (players and GMs) adds, edits and deletes every page; each change keeps the previous version
@@ -22,7 +24,7 @@ const JR = {
   shut: new Set(),
 };
 
-const jrShown = () => typeof activeView === 'function' && activeView() === 'wiki';
+const jrShown = () => typeof activeView === 'function' && activeView() === 'monde';
 const jrWho = u => (u && CAMP.names[u]) || L2('someone', 'quelqu’un');
 const jrDate = d => (d ? new Date(d).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) : '');
 const jrCamps = () => (CLOUD.user ? campMine().filter(c => !c.archived) : []);
@@ -287,7 +289,11 @@ function jrRender() {
       cur.deleted_at
         ? `<button type="button" class="go" data-jr="restore"${dis}>${L2('Take back from the bin', 'Sortir de la corbeille')}</button>`
         : `<button type="button" class="go" data-jr="edit"${dis}>${L2('Edit', 'Modifier')}</button><button type="button" data-jr="del"${dis}>${L2('Put in the bin', 'Mettre à la corbeille')}</button>`
-    }<button type="button" data-jr="hist">${L2('History', 'Historique')}</button></div>${
+    }<button type="button" data-jr="hist">${L2('History', 'Historique')}</button>${
+      wPlaceByName(wkLeaf(cur.title))
+        ? `<button type="button" data-wkmap="${esc(wkLeaf(cur.title))}">${L2('See on the map', 'Voir sur la carte')}</button>`
+        : ''
+    }</div>${
       back.length
         ? `<section class="wk-back"><h4>${L2('Pages that link here', 'Pages qui mènent ici')}</h4><ul>${back.map(x => `<li><button type="button" class="linkish" data-jsel="${esc(x.id)}">${esc(wkName(x))}</button></li>`).join('')}</ul></section>`
         : ''
@@ -307,6 +313,7 @@ function jrRender() {
 }
 // open a page by name (a [[link]]), or start writing it when it does not exist yet
 function wkOpen(name) {
+  if (!CLOUD.user || !jrCamps().length) return jrRender();
   const hit = wkFind(name);
   JR.hist = null;
   JR.msg = '';
@@ -321,6 +328,8 @@ function wkOpen(name) {
 }
 
 $('jr_box').addEventListener('click', async ev => {
+  const wm = ev.target.closest('[data-wkmap]');
+  if (wm) return wkSeeOnMap(wm.dataset.wkmap);
   const wl = ev.target.closest('[data-wl]');
   if (wl) {
     ev.preventDefault();
@@ -468,6 +477,56 @@ function jrWake() {
   jrLoad();
 }
 window.addEventListener('hashchange', () => setTimeout(jrWake));
+// ---- the map and the wiki together (Fred, 12 December): a place and its page share a name
+// a town or a named flag whose name is this one (the last part of a page's title), case and accents aside
+function wPlaceByName(name) {
+  const k = wPlaceKey(name);
+  if (!k || typeof wBurgs === 'undefined') return null;
+  const b = wBurgs.find(x => wPlaceKey(x.n) === k);
+  if (b) return { x: b.x, y: b.y, show: () => wShow(b.g) };
+  const p = (WST.pins || []).find(x => x.l && wPlaceKey(x.l) === k);
+  return p ? { x: p.x, y: p.y, show: () => wShowPin(p.id) } : null;
+}
+function wPlaceKey(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+const wkPlaceBtn = name =>
+  `<button type="button" data-wkplace="${esc(name)}">${L2('Wiki page', 'Page du wiki')}</button>`;
+function wkScroll() {
+  requestAnimationFrame(() => $('jr_box').scrollIntoView({ block: 'start', behavior: 'smooth' }));
+}
+// from a place's sheet: its page (written or to write), under the map
+async function wkToWiki(name) {
+  if (CLOUD.user && !JR.list.length) await jrLoad();
+  wkOpen(name);
+  wkScroll();
+}
+// from a page: back to the map, centred on the place, its sheet open
+function wkSeeOnMap(name) {
+  const p = wPlaceByName(name);
+  if (!p) return;
+  if (location.hash !== '#monde') history.replaceState(null, '', '#monde');
+  wCenter(p.x, p.y, 300);
+  p.show();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// #wiki (the World view's « Wiki » button, old links): the World view, scrolled to the wiki
+function wkFromHash() {
+  if (/^#(wiki|journal)$/.test(location.hash)) setTimeout(wkScroll, 50);
+}
+window.addEventListener('hashchange', wkFromHash);
+$('w_wiki').addEventListener('click', e => {
+  // already on #wiki: no hashchange, scroll anyway
+  if (location.hash === '#wiki') {
+    e.preventDefault();
+    wkScroll();
+  }
+});
+wkFromHash();
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && jrWake());
 setInterval(() => jrShown() && !JR.edit && document.visibilityState === 'visible' && jrLoad(), 60000);
 document.addEventListener('play-labels', () => jrShown() && jrRender());
