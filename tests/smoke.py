@@ -1336,18 +1336,27 @@ FAKE_SB = r"""(rows) => {
         if (t === 'invites') Object.assign(r, { token: ('ab' + tab.length).padEnd(64, '0'), expires_at: new Date(Date.now() + 864e5 * 14).toISOString(), used_at: null });
         tab.push(r); return { data: [cp(r)], error: null };
       }
+      if (st.op === 'upsert') {
+        const r = tab.find(x => x.campaign_id === st.v.campaign_id);
+        if (r) Object.assign(r, cp(st.v)); else tab.push(cp(st.v));
+        return { data: [cp(st.v)], error: null };
+      }
       if (st.op === 'update') { rs.forEach(r => { Object.assign(r, cp(st.v)); if ('rev' in r) r.rev++; }); return { data: rs.map(cp), error: null }; }
       if (st.op === 'delete') { db[t] = tab.filter(r => !rs.includes(r)); return { data: null, error: null }; }
       return { data: rs.map(cp), error: null };
     };
     const q = { select: () => q, eq: (k, v) => (st.f.push([k, v]), q),
-      insert: v => ((st.op = 'insert'), (st.v = v), q), update: v => ((st.op = 'update'), (st.v = v), q), delete: () => ((st.op = 'delete'), q),
+      insert: v => ((st.op = 'insert'), (st.v = v), q), upsert: v => ((st.op = 'upsert'), (st.v = v), q), update: v => ((st.op = 'update'), (st.v = v), q), delete: () => ((st.op = 'delete'), q),
       single: async () => { const r = run(); return { data: r.data[0] || null, error: null }; },
       maybeSingle: async () => ({ data: run().data[0] || null, error: null }),
       then: (res, rej) => { try { res(run()); } catch (e) { rej(e); } } };
     return q;
   };
   const rpc = async (n, a) => {
+    if (n === 'live_games_now') {
+      const me = DBG('CLOUD.user && CLOUD.user.id');
+      return { data: cp((db.live_games || []).filter(g => db.members.some(m => m.campaign_id === g.campaign_id && m.user_id === me))), error: null };
+    }
     const i = db.invites.find(x => x.token === a.t && !x.used_at);
     if (n !== 'accept_invite' || !i) return { data: null, error: { message: 'this invitation is unknown, used or expired' } };
     i.used_at = new Date().toISOString(); i.used_by = DBG('CLOUD.user.id');
@@ -1486,6 +1495,72 @@ def check_online_campaigns(browser, url: str) -> None:
     owner.locator('[data-camp="kick"][data-uid="lea"]').click()
     owner.wait_for_timeout(300)
     check("online campaigns: the second click removes the member", owner.evaluate("window.__cdb.members.length") == 0)
+    ctx.close()
+
+
+def check_live_games(browser, url: str) -> None:
+    """WEB-005 (Fred, 12 December): the GM opens a game for a campaign, its players join it without code or link."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    rows = """{ campaigns: [{ id: 'k1', name: 'Tyranny', archived: false }, { id: 'k2', name: 'Vieille', archived: true }],
+      members: [{ campaign_id: 'k1', user_id: 'fred', role: 'gm' }, { campaign_id: 'k1', user_id: 'lea', role: 'player' }],
+      profiles: [{ id: 'fred', name: 'Fred' }, { id: 'lea', name: 'Léa' }], characters: [], invites: [], live_games: [] }"""
+    errors = []
+    gm = ctx.new_page()
+    gm.on("pageerror", lambda e: errors.append(str(e)))
+    gm.goto(url + "?debug=1&local=1#options")
+    gm.wait_for_function("typeof DBG === 'function'")
+    check("live games: without an account, no campaign to choose", gm.locator("#mp_camp").count() == 0)
+    gm.evaluate(f"""() => {{ window.__mk = {FAKE_SB}; const sb = window.__mk({rows});
+      return DBG('x => (CLOUD.sb = x, CLOUD.user = {{ id: "fred" }}, CLOUD.owner = false, CLOUD.name = "Fred", campLoad().then(liveRead).then(() => mpRender()))')(sb); }}""")
+    gm.wait_for_timeout(300)
+    opts = gm.locator("#mp_camp option").all_inner_texts()
+    check("live games: the GM chooses among the campaigns he runs, archived ones aside",
+          len(opts) == 2 and opts[0] == "Tyranny" and gm.locator("#mp_camp").input_value() == "k1", str(opts))
+    gm.locator("#mp_host").click()
+    gm.wait_for_timeout(400)
+    code = gm.evaluate("DBG('MP.code')")
+    lg = gm.evaluate("window.__cdb.live_games")
+    check("live games: opening the game writes its code on the campaign, under the GM",
+          lg == [{"campaign_id": "k1", "code": code, "host": "fred"}], str(lg))
+    check("live games: the GM is told the players see it without the code",
+          "sans code" in gm.locator("#mp_box").inner_text() or "without the code" in gm.locator("#mp_box").inner_text(),
+          gm.locator("#mp_box").inner_text())
+    db = gm.evaluate("window.__cdb")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#monde")
+    pl.wait_for_function("typeof DBG === 'function'")
+    pl.evaluate("""DBG(`(() => { const c = blankC(); c.name = 'Kael'; c.cloud = { id: 'r1', rev: 1, sum: '', owner: 'lea', camp: 'k1' };
+      CH.list.push(c); return 1; })()`)""")
+    pl.evaluate(f"""db => {{ window.__mk = {FAKE_SB}; const sb = window.__mk(db);
+      return DBG('x => (CLOUD.sb = x, CLOUD.user = {{ id: "lea" }}, CLOUD.owner = false, CLOUD.name = "Léa", campLoad().then(liveRead))')(sb); }}""", db)
+    pl.wait_for_timeout(300)
+    banner = pl.locator("#live_call")
+    check("live games: a member sees « Fred a lancé Tyranny » on any tab",
+          banner.is_visible() and "Fred" in banner.inner_text() and "Tyranny" in banner.inner_text(), banner.inner_text())
+    check("live games: and the same game in Options, with a Join button",
+          pl.locator('#mp_box [data-live="k1"]').count() == 1 and pl.locator("#mp_camp").count() == 0)
+    pl.locator("#live_go").click()
+    pl.wait_for_timeout(800)
+    check("live games: one click joins the game as a player with her campaign character, without code",
+          pl.evaluate("DBG('MP.role')") == "player" and pl.evaluate("DBG('MP.code')") == code
+          and pl.evaluate("DBG('MP.name')") == "Léa" and pl.evaluate("location.hash") == "#carte"
+          and banner.is_hidden())
+    check("live games: the GM sees her arrive", "Léa" in gm.locator("#mp_box .mppl").inner_text(),
+          gm.locator("#mp_box .mppl").inner_text())
+    other = ctx.new_page()
+    other.on("pageerror", lambda e: errors.append(str(e)))
+    other.goto(url + "?debug=1#monde")
+    other.wait_for_function("typeof DBG === 'function'")
+    other.evaluate(f"""db => {{ window.__mk = {FAKE_SB}; const sb = window.__mk(db);
+      return DBG('x => (CLOUD.sb = x, CLOUD.user = {{ id: "tom" }}, CLOUD.owner = false, CLOUD.name = "Tom", campLoad().then(liveRead))')(sb); }}""", db)
+    other.wait_for_timeout(300)
+    check("live games: someone outside the campaign sees nothing",
+          other.locator("#live_call").is_hidden() and other.locator("#mp_box [data-live]").count() == 0)
+    gm.locator("#mp_stop").click()
+    gm.wait_for_timeout(600)
+    check("live games: closing the game takes it off the campaign", gm.evaluate("window.__cdb.live_games") == [])
+    check("live games: no script error", not errors, "; ".join(errors[:3]))
     ctx.close()
 
 
@@ -2244,6 +2319,7 @@ def run(chrome: str | None) -> None:
         check_campaign_journal(browser, url)
         check_gm_studio(browser, url)
         check_online_campaigns(browser, url)
+        check_live_games(browser, url)
         check_campaign_recovery(browser, url)
         check_player_journal(browser, url)
         ctx = browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True, reduced_motion="reduce")
