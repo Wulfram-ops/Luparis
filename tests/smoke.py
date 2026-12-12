@@ -896,9 +896,12 @@ def check_two_screens(browser, url: str) -> None:
           page.locator("#play_pane_in").is_visible() and page.locator("#play_pane_mo").is_visible()
           and page.locator("#play_pane_mo").bounding_box()["y"] >= page.locator("#stage").bounding_box()["y"] + page.locator("#stage").bounding_box()["height"])
     check("the scene has no character module", page.locator("#v-carte #hand").count() == 0)
+    check("the World tab's two views are named World and Scenes (Fred, 12 December)",
+          page.locator('#v-carte .wswitch a[data-wv="monde"]').inner_text().strip() in ("Monde", "World")
+          and page.locator('#v-carte .wswitch a[data-wv="carte"]').inner_text().strip() in ("Scènes", "Scenes"))
     page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
     page.wait_for_timeout(200)
-    check("« World map » brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#v-carte").is_hidden())
+    check("« World » brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#v-carte").is_hidden())
     # Character tab: « In play » (the grid and its presets) or the full sheet
     page.click('.tabs a[data-v="fiche"]')
     page.locator('[data-fv="play"]').click()
