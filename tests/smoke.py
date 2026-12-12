@@ -477,6 +477,23 @@ def check_rail_and_menu(browser, url: str) -> None:
     check("the rules (FR and EN) say a diagonal step costs 2 tiles",
           "sans diagonale" in rules_fr and "45 pieds" in rules_fr and "never diagonally" in rules_en
           and "diagonales comprises" not in rules_fr and "diagonals included" not in rules_en)
+    # tabs in a band at the top by default (Fred, 12 December); Options › Tabs puts them back on the left
+    top = page.evaluate("""() => { const r = document.querySelector('header.rail').getBoundingClientRect();
+        const s = document.getElementById('stage').getBoundingClientRect();
+        return { cls: document.documentElement.classList.contains('tabs-top'), w: r.width, h: r.height, below: s.top >= r.bottom - 1 }; }""")
+    check("the tabs sit in a band at the top of the screen by default",
+          top["cls"] and top["w"] > 1400 and top["h"] < 80 and top["below"], str(top))
+    page.evaluate("location.hash = '#options'")
+    page.wait_for_selector("#tabs_pos", state="visible")
+    page.locator('#tabs_pos [data-tabs="left"]').click()
+    left_now = page.evaluate("""() => [document.documentElement.classList.contains('tabs-top'),
+        document.querySelector('header.rail').getBoundingClientRect().width, localStorage.getItem('luparis-tabs')]""")
+    check("Options › Tabs puts the tabs back on the left, and remembers it",
+          not left_now[0] and left_now[1] < 400 and left_now[2] == '"left"', str(left_now))
+    page.reload()
+    page.wait_for_function("typeof DBG === 'function'")
+    check("the tabs stay on the left after a reload",
+          not page.evaluate("document.documentElement.classList.contains('tabs-top')"))
     check("the left menu has no scrollbar at 1440×700",
           page.evaluate("(r => r.scrollHeight <= r.clientHeight + 1)(document.querySelector('header.rail'))"))
     width = "() => document.querySelector('header.rail').getBoundingClientRect().width"
@@ -494,6 +511,179 @@ def check_rail_and_menu(browser, url: str) -> None:
     check("the menu keeps its width after a reload", abs(page.evaluate(width) - w1) < 2, f"{w1} -> {page.evaluate(width)}")
     page.locator(".rail-grip").dblclick()
     check("double-clicking the menu's edge restores its width", abs(page.evaluate(width) - w0) < 2, f"{w0} vs {page.evaluate(width)}")
+    page.evaluate("location.hash = '#options'")
+    page.wait_for_selector("#tabs_pos", state="visible")
+    page.locator('#tabs_pos [data-tabs="top"]').click()
+    check("Options › Tabs puts them back at the top", page.evaluate("document.documentElement.classList.contains('tabs-top')"))
+    ctx.close()
+
+
+def check_player_hud(browser, url: str) -> None:
+    """WEB-026 (Fred, 12 December): the player HUD floats over the scene: resources and Matrix, action cards, Bags,
+    search, options, world; modules moved by their handle only, per browser; the sheet's own buttons; GM only on a
+    selected hero; two clients keep their own layout."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors: list[str] = []
+    host = ctx.new_page()
+    host.on("pageerror", lambda e: errors.append(str(e)))
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof DBG === 'function'")
+    H = lambda x: host.evaluate("x => DBG(x)", x)  # noqa: E731
+    H("(langSet('fr'), applyLang(), 1)")
+    H("""{const c = CH.list.find(c => c.weapons && c.weapons.length); c.id = 'hudp'; c.name = 'Ysolde';
+         const v = invOf(c); v.pot.soin = 3; v.items.push({n: 'Pain de route', q: 2, no: ''}); saveC()}""")
+    H("(tokens.push({id: 'hudt', x: 4, y: 4, t: 'pj', cid: 'hudp', n: 'Y', hp: 40, hpMax: 40, init: 0}), save(), draw(), 1)")
+    check("HUD: the GM sees no HUD while no hero is selected", H("document.getElementById('hud').hidden") is True)
+    H("(uiSet({selTok: 'hudt'}), renderTok(), 1)")
+    check("HUD: the GM sees the selected hero's HUD on the scene",
+          H("!document.getElementById('hud').hidden && document.querySelector('#hud .hud-name').textContent") == "Ysolde")
+    H("(uiSet({selTok: null}), renderTok(), 1)")
+    host.click('.tabs a[data-v="multijoueur"]')
+    host.locator("#mp_host").click()
+    host.wait_for_timeout(400)
+    code = H("MP.code")
+    pl = ctx.new_page()
+    pl.on("pageerror", lambda e: errors.append(str(e)))
+    pl.goto(url + "?debug=1&local=1#carte")
+    pl.wait_for_function("typeof DBG === 'function'")
+    P = lambda x: pl.evaluate("x => DBG(x)", x)  # noqa: E731
+    P("(langSet('fr'), applyLang(), 1)")
+    P(f"mpJoin('{code}', {{me: 'hudp', name: 'Lucie'}})")
+    pl.wait_for_timeout(1200)
+    pl.evaluate("location.hash = '#carte'")
+    pl.wait_for_timeout(400)
+    hud = pl.locator("#hud")
+    check("HUD: a player in a game sees their HUD over the battle map",
+          hud.is_visible() and pl.locator("#stage #hud").count() == 1)
+    check("HUD: Vitality read from the sheet, search, options and world shown",
+          "40 / 40" in pl.locator("#hud .hud-hp").inner_text()
+          and pl.locator("#hud [data-hudsearch]").is_visible() and pl.locator('#hud a[href="#options"]').is_visible()
+          and pl.locator("#hud .hud-mini").is_visible())
+    check("HUD: Bags closed by default, Matrix closed", P("document.querySelector('#hud [data-hud=bags]').hidden && document.querySelector('#hud [data-hud=pf]').hidden") is True)
+    # a weapon card plays the sheet's own attack
+    n0 = P("RL.length")
+    pl.locator("#hud .hud-c-atk .hud-cb").first.click()
+    check("HUD: a weapon card rolls the sheet's attack", P("RL.length") == min(40, n0 + 1) and P("handChar().weapons[0].n") in P("RL[0].h"), P("RL[0] && RL[0].h"))
+    # the Matrix opens over the scene and rolls a check
+    pl.locator("#hud [data-hudopen=pf]").click()
+    n0 = P("RL.length")
+    pl.locator("#hud [data-hud=pf] [data-pfr='F_phy']").click()
+    check("HUD: the Matrix opens over the scene and rolls a check", P("RL.length") == min(40, n0 + 1))
+    # the bags open without leaving the scene; drinking goes through the host's copy of the sheet
+    pl.locator("#hud [data-hudopen=bags]").click()
+    check("HUD: Bags open over the scene", pl.locator("#hud .hud-at-bags .hud-slot").count() == 2 and P("activeView()") == "carte")
+    pl.locator("#hud .hud-at-bags [data-drink=soin]").click()
+    pl.wait_for_timeout(700)
+    check("HUD: a potion drunk from the Bags is spent on the sheet, for the host too",
+          P("invOf(handChar()).pot.soin") == 2 and H("invOf(CH.list.find(c => c.id === 'hudp')).pot.soin") == 2)
+    # the map fits the screen (Fred, 12 December), the turn order still under it; « Enlarge » takes the whole screen
+    fit = P("JSON.stringify([stage.getBoundingClientRect().bottom <= innerHeight, $('play_pane_in').getBoundingClientRect().top < innerHeight, stage.getBoundingClientRect().height > 500])")
+    check("HUD: the map fits the screen, the turn order still shows under it", fit == "[true,true,true]", fit)
+    pl.locator("#hud [data-hudbig]").click()
+    pl.wait_for_timeout(300)
+    big = P("JSON.stringify([document.body.classList.contains('hud-big'), Math.round(stage.getBoundingClientRect().width) === innerWidth, Math.round(stage.getBoundingClientRect().height) === innerHeight])")
+    pl.keyboard.press("Escape")
+    pl.wait_for_timeout(300)
+    check("HUD: « Enlarge » gives the map the whole screen, Esc gives the page back",
+          big == "[true,true,true]" and P("document.body.classList.contains('hud-big')") is False, big)
+
+    # edit mode like World of Warcraft's (Fred, 12 December): move from anywhere, size, hide, the action bar
+    def rel(sel):
+        return pl.evaluate("s => { const a = document.querySelector(s).getBoundingClientRect(), b = stage.getBoundingClientRect(); return {x: a.left - b.left, y: a.top - b.top, w: a.width, fy: (a.top - b.top) / b.height, bot: b.bottom - a.bottom} }", sel)
+
+    b00 = rel("#hud [data-hud=res]")
+    pl.locator("#hud [data-hudedit]").first.click()
+    check("HUD: « Edit » opens the edit mode: every module shown and named, its panel open",
+          pl.locator("#hud .hud-editp").is_visible() and pl.locator("#hud [data-hud=bags]").is_visible()
+          and pl.locator("#hud [data-hud=pf]").is_visible() and pl.locator("#hud .hud-etb").count() == 6)
+    b0 = rel("#hud [data-hud=res]")
+    n0, view0 = P("RL.length"), P("JSON.stringify(CAM)")
+    pl.locator("#hud .hud-c-atk .hud-cb").first.click(force=True)
+    check("HUD: in edit mode a card plays nothing", P("RL.length") == n0)
+    bx = pl.locator("#hud [data-hud=res] .hud-hp").bounding_box()
+    pl.mouse.move(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
+    pl.mouse.down()
+    pl.mouse.move(bx["x"] + bx["width"] / 2 + 200, bx["y"] + bx["height"] / 2 - 150, steps=6)
+    pl.mouse.up()
+    b1 = rel("#hud [data-hud=res]")
+    check("HUD: in edit mode a module moves from anywhere on it, without rolling or moving the map",
+          abs(b1["x"] - b0["x"] - 200) < 12 and abs(b1["y"] - b0["y"] + 150) < 12 and P("RL.length") == n0
+          and P("JSON.stringify(CAM)") == view0, f"{b0} {b1}")
+    pl.locator("#hud [data-hudsize='1'][data-k=res]").click()
+    pl.locator("#hud [data-hudsize='1'][data-k=res]").click()
+    b1 = rel("#hud [data-hud=res]")
+    check("HUD: + makes a module larger", P("lsGet('luparis-hud-size', {}).res") == 1.2 and b1["w"] > b0["w"] * 1.15, str(b1))
+    check("HUD: the place is kept in this browser, never sent to the others",
+          P("!!lsGet('luparis-hud-v1', {}).res") is True and H("!JSON.stringify(mpState()).includes('0.' + String(lsGet('luparis-hud-v1', {}).res[1]).slice(2))") is True)
+    # the action bar: remove, add, order its shortcuts; they are the character's favourites
+    nb = pl.locator("#hud [data-hud=act] .hud-cb").count()
+    pl.locator("#hud [data-hudfav=del][data-n='0']").click()
+    check("HUD: × removes a shortcut from the bar (it becomes the character's favourites)",
+          pl.locator("#hud [data-hud=act] .hud-cb").count() == nb - 1 and P("favOf(handChar()).length") == nb - 1)
+    check("HUD: the default bar holds the potion of the bags", pl.locator("#hud [data-hud=act] .hud-c-pot").count() == 1)
+    pl.locator("#hud [data-hudfavadd]").select_option(label=P("favLabel(handChar(), {t: 'atk', i: 0})"))
+    last = P("JSON.stringify(favOf(handChar()).at(-1))")
+    pl.locator(f"#hud [data-hudfav=left][data-n='{nb - 1}']").click()
+    check("HUD: « + Shortcut » adds one, ◀ moves it",
+          last == '{"t":"atk","i":0}' and P("JSON.stringify(favOf(handChar())[" + str(nb - 2) + "])") == last
+          and pl.locator("#hud [data-hud=act] .hud-cb").count() == nb)
+    # Fred, 12 December: each module can be hidden by a player who prefers their separate sheet
+    pl.locator("#hud [data-hudshow=act]").uncheck()
+    pl.locator("#hud [data-hudshow=bags]").uncheck()
+    check("HUD: a player hides modules, the others stay",
+          P("[...document.querySelectorAll('#hud [data-hud]')].filter(e => !e.hidden).map(e => e.dataset.hud).join()") == "top,res,pf,world,editp"
+          and P("JSON.stringify(lsGet('luparis-hud-hide', []).sort())") == '["act","bags"]')
+    pl.locator("#hud [data-hudshow=act]").check()
+    pl.locator("#hud [data-hudshow=bags]").check()
+    check("HUD: hidden modules come back", P("document.querySelector('#hud [data-hud=act]').hidden || document.querySelector('#hud [data-hud=bagbtn]').hidden") is False)
+    pl.locator("#hud .hud-editp [data-hudedit]").click()
+    check("HUD: « Done » closes the edit mode, the panels close again",
+          P("!document.querySelector('#hud .hud-editp').offsetParent && document.querySelector('#hud [data-hud=bags]').hidden") is True)
+    n0 = P("RL.length")
+    pl.locator("#hud [data-hud=act] .hud-c-atk .hud-cb").first.click()
+    check("HUD: out of the edit mode the bar plays again", P("RL.length") == min(40, n0 + 1))
+    pl.reload()
+    pl.wait_for_function("typeof DBG === 'function'")
+    P(f"mpJoin('{code}', {{me: 'hudp', name: 'Lucie'}})")
+    pl.wait_for_timeout(1200)
+    pl.evaluate("location.hash = '#carte'")
+    pl.wait_for_timeout(400)
+    b2 = rel("#hud [data-hud=res]")
+    check("HUD: place (as a share of the map) and size kept after a reload",
+          abs(b2["x"] - b1["x"]) < 3 and abs(b2["fy"] - b1["fy"]) < 0.01 and abs(b2["w"] - b1["w"]) < 2, f"{b1} {b2}")
+    pl.locator("#hud [data-hudedit]").first.click()
+    pl.locator("#hud [data-hudreset]").click()
+    pl.locator("#hud .hud-editp [data-hudedit]").click()
+    b3 = rel("#hud [data-hud=res]")
+    check("HUD: « Reset everything » puts the modules back", abs(b3["x"] - b00["x"]) < 3 and abs(b3["bot"] - b00["bot"]) < 3
+          and P("JSON.stringify([lsGet('luparis-hud-v1', {}), lsGet('luparis-hud-size', {})])") == "[{},{}]", f"{b00} {b3}")
+    # small screen: compact, nothing outside the map
+    pl.set_viewport_size({"width": 390, "height": 844})
+    pl.wait_for_timeout(400)
+    st = pl.locator("#stage").bounding_box()
+    inside = all(
+        (bx := m.bounding_box()) is None or (bx["x"] >= st["x"] - 1 and bx["x"] + bx["width"] <= st["x"] + st["width"] + 1)
+        for m in pl.locator("#hud > :not([hidden])").all()
+    )
+    check("HUD: compact on a phone, every module inside the map", P("document.getElementById('hud').classList.contains('hud-compact')") is True and inside)
+    # the world map: the party's place, a click opens the World view
+    pl.set_viewport_size({"width": 1440, "height": 900})
+    pl.wait_for_timeout(300)
+    pl.locator("#hud .hud-mini").click()
+    pl.wait_for_timeout(300)
+    check("HUD: the world corner opens the World view, the HUD leaves with the scene",
+          P("activeView()") == "monde" and P("document.getElementById('hud').hidden") is True)
+    # Options: HUD hidden on the scene
+    pl.evaluate("location.hash = '#options'")
+    pl.locator("#hud_opt [data-hudoff='1']").click()
+    pl.evaluate("location.hash = '#carte'")
+    pl.wait_for_timeout(300)
+    check("HUD: Options › HUD on the scene › Hidden turns it off", P("document.getElementById('hud').hidden") is True)
+    P("(lsSet('luparis-hud-off', false), hudRender(), 1)")
+    # a spectator has no HUD (same rule as handChar: the sheet is not theirs)
+    check("HUD: a spectator has no HUD", P("(MP.prole = 'spec', hudRender(), document.getElementById('hud').hidden)") is True)
+    P("(MP.prole = 'player', hudRender(), 1)")
+    check("HUD: no page errors", not errors, "; ".join(errors[:3]))
     ctx.close()
 
 
@@ -2349,6 +2539,7 @@ def run(chrome: str | None) -> None:
         check_backup_import(browser, url)
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
+        check_player_hud(browser, url)
         check_money(browser, url)
         check_shops(browser, url)
         check_loot(browser, url)

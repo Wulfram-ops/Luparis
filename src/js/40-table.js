@@ -1318,7 +1318,8 @@ document.getElementById('hand').addEventListener('submit', e => {
   saveC();
   renderHand();
 });
-document.getElementById('hand').addEventListener('click', e => {
+// the sheet's buttons, by their data attributes alone: the player HUD of the scene (57m-hud.js) sends its clicks here too
+function handClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
   const c = handChar();
@@ -1497,7 +1498,8 @@ document.getElementById('hand').addEventListener('click', e => {
     saveC();
     renderHand();
   }
-});
+}
+document.getElementById('hand').addEventListener('click', handClick);
 
 const TKCRIT = {};
 function parseAtk(txt) {

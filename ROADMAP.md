@@ -55,7 +55,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-023 | Assistant IA pour les joueurs | VALIDÉ (principe) | À FAIRE | Nom, fournisseurs gratuits, confidentialité à décider avec Fred |
 | WEB-024 | Générateur de battlemaps (lavis natif) | VALIDÉ | EN COURS | Phases 1 et 2 A-C faites ; reste blueprint v2, assets v2, règles de composition pour l'IA. Spec : `docs/battlemaps-vision.md`, `docs/battlemaps-phase1.md`, `docs/battlemaps-phase2.md` |
 | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.) | À FAIRE | Rien à concevoir avant qu'il le demande |
-| WEB-026 | HUD joueur de la scène active | IDÉE de Fred (12 déc., brief d'Ulf et maquette) | À FAIRE | Gardé sur la roadmap, pas à développer tout de suite : barre fine avec Rechercher et Options, trois modules flottants déplaçables (ressources et Matrice, cartes d'actions, Sacs), accès « Monde » en haut à droite. Après la fiche en règles v2 (WEB-001) |
+| WEB-026 | HUD joueur de la scène active | DEMANDÉ par Fred (12 déc., brief d'Ulf et maquette) | EN COURS | v1 : modules flottants sur la carte (ressources + Matrice, cartes d'actions, Sacs, coin Monde, Rechercher, Options), déplaçables par une poignée, disposition par navigateur. Reste : raccourcis clavier des cartes (1–4 sont déjà les onglets), aperçu de l'atlas limité à ce que le joueur a vu (quand la carte du monde le saura), retours de Fred et de sa table |
 
 ## Recettes (critères de fin)
 
