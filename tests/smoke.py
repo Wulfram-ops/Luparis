@@ -2320,7 +2320,7 @@ def run(chrome: str | None) -> None:
             const h=derived(c);c.shield='grand';const g=derived(c);c.shield='ecu';const e=derived(c);c.prof.arm=0;c.shield='none';
             const u=derived(c);
             return a.eva===15&&a.red===0&&m.eva===14&&m.red===1&&h.eva===12&&h.red===2&&g.red===3&&e.eva===14&&e.red===2
-              &&u.eva===10&&u.red===0&&a.major===undefined&&a.minor===undefined})()""") is True)
+              &&u.eva===10&&u.red===2&&HERO.untrainedEvasion===2&&a.major===undefined&&a.minor===undefined})()""") is True)
         # weapons attack with the martial path chosen at creation (Fred, 10 December)
         check("rules v2: weapons use the martial path", D("""(()=>{const c=blankC();c.voieM='F_phy';
             c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Hache',f:'taille',s:'one'}];

@@ -186,7 +186,11 @@ Un ogre frappe un tank en armure lourde pour 2d8 + 4 = 13. Deux dés : l'armure 
 
 - [proposition] Un dé réduit par l'armure fait toujours au moins 1 ; le bonus fixe n'est pas réduit.
 
-- [à finir] Petits boucliers ; armures lourdes enchantées.
+- **Petits boucliers** : un bonus d'Esquive (bocle et rondache +1, écu +2). [chiffres provisoires]
+
+- **Armure sans formation** : elle protège, mais coûte −2 à l'Esquive. [chiffre provisoire]
+
+- [à finir] Armures lourdes enchantées.
 
 ## 6. Dégâts, soins et repos
 
@@ -367,7 +371,7 @@ Le **journal des joueurs** (Compendium › Journal) est partagé par toute la ca
 
 - KO, mort, soins et repos
 
-- Taille des dés d'armes et de gestes ; petits boucliers
+- Taille des dés d'armes et de gestes
 
 - Grille des effets de magie et des techniques martiales par rang ; coût des infusions
 

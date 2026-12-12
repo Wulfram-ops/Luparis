@@ -11,7 +11,7 @@ import { lsGet, lsSet, TABLE_DISPLAY, LS_SCHEMA } from './src/js/modules/storage
 import { TAL, TALG, STANCES, SFC, PATR } from './src/js/30-talents-data.js';
 const RULES_META = Object.freeze({"base":"0769d7d","version":"0.1.5"});
 const SDIE = Object.freeze({"afflux":8,"creuset":8,"egide":8,"eidolon":8,"harmonie":8,"horizon":8,"mirage":8});
-const HERO = Object.freeze({"armorHeavyPerDie":2,"armorLightPerDie":0,"armorMediumPerDie":1,"boxesBase":2,"boxesLevelDiv":3,"evasionBase":10,"freeExpertise":2,"hpPerTier":2,"hpPerToughness":10,"majorBase":6,"mediumDexCap":2,"shieldPerDie":1});
+const HERO = Object.freeze({"armorHeavyPerDie":2,"armorLightPerDie":0,"armorMediumPerDie":1,"boxesBase":2,"boxesLevelDiv":3,"evasionBase":10,"freeExpertise":2,"hpPerTier":2,"hpPerToughness":10,"majorBase":6,"mediumDexCap":2,"shieldPerDie":1,"untrainedEvasion":2});
 const CUR = Object.freeze({"coins":[{"en":["copper","cp"],"fr":["cuivre","pc"],"id":"cu"},{"en":["silver","sp"],"fr":["argent","pa"],"id":"ag"},{"en":["gold","gp"],"fr":["or","po"],"id":"or"},{"en":["luparium","L"],"fr":["luparium","L"],"id":"lu"}],"rate":100});
 // ---- shared state of the table. Browser storage (lsGet, lsSet, TABLE_DISPLAY) is the module src/js/modules/storage.js
 var TPLK = null,
@@ -8542,8 +8542,9 @@ const ARM = {
   harn: [['Plate', 'Harnois'], 8, 'h'],
 };
 const ARMW = { l: ['light', 'légère'], m: ['medium', 'intermédiaire'], h: ['heavy', 'lourde'] };
-// [name, Evasion bonus, armor per damage die]. Rules v2: the large shield adds 1 per die; the small shields keep
-// their old Evasion bonus until Fred writes their rule (« à finir »); the tower shield counts as a large one.
+// [name, Evasion bonus, armor per damage die]. Rules v2: the large shield adds 1 per die; the small shields give
+// Evasion (Fred, 12 December; numbers provisional: buckler and round +1, heater +2); the tower shield counts as a
+// large one.
 const SHD = {
   none: [['None', 'Aucun'], 0, 0],
   bocle: [['Buckler', 'Bocle'], 1, 0],
@@ -8760,13 +8761,13 @@ function derived(c = C) {
     rob = robOf(c),
     dex = cl.F_phy || 0,
     // Evasion = 10 + Dexterity + Wisdom (Fred, 11 December, numbers provisional): medium armor caps Dexterity,
-    // heavy armor removes it, Wisdom always counts. Untrained armor: −2 and no protection (old rule, kept until
-    // Fred writes the training talents).
+    // heavy armor removes it, Wisdom always counts. Untrained armor still protects but costs Evasion (Fred,
+    // 12 December; −2 is provisional, HERO.untrainedEvasion).
     dexPart = a[2] === 'm' ? Math.min(dex, HERO.mediumDexCap) : a[2] === 'h' ? Math.min(dex, 0) : dex,
-    eva = HERO.evasionBase + dexPart + (cl.F_men || 0) + (sh[1] || 0) - (armOk ? 0 : 2),
+    eva = HERO.evasionBase + dexPart + (cl.F_men || 0) + (sh[1] || 0) - (armOk ? 0 : HERO.untrainedEvasion),
     // armor takes a fixed amount off each damage die (Fred, 10 December): light 0, medium 1, heavy 2, large shield +1
     red =
-      (armOk ? { l: HERO.armorLightPerDie, m: HERO.armorMediumPerDie, h: HERO.armorHeavyPerDie }[a[2]] : 0) +
+      { l: HERO.armorLightPerDie, m: HERO.armorMediumPerDie, h: HERO.armorHeavyPerDie }[a[2]] +
       (sh[2] || 0) * HERO.shieldPerDie,
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
@@ -9131,7 +9132,7 @@ function renderSheet() {
     const pr = C.prof || (C.prof = { arm: 0, shd: 0 }),
       lv = [L2('None', 'Aucun'), L2('Light', 'Légères'), L2('Medium', 'Intermédiaires'), L2('Heavy', 'Lourdes')];
     $('c_prof').innerHTML =
-      `<div class="prof"><span class="small">${L2('Armor training (heavy armor: a talent, never at creation)', 'Formation aux armures (lourde : un talent, jamais à la création)')}</span><div class="seg">${lv.map((n, i) => `<button type="button" data-prof="arm" data-v="${i}" aria-pressed="${(pr.arm || 0) === i}">${n}</button>`).join('')}</div><label class="ck"><input type="checkbox" data-prof="shd"${pr.shd ? ' checked' : ''}> ${L2('Shield training', 'Formation aux boucliers')}</label>${D.armOk ? '' : `<p class="warn">${L2('Not trained for this armor: no protection and −2 Evasion.', "Pas de formation pour cette armure : aucune protection et −2 à l'Esquive.")}</p>`}${D.shdOk ? '' : `<p class="warn">${L2('Not trained for shields: no bonus.', 'Pas de formation aux boucliers : aucun bonus.')}</p>`}</div>`;
+      `<div class="prof"><span class="small">${L2('Armor training (heavy armor: a talent, never at creation)', 'Formation aux armures (lourde : un talent, jamais à la création)')}</span><div class="seg">${lv.map((n, i) => `<button type="button" data-prof="arm" data-v="${i}" aria-pressed="${(pr.arm || 0) === i}">${n}</button>`).join('')}</div><label class="ck"><input type="checkbox" data-prof="shd"${pr.shd ? ' checked' : ''}> ${L2('Shield training', 'Formation aux boucliers')}</label>${D.armOk ? '' : `<p class="warn">${L2(`Not trained for this armor: −${HERO.untrainedEvasion} Evasion (provisional number).`, `Pas de formation pour cette armure : −${HERO.untrainedEvasion} à l'Esquive (chiffre provisoire).`)}</p>`}${D.shdOk ? '' : `<p class="warn">${L2('Not trained for shields: no bonus.', 'Pas de formation aux boucliers : aucun bonus.')}</p>`}</div>`;
   }
   $('c_def').innerHTML =
     st(t('sk_hp'), D.hp) +

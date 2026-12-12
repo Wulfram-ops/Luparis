@@ -186,7 +186,11 @@ An ogre hits a tank in heavy armour for 2d8 + 4 = 13. Two dice: the armour remov
 
 - [proposal] A die reduced by armour always deals at least 1; the flat bonus is not reduced.
 
-- [to finish] Small shields; enchanted heavy armours.
+- **Small shields**: an Evasion bonus (buckler and round shield +1, heater +2). [provisional numbers]
+
+- **Armour without training**: it protects, but costs −2 Evasion. [provisional number]
+
+- [to finish] Enchanted heavy armours.
 
 ## 6. Damage, healing and rest
 
@@ -367,7 +371,7 @@ The **players' journal** (Compendium › Journal) is shared by the whole campaig
 
 - Knock-out, death, healing and rest
 
-- Weapon and gesture die sizes; small shields
+- Weapon and gesture die sizes
 
 - Grid of magic effects and martial techniques per rank; cost of infusions
 

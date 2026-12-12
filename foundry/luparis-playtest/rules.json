@@ -75,6 +75,7 @@
     "armorLightPerDie": 0,
     "armorMediumPerDie": 1,
     "armorHeavyPerDie": 2,
-    "shieldPerDie": 1
+    "shieldPerDie": 1,
+    "untrainedEvasion": 2
   }
 }
