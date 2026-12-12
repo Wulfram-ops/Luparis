@@ -1,5 +1,5 @@
 // ---- Scene view: « The party » (GM only, brainstorm of 5 December, Combat preset priority 2).
-// One line per hero at the table: boxes left, thresholds, Evasion, Stamina, Mana and conditions, read from the
+// One line per hero at the table: hit points left, Evasion, armor per die, Breath, Mana and conditions, read from the
 // GM's copy of each sheet (players send their sheet to the host). Seeing, not managing: a click selects the hero's
 // token on the map, nothing here changes a sheet. Heroes = characters claimed by connected players, plus the
 // characters that have a token on the open map. Players and spectators never get this panel.
@@ -47,7 +47,7 @@ function renderParty() {
         tok = tokens.find(k => k.t === 'pj' && k.cid === c.id),
         pct = s.d.hp ? Math.round((100 * s.hp) / s.d.hp) : 0,
         cur = turn && turn.cid === c.id;
-      return `<li${cur ? ' class="cur"' : ''}><button type="button" class="mo pa" data-pa="${esc(c.id)}"${tok ? '' : ' aria-disabled="true"'}${tok && selTok === tok.id ? ' aria-pressed="true"' : ''} title="${tok ? L2('Select this hero’s token', 'Sélectionner le pion de ce héros') : L2('No token on this map', 'Pas de pion sur cette carte')}"><span class="pa-top"><span class="mo-nm">${esc(c.name || '?')}</span><span class="small">${L2('Lvl', 'Niv.')} ${s.d.L}</span><span class="mo-hp" title="${L2('Boxes', 'Cases')} ${s.hp}/${s.d.hp}"><i style="width:${pct}%"></i></span><span class="pa-hp">${s.hp}/${s.d.hp}${s.hp === 0 ? ' · ' + L2('down', 'à terre') : ''}</span></span><span class="pa-line"><span class="pa-r">${L2('Evasion', 'Esquive')} <b>${s.d.eva}</b></span><span class="pa-r">${L2('Thresholds', 'Seuils')} <b>${s.d.minor}</b>/<b>${s.d.major}</b></span>${res(L2('Stamina', 'Souffle'), s.st, s.d.st)}${res('Mana', s.mana, s.d.mana)}</span>${s.cond ? `<span class="pa-cond">${esc(s.cond)}</span>` : ''}</button></li>`;
+      return `<li${cur ? ' class="cur"' : ''}><button type="button" class="mo pa" data-pa="${esc(c.id)}"${tok ? '' : ' aria-disabled="true"'}${tok && selTok === tok.id ? ' aria-pressed="true"' : ''} title="${tok ? L2('Select this hero’s token', 'Sélectionner le pion de ce héros') : L2('No token on this map', 'Pas de pion sur cette carte')}"><span class="pa-top"><span class="mo-nm">${esc(c.name || '?')}</span><span class="small">${L2('Lvl', 'Niv.')} ${s.d.L}</span><span class="mo-hp" title="${L2('HP', 'PV')} ${s.hp}/${s.d.hp}"><i style="width:${pct}%"></i></span><span class="pa-hp">${s.hp}/${s.d.hp}${s.hp === 0 ? ' · ' + L2('down', 'à terre') : ''}</span></span><span class="pa-line"><span class="pa-r">${L2('Evasion', 'Esquive')} <b>${s.d.eva}</b></span><span class="pa-r">${L2('Armor', 'Armure')} <b>${s.d.red}</b>/${L2('die', 'dé')}</span>${res(L2('Stamina', 'Souffle'), s.st, s.d.st)}${res('Mana', s.mana, s.d.mana)}</span>${s.cond ? `<span class="pa-cond">${esc(s.cond)}</span>` : ''}</button></li>`;
     })
     .join('');
 }
