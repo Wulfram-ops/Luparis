@@ -82,6 +82,8 @@ function fogView(st) {
     F: mask(st.F, '0'),
     tokens: (st.tokens || []).map(k => (k.t === 'pj' || k.cid || !allHid(foot(k)) ? k : hide(k))),
     objs: (st.objs || []).map(o => (hid(o.x, o.y) ? hide(o) : o)),
+    // a dropped picture is hidden when the square under its middle is
+    props: (st.props || []).map(p => (hid(Math.floor(p.x), Math.floor(p.y)) ? hide(p) : p)),
     marks: (st.marks || []).map(m => (hid(m.x, m.y) ? hide(m) : m)),
     tpls: (st.tpls || []).map(t => {
       let cs = [];
@@ -96,7 +98,7 @@ function fogView(st) {
 // ---- drawing: the mask is a tiny N×N picture in view order, stretched over the map
 // (FOGC is declared in 05-state.js: a map with fog may be drawn before this file has run)
 function fogCanvas(rgb) {
-  if (!FOGC) FOGC = document.createElement('canvas');
+  if (!FOGC) uiSet({ FOGC: document.createElement('canvas') });
   if (FOGC.width !== N) {
     FOGC.width = N;
     FOGC.height = N;
@@ -185,7 +187,7 @@ function fogFill() {
 document.getElementById('fog_all').addEventListener('click', () => fogAll(1));
 document.getElementById('fog_none').addEventListener('click', () => fogAll(0));
 document.getElementById('fog_pv').addEventListener('change', e => {
-  FOGPV = e.target.checked;
+  uiSet({ FOGPV: e.target.checked });
   draw();
 });
 fogFill();

@@ -92,7 +92,7 @@ function partySoon() {
     if (!b) return;
     const k = tokens.find(x => x.t === 'pj' && x.cid === b.dataset.pa);
     if (!k) return;
-    selTok = k.id;
+    uiSet({ selTok: k.id });
     renderTok();
     draw();
   });

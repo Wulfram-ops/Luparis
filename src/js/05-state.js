@@ -168,26 +168,13 @@ const B = {
   },
 };
 const ORDER = ['gen', 'prairie', 'foret', 'montagne', 'volcan', 'desert', 'neige', 'marais', 'donjon'];
-let placing = null,
-  meas = null,
-  selTok = null;
 const CAM = { z: 1, px: 0, py: 0 };
 const MAX_ELEVATION = 3;
 // the map itself (N, H, F, tokens, OBJS…) is the module src/js/modules/map-state.js; change it with mapSet({ … })
-let TPLA = null,
-  HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
-  INK = [], // WEB-008: shared annotations (57h-ink.js)
-  inkLive = null,
-  CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
-  selMark = null,
-  tool = 'move',
+// what the person is doing on the map (tool, selection, placing…) is the module src/js/modules/ui-state.js;
+// change it with uiSet({ … })
+let CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
   hist = [],
-  drag = null,
-  painting = null,
-  hover = null,
-  lastPainted = '',
-  FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
-  FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
@@ -247,6 +234,7 @@ function saveNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    props: PROPS,
     fog: fogEnc(),
   };
   try {
@@ -304,6 +292,7 @@ function applyState(d) {
     rot: ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4,
     bio: B[d.bio] ? d.bio : 'gen',
     MIMG: mimgValid(d.img),
+    PROPS: propsValid(d.props),
     FOG: fogDec(d.fog, n),
     INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
     MARKS: Array.isArray(d.marks) ? d.marks : [],
@@ -341,7 +330,7 @@ function tid() {
   return 't' + Math.random().toString(36).slice(2, 9);
 }
 function snap() {
-  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG }));
+  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG, props: PROPS }));
   if (hist.length > 60) hist.shift();
 }
 const SIZES = [8, 16, 24, 32, 64, 128];
