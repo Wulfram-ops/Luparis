@@ -1292,6 +1292,7 @@ function mgSnapshot() {
     ini: INI,
     rot,
     img: MIMG,
+    props: PROPS,
     fog: FOG,
   });
 }
@@ -1310,6 +1311,7 @@ function mgRestore(s) {
     scene: d.scene,
     INI: d.ini,
     MIMG: mimgValid(d.img),
+    PROPS: propsValid(d.props),
   });
   if (d.fog !== undefined) mapSet({ FOG: d.fog });
   mapSet({ rot: d.rot });

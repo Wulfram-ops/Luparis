@@ -1016,6 +1016,7 @@ function undoApply(d) {
     ENV: d.env || {},
     OBJS: d.objs || [],
     TPLS: d.tpls || [],
+    PROPS: d.props || [],
   });
   if (d.fog !== undefined) mapSet({ FOG: d.fog });
   if (d.N) {
@@ -1087,7 +1088,18 @@ window.addEventListener('blur', () => held.clear());
 document.getElementById('clear').onclick = () => {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  mapSet({ MIMG: null, H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {}, FOG: null });
+  mapSet({
+    MIMG: null,
+    PROPS: [],
+    H: blank(N),
+    F: blank(N),
+    tokens: [],
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    ENV: {},
+    FOG: null,
+  });
   save();
   draw();
 };
