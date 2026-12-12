@@ -27,7 +27,7 @@
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=f99e8b999a">
+<link rel="stylesheet" href="css/luparis.css?v=095c15b181">
 </head>
 <body>
 <header class="rail">
@@ -38,6 +38,7 @@
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
  <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" aria-pressed="false" hidden></button><button type="button" id="studio_files" hidden></button></div>
 </header>
+<div class="scene-call live-call" id="live_call" role="status" hidden><span id="live_call_t"></span><button type="button" class="go" id="live_go"></button><button type="button" id="live_call_x" aria-label="×">×</button></div>
 <div class="scene-call" id="scene_call" role="status" hidden><span id="scene_call_t"></span><a href="#carte" class="go" id="scene_go" data-i18n="sc_go"></a><button type="button" id="scene_call_x" aria-label="×">×</button></div>
 <section id="v-monde" class="view" hidden>
 <div class="bar">
@@ -451,6 +452,6 @@
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
 <script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=8a3b4f1cff","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/map-state.js":"./src/js/modules/map-state.js?v=fbd0a08bff","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
-<script type="module" src="app.js?v=ab233c2dee"></script>
+<script type="module" src="app.js?v=c9888dc180"></script>
 </body>
 </html>

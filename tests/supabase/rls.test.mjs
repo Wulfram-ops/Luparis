@@ -366,6 +366,41 @@ await as('fred','update atlas_points set revealed=true where id=$1',[AP]);
 await as('fred','update atlas_towns set revealed=false where id=$1',[AT]);
 ok('atlas: hiding a town also revokes all points', (await as('thomas','select image from atlas_points where id=$1',[AP])).rows.length === 0);
 
+// --- the game in progress of a campaign (WEB-005, 12 December): members see it and join without a link
+r = await as('thomas', "insert into live_games (campaign_id, code) values ($1, 'ABC234') returning host", [SAND]);
+ok('live game: a GM of the campaign opens it, under his own id', r.rows[0]?.host === U.thomas, r.error);
+ok('live game: a player of the campaign cannot open it',
+   refused(await as('lea', "insert into live_games (campaign_id, code) values ($1, 'ZZZ999')", [TOD])));
+ok('live game: nobody opens one under someone else’s id',
+   refused(await as('thomas', "insert into live_games (campaign_id, code, host) values ($1, 'ZZZ999', $2)", [TOD, U.fred])));
+ok('live game: a malformed code is refused',
+   refused(await as('fred', "insert into live_games (campaign_id, code) values ($1, 'abc<1>')", [TOD])));
+r = await as('lea', 'select campaign_id, code, host from public.live_games_now()');
+ok('live game: a member of the campaign sees it', r.rows.length === 1 && r.rows[0].code === 'ABC234', r.error);
+r = await as('stranger', 'select code from public.live_games_now()');
+ok('live game: a non-member sees nothing', r.rows.length === 0, r.error);
+ok('live game: a visitor sees nothing', refused(await as(null, 'select code from public.live_games_now()')));
+r = await as('lea', "update live_games set code = 'HACK00' where campaign_id = $1 returning 1", [SAND]);
+ok('live game: a player cannot change the code', r.rows.length === 0);
+r = await as('lea', 'delete from live_games where campaign_id = $1 returning 1', [SAND]);
+ok('live game: a player cannot close it', r.rows.length === 0);
+// a GM who closed their tab: the trigger stamps every write, so the old time is set behind its back
+await db.exec("alter table public.live_games disable trigger live_games_touch; update public.live_games set seen_at = now() - interval '5 minutes'; alter table public.live_games enable trigger live_games_touch");
+r = await as('lea', 'select code from public.live_games_now()');
+ok('live game: a game not refreshed for two minutes is no longer listed', r.rows.length === 0);
+r = await as('thomas', "update live_games set code = 'ABC234' where campaign_id = $1 returning seen_at > now() - interval '1 minute' as fresh", [SAND]);
+ok('live game: the GM’s refresh is stamped by the database', r.rows[0]?.fresh === true, r.error);
+r = await as('fred', "insert into live_games (campaign_id, code) values ($1, 'FRED22') on conflict (campaign_id) do update set code = excluded.code, host = excluded.host returning host", [SAND]);
+ok('live game: the owner takes a campaign’s game over', r.rows[0]?.host === U.fred, r.error);
+r = await as('thomas', "update live_games set code = 'THOM22' where campaign_id = $1 returning 1", [SAND]);
+ok('live game: a GM cannot rewrite the code under another host', refused(r) || r.rows.length === 0);
+await as('fred', 'update campaigns set archived = true where id = $1', [TOD]);
+ok('live game: never for an archived campaign',
+   refused(await as('fred', "insert into live_games (campaign_id, code) values ($1, 'ARCH00')", [TOD])));
+await as('fred', 'update campaigns set archived = false where id = $1', [TOD]);
+r = await as('fred', 'delete from live_games where campaign_id = $1 returning 1', [SAND]);
+ok('live game: the host closes it', r.rows.length === 1);
+
 // --- deleting a campaign is the owner's
 r = await as('thomas', 'delete from campaigns where id = $1 returning 1', [SAND]);
 ok('a GM cannot delete the campaign he runs', r.rows.length === 0);
