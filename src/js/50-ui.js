@@ -1,7 +1,11 @@
 function nm0(m) {
   return tr(m.n);
 }
-function applyLang() {
+// applyLang runs through the wrappers other files add with wrap('applyLang', …) (modules/hooks.js)
+function applyLang(...args) {
+  return hooked('applyLang', applyLangBase, this, args);
+}
+function applyLangBase() {
   document.documentElement.lang = lang;
   document.title = 'Luparis';
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);

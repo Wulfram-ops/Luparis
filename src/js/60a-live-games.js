@@ -225,14 +225,13 @@ function liveHTML() {
     return r;
   };
   // after every sign-in or sign-out (the campaigns are read first): list our game, or read the open ones
-  const _cs = cloudSet;
-  cloudSet = async function () {
-    const r = await _cs.apply(this, arguments);
+  wrap('cloudSet', async (next, ...args) => {
+    const r = await next(...args);
     if (MP.role === 'host' && LIVE.hostCamp) livePublish();
     else await liveRead();
     if (!MP.role) mpRender();
     return r;
-  };
+  });
   $('mp_card').addEventListener('click', e => {
     const b = e.target.closest('[data-live]');
     if (b) liveJoin(b.dataset.live);

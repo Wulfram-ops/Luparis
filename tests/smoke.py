@@ -2914,7 +2914,7 @@ def run(chrome: str | None) -> None:
         check("characters online: one change sends one update and the revision moves on", upd == [["update"], 2], str(upd))
         # another device changed it while this one changed it too: the online version wins, ours is kept as a copy
         page.evaluate("x => DBG(x)", """(async () => { const r = window.__ccdb.rows.find(x => x.data.name === 'Aria Vent'); r.data.name = 'Aria Ailleurs'; r.rev = 5;
-          CH.list.find(x => x.id === window.__aria).notes = 'ici'; ccSaveRaw();
+          CH.list.find(x => x.id === window.__aria).notes = 'ici'; saveCNowBase();
           window.__ccdb.rows.push({ id: 'c99', owner: 'u1', rev: 1, data: { name: 'Borin', id: 'zz9' } });
           await ccPull(); return 1; })()""")
         got = json.loads(D("JSON.stringify([CH.list.find(x => x.id === window.__aria).name, CH.list.some(x => /copie locale|local copy/.test(x.name) && x.notes === 'ici'), CH.list.some(x => x.name === 'Borin' && x.cloud && x.cloud.id === 'c99')])"))
@@ -2928,7 +2928,7 @@ def run(chrome: str | None) -> None:
         check("characters online: deleting a sheet deletes its row", D("!window.__ccdb.rows.some(r => r.id === 'c99')"))
         check("characters online: a player at someone else's table never sends the GM's list", D("(MP.role = 'player', !ccOn())"))
         D("""(MP.role = '', CLOUD.sb = null, CLOUD.user = null, CLOUD.err = '',
-          CH.list = CH.list.filter(x => !x.cloud && !/copie locale|local copy/.test(x.name)), ccSaveRaw(), 1)""")
+          CH.list = CH.list.filter(x => !x.cloud && !/copie locale|local copy/.test(x.name)), saveCNowBase(), 1)""")
         page.click('.tabs a[data-v="regles"]')
         page.locator("#r-guilde").wait_for(state="visible")
         check("rules loaded on demand", page.locator("#rbody h2").count() >= 10)

@@ -30,7 +30,11 @@ const campMine = () =>
   CAMP.list.filter(c => CAMP.members.some(m => m.campaign_id === c.id && m.user_id === (CLOUD.user && CLOUD.user.id)));
 
 // ---- reading what the database lets this account see
-async function campLoad() {
+// campLoad runs through the wrappers other files add with wrap('campLoad', …) (modules/hooks.js)
+function campLoad(...args) {
+  return hooked('campLoad', campLoadBase, this, args);
+}
+async function campLoadBase() {
   if (!CLOUD.user || !CLOUD.sb) {
     CAMP.list = CAMP.members = CAMP.chars = CAMP.invites = [];
     return campRender();
@@ -291,25 +295,23 @@ $('c_ocamp').addEventListener('change', async e => {
   } else {
     c.cloud.camp = v || '';
     c.cloud.rev = data[0].rev;
-    ccSaveRaw();
+    saveCNowBase();
   }
   campSheet();
 });
 {
-  const _rs = renderSheet;
-  renderSheet = function () {
-    const r = _rs.apply(this, arguments);
+  wrap('renderSheet', (next, ...args) => {
+    const r = next(...args);
     campSheet();
     return r;
-  };
+  });
   // after every sign-in or sign-out: read the campaigns, then take the waiting invitation
-  const _cs = cloudSet;
-  cloudSet = async function () {
-    const r = await _cs.apply(this, arguments);
+  wrap('cloudSet', async (next, ...args) => {
+    const r = await next(...args);
     await campLoad();
     await campAccept();
     return r;
-  };
+  });
   document.addEventListener('play-labels', campRender);
   setTimeout(() => {
     campRender();

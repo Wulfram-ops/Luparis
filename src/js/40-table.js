@@ -347,7 +347,11 @@ $('pl_foe').addEventListener('change', e => {
 });
 // the turn order is the GM's (Fred, 9 December): a player or a spectator sees the order, never the values nor the buttons
 const iniMine = () => MP.role !== 'player';
-function renderIni() {
+// renderIni runs through the wrappers other files add with wrap('renderIni', …) (modules/hooks.js)
+function renderIni(...args) {
+  return hooked('renderIni', renderIniBase, this, args);
+}
+function renderIniBase() {
   const L = document.getElementById('in_list');
   if (!L) return;
   INI.o = INI.o.filter(o => tokens.some(k => k.id === o.id));
@@ -1095,7 +1099,11 @@ function hOrder(c, cards) {
       .replace(/^<(div|form) class="hc /, `<$1 data-ck="${esc(x.k)}" class="hc `),
   );
 }
-function renderHand() {
+// renderHand runs through the wrappers other files add with wrap('renderHand', …) (modules/hooks.js)
+function renderHand(...args) {
+  return hooked('renderHand', renderHandBase, this, args);
+}
+function renderHandBase() {
   handGen++;
   const P = document.getElementById('hand');
   if (!P) return;
@@ -1519,7 +1527,11 @@ function parseAtk(txt) {
   }
   return out;
 }
-function renderTok() {
+// renderTok runs through the wrappers other files add with wrap('renderTok', …) (modules/hooks.js)
+function renderTok(...args) {
+  return hooked('renderTok', renderTokBase, this, args);
+}
+function renderTokBase() {
   renderHand();
   const P = document.getElementById('tk_panel');
   if (!P) return;

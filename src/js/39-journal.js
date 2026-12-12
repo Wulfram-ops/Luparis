@@ -532,11 +532,10 @@ setInterval(() => jrShown() && !JR.edit && document.visibilityState === 'visible
 document.addEventListener('play-labels', () => jrShown() && jrRender());
 {
   // the campaigns arrive after the sign-in: then the journal can load
-  const _cl = campLoad;
-  campLoad = async function () {
-    const r = await _cl.apply(this, arguments);
+  wrap('campLoad', async (next, ...args) => {
+    const r = await next(...args);
     if (jrShown()) jrWake();
     return r;
-  };
+  });
 }
 setTimeout(jrWake);

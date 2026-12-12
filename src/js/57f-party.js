@@ -62,30 +62,23 @@ function partySoon() {
   });
 }
 {
-  const _ini = renderIni;
-  renderIni = function () {
-    const r = _ini.apply(this, arguments);
-    partySoon();
-    return r;
-  };
-  const _sc = saveC;
-  saveC = function () {
-    const r = _sc.apply(this, arguments);
-    partySoon();
-    return r;
-  };
+  for (const name of ['renderIni', 'saveC'])
+    wrap(name, (next, ...args) => {
+      const r = next(...args);
+      partySoon();
+      return r;
+    });
   const _mr = mpRender;
   mpRender = function () {
     const r = _mr.apply(this, arguments);
     partySoon();
     return r;
   };
-  const _tk = renderTok;
-  renderTok = function () {
-    const r = _tk.apply(this, arguments);
+  wrap('renderTok', (next, ...args) => {
+    const r = next(...args);
     partySoon();
     return r;
-  };
+  });
   document.addEventListener('play-labels', partySoon);
   $('pa_list').addEventListener('click', e => {
     const b = e.target.closest('button.pa[data-pa]');

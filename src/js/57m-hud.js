@@ -540,11 +540,10 @@ function hudOpt() {
     b.classList.toggle('on', (b.dataset.hudoff === '1') === hudOff());
 }
 {
-  const original = renderHand;
-  renderHand = function () {
-    original.apply(this, arguments);
+  wrap('renderHand', (next, ...args) => {
+    next(...args);
     hudRender();
-  };
+  });
   const g = $('hud_opt');
   if (g)
     g.addEventListener('click', e => {
