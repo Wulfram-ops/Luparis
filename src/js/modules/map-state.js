@@ -16,6 +16,7 @@ export let N = 16, // the map is N × N squares (8 to 128)
   ENV = {}, // hazards by square
   INI = { o: [], cur: 0, round: 0 }, // turn order
   MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
+  PROPS = [], // pictures dropped on the scene { id, x, y, w, h, a } (57l-props.js)
   FOG = null, // fog of war: null, or N×N of 0/1 (1 = hidden from players), 57d-fog.js
   CTX = null, // which saved map or town is open ('mem:<id>', 'town:<id>') or null
   CTXN = ''; // its name
@@ -37,6 +38,7 @@ export function mapSet(p) {
     else if (k === 'ENV') ENV = v;
     else if (k === 'INI') INI = v;
     else if (k === 'MIMG') MIMG = v;
+    else if (k === 'PROPS') PROPS = v;
     else if (k === 'FOG') FOG = v;
     else if (k === 'CTX') CTX = v;
     else if (k === 'CTXN') CTXN = v;

@@ -242,6 +242,7 @@ function mpView(st, rolls) {
     marks: (st.marks || []).filter(m => !m.hid).map(({ mid, ...m }) => m),
     objs: (st.objs || []).filter(x => !x.hid),
     tpls: (st.tpls || []).filter(x => !x.hid),
+    props: (st.props || []).filter(x => !x.hid),
     env,
     rolls: (rolls || []).filter(r => !r.gm).slice(0, 40),
   };
@@ -440,7 +441,8 @@ function mpPushNow(syncConn = null) {
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
     JSON.stringify(prev.env) !== JSON.stringify(cur.env) ||
     JSON.stringify(prev.fog) !== JSON.stringify(cur.fog) ||
-    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null);
+    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null) ||
+    JSON.stringify(prev.props || []) !== JSON.stringify(cur.props || []);
   const full = other || syncConn ? mpState() : null;
   if (other) {
     for (const c of conns) mpSendRev(full, c);
