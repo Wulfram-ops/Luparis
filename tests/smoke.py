@@ -477,6 +477,23 @@ def check_rail_and_menu(browser, url: str) -> None:
     check("the rules (FR and EN) say a diagonal step costs 2 tiles",
           "sans diagonale" in rules_fr and "45 pieds" in rules_fr and "never diagonally" in rules_en
           and "diagonales comprises" not in rules_fr and "diagonals included" not in rules_en)
+    # tabs in a band at the top by default (Fred, 12 December); Options › Tabs puts them back on the left
+    top = page.evaluate("""() => { const r = document.querySelector('header.rail').getBoundingClientRect();
+        const s = document.getElementById('stage').getBoundingClientRect();
+        return { cls: document.documentElement.classList.contains('tabs-top'), w: r.width, h: r.height, below: s.top >= r.bottom - 1 }; }""")
+    check("the tabs sit in a band at the top of the screen by default",
+          top["cls"] and top["w"] > 1400 and top["h"] < 80 and top["below"], str(top))
+    page.evaluate("location.hash = '#options'")
+    page.wait_for_selector("#tabs_pos", state="visible")
+    page.locator('#tabs_pos [data-tabs="left"]').click()
+    left_now = page.evaluate("""() => [document.documentElement.classList.contains('tabs-top'),
+        document.querySelector('header.rail').getBoundingClientRect().width, localStorage.getItem('luparis-tabs')]""")
+    check("Options › Tabs puts the tabs back on the left, and remembers it",
+          not left_now[0] and left_now[1] < 400 and left_now[2] == '"left"', str(left_now))
+    page.reload()
+    page.wait_for_function("typeof DBG === 'function'")
+    check("the tabs stay on the left after a reload",
+          not page.evaluate("document.documentElement.classList.contains('tabs-top')"))
     check("the left menu has no scrollbar at 1440×700",
           page.evaluate("(r => r.scrollHeight <= r.clientHeight + 1)(document.querySelector('header.rail'))"))
     width = "() => document.querySelector('header.rail').getBoundingClientRect().width"
@@ -494,6 +511,10 @@ def check_rail_and_menu(browser, url: str) -> None:
     check("the menu keeps its width after a reload", abs(page.evaluate(width) - w1) < 2, f"{w1} -> {page.evaluate(width)}")
     page.locator(".rail-grip").dblclick()
     check("double-clicking the menu's edge restores its width", abs(page.evaluate(width) - w0) < 2, f"{w0} vs {page.evaluate(width)}")
+    page.evaluate("location.hash = '#options'")
+    page.wait_for_selector("#tabs_pos", state="visible")
+    page.locator('#tabs_pos [data-tabs="top"]').click()
+    check("Options › Tabs puts them back at the top", page.evaluate("document.documentElement.classList.contains('tabs-top')"))
     ctx.close()
 
 

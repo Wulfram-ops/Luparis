@@ -15119,6 +15119,19 @@ $('themes').addEventListener('click', e => {
   themeApply();
 });
 themeApply();
+// the tabs in a band at the top (Fred, 12 December 2026, the default) or in the left rail; this device only
+function tabsApply() {
+  const pos = lsGet('luparis-tabs', 'top') === 'left' ? 'left' : 'top';
+  document.documentElement.classList.toggle('tabs-top', pos === 'top');
+  for (const b of document.querySelectorAll('#tabs_pos button')) b.setAttribute('aria-pressed', b.dataset.tabs === pos);
+}
+$('tabs_pos').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tabs]');
+  if (!b) return;
+  lsSet('luparis-tabs', b.dataset.tabs);
+  tabsApply();
+});
+tabsApply();
 applyLang();
 route();
 function makeReorder(box, key) {

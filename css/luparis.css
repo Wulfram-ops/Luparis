@@ -705,6 +705,26 @@ body.rail-mini .rail-grip{display:none}
   header.rail .tabs a{ min-height: 32px; padding: 6px 8px; }
 }
 
+/* the tabs in a band at the top of the screen (Fred, 12 December), on screens wider than a phone */
+@media(min-width:901px){
+  .tabs-top body{display:block}
+  .tabs-top header.rail{position:sticky;top:0;height:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 12px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  .tabs-top .rail-top{flex-direction:row}
+  .tabs-top .rail-top h1{font-size:22px;margin:0 8px 0 4px}
+  .tabs-top header.rail .tabs{flex-direction:row;gap:2px}
+  .tabs-top header.rail .tabs a{padding:6px 30px 6px 12px;min-height:38px;white-space:nowrap}
+  .tabs-top.rail-mini header.rail .tabs a,.tabs-top body.rail-mini header.rail .tabs a{padding:6px 12px}
+  .tabs-top header.rail .prefs{margin:0 0 0 auto;flex-direction:row;align-items:center}
+  .tabs-top header.rail .prefs .grp{flex-direction:row}
+  .tabs-top header.rail .usb{width:auto}
+  .tabs-top body.rail-mini .rail-top{flex-direction:row}
+  .tabs-top .rail-grip{display:none}
+  .tabs-top #rail_mini svg{transform:rotate(90deg)}
+  .tabs-top body.rail-mini #rail_mini svg{transform:rotate(-90deg)}
+  .tabs-top .toc,.tabs-top .wk .jr-side{top:64px}
+  .tabs-top #scene_wrap #stage{height:calc(100vh - 290px)!important}
+  .tabs-top .wk .jr-side{max-height:calc(100vh - 96px)}
+}
 @media(max-width:560px){header.rail .tabs a span{display:none}header.rail .tabs a{padding:6px 10px}}
 @media(max-width:900px){#v-carte>.bar .play-layout-bar{flex:1 1 100%;margin:0;flex-wrap:wrap}#play_preset_select{min-width:9em}}
 .chat [hidden]{display:none!important}
