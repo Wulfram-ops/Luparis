@@ -698,15 +698,19 @@ function memDropPic(id) {
   if (!id) return;
   const tac = () => {
     try {
-      return JSON.parse(localStorage.getItem('luparis-tac') || 'null')?.img?.id === id;
+      return uses(JSON.parse(localStorage.getItem('luparis-tac') || 'null'));
     } catch (e) {
       return true;
     }
   };
+  // the picture of a map, or of an object dropped on one (57l-props.js)
+  const uses = st =>
+    !!st && ((st.img && st.img.id === id) || (Array.isArray(st.props) && st.props.some(p => p && p.id === id)));
   if (
-    memList().some(x => x.st && x.st.img && x.st.img.id === id) ||
-    Object.values(towns() || {}).some(o => o && o.img && o.img.id === id) ||
+    memList().some(x => uses(x.st)) ||
+    Object.values(towns() || {}).some(uses) ||
     (MIMG && MIMG.id === id) ||
+    PROPS.some(p => p.id === id) ||
     tac() ||
     hist.some(s => typeof s === 'string' && s.includes('"id":"' + id + '"'))
   )
@@ -734,7 +738,9 @@ function memClick(e) {
     renderMem();
   } else if (ds.md) {
     if (b.dataset.armed) {
-      const pic = (memList().find(x => x.id === ds.md) || {}).st?.img?.id;
+      const st = (memList().find(x => x.id === ds.md) || {}).st,
+        tw = towns()['mem:' + ds.md],
+        pics = [st?.img?.id, ...[st, tw].flatMap(s => (s && Array.isArray(s.props) ? s.props.map(p => p.id) : []))];
       memSave(memList().filter(x => x.id !== ds.md));
       // a battle-map marker goes with its map; a place that had its map generated stays, without the link
       WST.pins = WST.pins.filter(p => p.mid !== ds.md || p.k !== 'bmap');
@@ -747,7 +753,7 @@ function memClick(e) {
       wSave();
       wRender();
       renderMem();
-      memDropPic(pic);
+      for (const id of new Set(pics)) memDropPic(id);
     } else {
       b.dataset.armed = '1';
       b.textContent = t('confirm');

@@ -44,7 +44,10 @@ async function memExport(id) {
     }
     pic = { n: m.st.img.n || '', d };
   }
-  const o = { format: 'luparis-carte', v: 1, n: m.n, d: m.d, st: m.st, th: m.th || '', pic },
+  // the pictures of the objects dropped on the map (57l-props.js); an object whose picture is missing stays out
+  const pics = {};
+  for (const p of propsValid(m.st && m.st.props)) if (!pics[p.id]) pics[p.id] = (await mimgBytes(p.id)) || '';
+  const o = { format: 'luparis-carte', v: 1, n: m.n, d: m.d, st: m.st, th: m.th || '', pic, pics },
     b = new Blob([JSON.stringify(o)], { type: 'application/json' }),
     a = document.createElement('a');
   a.href = URL.createObjectURL(b);
@@ -70,6 +73,10 @@ function memFileCheck(o) {
     if (o.pic) return null;
     st.img = null;
   }
+  const pics = {},
+    from = o.pics && typeof o.pics === 'object' ? o.pics : {};
+  st.props = propsValid(st.props).filter(p => Object.hasOwn(from, p.id) && imgOk(from[p.id]));
+  for (const p of st.props) pics[p.id] = from[p.id];
   const th = typeof o.th === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.th) ? o.th : '';
   return {
     n:
@@ -79,6 +86,7 @@ function memFileCheck(o) {
     st,
     th,
     pic: st.img ? { n: typeof o.pic.n === 'string' ? o.pic.n.slice(0, 80) : '', d: o.pic.d } : null,
+    pics,
   };
 }
 async function memImport(file) {
@@ -110,6 +118,14 @@ async function memImport(file) {
     MIMGD[pid] = o.pic.d;
     st.img = { ...st.img, id: pid };
   }
+  const ids = {};
+  for (const [k, d] of Object.entries(o.pics || {})) {
+    const pid = tid();
+    if (!(await imgTx('readwrite', s => s.put({ id: pid, k: 'bmap', n: '', d, t: Date.now() })))) return;
+    MIMGD[pid] = d;
+    ids[k] = pid;
+  }
+  st.props = st.props.map(p => ({ ...p, id: ids[p.id] }));
   const l = memList();
   l.unshift({ id: 'm' + Date.now().toString(36), n: o.n, d: new Date().toISOString(), st, th: o.th });
   if (!memSave(l)) return;

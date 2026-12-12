@@ -45,7 +45,8 @@ function mimgAsk(id) {
   if (!MP.role || MP.role === 'host' || Date.now() - (MIMGQ[id] || 0) < MIMG_ASK) return;
   MIMGQ[id] = Date.now();
   setTimeout(() => {
-    if (MIMG && MIMG.id === id && !MIMGD[id] && MP.role && MP.role !== 'host') mpSend({ type: 'bmapq', id });
+    const want = (MIMG && MIMG.id === id) || PROPS.some(p => p.id === id); // the scene's picture or an object's (57l)
+    if (want && !MIMGD[id] && MP.role && MP.role !== 'host') mpSend({ type: 'bmapq', id });
   }, MIMG_ASK);
 }
 // the picture laid on the N×N board in the current viewing angle, like the watercolour canvas

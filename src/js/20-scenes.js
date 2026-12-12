@@ -1506,6 +1506,7 @@ function memStateNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    props: PROPS,
     fog: fogEnc(),
   };
 }
@@ -1621,7 +1622,7 @@ window.lupOpenTown = openTown;
 function runScene() {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  mapSet({ MIMG: null, H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {} });
+  mapSet({ MIMG: null, PROPS: [], H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {} });
   NZ = null;
   RNG = Math.random;
   const sc = SCN[scene] || SCN.free;

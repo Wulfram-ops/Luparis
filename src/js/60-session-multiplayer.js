@@ -242,6 +242,7 @@ function mpView(st, rolls) {
     marks: (st.marks || []).filter(m => !m.hid).map(({ mid, ...m }) => m),
     objs: (st.objs || []).filter(x => !x.hid),
     tpls: (st.tpls || []).filter(x => !x.hid),
+    props: (st.props || []).filter(x => !x.hid),
     env,
     rolls: (rolls || []).filter(r => !r.gm).slice(0, 40),
   };
@@ -440,7 +441,8 @@ function mpPushNow(syncConn = null) {
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
     JSON.stringify(prev.env) !== JSON.stringify(cur.env) ||
     JSON.stringify(prev.fog) !== JSON.stringify(cur.fog) ||
-    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null);
+    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null) ||
+    JSON.stringify(prev.props || []) !== JSON.stringify(cur.props || []);
   const full = other || syncConn ? mpState() : null;
   if (other) {
     for (const c of conns) mpSendRev(full, c);
@@ -1000,7 +1002,7 @@ function mpClientMsg(m) {
       CH.active = m.me;
       C = CH.list.find(c => c.id === m.me);
       handId = MP.me;
-      selTok = null;
+      uiSet({ selTok: null });
       mpRemember();
       renderSheet();
       $('c_msg').textContent = L2('Character saved by the GM.', 'Personnage enregistré chez le MJ.');
@@ -1128,7 +1130,7 @@ function mpStop() {
   MP_SENT = null;
   HOLD.clear();
   clearTimeout(holdTimer);
-  INK = [];
+  uiSet({ INK: [] });
   CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
@@ -1446,7 +1448,7 @@ document.getElementById('mp_card').addEventListener('click', e => {
   else if (b.id === 'mp_place' && MP.me) {
     const ch = CH.list.find(c => c.id === MP.me);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
     setTool('place');
     mpRender(L2('Click a square of the map.', 'Clique sur une case de la carte.'));
     location.hash = '#carte';
@@ -1495,7 +1497,7 @@ document.getElementById('mp_card').addEventListener('change', e => {
   if (e.target.id !== 'mp_me' || MP.createPending) return;
   MP.me = e.target.value || null;
   handId = MP.me;
-  selTok = null;
+  uiSet({ selTok: null });
   mpSend({ type: 'claim', me: MP.me || '' });
   mpRemember();
   renderHand();
