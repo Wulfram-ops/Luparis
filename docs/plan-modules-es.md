@@ -37,11 +37,15 @@ où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` n
 - `ui-state.js` : `tool`, `placing`, `selTok`, `selMark`, `meas`, `drag`, `painting`, `hover`, `lastPainted`, `TPLA`, `tplSel`, `HOLD`, `INK`, `inkLive`, `FOGPV`, `FOGC`, plus les constantes des gabarits `TPLK` et `TPLC` (avant : `null` puis remplies au chargement). Seul `uiSet({ … })` les change (65 affectations dans 11 fichiers, même script que la partie 1).
 - Les tests passent par `uiSet` (19 endroits de `tests/smoke.py`), aucune vérification retirée.
 
+**Lot 4, partie 3 — fait (12 déc. 2026)** : la table.
+- `table-state.js` : `MP` (la partie multijoueur), `INIP` (initiatives lancées depuis les fiches), `FOLD` et `foldSave` (volets repliés). Ces objets ne sont jamais remplacés, seulement modifiés de l'intérieur : pas besoin de fonction `…Set`.
+- `00-prelude.js` est désormais vide : tout ce qu'il contenait vit dans des modules.
+
 ## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
 
 Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
 
-1. **Lot 4, suite** : le multijoueur (`MP`, `INIP`, `FOLD`) et les fiches (`C`, `CH`), sur le même principe (les fiches après leur passage aux règles v2).
+1. **Lot 4, fin** : les fiches (`C`, `CH`), après leur passage aux règles v2.
 2. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
 3. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 
