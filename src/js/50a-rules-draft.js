@@ -2,7 +2,7 @@
 const RD_DICE = [4, 6, 8, 10, 12];
 const RD_SCHOOLS = [
   ['afflux', 'Surge', 'Afflux'],
-  ['creuset', 'Alchemy', 'Alchimie'],
+  ['creuset', 'Crucible', 'Creuset'],
   ['egide', 'Aegis', 'Égide'],
   ['eidolon', 'Eidolon', 'Eidolon'],
   ['horizon', 'Horizon', 'Horizon'],
