@@ -100,7 +100,9 @@ La **Robustesse** dit combien un personnage encaisse : 2 (fragile, souvent le ma
 | 3 | 30 | 36 | 42 | 48 | 54 |
 | 4 | 40 | 48 | 56 | 64 | 72 |
 
-Repère : un mage tombe en 2 attaques, un bruiseur en 4, un tank en 6 au plus. [à finir : comment on choisit sa Robustesse]
+Repère : un mage tombe en 2 attaques, un bruiseur en 4, un tank en 6 au plus.
+
+La Robustesse se paie sur les **5 points de caractéristiques** de la création : 2 est gratuite, 3 coûte 1 point, 4 coûte 2 points. Un mage solide est donc moins doué ailleurs.
 
 ### Équipement et monnaie
 
@@ -367,7 +369,7 @@ Le **journal des joueurs** (Compendium › Journal) est partagé par toute la ca
 
 - Initiative et déplacement en PA
 
-- Choix de la Robustesse, création sur une page
+- Création sur une page
 
 - KO, mort, soins et repos
 

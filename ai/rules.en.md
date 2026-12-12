@@ -100,7 +100,9 @@ Learning through the story (a master, a grimoire, a pact) is still possible, as 
 | 3 | 30 | 36 | 42 | 48 | 54 |
 | 4 | 40 | 48 | 56 | 64 | 72 |
 
-Rule of thumb: a mage falls after 2 attacks, a bruiser after 4, a tank after 6 at most. [to finish: how Toughness is chosen]
+Rule of thumb: a mage falls after 2 attacks, a bruiser after 4, a tank after 6 at most.
+
+Toughness is paid from the **5 ability points** of character creation: 2 is free, 3 costs 1 point, 4 costs 2 points. A sturdy mage is less gifted elsewhere.
 
 ### Gear and money
 
@@ -367,7 +369,7 @@ The **players' journal** (Compendium › Journal) is shared by the whole campaig
 
 - Initiative and movement in AP
 
-- Choosing Toughness, character creation on one page
+- Character creation on one page
 
 - Knock-out, death, healing and rest
 

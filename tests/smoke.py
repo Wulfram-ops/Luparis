@@ -2311,8 +2311,8 @@ def run(chrome: str | None) -> None:
               D("HERO.freeExpertise") == (rules.get("hero") or {}).get("freeExpertise", 0))
         # rules v2 (Fred, 10-11 December 2026): hit points from Toughness, levels 1-30 in five tiers
         check("rules v2: hit points = Toughness x 10, + Toughness x 2 per new tier", D("""(()=>{const c=blankC();
-            const none=derived(c);c.rob=2;const a=derived(c);c.xp=700;const b=derived(c);c.rob=4;c.xp=3000;const d=derived(c);
-            return none.hp===30&&none.robSet===false&&a.hp===20&&a.robSet&&b.hp===24&&b.P===2&&d.hp===72&&d.L===30&&d.P===5
+            const fresh=derived(c);delete c.rob;const none=derived(c);c.rob=2;const a=derived(c);c.xp=700;const b=derived(c);c.rob=4;c.xp=3000;const d=derived(c);
+            return fresh.hp===20&&fresh.robSet&&none.hp===30&&none.robSet===false&&a.hp===20&&a.robSet&&b.hp===24&&b.P===2&&d.hp===72&&d.L===30&&d.P===5
               &&lvl({xp:99999})===30&&tierOf(6)===1&&tierOf(7)===2&&tierOf(25)===5})()""") is True)
         # Evasion = 10 + Dexterity + Wisdom (medium caps Dex at +2, heavy removes it); armor per damage die
         check("rules v2: Evasion and armor per die", D("""(()=>{const c=blankC();c.cells.F_phy=3;c.cells.F_men=2;
@@ -3330,7 +3330,7 @@ def run(chrome: str | None) -> None:
         check("the party panel lists the connected player's hero",
               host.locator("#pa_list [data-pa='xp-test']").count() == 1 and "XP Test" in party, party)
         check("the party panel shows hit points left, Evasion and armor per die",
-              f"{hero['hp']}/{hero['max']}" in party and str(hero["eva"]) in party and hero["max"] == 30
+              f"{hero['hp']}/{hero['max']}" in party and str(hero["eva"]) in party and hero["max"] == 20
               and ("Esquive" in party or "Evasion" in party) and ("Armure" in party or "Armor" in party)
               and "Seuils" not in party and "Thresholds" not in party, party + str(hero))
         check("the party panel shows the hero's conditions",
@@ -3561,7 +3561,7 @@ def run(chrome: str | None) -> None:
         check("a player's ability change survives host sync", player.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').cells.P_phy\")") == 1)
         player.evaluate("DBG(`{const c=CH.list.find(c=>c.id==='xp-test');mpSend({type:'char',c:{...c,xp:999999,cells:{...c.cells,P_phy:99},rob:9}})}`)")
         host.wait_for_timeout(600)
-        check("host rejects out-of-bounds builds and forged levels", host.evaluate("DBG(\"{const c=CH.list.find(c=>c.id==='xp-test');c.xp===150&&c.cells.P_phy===1&&c.rob===undefined}\")"))
+        check("host rejects out-of-bounds builds and forged levels", host.evaluate("DBG(\"{const c=CH.list.find(c=>c.id==='xp-test');c.xp===150&&c.cells.P_phy===1&&c.rob===2}\")"))
         player.evaluate("DBG(`{const c=CH.list.find(c=>c.id==='xp-test');mpSend({type:'char',c:{...c,xp:999999}})}`)")
         host.wait_for_timeout(600)
         check("host ignores forged XP even with valid allocation", host.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').xp\")") == 150)

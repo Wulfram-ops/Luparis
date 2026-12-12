@@ -459,7 +459,8 @@ function cellCap(c = C) {
 function maiOf(c) {
   return Math.max(1, Math.round(+c.mai || 0));
 }
-// Toughness 2, 3 or 4: how it is chosen is « à finir »; a sheet that has none counts 3 and says so
+// Toughness 2, 3 or 4, paid from the 5 creation points (Fred, 12 December: 3 costs 1, 4 costs 2); an old sheet
+// that has none counts 3 and asks for it
 function robOf(c) {
   return ROB.includes(+c.rob) ? +c.rob : 3;
 }
@@ -482,6 +483,8 @@ function charV2(c) {
   c.voieM = best ? FAM[best].c : (c.cells.F_phy || 0) > (c.cells.P_phy || 0) ? 'F_phy' : 'P_phy';
   c.voieS = 'P_men';
   if (c.used) c.used.hp = 0;
+  // an old sheet never chose its Toughness: it spent its points on the cells already, so it is asked again
+  delete c.rob;
   delete c.st;
   delete c.dv;
   c.rv = RV;
@@ -494,6 +497,7 @@ const blankC = () => ({
   name: '',
   people: '',
   xp: 150,
+  rob: 2,
   cells: Object.fromEntries(CELLS.map(k => [k, 0])),
   mai: 1,
   voieS: 'P_men',
@@ -945,11 +949,13 @@ function renderSheet() {
       : '');
   const hd = lang === 'fr' ? T.fr.dmH : T.en.dm,
     cap = cellCap(),
-    sum = CELLS.reduce((s2, k) => s2 + (C.cells[k] || 0), 0),
+    // Toughness is paid from the same points (Fred, 12 December): 2 free, 3 costs 1, 4 costs 2
+    robCost = D.robSet ? D.rob - 2 : 0,
+    sum = CELLS.reduce((s2, k) => s2 + (C.cells[k] || 0), 0) + robCost,
     cellSel = (id, v, label) =>
       `<label><span>${label}</span><select id="${id}">${CELLS.map(k => opt(k, cellName(k), k === v)).join('')}</select></label>`;
   $('c_mx').innerHTML =
-    `<p class="small">${L2(`Nine abilities, one per cell. 5 points to share at creation, then +1 each time a level is spent on an ability. Proposal: at most +${cap} in this tier (+3 Novice and Adept, +4 Master and Legend, +5 Myth).`, `Neuf caractéristiques, une par case. 5 points à répartir à la création, puis +1 chaque fois qu'un niveau est pris en caractéristique. Proposition : +${cap} au plus à ce palier (+3 Novice et Adepte, +4 Maître et Légende, +5 Mythe).`)} ${L2('Points placed', 'Points placés')} : <b>${sum}</b>.</p><div class="mx"><span></span>${DOM.map((d, di) => `<div class="sth"><b>${esc(hd[di])}</b></div>`).join('')}` +
+    `<p class="small">${L2(`Nine abilities, one per cell. 5 points to share at creation (Toughness 3 takes 1 of them, Toughness 4 takes 2), then +1 each time a level is spent on an ability. Proposal: at most +${cap} in this tier (+3 Novice and Adept, +4 Master and Legend, +5 Myth).`, `Neuf caractéristiques, une par case. 5 points à répartir à la création (Robustesse 3 en prend 1, Robustesse 4 en prend 2), puis +1 chaque fois qu'un niveau est pris en caractéristique. Proposition : +${cap} au plus à ce palier (+3 Novice et Adepte, +4 Maître et Légende, +5 Mythe).`)} ${L2('Points placed', 'Points placés')} : <b>${sum}</b>${robCost ? ` (${L2('Toughness', 'Robustesse')} ${robCost})` : ''}.</p><div class="mx"><span></span>${DOM.map((d, di) => `<div class="sth"><b>${esc(hd[di])}</b></div>`).join('')}` +
     INT.map(
       (i, ii) =>
         `<div class="sth"><b>${esc(T[lang].it[ii])}</b></div>` +
@@ -965,11 +971,11 @@ function renderSheet() {
       ? `<p class="warn">${L2('An ability is above the proposed cap of this tier.', 'Une caractéristique dépasse le plafond proposé pour ce palier.')}</p>`
       : '') +
     `<div class="row c-build">` +
-    `<label><span>${L2('Toughness', 'Robustesse')}</span><select id="c_rob">${D.robSet ? '' : `<option value="" selected>${L2('to choose', 'à choisir')}</option>`}${ROB.map(r => opt(String(r), `${r} · ${[L2('fragile, often the mage', 'fragile, souvent le mage'), L2('hybrid', 'hybride'), L2('bruiser or tank', 'bruiseur ou tank')][r - 2]}`, D.robSet && r === D.rob)).join('')}</select></label>` +
+    `<label><span>${L2('Toughness', 'Robustesse')}</span><select id="c_rob">${D.robSet ? '' : `<option value="" selected>${L2('to choose', 'à choisir')}</option>`}${ROB.map(r => opt(String(r), `${r} · ${[L2('free', 'gratuite'), L2('1 ability point', '1 point de carac'), L2('2 ability points', '2 points de carac')][r - 2]}`, D.robSet && r === D.rob)).join('')}</select></label>` +
     `<div class="sth"><b>${L2('Mastery (damage dice)', 'Maîtrise (dés de dégâts)')}</b><div class="stp"><button type="button" data-mai="-1" aria-label="${L2('Mastery', 'Maîtrise')} −"${D.mai <= 1 ? ' disabled' : ''}>−</button><span class="sv${D.mai > D.P + 1 ? ' bad' : ''}">${D.mai}</span><button type="button" data-mai="1" aria-label="${L2('Mastery', 'Maîtrise')} +">+</button></div><small>${L2(`proposal: at most ${D.P + 1}`, `proposition : ${D.P + 1} au plus`)}</small></div>` +
     cellSel('c_voies', C.voieS, L2('Spellcasting path', "Voie d'incantation")) +
     cellSel('c_voiem', C.voieM, L2('Martial path', 'Voie martiale')) +
-    `</div><p class="small">${D.robSet ? '' : L2('How Toughness is chosen is still to be written (« à finir »): until then, the sheet counts 3. ', 'Le choix de la Robustesse est encore « à finir » : en attendant, la fiche compte 3. ')}${L2('The paths are chosen at creation: the cell used for all your spells, and the one used with your weapons.', 'Les voies se choisissent à la création : la case de tous tes sorts, et celle de tes armes.')}</p>`;
+    `</div><p class="small">${D.robSet ? '' : L2('Choose the Toughness: until then, the sheet counts 3. ', 'Choisis la Robustesse : en attendant, la fiche compte 3. ')}${L2('The paths are chosen at creation: the cell used for all your spells, and the one used with your weapons.', 'Les voies se choisissent à la création : la case de tous tes sorts, et celle de tes armes.')}</p>`;
   const tierRow = (grp, k, name, v) =>
     `<div class="tr"><div><div class="tn">${esc(name)}</div><div class="ti">${v ? `${L2('Rank', 'Rang')} ${v}` + (grp === 'sch' ? ' · ' + esc(t('sk_fx')(v)) + ' · Mana ' + MANA[v] : ` · ${t('sk_st')} ${STAM[v]}`) : '—'}</div></div>
   <div class="pips">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-${grp}="${k}" data-t="${n}" aria-pressed="${n <= v}" aria-label="${esc(name)} ${L2('rank', 'rang')} ${n}"${n > D.P && n > v ? ' class="over"' : ''}>${n}</button>`).join('')}</div></div>`;
