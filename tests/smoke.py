@@ -3020,7 +3020,10 @@ def run(chrome: str | None) -> None:
         page.evaluate("DBG(\"monSheet(SRD.find(x=>x.id==='s-adult-red-dragon'))\")")
         page.wait_for_timeout(900)
         sheet = page.locator("#sbdlg .ms").inner_text()
-        check("monster sheet in Luparis terms", "Tier 5" in sheet and ("tiles" in sheet or "cases" in sheet), sheet[:80])
+        # rules v2 (WEB-001, proposal): level = 1.5 × CR (17 → 26, Myth), a legendary creature is a boss
+        check("monster sheet in Luparis terms (rules v2)",
+              ("Myth" in sheet or "Mythe" in sheet) and ("level 26" in sheet or "niveau 26" in sheet)
+              and "boss" in sheet, sheet[:80])
         check("dragons are chaotic neutral", "chaotic neutral" in sheet or "chaotique neutre" in sheet)
         page.evaluate("document.getElementById('sbdlg').close()")
 
@@ -3031,9 +3034,8 @@ def run(chrome: str | None) -> None:
         check(
             "banshee innate spell attack follows the rule",
             ("Spectral touch" in banshee or "Toucher spectral" in banshee)
-            and "2d8" in banshee
-            and "2d8+2" not in banshee  # WEB-R-001: damage = dice + Mental Power (+0), no longer + Tier
-            and ("DC 11" in banshee or "DD 11" in banshee),
+            and "3d6+3" in banshee  # rules v2: the D&D dice + the tier's value (Novice +3)
+            and ("DC 12" in banshee or "DD 12" in banshee),  # 8 + best value (Social +3) + tier 1
             banshee[:140],
         )
         page.evaluate("document.getElementById('sbdlg').close()")
@@ -3048,15 +3050,60 @@ def run(chrome: str | None) -> None:
             ("school magic" in lich or "magie des écoles" in lich) and "mana" in lich,
             lich[:140],
         )
-        # Mental Power of the lich's six-stat matrix (row Power +1, column Mental +3)
-        check("lich basic strike is d20 + Mental Power", "d20 +4" in lich, lich[:140])
-        check("monster sheet shows the six stats", "power +1" in lich or "puissance +1" in lich, lich[:200])
+        # rules v2 (proposal): a Myth boss hits with +6 (+5 for the tier, +1 for a boss), school strikes too
+        check("lich basic strike is d20 + the tier's value", "d20 +6" in lich, lich[:140])
+        check("monster sheet shows the three values and the power DC",
+              ("physical" in lich or "physique" in lich) and ("power dc" in lich or "dd des pouvoirs" in lich), lich[:200])
         page.click("#sbdlg .msmagic summary")  # expand a school so its buttons are clickable
         before = D("RL.length")
         page.click("#sbdlg .msmagic button[data-mode='atk']")
         page.wait_for_timeout(300)
         check("a school strike can be rolled", D("RL.length") > before)
         page.evaluate("document.getElementById('sbdlg').close()")
+
+        # WEB-001 bestiary on rules v2 (proposal): the site's conv() and tools/monster_v2.py give the same numbers
+        v2 = json.loads(D("""srdLuparis().then(() => {
+            let n = 0;
+            const bad = [];
+            for (const m of SRD.concat(MON.filter(x => x.id === 'd22'))) {
+              const LU = SRDL[srdKey(m)];
+              if (!LU) continue;
+              n++;
+              const v = conv(m);
+              for (const k of ['lv', 'pal', 'role', 'arm', 'esq', 'att', 'pa']) if (v[k] !== LU[k]) bad.push(m.id + ' ' + k + ' ' + v[k] + '/' + LU[k]);
+              if (v.rea !== LU.nrea) bad.push(m.id + ' rea');
+            }
+            return JSON.stringify({ n, bad: bad.slice(0, 5) });
+          })"""))
+        check("bestiary v2: the site and the converter agree on every SRD monster", v2["n"] > 300 and not v2["bad"], str(v2))
+        check("bestiary v2: the table shows Evasion, armour per die and HP",
+              D("""(() => { const v = conv(SRD.find(x => x.id === 's-goblin')); return v.lv === 1 && v.pal === 1 && v.esq === 13 && v.arm === 1 && v.att === 3 && v.pv === 7 && v.pa === 2; })()""")
+              and "1d6+3" in D("noT(SRD.find(x => x.id === 's-goblin'))"))
+        check("bestiary v2: the GM's armour and role win over the automatic ones",
+              D("""(() => { const g = { ...SRD.find(x => x.id === 's-goblin'), arm: 3, role: 'b' }, v = conv(g); return v.arm === 3 && v.role === 'b' && v.esq === 14 && v.att === 4 && v.pa === 4 && v.rea === 2; })()"""))
+        # a monster token saved before rules v2 (Major, boxes) gets Evasion, armour and HP, the share of wounds kept
+        mig = json.loads(D("""(() => {
+            const m = MON.find(x => conv(x).pv >= 20), v = conv(m),
+              k = { id: 'mg1', mid: m.id, t: 'foe', esq: 1, maj: 5, sev: 9, hp: 1, hpMax: 2 };
+            tokV2(k);
+            return JSON.stringify({ ok: !('maj' in k) && !('sev' in k) && k.hpMax === v.pv && k.hp === Math.round(v.pv / 2) && k.esq === v.esq && k.arm === v.arm, k });
+          })()"""))
+        check("bestiary v2: an old monster token migrates (thresholds and boxes → HP)", mig["ok"], str(mig))
+        check("bestiary v2: applyState migrates the tokens of a loaded map", "tokensV2()" in D("applyState.toString()"))
+        # the token panel takes or gives several HP per click (monsters have dozens of HP)
+        hp5 = json.loads(D("""(() => {
+            const m = MON.find(x => conv(x).pv >= 20), v = conv(m);
+            tokens.push({ id: 'hp5', mid: m.id, x: 3, y: 3, sz: 'M', t: 'foe', ab: 'H', n: 'H1', ty: m.type, nm: m.n, num: 1, esq: v.esq, arm: v.arm, hp: v.pv, hpMax: v.pv, init: 0 });
+            uiSet({ selTok: 'hp5' }); renderTok();
+            const P = document.getElementById('tk_panel'), amt = P.querySelector('#tk_amt');
+            amt.value = '5'; amt.dispatchEvent(new Event('input', { bubbles: true }));
+            P.querySelector('[data-tkhp="-1"]').click();
+            const k = tokens.find(x => x.id === 'hp5'),
+              out = { hp: k.hp, max: k.hpMax, arm: document.getElementById('tk_panel').textContent.includes(L2('Armor per die', 'Armure par dé')) };
+            tokens.splice(tokens.indexOf(k), 1); TKAMT = 1; uiSet({ selTok: null }); renderTok();
+            return JSON.stringify(out);
+          })()"""))
+        check("token panel: − takes the chosen number of HP and armour per die shows", hp5["hp"] == hp5["max"] - 5 and hp5["arm"], str(hp5))
 
         # backup round trip
         page.click('nav [data-v="multijoueur"]')

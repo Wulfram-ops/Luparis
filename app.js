@@ -306,6 +306,7 @@ function applyState(d) {
   mapSet({ N: n, H: decG(d.H, 1), F: grid(d.F) ? decG(d.F, 0) : blank(n) });
   if (d.scene) mapSet({ scene: d.scene });
   mapSet({ tokens: Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [] });
+  tokensV2(); // monster tokens saved with thresholds and boxes get rules v2 (25-bestiary.js)
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';
@@ -2454,7 +2455,7 @@ function hoverInfo() {
         (tk && tk.nm && tk.st
           ? `${tr(tk.nm)} ${tk.num || ''} · ${tk.st === 'd' ? L2('down', 'à terre') : tk.st === 'b' ? L2('wounded', 'blessé') : L2('unhurt', 'indemne')}`
           : tk && tk.nm
-            ? `${tr(tk.nm)} ${tk.num || ''} · ${t('esq')} ${tk.esq} · ${t('thr')} ${tk.maj} · ${t('box')} ${tk.hp}/${tk.hpMax}`
+            ? `${tr(tk.nm)} ${tk.num || ''} · ${t('esq')} ${tk.esq}${tk.arm != null ? ` · ${t('thr')} ${tk.arm}` : ''} · ${t('box')} ${tk.hp}/${tk.hpMax}`
             : `${tr(b.n)} · ${t('tile')} ${hover.x + 1}, ${hover.y + 1} — ${label(H[hover.x][hover.y], F[hover.x][hover.y])}${H[hover.x][hover.y] > 0 ? ' · ' + tr(ELEV[H[hover.x][hover.y]]) : ''}${objAt(hover.x, hover.y) >= 0 ? ' · ' + objName(OBJS[objAt(hover.x, hover.y)]) : ''}${envOf(hover.x + ',' + hover.y) ? ` · ${tr(ENVT[envOf(hover.x + ',' + hover.y).k].n)} : ${envRule(envOf(hover.x + ',' + hover.y))}` : ''}`);
   } else
     info.textContent =
@@ -5315,9 +5316,9 @@ function apply(c, inv) {
       nm: m.n,
       num: nb,
       esq: v.esq,
-      maj: v.maj,
-      hp: v.cases,
-      hpMax: v.cases,
+      arm: v.arm,
+      hp: v.pv,
+      hpMax: v.pv,
       init: +m.init || 0,
     });
   }
@@ -7557,13 +7558,47 @@ function monSz(m) {
   return SZK.includes(m.sz) ? m.sz : DEFSZ[Array.isArray(m.n) ? m.n[0] : m.n] || 'M';
 }
 const fpNum = f => (f.includes('/') ? 1 / +f.split('/')[1] : +f);
-function conv(m) {
-  const f = fpNum(m.fp),
-    maj = Math.round(7 + f);
-  // two thresholds only (Fred, 9 December): monsters have no armor value, so Minor 0 and Major
-  return { esq: +m.ca, maj, cases: Math.max(1, Math.round(m.pv / (4 + f))) };
+// Monsters on rules v2 (WEB-001, Fred 10-12 December 2026). Every number here is the PROPOSAL of the rules book,
+// chapter 10: Fred left the balance of monsters and defences « à finir ». Same numbers in tools/monster_v2.py
+// (srd-monsters.json, srd-luparis.json); tests/smoke.py checks that both agree.
+const MON2 = {
+  hit: [3, 3, 4, 4, 5], // to hit of a normal monster, by tier (+1 for a mini-boss or a boss), added to its damage
+  esq: [13, 14, 16, 17, 19], // Evasion of a normal monster, by tier
+  ratio: [1, 0.75, 0.5, 0.5, 0.5], // breaths, spells and healing: D&D dice × this
+  pa: { n: 2, m: 3, b: 4 },
+  rea: { n: 1, m: 1, b: 2 },
+};
+const MROLES = ['n', 'm', 'b'];
+// role: the GM's choice, else boss for a creature with legendary actions (its note says so), else normal
+function monRole(m) {
+  return MROLES.includes(m.role) ? m.role : /Legendary\.|Légendaire\./.test((m.noen || '') + (m.no || '')) ? 'b' : 'n';
 }
-const monTier = f => Math.max(1, Math.min(5, Math.round(1 + f / 4.5)));
+const monLv = f => Math.max(1, Math.min(30, Math.round(1.5 * f)));
+const monPal = lv => Math.ceil(lv / 6);
+// armour per damage die: the GM's number, else D&D AC − 10 − Dex (init holds the Dex modifier): 0-2 none, 3-5 one, 6+ two
+function monArm(m) {
+  if (Number.isInteger(m.arm) && m.arm >= 0 && m.arm <= 3) return m.arm;
+  const x = (+m.ca || 10) - 10 - (+m.init || 0);
+  return x <= 2 ? 0 : x <= 5 ? 1 : 2;
+}
+function conv(m) {
+  const lv = monLv(fpNum(String(m.fp || '1'))),
+    pal = monPal(lv),
+    role = monRole(m),
+    arm = monArm(m);
+  return {
+    lv,
+    pal,
+    role,
+    arm,
+    esq: MON2.esq[pal - 1] + (role === 'n' ? 0 : role === 'm' ? 1 : arm >= 2 ? 1 : 3),
+    att: MON2.hit[pal - 1] + (role === 'n' ? 0 : 1),
+    pv: Math.max(1, Math.round(+m.pv || 1)),
+    pa: MON2.pa[role],
+    rea: MON2.rea[role],
+  };
+}
+const roleName = r => ({ n: L2('normal', 'normal'), m: L2('mini-boss', 'mini-boss'), b: L2('boss', 'boss') })[r] || '';
 function abbr(n) {
   n = String(n);
   const w = n
@@ -7629,6 +7664,27 @@ const DEF = [
   ][i],
 }));
 let MON;
+// A monster token saved before rules v2 (Major threshold, Vitality boxes) gets the v2 numbers of its monster:
+// Evasion, armour per die and hit points, the share of boxes lost kept as a share of hit points.
+// Called by applyState (05-state.js), which can run before this file: MON is then not ready yet and it waits.
+function tokV2(k) {
+  if (!k || !k.mid || !('maj' in k)) return;
+  const m = MON.find(x => x.id === k.mid);
+  delete k.maj;
+  delete k.sev;
+  if (!m) return;
+  const v = conv(m),
+    share = k.hpMax > 0 ? Math.max(0, Math.min(1, (+k.hp || 0) / k.hpMax)) : 1;
+  Object.assign(k, { esq: v.esq, arm: v.arm, hpMax: v.pv, hp: Math.round(v.pv * share) });
+}
+function tokensV2() {
+  try {
+    if (!MON) return;
+  } catch (e) {
+    return;
+  }
+  for (const k of tokens) tokV2(k);
+}
 // monsters the GM chose to show in the players' bestiary
 const REV = new Set(lsGet('luparis-best-rev', []) || []);
 function revToggle(id) {
@@ -7692,6 +7748,7 @@ function loadMon() {
   return DEF.map(m => ({ ...m, hab: [...m.hab] }));
 }
 MON = loadMon();
+tokensV2();
 let SRD = [];
 function mergeSrd(force) {
   if (!SRD.length) return 0;
@@ -7712,6 +7769,21 @@ function mergeSrd(force) {
   }
   return n;
 }
+// rules v2 (12 December): the SRD copies kept in the browser get the new notes (attacks in v2 terms) once.
+// A monster the GM edited (it has its own attack list) keeps its text.
+function srdRefresh() {
+  let n = 0;
+  for (const d of MON) {
+    if ('atk' in d) continue;
+    const en = Array.isArray(d.n) ? d.n[0] : d.n,
+      x = SRD.find(s => s.id === d.id || s.n[0] === en);
+    if (!x) continue;
+    d.no = x.no;
+    d.noen = x.noen;
+    n++;
+  }
+  return n;
+}
 fetch('srd-monsters.json')
   .then(r => (r.ok ? r.json() : []))
   .then(d => {
@@ -7721,10 +7793,12 @@ fetch('srd-monsters.json')
     try {
       done = localStorage.getItem('luparis-srd');
     } catch (e) {}
-    if (done !== '1') {
-      mergeSrd();
+    if (done !== '2') {
+      // '1' = merged before rules v2: the copies get the new notes once; otherwise a first merge
+      if (done === '1') srdRefresh();
+      else mergeSrd();
       try {
-        localStorage.setItem('luparis-srd', '1');
+        localStorage.setItem('luparis-srd', '2');
       } catch (e) {}
       saveMon();
     }
@@ -7804,7 +7878,7 @@ function renderB() {
   $('bt').tBodies[0].innerHTML = L.length
     ? L.map(m => {
         const v = conv(m);
-        return `<tr><td><b>${esc(nm(m))}</b>${noT(m) ? `<div class="small">${esc(noT(m))}</div>` : ''}</td><td>${esc(tyName(m.type))}<div class="small">${esc(t('szn')[monSz(m)] || '')}</div></td><td class="r">${esc(m.fp)}</td><td>${m.hab.map(h => (B[h] ? `<span class="tag">${esc(tr(B[h].n))}</span>` : '')).join('')}</td><td class="r">${v.esq}</td><td class="r">${v.maj}</td><td class="r">${v.cases} <span class="small">(${esc(m.pv)} ${t('hp')})</span></td><td class="r"><div class="acts"><button class="go" data-place="${esc(m.id)}">${t('place')}</button><button data-sheet="${esc(m.id)}">${L2('Sheet', 'Fiche')}</button><button data-rev="${esc(m.id)}" class="ico${REV.has(m.id) ? ' on' : ''}" title="${REV.has(m.id) ? L2("Shown in the players' bestiary", 'Montré dans le bestiaire des joueurs') : L2("Show in the players' bestiary", 'Montrer dans le bestiaire des joueurs')}" aria-label="${L2('Show to players', 'Montrer aux joueurs')}" aria-pressed="${REV.has(m.id)}">👁</button><button data-edit="${esc(m.id)}" class="ico" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">✎</button><button data-del="${esc(m.id)}" class="ico" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">🗑</button></div></td></tr>`;
+        return `<tr><td><b>${esc(nm(m))}</b>${noT(m) ? `<div class="small">${esc(noT(m))}</div>` : ''}</td><td>${esc(tyName(m.type))}<div class="small">${esc(t('szn')[monSz(m)] || '')}</div></td><td class="r">${esc(m.fp)}<div class="small" title="${esc(L2('Level and tier (rules v2, proposal)', 'Niveau et palier (règles v2, proposition)'))}">${L2('lv', 'niv.')} ${v.lv} · ${esc(tr(TIERS[v.pal - 1]))}${v.role !== 'n' ? ' · ' + esc(roleName(v.role)) : ''}</div></td><td>${m.hab.map(h => (B[h] ? `<span class="tag">${esc(tr(B[h].n))}</span>` : '')).join('')}</td><td class="r">${v.esq}</td><td class="r">${v.arm}</td><td class="r">${v.pv}</td><td class="r"><div class="acts"><button class="go" data-place="${esc(m.id)}">${t('place')}</button><button data-sheet="${esc(m.id)}">${L2('Sheet', 'Fiche')}</button><button data-rev="${esc(m.id)}" class="ico${REV.has(m.id) ? ' on' : ''}" title="${REV.has(m.id) ? L2("Shown in the players' bestiary", 'Montré dans le bestiaire des joueurs') : L2("Show in the players' bestiary", 'Montrer dans le bestiaire des joueurs')}" aria-label="${L2('Show to players', 'Montrer aux joueurs')}" aria-pressed="${REV.has(m.id)}">👁</button><button data-edit="${esc(m.id)}" class="ico" title="${esc(t('edit'))}" aria-label="${esc(t('edit'))}">✎</button><button data-del="${esc(m.id)}" class="ico" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">🗑</button></div></td></tr>`;
       }).join('')
     : `<tr><td colspan="8" class="empty">${t('none')}</td></tr>`;
 }
@@ -7834,6 +7908,8 @@ $('bt').addEventListener('click', e => {
     $('mfp').value = m.fp;
     $('msz').value = monSz(m);
     $('mca').value = m.ca;
+    $('marm').value = Number.isInteger(m.arm) ? String(m.arm) : '';
+    $('mrole').value = MROLES.includes(m.role) ? m.role : '';
     $('mpv').value = m.pv;
     $('min').value = m.init || 0;
     $('mno').value = noT(m);
@@ -7863,14 +7939,37 @@ $('bt').addEventListener('click', e => {
     }
   }
 });
-function prev() {
-  const v = conv({ fp: $('mfp').value, ca: +$('mca').value || 0, pv: +$('mpv').value || 1 });
-  $('mprev').textContent = t('prev')(v);
+// the form's armour and role: empty = automatic (armour from the D&D AC and Dex, role boss for a legendary creature)
+function fillArmRole() {
+  const a = $('marm').value,
+    r = $('mrole').value;
+  $('marm').innerHTML =
+    opt('', L2('auto (from AC)', 'auto (depuis la CA)'), a === '') +
+    [0, 1, 2, 3].map(n => opt(String(n), String(n), a === String(n))).join('');
+  $('mrole').innerHTML = opt('', L2('auto', 'auto'), r === '') + MROLES.map(k => opt(k, roleName(k), r === k)).join('');
 }
-for (const id of ['mfp', 'mca', 'mpv']) $(id).addEventListener('input', prev);
+fillArmRole();
+function formMon() {
+  const old = MON.find(x => x.id === $('mid').value);
+  return {
+    fp: $('mfp').value,
+    ca: +$('mca').value || 0,
+    pv: +$('mpv').value || 1,
+    init: +$('min').value || 0,
+    arm: $('marm').value === '' ? undefined : +$('marm').value,
+    role: $('mrole').value || undefined,
+    noen: old && !$('mrole').value ? old.noen : '',
+    no: old && !$('mrole').value ? old.no : '',
+  };
+}
+function prev() {
+  $('mprev').textContent = t('prev')(conv(formMon()));
+}
+for (const id of ['mfp', 'mca', 'mpv', 'min', 'marm', 'mrole']) $(id).addEventListener('input', prev);
 function resetForm() {
   $('mf').reset();
   fillSz();
+  fillArmRole();
   atkFill([]);
   $('mid').value = '';
   $('addsum').textContent = t('add');
@@ -7878,7 +7977,7 @@ function resetForm() {
 }
 $('mcancel').onclick = resetForm;
 function atkRow(a) {
-  a = a || { n: '', k: 1, ab: 4, nd: 1, dd: 8, mod: 2 };
+  a = a || { n: '', k: 1, ab: 3, nd: 1, dd: 8, mod: 3 }; // rules v2: a Novice's value, to hit and on the damage
   const sel = (cls, vals, v, fmt) =>
       `<select class="${cls}" aria-label="${cls}">${vals.map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${fmt(x)}</option>`).join('')}</select>`,
     rg = (a2, b2) => Array.from({ length: b2 - a2 + 1 }, (_, i) => a2 + i);
@@ -7928,6 +8027,8 @@ $('mf').addEventListener('submit', e => {
     ca: +$('mca').value,
     pv: +$('mpv').value,
     init: Math.max(-5, Math.min(15, +$('min').value || 0)),
+    arm: $('marm').value === '' ? undefined : Math.max(0, Math.min(3, +$('marm').value | 0)),
+    role: MROLES.includes($('mrole').value) ? $('mrole').value : undefined,
     hab: [...$('mhab').querySelectorAll('input:checked')].map(c => c.value),
     no: $('mno').value.trim(),
     atk: atkRead(),
@@ -7971,6 +8072,8 @@ $('impb').onclick = () => {
         ca: +m.ca || 10,
         pv: +m.pv || 1,
         init: Math.max(-5, Math.min(15, +m.init || 0)),
+        ...(Number.isInteger(m.arm) && m.arm >= 0 && m.arm <= 3 ? { arm: m.arm } : {}),
+        ...(MROLES.includes(m.role) ? { role: m.role } : {}),
         hab: Array.isArray(m.hab) ? m.hab.filter(h => B[h]) : [],
         no: String(m.no || ''),
       }));
@@ -11782,7 +11885,7 @@ function cleanMon(v) {
     x = Math.round(+x);
     return isFinite(x) ? Math.max(a, Math.min(b, x)) : d;
   };
-  return {
+  const m = {
     id: 'u' + Date.now().toString(36),
     n: String(v.n).slice(0, 60),
     type: TY[v.type] ? v.type : 'humanoid',
@@ -11813,13 +11916,18 @@ function cleanMon(v) {
       )
       .filter(a => a && a.n),
   };
+  if (v.role === 'b' || v.role === 'm') m.role = v.role;
+  // rules v2 (proposal): to hit = the tier's value, added to the damage; the dice stay the model's
+  const att = conv(m).att;
+  for (const a of m.atk) a.ab = a.mod = att;
+  return m;
 }
 function showCand() {
   const m = aiCand,
     v = conv(m);
   $('ai_msg').textContent = '';
   $('ai_out').innerHTML =
-    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
+    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('prev')(v)} · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
 }
 $('ai_go').onclick = async () => {
   const q = $('ai_q').value.trim();
@@ -11841,9 +11949,10 @@ Return ONLY a JSON object with these keys:
 "hab": array with zero or more of ${JSON.stringify(ORDER.filter(k => k !== 'gen'))},
 "atk": array of its attacks, each {"n": name, "k": attacks per turn with it, "ab": attack bonus, "nd": number of damage dice, "dd": die size (4, 6, 8, 10 or 12), "mod": damage modifier},
 "desc": 2 or 3 sentences describing its look, behavior and lore, for the game master to read aloud,
-"tr": array of its special abilities as ["Name", "what it does, in Luparis terms (thresholds, boxes, Mastery, D&D conditions, DCs)"], 0 to 5 entries,
+"role": "n" (normal), "m" (mini-boss) or "b" (boss, a creature with legendary actions),
+"tr": array of its special abilities as ["Name", "what it does, in Luparis terms (hit points, damage dice, D&D conditions, DCs)"], 0 to 5 entries,
 "no": short tactics note under 300 characters (not the attacks).
-Luparis attacks: Mastery Tier 1 to 5 (Tier = 1 + CR ÷ 4.5, rounded, between 1 and 5); attack bonus = modifier only (no proficiency, no Tier); save DC = 8 + modifier + Tier; damage = Tier × weapon die + the attack modifier (the same cell); weapon die d6 one-handed, d8 versatile in one hand, d10 versatile in two hands, d12 two-handed. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
+Luparis monsters (rules v2, a proposal still being balanced): level = 1.5 × CR (1 to 30), tier = level ÷ 6 rounded up (1 Novice to 5 Myth); hit points and weapon dice as in D&D; attack bonus = +3, +3, +4, +4, +5 by tier (+1 for a mini-boss or a boss), and that same value is added to the damage; save DC = 8 + that value + tier; breaths, spells and healing: the D&D dice at tier 1, ¾ of them at tier 2, half from tier 3. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
 Game master's description, between the markers: <<<${q}>>>`;
   if (AIC.p === 'copy') {
     aiLast = prompt;
@@ -12666,6 +12775,8 @@ function handClick(e) {
 document.getElementById('hand').addEventListener('click', handClick);
 
 const TKCRIT = {};
+// hit points taken or given per click of − / + in the token panel (rules v2: monsters have dozens of HP)
+let TKAMT = 1;
 function parseAtk(txt) {
   const out = [],
     body = txt.replace(/^[^:]*?(Attacks?|Attaques?)\s*:\s*/i, '');
@@ -12705,8 +12816,8 @@ function renderTokBase() {
   if (!k.hpMax && !ch) {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
-    h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
-  <div class="trk"><div><b>${ch ? t('sk_hp') : t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
+    h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : k.arm != null ? st(L2('Armor per die', 'Armure par dé'), k.arm) : ''}${st('Init', sgn(+k.init || 0))}</div>
+  <div class="trk"><div><b>${t('sk_hp')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_hp')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_hp')} +">+</button><input type="number" id="tk_amt" class="tkamt" min="1" max="999" value="${TKAMT}" title="${L2('Hit points per click', 'PV par clic')}" aria-label="${L2('Hit points per click', 'PV par clic')}"></div></div>`;
     if (ch) {
       const D = derived(ch),
         cl = condLine(ch);
@@ -12737,12 +12848,13 @@ function renderTokBase() {
     let MA;
     if (LU && LU.atk && LU.atk.length) {
       // converted Luparis block: the panel shows its attacks, not the raw SRD line (the full sheet keeps it)
+      const att = conv(m).att; // rules v2: the tier's value, to hit and on the damage (follows the GM's role)
       MA = LU.atk.map(a => ({
         n: Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
-        ab: a.ab,
+        ab: att,
         nd: a.nd,
         dd: a.dd,
-        mod: a.mod || 0,
+        mod: a.nd ? att : 0,
         plus: a.plus ? (Array.isArray(a.plus) ? a.plus[lang === 'fr' ? 1 : 0] : a.plus) : '',
       }));
     } else {
@@ -12784,8 +12896,10 @@ $('tk_panel').addEventListener('click', e => {
   if (b.dataset.ma != null) {
     const m = k.mid ? MON.find(x => x.id === k.mid) : null,
       LU = m && SRDL ? SRDL[srdKey(m)] : null,
-      conv = !!(LU && LU.atk && LU.atk.length),
-      a = (conv ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma];
+      isLu = !!(LU && LU.atk && LU.atk.length),
+      a0 = (isLu ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma],
+      att = isLu ? conv(m).att : 0,
+      a = a0 && isLu ? { ...a0, ab: att, mod: a0.nd ? att : 0 } : a0;
     if (!a) return;
     const n0 = Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
       nm = (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) + ' · ' + n0,
@@ -12815,7 +12929,7 @@ $('tk_panel').addEventListener('click', e => {
     renderTok();
     return;
   }
-  if (b.dataset.tkhp) tokHp(k, +b.dataset.tkhp);
+  if (b.dataset.tkhp) tokHp(k, +b.dataset.tkhp * TKAMT);
   else if (b.dataset.tkres) {
     const ch = CH.list.find(c => c.id === k.cid);
     if (ch) {
@@ -12853,6 +12967,9 @@ $('tk_panel').addEventListener('click', e => {
     draw();
     renderTok();
   }
+});
+$('tk_panel').addEventListener('input', e => {
+  if (e.target.id === 'tk_amt') TKAMT = Math.max(1, Math.min(999, Math.round(+e.target.value) || 1));
 });
 $('tk_panel').addEventListener('change', e => {
   if (!e.target.dataset || !e.target.dataset.tkimg || !e.target.files[0]) return;
@@ -15036,7 +15153,7 @@ function applyLangBase() {
   document.title = 'Luparis';
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
   if (typeof fillScenes === 'function') fillScenes();
-  if (typeof fillSz === 'function') fillSz();
+  if (typeof fillSz === 'function') (fillSz(), fillArmRole());
   if (typeof fillEnv === 'function') fillEnv();
   if (typeof fillSurf === 'function') fillSurf();
   if (typeof fillObj === 'function') fillObj();
@@ -15464,19 +15581,19 @@ function srdKey(m) {
 let SBA = [],
   SBRP = null;
 function monBlockHTML(m, D, tk, LU) {
+  // rules v2 (WEB-001, proposal: Fred left the balance of monsters « à finir »): conv() in 25-bestiary.js
   const v = conv(m),
     P = x => (Array.isArray(x) ? x[lang === 'fr' ? 1 : 0] : x || ''),
-    f = fpNum(m.fp),
-    T = monTier(f),
-    key = tk ? tk.id : m.id;
+    T = v.pal;
   SBA =
     LU && LU.atk && LU.atk.length
       ? LU.atk.map(a => ({
           n: P(a.n),
-          ab: a.ab,
+          // every converted attack hits with the tier's value and adds it to the damage (the GM may change the role)
+          ab: v.att,
           nd: a.nd,
           dd: a.dd,
-          mod: a.mod,
+          mod: a.nd ? v.att : 0,
           ty: P(a.ty),
           how: P(a.how),
           plus: a.plus ? P(a.plus) : '',
@@ -15498,20 +15615,14 @@ function monBlockHTML(m, D, tk, LU) {
             .map((x, i) => {
               const rc = x[4] && x[4].rc;
               let ctl = '';
-              if (rc) {
-                // recharge chosen at the table: N turns of recharge = N × Tier dice
+              if (rc && rc.n) {
+                // rules v2 (proposal): the D&D dice × the tier's ratio, and the D&D recharge (d6) between uses
                 const id = sec + i,
-                  cd = tk && tk.cd ? +tk.cd[id] || 0 : 0;
+                  wait = !!(tk && tk.cd && tk.cd[id]);
                 ctl =
-                  `<div class="msrc">` +
-                  [1, 2, 3]
-                    .map(
-                      n =>
-                        `<button type="button" data-sbrc="${id}" data-n="${n}" data-t="${rc.t}" data-d="${rc.d}" data-ty="${esc(P(rc.ty))}" data-nm="${esc(P([x[0], x[1]]).replace(/\s*\(.*$/, ''))}">${n === 1 ? L2('every turn', 'chaque tour') : n + ' ' + L2('turns', 'tours')} · ${rc.t * n}d${rc.d}</button>`,
-                    )
-                    .join('') +
-                  (tk
-                    ? `<span class="msrcs${cd ? ' wait' : ''}">${cd ? L2(`recharging: ${cd} turn${cd > 1 ? 's' : ''}`, `en recharge : ${cd} tour${cd > 1 ? 's' : ''}`) : L2('ready', 'prêt')}</span>`
+                  `<div class="msrc"><button type="button" data-sbrc="${id}" data-n="${rc.n}" data-d="${rc.d}" data-r="${rc.r || 0}" data-ty="${esc(P(rc.ty))}" data-nm="${esc(P([x[0], x[1]]).replace(/\s*\(.*$/, ''))}">${rc.n}d${rc.d} ${esc(P(rc.ty))}</button>` +
+                  (tk && rc.r
+                    ? `<button type="button" data-sbrr="${id}" data-r="${rc.r}" data-nm="${esc(P([x[0], x[1]]).replace(/\s*\(.*$/, ''))}">${L2('Recharge', 'Recharge')} d6 ≥ ${rc.r}</button><span class="msrcs${wait ? ' wait' : ''}">${wait ? L2('recharging', 'en recharge') : L2('ready', 'prêt')}</span>`
                     : '') +
                   `</div>`;
               }
@@ -15520,29 +15631,18 @@ function monBlockHTML(m, D, tk, LU) {
             .join('')
         : '';
   const sub = [tr(SZN2[monSz(m)] || ['', '']) + ' ' + tyName(m.type), LU ? P(LU.al) : ''].filter(Boolean).join(' · ');
-  let h = `<div class="ms"><div class="mshd"><h2>${esc(tr(m.n))}${tk && tk.num ? ' ' + tk.num : ''}</h2><span class="mst">Tier ${T} · ${L2('CR', 'FP')} ${esc(m.fp)}</span></div>
+  let h = `<div class="ms"><div class="mshd"><h2>${esc(tr(m.n))}${tk && tk.num ? ' ' + tk.num : ''}</h2><span class="mst">${esc(tr(TIERS[T - 1]))} · ${L2('level', 'niveau')} ${v.lv} · ${L2('CR', 'FP')} ${esc(m.fp)}${v.role !== 'n' ? ' · ' + esc(roleName(v.role)) : ''}</span></div>
  <p class="mss">${esc(sub)}</p>
- <div class="msk">${stat(L2('Evasion', 'Esquive'), v.esq)}${stat(L2('Major', 'Majeur'), v.maj)}${stat(L2('Boxes', 'Cases'), tk ? tk.hp + ' / ' + tk.hpMax : v.cases)}${stat(L2('Mastery', 'Maîtrise'), sgn(T))}${stat('Init', sgn(+m.init || 0))}</div>`;
-  if (LU && LU.mx) {
-    // six stats like the players (row + column = cell); older blocks without them show the cells only
-    const st6 = Array.isArray(LU.st) && LU.st.length === 6 ? LU.st : null,
-      I = [L2('Power', 'Puissance'), 'Finesse', L2('Resilience', 'Résistance')],
-      Dm = [
-        [L2('Physical', 'Physique'), 'phy'],
-        [L2('Mental', 'Mental'), 'men'],
-        [L2('Social', 'Social'), 'soc'],
-      ];
+ <div class="msk">${stat(L2('Evasion', 'Esquive'), v.esq)}${stat(L2('Armour / die', 'Armure / dé'), v.arm)}${stat(L2('HP', 'PV'), tk ? tk.hp + ' / ' + tk.hpMax : v.pv)}${stat(L2('To hit', 'Toucher'), sgn(v.att))}${stat(L2('AP', 'PA'), v.pa + (v.rea > 1 ? ` <small>· ${v.rea} ${L2('reac.', 'réac.')}</small>` : ''))}${stat('Init', sgn(+m.init || 0))}</div>
+ <p class="msn"><span class="st prop">${L2('proposal', 'proposition')}</span> ${L2('Rules v2: level = 1.5 × CR, Evasion and to hit by tier, armour from the D&D AC − 10 − Dex, HP and weapon dice as in D&D + the to-hit value; breaths and spells × 1, ¾ or ½ of the D&D dice by tier. Monster balance is still to finish.', 'Règles v2 : niveau = 1,5 × FP, Esquive et toucher selon le palier, armure depuis la CA de D&D − 10 − Dex, PV et dés d’arme de D&D + la valeur du toucher ; souffles et sorts × 1, ¾ ou ½ des dés de D&D selon le palier. L’équilibrage des monstres reste à finir.')}</p>`;
+  if (LU && Array.isArray(LU.v) && LU.v.length === 3) {
+    // three values like Fred's one-line monster (11 December): attack, save and check = d20 + the value that fits
+    const Dm = [L2('Physical', 'Physique'), L2('Mental', 'Mental'), L2('Social', 'Social')];
     h +=
-      `<table class="msm"><thead><tr><th></th>${Dm.map(([n, k]) => `<th${(LU.sv || []).includes(k) ? ` class="sv" title="${L2('Mastered saving throws', 'Sauvegardes maîtrisées')}"` : ''}>${n}${st6 ? ` <small>${sgn(st6[3 + Dm.findIndex(d => d[1] === k)])}</small>` : ''}</th>`).join('')}</tr></thead><tbody>` +
-      I.map(
-        (n, i) =>
-          `<tr><th>${n}${st6 ? ` <small>${sgn(st6[i])}</small>` : ''}</th>${[0, 1, 2].map(j => `<td>${sgn(LU.mx[i * 3 + j])}</td>`).join('')}</tr>`,
-      ).join('') +
-      `</tbody></table>`;
-    if (st6)
-      h += `<p class="msn">${L2('Each cell = its row + its column, as for the players.', 'Chaque case = sa ligne + sa colonne, comme pour les joueurs.')}</p>`;
-    if ((LU.sv || []).length)
-      h += `<p class="msn">${L2('● mastered saving throws: add the Mastery', '● sauvegardes maîtrisées : ajoute la Maîtrise')}</p>`;
+      `<table class="msm"><thead><tr>${Dm.map(n => `<th>${n}</th>`).join('')}<th>${L2('Power DC', 'DD des pouvoirs')}</th></tr></thead><tbody><tr>` +
+      LU.v.map(x => `<td>${sgn(x)}</td>`).join('') +
+      `<td>${8 + Math.max(...LU.v) + T}</td></tr></tbody></table>` +
+      `<p class="msn">${L2('Saves and checks: d20 + the value that fits. Power DC = 8 + best value + tier', 'Sauvegardes et tests : d20 + la valeur qui colle. DD des pouvoirs = 8 + meilleure valeur + palier')} <span class="st wip">${L2('base 8 or 10 to confirm', 'base 8 ou 10 à confirmer')}</span></p>`;
   }
   if (LU)
     h +=
@@ -15568,8 +15668,9 @@ function monBlockHTML(m, D, tk, LU) {
     const { tiers, mana, spells } = LU.magic;
     h += `<h4>${L2('School magic', 'Magie des écoles')} · ${mana} ${L2('Mana', 'Mana')}</h4>`;
     for (const [school, tier] of Object.entries(tiers)) {
-      const ab = LU.mx[1];
-      h += `<details class="msmagic"><summary><b>${tr(SCH[school])}</b> · ${L2('Tier', 'Tier')} ${tier}</summary><p>${L2('Basic strike', 'Frappe de base')} · <button type="button" data-school="${school}" data-mode="atk">d20 ${sgn(ab)}</button> <button type="button" data-school="${school}" data-mode="dmg">${tier}d8${sgn(ab)}</button> · ${L2('DC', 'DD')} ${8 + ab + tier}${school === 'afflux' ? L2(' · ignores 2 armour', ' · ignore 2 points d’armure') : ''}</p>`;
+      // rules v2 (proposal): to hit = the tier's value, damage = rank d8 + that value, DC = 8 + value + tier
+      const ab = v.att;
+      h += `<details class="msmagic"><summary><b>${tr(SCH[school])}</b> · ${L2('rank', 'rang')} ${tier}</summary><p>${L2('Basic strike', 'Frappe de base')} · <button type="button" data-school="${school}" data-mode="atk">d20 ${sgn(ab)}</button> <button type="button" data-school="${school}" data-mode="dmg">${tier}d8${sgn(ab)}</button> · ${L2('DC', 'DD')} ${8 + ab + T}</p>`;
       for (const spell of spells.filter(x => x.school === school)) {
         h += `<p><b>${esc(P(spell.n))}</b> · ${spell.cost} ${L2('Mana', 'Mana')} · ${esc(P(spell.effect))}${spell.limit ? ' (' + esc(P(spell.limit)) + ')' : ''}</p>`;
       }
@@ -15626,7 +15727,7 @@ function monSheet(m, tk) {
           block = SRDL && SRDL[srdKey(SBM)],
           tier = block && block.magic ? block.magic.tiers[school] : null;
         if (tier) {
-          const ab = block.mx[1],
+          const ab = conv(SBM).att,
             nm = tr(SBM.n) + (SBT && SBT.num ? ' ' + SBT.num : '') + ' · ' + tr(SCH[school]),
             key = (SBT ? SBT.id : SBM.id) + '_' + school;
           if (b.dataset.mode === 'atk') {
@@ -15646,20 +15747,34 @@ function monSheet(m, tk) {
         return;
       }
       if (b.dataset.sbrc) {
-        const n = +b.dataset.n,
-          nd = n * +b.dataset.t,
+        // a recharge ability: its dice (D&D × the tier's ratio); on a token it waits for its recharge roll
+        const nd = +b.dataset.n,
           dd = +b.dataset.d,
           rs = Array.from({ length: nd }, () => dRoll(dd)),
           tot = rs.reduce((x, y) => x + y, 0),
           who = tr(SBM.n) + (SBT && SBT.num ? ' ' + SBT.num : '');
         pushRoll(
-          `${esc(who)} · ${esc(b.dataset.nm)} · ${nd}d${dd} [${rs.join(', ')}] = <b>${tot}</b> ${esc(b.dataset.ty)}` +
-            (n > 1 ? ` · ${L2(`recharge ${n} turns`, `recharge ${n} tours`)}` : ''),
+          `${esc(who)} · ${esc(b.dataset.nm)} · ${nd}d${dd} [${rs.join(', ')}] = <b>${tot}</b> ${esc(b.dataset.ty)}`,
         );
-        if (SBT) {
+        if (SBT && +b.dataset.r) {
           SBT.cd = SBT.cd || {};
-          if (n > 1) SBT.cd[b.dataset.sbrc] = n - 1;
-          else delete SBT.cd[b.dataset.sbrc];
+          SBT.cd[b.dataset.sbrc] = 1;
+          save();
+          SBRP && SBRP();
+        }
+        return;
+      }
+      if (b.dataset.sbrr) {
+        // the D&D recharge: d6 at the start of the monster's turn, ready again on the number or more
+        const r = dRoll(6),
+          ok = r >= +b.dataset.r,
+          who = tr(SBM.n) + (SBT && SBT.num ? ' ' + SBT.num : '');
+        pushRoll(
+          `${esc(who)} · ${esc(b.dataset.nm)} · ${L2('recharge', 'recharge')} d6 (${r}) ${ok ? L2('ready', 'prêt') : L2('not yet', 'pas encore')}`,
+        );
+        if (SBT && ok) {
+          SBT.cd = SBT.cd || {};
+          delete SBT.cd[b.dataset.sbrr];
           save();
           SBRP && SBRP();
         }
@@ -23382,10 +23497,9 @@ function mgFoe(m, p) {
     nm: m.n,
     num: nb,
     esq: v.esq,
-    maj: v.maj,
-    sev: v.sev,
-    hp: v.cases,
-    hpMax: v.cases,
+    arm: v.arm,
+    hp: v.pv,
+    hpMax: v.pv,
     init: +m.init || 0,
   });
   return true;

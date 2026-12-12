@@ -626,7 +626,7 @@ function cleanMon(v) {
     x = Math.round(+x);
     return isFinite(x) ? Math.max(a, Math.min(b, x)) : d;
   };
-  return {
+  const m = {
     id: 'u' + Date.now().toString(36),
     n: String(v.n).slice(0, 60),
     type: TY[v.type] ? v.type : 'humanoid',
@@ -657,13 +657,18 @@ function cleanMon(v) {
       )
       .filter(a => a && a.n),
   };
+  if (v.role === 'b' || v.role === 'm') m.role = v.role;
+  // rules v2 (proposal): to hit = the tier's value, added to the damage; the dice stay the model's
+  const att = conv(m).att;
+  for (const a of m.atk) a.ab = a.mod = att;
+  return m;
 }
 function showCand() {
   const m = aiCand,
     v = conv(m);
   $('ai_msg').textContent = '';
   $('ai_out').innerHTML =
-    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
+    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('prev')(v)} · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
 }
 $('ai_go').onclick = async () => {
   const q = $('ai_q').value.trim();
@@ -685,9 +690,10 @@ Return ONLY a JSON object with these keys:
 "hab": array with zero or more of ${JSON.stringify(ORDER.filter(k => k !== 'gen'))},
 "atk": array of its attacks, each {"n": name, "k": attacks per turn with it, "ab": attack bonus, "nd": number of damage dice, "dd": die size (4, 6, 8, 10 or 12), "mod": damage modifier},
 "desc": 2 or 3 sentences describing its look, behavior and lore, for the game master to read aloud,
-"tr": array of its special abilities as ["Name", "what it does, in Luparis terms (thresholds, boxes, Mastery, D&D conditions, DCs)"], 0 to 5 entries,
+"role": "n" (normal), "m" (mini-boss) or "b" (boss, a creature with legendary actions),
+"tr": array of its special abilities as ["Name", "what it does, in Luparis terms (hit points, damage dice, D&D conditions, DCs)"], 0 to 5 entries,
 "no": short tactics note under 300 characters (not the attacks).
-Luparis attacks: Mastery Tier 1 to 5 (Tier = 1 + CR ÷ 4.5, rounded, between 1 and 5); attack bonus = modifier only (no proficiency, no Tier); save DC = 8 + modifier + Tier; damage = Tier × weapon die + the attack modifier (the same cell); weapon die d6 one-handed, d8 versatile in one hand, d10 versatile in two hands, d12 two-handed. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
+Luparis monsters (rules v2, a proposal still being balanced): level = 1.5 × CR (1 to 30), tier = level ÷ 6 rounded up (1 Novice to 5 Myth); hit points and weapon dice as in D&D; attack bonus = +3, +3, +4, +4, +5 by tier (+1 for a mini-boss or a boss), and that same value is added to the damage; save DC = 8 + that value + tier; breaths, spells and healing: the D&D dice at tier 1, ¾ of them at tier 2, half from tier 3. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
 Game master's description, between the markers: <<<${q}>>>`;
   if (AIC.p === 'copy') {
     aiLast = prompt;
@@ -1510,6 +1516,8 @@ function handClick(e) {
 document.getElementById('hand').addEventListener('click', handClick);
 
 const TKCRIT = {};
+// hit points taken or given per click of − / + in the token panel (rules v2: monsters have dozens of HP)
+let TKAMT = 1;
 function parseAtk(txt) {
   const out = [],
     body = txt.replace(/^[^:]*?(Attacks?|Attaques?)\s*:\s*/i, '');
@@ -1549,8 +1557,8 @@ function renderTokBase() {
   if (!k.hpMax && !ch) {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
-    h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
-  <div class="trk"><div><b>${ch ? t('sk_hp') : t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
+    h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : k.arm != null ? st(L2('Armor per die', 'Armure par dé'), k.arm) : ''}${st('Init', sgn(+k.init || 0))}</div>
+  <div class="trk"><div><b>${t('sk_hp')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_hp')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_hp')} +">+</button><input type="number" id="tk_amt" class="tkamt" min="1" max="999" value="${TKAMT}" title="${L2('Hit points per click', 'PV par clic')}" aria-label="${L2('Hit points per click', 'PV par clic')}"></div></div>`;
     if (ch) {
       const D = derived(ch),
         cl = condLine(ch);
@@ -1581,12 +1589,13 @@ function renderTokBase() {
     let MA;
     if (LU && LU.atk && LU.atk.length) {
       // converted Luparis block: the panel shows its attacks, not the raw SRD line (the full sheet keeps it)
+      const att = conv(m).att; // rules v2: the tier's value, to hit and on the damage (follows the GM's role)
       MA = LU.atk.map(a => ({
         n: Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
-        ab: a.ab,
+        ab: att,
         nd: a.nd,
         dd: a.dd,
-        mod: a.mod || 0,
+        mod: a.nd ? att : 0,
         plus: a.plus ? (Array.isArray(a.plus) ? a.plus[lang === 'fr' ? 1 : 0] : a.plus) : '',
       }));
     } else {
@@ -1628,8 +1637,10 @@ $('tk_panel').addEventListener('click', e => {
   if (b.dataset.ma != null) {
     const m = k.mid ? MON.find(x => x.id === k.mid) : null,
       LU = m && SRDL ? SRDL[srdKey(m)] : null,
-      conv = !!(LU && LU.atk && LU.atk.length),
-      a = (conv ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma];
+      isLu = !!(LU && LU.atk && LU.atk.length),
+      a0 = (isLu ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma],
+      att = isLu ? conv(m).att : 0,
+      a = a0 && isLu ? { ...a0, ab: att, mod: a0.nd ? att : 0 } : a0;
     if (!a) return;
     const n0 = Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
       nm = (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) + ' · ' + n0,
@@ -1659,7 +1670,7 @@ $('tk_panel').addEventListener('click', e => {
     renderTok();
     return;
   }
-  if (b.dataset.tkhp) tokHp(k, +b.dataset.tkhp);
+  if (b.dataset.tkhp) tokHp(k, +b.dataset.tkhp * TKAMT);
   else if (b.dataset.tkres) {
     const ch = CH.list.find(c => c.id === k.cid);
     if (ch) {
@@ -1697,6 +1708,9 @@ $('tk_panel').addEventListener('click', e => {
     draw();
     renderTok();
   }
+});
+$('tk_panel').addEventListener('input', e => {
+  if (e.target.id === 'tk_amt') TKAMT = Math.max(1, Math.min(999, Math.round(+e.target.value) || 1));
 });
 $('tk_panel').addEventListener('change', e => {
   if (!e.target.dataset || !e.target.dataset.tkimg || !e.target.files[0]) return;

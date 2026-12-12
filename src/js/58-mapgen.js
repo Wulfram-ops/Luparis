@@ -1269,10 +1269,9 @@ function mgFoe(m, p) {
     nm: m.n,
     num: nb,
     esq: v.esq,
-    maj: v.maj,
-    sev: v.sev,
-    hp: v.cases,
-    hpMax: v.cases,
+    arm: v.arm,
+    hp: v.pv,
+    hpMax: v.pv,
     init: +m.init || 0,
   });
   return true;

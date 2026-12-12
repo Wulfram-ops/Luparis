@@ -40,7 +40,7 @@ DD = 8 + carac de la source + son palier. [à confirmer : 8 ou 10]
 
 Luparis se joue au d20, sans classes, avec peu de choses à suivre : des points de vie, une Esquive, une armure, du mana ou du Souffle. Quand ce livre ne dit rien, le MJ tranche, en prenant D&D 5e comme repère.
 
-**État des règles : nouvelle base du 10 décembre 2026, à tester en jeu.** Ce qui n'est pas marqué est décidé. [proposition] : idée pas encore validée. [à finir] : sujet ouvert. La fiche de personnage du site suit ces règles ; le Bestiaire, les talents et Foundry suivent encore l'ancien système jusqu'à leur mise à jour.
+**État des règles : nouvelle base du 10 décembre 2026, à tester en jeu.** Ce qui n'est pas marqué est décidé. [proposition] : idée pas encore validée. [à finir] : sujet ouvert. La fiche de personnage et le Bestiaire du site suivent ces règles (le Bestiaire avec la conversion proposée au chapitre 10) ; les talents et Foundry suivent encore l'ancien système jusqu'à leur mise à jour.
 
 ## 1. Les caractéristiques
 
@@ -255,7 +255,7 @@ Un talent est un des choix possibles à chaque niveau. La liste est **commune et
 
 ## 10. Chapitre du MJ
 
-[à finir] **L'équilibrage des monstres est en cours.** Les chiffres ci-dessous sont la dernière version testée en simulation, pas une règle arrêtée. Le Bestiaire du site affiche encore les valeurs de l'ancien système.
+[à finir] **L'équilibrage des monstres est en cours.** Les chiffres ci-dessous sont la dernière version testée en simulation, pas une règle arrêtée. Le Bestiaire du site les applique déjà, avec la conversion proposée plus bas.
 
 ### Ce qui est fixé
 
@@ -283,7 +283,13 @@ Un talent est un des choix possibles à chaque niveau. La liste est **commune et
 
 ### Convertir un monstre de D&D [proposition]
 
-- Niveau = 1,5 × FP, ce qui donne son palier. PV, dés et attaques de la Multiattaque inchangés ; Esquive et toucher : la table ci-dessus.
+- Niveau = 1,5 × FP, ce qui donne son palier. PV, dés et attaques de la Multiattaque inchangés ; Esquive et toucher : la table ci-dessus. Une créature avec des actions légendaires compte comme un boss ; le MJ peut changer le rôle.
+
+- Le toucher s'ajoute aussi aux dégâts, comme la carac des héros : *dés de D&D + toucher*.
+
+- Trois valeurs, Physique, Mental et Social : le meilleur modificateur de D&D de chacune, au plus le toucher. Sauvegardes et tests : d20 + la valeur qui colle. DD de ses pouvoirs : 8 + meilleure valeur + palier.
+
+- Souffles, sorts et soins (en PV) : les dés de D&D ×1, ×¾ ou ×½ selon le palier ; la recharge reste celle de D&D (d6).
 
 - Armure : CA − 10 − Dex. De 0 à 2, aucune ; de 3 à 5, 1 par dé ; 6 et plus, 2 par dé.
 
@@ -380,5 +386,3 @@ Le **journal des joueurs** (Compendium › Journal) est partagé par toute la ca
 - Liste des talents
 
 - Équilibrage des monstres et quelques monstres prêts à jouer
-
-- Mise à jour du Bestiaire du site sur ces règles

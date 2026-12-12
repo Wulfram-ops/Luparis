@@ -4,13 +4,16 @@
     python3 tools/srd_luparis.py                       # write srd-luparis.json
     python3 tools/srd_luparis.py --templates out.json  # list the texts that still need a French version
 
-What changes, following the Luparis rules (chapter 10, "Convertir un monstre de D&D"):
-- the six D&D abilities become the nine cells of the Matrix (intention × domain);
-- saving throws become domains (Physical, Mental, Social), skills keep their name;
-- distances are given in tiles (1 tile = 5 ft), healing in boxes (hit points ÷ (4 + CR));
-- attack bonuses drop the D&D proficiency (to hit = modifier only, like a character's Matrix cell);
-- save DCs use Tier instead of the D&D proficiency (8 + modifier + Tier);
-- weapon damage is Tier dice of the weapon die + the attack modifier (the same cell, WEB-R-001); other damage keeps its D&D dice;
+What changes, following rules v2 (rules book chapter 10, « Convertir un monstre de D&D », a PROPOSAL:
+Fred left the balance of monsters « à finir »; the numbers are in tools/monster_v2.py):
+- level = 1.5 × CR and its tier; role normal, or boss when the creature has legendary actions;
+- the six D&D abilities become three values, Physical, Mental and Social (the best modifier of each,
+  at most the tier's to-hit value); skills keep their name;
+- HP unchanged; Evasion from the tier's table; armour per damage die from AC − 10 − Dex;
+- weapon attacks keep their D&D dice; to hit = the tier's value, added to the damage as for the heroes;
+- every DC = 8 + the best value + tier; every to-hit in a text = the tier's value;
+- breaths, spells and healing (in hit points): D&D dice × 1 / ¾ / ½ by tier; recharges stay as in D&D;
+- distances are given in tiles (1 tile = 5 ft);
 - spellcasting becomes a shared Luparis repertoire of schools, Mana and effects (tools/monster_magic.py);
 - every dragon is chaotic neutral in Luparis.
 
@@ -29,17 +32,14 @@ import sys
 from pathlib import Path
 
 from monster_magic import repertoire
+from monster_v2 import scale_dice, summary
 
 ROOT = Path(__file__).resolve().parent.parent
 FR_FILE = Path(__file__).resolve().parent / "srd_fr.json"
 
 ABIL = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]
-SHORT = {"Str": 0, "Dex": 1, "Con": 2, "Int": 3, "Wis": 4, "Cha": 5}
 DOMAIN = {0: "phy", 1: "phy", 2: "phy", 3: "men", 4: "men", 5: "soc"}
 DOM_N = {"phy": ("Physical", "Physique", "physique"), "men": ("Mental", "Mental", "mentale"), "soc": ("Social", "Social", "sociale")}
-# the cell an ability check uses: (intention, domain)
-CHECK_CELL = {0: ("pui", "phy"), 1: ("fin", "phy"), 2: ("res", "phy"), 3: ("pui", "men"), 4: ("fin", "men"), 5: ("fin", "soc")}
-INT_N = {"pui": ("Power", "Puissance"), "fin": ("Finesse", "Finesse"), "res": ("Resilience", "Résistance")}
 
 DMG = {
     "acid": "d'acide", "bludgeoning": "contondants", "cold": "de froid", "fire": "de feu", "force": "de force",
@@ -102,14 +102,6 @@ def cr_num(fp: str) -> float:
     return CR_NUM.get(fp) or float(fp)
 
 
-def tier(c: float) -> int:
-    return max(1, min(5, int(1 + c / 4.5 + 0.5)))
-
-
-def dnd_prof(c: float) -> int:
-    return 2 if c < 5 else 3 if c < 9 else 4 if c < 13 else 5 if c < 17 else 6 if c < 21 else 7 if c < 25 else 8 if c < 29 else 9
-
-
 def mod(score: int) -> int:
     return (score - 10) // 2
 
@@ -124,21 +116,30 @@ class Ctx:
 
     def __init__(self, m: dict, d: dict):
         self.c = cr_num(m["fp"])
-        self.t = tier(self.c)
-        self.pb = dnd_prof(self.c)
-        self.hp_box = 4 + self.c
+        ab = d.get("ab") or [10] * 6
+        self.sm = summary(self.c, int(m["ca"]), mod(ab[1]), "b" if d.get("leg") else "n")
+        self.t = self.sm["pal"]
+        s, dx, c, i, w, h = (mod(x) for x in ab)
+        cap = self.sm["att"]
+        self.v = [min(max(s, dx, c), cap), min(max(i, w), cap), min(h, cap)]
+        self.dcv = 8 + max(self.v) + self.t
         en = m["n"][0]
         words = [w for w in re.split(r"[ ,]+", en.lower()) if w]
         self.self_names = sorted({en.lower(), words[-1], *([" ".join(words[-2:])] if len(words) > 1 else [])}, key=len, reverse=True)
 
     def dc(self, n: int) -> int:
-        return n - self.pb + self.t
+        return self.dcv
 
     def hit(self, n: int) -> int:
-        return n - self.pb
+        return self.sm["att"]
 
-    def boxes(self, hp: float) -> int:
-        return 0 if hp <= 0 else max(1, round(hp / self.hp_box))
+    def hp(self, hp: float) -> int:
+        """Healing and hit points in a text: D&D × the tier's ratio, like breaths and spells."""
+        return 0 if hp <= 0 else max(1, int(hp * [1, 0.75, 0.5, 0.5, 0.5][self.t - 1] + 0.5))
+
+    def dice(self, nd: str) -> str:
+        n, die = nd.replace(" ", "").split("d")
+        return f"{scale_dice(int(n), self.t)}d{die}"
 
 
 def dice(nd: str, sign: str | None, k: str | None) -> str:
@@ -168,16 +169,8 @@ SLOT_PATTERNS = [
 ]
 
 
-def slot_text(kind: str, g: tuple, cx: Ctx, lang: str, recharge: bool = False) -> str:
+def slot_text(kind: str, g: tuple, cx: Ctx, lang: str) -> str:
     fr = lang == "fr"
-    if kind == "dmg" and recharge:
-        # recharge abilities: Tier dice per turn of recharge, chosen at the table (1 to 3 turns)
-        die = g[1].split("d")[1]
-        per = f"{cx.t}d{die}"
-        ty = g[4]
-        if fr:
-            return (f"dégâts {DMG[ty]} " if ty else "dégâts ") + f"({per} par tour de recharge)"
-        return (f"{ty} damage " if ty else "damage ") + f"({per} per turn of recharge)"
     if kind == "save":
         a = ABIL.index(g[1])
         dom = DOM_N[DOMAIN[a]]
@@ -187,13 +180,14 @@ def slot_text(kind: str, g: tuple, cx: Ctx, lang: str, recharge: bool = False) -
             dc, ab, sk = cx.dc(int(g[0])), ABIL.index(g[1]), g[2]
         else:
             dc, ab, sk = None, ABIL.index(g[0]), g[1]
-        i, d = CHECK_CELL[ab]
-        cell = f"{INT_N[i][1]} {DOM_N[d][2]}" if fr else f"{DOM_N[d][0]} {INT_N[i][0]}"
+        d = DOMAIN[ab]
+        cell = DOM_N[d][1] if fr else DOM_N[d][0]
         skn = (SKILL.get(sk, sk) if fr else sk) if sk else ""
         s = (f"test de {cell}" + (f" ({skn})" if skn else "")) if fr else (f"{cell}" + (f" ({skn})" if skn else "") + " check")
         return (s + f" DD {dc}") if (dc and fr) else (f"DC {dc} " + s if dc else s)
     if kind == "dmg":
-        dd = dice(g[1], g[2], g[3])
+        # breaths, spells and riders: the D&D dice × the tier's ratio, the fixed part kept
+        dd = dice(cx.dice(g[1]), g[2], g[3])
         ty = g[4]
         if not ty:
             return f"{dd} de dégâts" if fr else f"{dd} damage"
@@ -201,9 +195,8 @@ def slot_text(kind: str, g: tuple, cx: Ctx, lang: str, recharge: bool = False) -
     if kind == "flat":
         return f"{g[0]} dégât{'s' if int(g[0]) > 1 else ''} {DMG[g[1]]}" if fr else f"{g[0]} {g[1]} damage"
     if kind in ("hpdice", "hp"):
-        hp = float(g[0])
-        n = cx.boxes(hp)
-        return f"{n} case{'s' if n > 1 else ''}" if fr else f"{n} box{'es' if n != 1 else ''}"
+        n = cx.hp(float(g[0]))
+        return f"{n} PV" if fr else f"{n} hit point{'s' if n != 1 else ''}"
     if kind == "hit":
         v = cx.hit(int(g[0]))
         return f"{v:+d}" if fr else f"{v:+d} to hit"
@@ -246,13 +239,13 @@ def tid(template: str) -> str:
     return hashlib.sha1(template.encode("utf-8")).hexdigest()[:10]
 
 
-def fill(template: str, slots: list, cx: Ctx, lang: str, self_en: str, recharge: bool = False) -> str:
+def fill(template: str, slots: list, cx: Ctx, lang: str, self_en: str) -> str:
     def rep(m):
         k = m.group(1)
         if k == "S":
             return "la créature" if lang == "fr" else self_en
         i = int(k) - 1
-        return slot_text(slots[i][0], slots[i][1], cx, lang, recharge) if i < len(slots) else m.group(0)
+        return slot_text(slots[i][0], slots[i][1], cx, lang) if i < len(slots) else m.group(0)
 
     s = re.sub(r"\{(S|\d+)\}", rep, template)
     if lang != "fr":
@@ -277,7 +270,8 @@ def attack(name: str, text: str, cx: Ctx) -> dict | None:
     a = {"kind": kind, "ab": cx.hit(int(to_hit)), "rng": rng, "target": target or ""}
     if md:
         die = int(md[3])
-        a.update(nd=cx.t, dd=die, mod=a["ab"], ty=md[6] if md[6] in DMG else "")
+        # rules v2 (proposal): the D&D dice, + the tier's value (the same as to hit)
+        a.update(nd=int(md[2]), dd=die, mod=a["ab"], ty=md[6] if md[6] in DMG else "")
         rest = hit[md.end():].strip()
         # "plus 7 (2d6) fire damage" rides along with the hit: kept as extra dice (D&D values)
         mp = re.match(r"^,? ?plus (\d+) \((\d+d\d+)(?: ([+-]) (\d+))?\) (\w+) damage", rest)
@@ -328,82 +322,6 @@ KIND_FR = {"Melee": "Corps à corps", "Ranged": "Distance", "Melee or Ranged": "
 
 
 # ---------------------------------------------------------------- header fields
-def cells(ab: list[int]) -> list[int]:
-    """The nine cells (Power, Finesse, Resilience × Physical, Mental, Social), row by row."""
-    s, d, c, i, w, h = (mod(x) for x in ab)
-    avg = lambda a, b: (a + b) // 2  # noqa: E731
-    return [s, i, h, d, avg(i, w), h, c, w, avg(w, h)]
-
-
-def six_stats(cells9: list[int], used: tuple = ()) -> list[int]:
-    """Monsters have six stats like the players (Fred, 27 November 2026): three rows (Power,
-    Finesse, Resilience) and three columns (Physical, Mental, Social), each cell = row + column.
-    The six are the closest additive fit of the nine D&D-derived cells, weighted: the Physical
-    column counts triple and the cells the creature attacks with count four times more, so a
-    nimble goblin stays nimble. Integer search from the rounded plain fit; ties go to the most
-    balanced split between rows and columns. Returns [P, F, R, phy, men, soc]."""
-    O = [cells9[i * 3:i * 3 + 3] for i in range(3)]
-    W = [[(3 if j == 0 else 1) * (4 if i * 3 + j in used else 1) for j in range(3)] for i in range(3)]
-    g = sum(cells9) / 9
-    st = [round(sum(O[i]) / 3 - g / 2) for i in range(3)]
-    st += [round(sum(O[i][j] - st[i] for i in range(3)) / 3) for j in range(3)]
-
-    def cost(v):
-        e = sum(W[i][j] * (v[i] + v[3 + j] - O[i][j]) ** 2 for i in range(3) for j in range(3))
-        return (e, abs(sum(v[:3]) - sum(v[3:])))
-
-    best = cost(st)
-    moved = True
-    while moved:
-        moved = False
-        for k in range(6):
-            for dlt in (-1, 1):
-                v = st[:]
-                v[k] += dlt
-                c = cost(v)
-                if c < best:
-                    st, best, moved = v, c, True
-        for a in range(3):  # shift one row and the columns the other way (same cells, better balance)
-            for dlt in (-1, 1):
-                v = st[:]
-                v[a] += dlt
-                for j in range(3):
-                    v[3 + j] -= dlt
-                c = cost(v)
-                if c < best:
-                    st, best, moved = v, c, True
-    return st
-
-
-def refit(block: dict) -> dict:
-    """Give a stat block its six stats, rebuild its matrix from them, and move every attack
-    bonus onto the new matrix (an attack keeps the cell it used, or its offset from the nearest
-    physical cell when it had a magic bonus)."""
-    old = block.get("mx")
-    if not (isinstance(old, list) and len(old) == 9):
-        return block
-    used = tuple(k for a in block.get("atk") or [] for k in range(9) if old[k] == a.get("ab"))
-    st = six_stats(old, used)
-    new = [st[i] + st[3 + j] for i in range(3) for j in range(3)]
-    for a in block.get("atk") or []:
-        ab = a.get("ab")
-        if not isinstance(ab, int):
-            continue
-        k = next((k for k in (0, 3, 1, 4, 2, 5, 6, 7, 8) if old[k] == ab), None)
-        if k is None:
-            k = min((0, 3), key=lambda k: abs(ab - old[k]))
-        a["ab"] = ab - old[k] + new[k]
-        if a.get("nd"):  # damage = Tier dice + the attack cell (WEB-R-001)
-            a["mod"] = a["ab"]
-    block["st"] = st
-    block["mx"] = new
-    mg = block.get("magic")
-    if mg and mg.get("tiers"):  # Mana follows the new Mental Resilience cell
-        t = mg["tiers"]
-        mg["mana"] = sum([0, 2, 6, 14, 24, 36][v] for v in t.values()) + new[7] * (max(t.values()) // 2)
-    return block
-
-
 def speed(s: str, lang: str) -> str:
     out = []
     for p in [x.strip() for x in s.split(",") if x.strip()]:
@@ -526,12 +444,12 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
     names = fr.get("names", {})
     texts = fr.get("texts", {})
 
-    def both(text: str, where: str, recharge: bool = False) -> list[str]:
+    def both(text: str, where: str) -> list[str]:
         t, slots = templatize(text, cx)
         i = tid(t)
-        en = fill(t, slots, cx, "en", self_en, recharge)
+        en = fill(t, slots, cx, "en", self_en)
         if i in texts:
-            fr_t = fill(texts[i], slots, cx, "fr", self_en, recharge)
+            fr_t = fill(texts[i], slots, cx, "fr", self_en)
         else:
             fr_t = en
             if missing is not None:
@@ -553,14 +471,16 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
         return [text[0], t]
 
     def recharge_of(n: str, t: str) -> dict | None:
-        """Recharge abilities that deal damage: the table chooses 1 to 3 turns of recharge, Tier dice per turn."""
-        if not re.search(r"\(Recharge", n):
+        """Recharge abilities that deal damage: one button for their dice (× the tier's ratio) and the D&D recharge roll."""
+        r = re.search(r"\(Recharge (\d)", n)
+        if not r:
             return None
         _, slots = templatize(t, cx)
         d = next((g for k, g in slots if k == "dmg"), None)
         if not d:
             return None
-        return {"t": cx.t, "d": int(d[1].split("d")[1]), "ty": [d[4] or "", DMG.get(d[4] or "", "")]}
+        n_, die = cx.dice(d[1]).split("d")
+        return {"n": int(n_), "d": int(die), "r": int(r[1]), "ty": [d[4] or "", DMG.get(d[4] or "", "")]}
 
     def entry(n: str, t: str) -> list:
         np_ = name_pair(n)
@@ -568,15 +488,15 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
             return np_ + ["Cast one repertoire spell and pay its Mana cost.", "Lancer un sort du répertoire et payer son coût en Mana."]
         if n == "Limited Magic Immunity":
             return np_ + [
-                "Unless willing, the creature ignores spells cast at school Tiers 1-4. It has advantage on saves against other magic.",
-                "Sauf si elle y consent, la créature ignore les sorts des écoles de Tier 1 à 4. Elle a l'avantage aux sauvegardes contre les autres effets magiques.",
+                "Unless willing, the creature ignores spells of school ranks 1-4. It has advantage on saves against other magic.",
+                "Sauf si elle y consent, la créature ignore les sorts des écoles de rang 1 à 4. Elle a l'avantage aux sauvegardes contre les autres effets magiques.",
             ]
         if n == "Cantrip":
             return np_ + ["Cast a free repertoire spell.", "Lancer un sort gratuit du répertoire."]
         if n == "Divine Eminence":
             return np_ + [
-                "Infuse one weapon strike with Surge before rolling. Each Mana adds 1d8 radiant, up to the school Tier.",
-                "Infuser un coup avec Afflux avant le jet. Chaque Mana ajoute 1d8 radiant, dans la limite du Tier de l'école.",
+                "Infuse one weapon strike with Aegis before rolling. Each Mana adds 1d8 radiant, up to the school rank.",
+                "Infuser un coup avec Égide avant le jet. Chaque Mana ajoute 1d8 radiant, dans la limite du rang de l'école.",
             ]
         if n == "Spell Storing":
             return np_ + [
@@ -584,11 +504,8 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
                 "Le porteur de l'amulette peut payer et stocker un sort d'école de valeur 4 ou moins. Le gardien le libère une fois sur ordre ou au déclencheur choisi, avec les statistiques du lanceur.",
             ]
         rc = recharge_of(n, t)
-        e = np_ + tidy(np_, both(t, n, bool(rc)))
+        e = np_ + tidy(np_, both(t, n))
         if rc:
-            base_en = re.sub(r"\s*\(Recharge[^)]*\)", "", e[0])
-            base_fr = re.sub(r"\s*\(Recharge[^)]*\)", "", e[1])
-            e[0], e[1] = base_en + " (recharge 1–3 turns)", base_fr + " (recharge 1 à 3 tours)"
             e.append({"rc": rc})
         return e
 
@@ -621,15 +538,15 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
         "spd": [speed(d.get("spd", ""), "en"), speed(d.get("spd", ""), "fr")],
         "sen": [senses(d.get("sen", ""), "en"), senses(d.get("sen", ""), "fr")],
         "lng": [languages(d.get("lng", ""), "en"), languages(d.get("lng", ""), "fr")],
-        "mx": cells(d["ab"]) if d.get("ab") else None,
-        "sv": sorted({DOMAIN[SHORT[x.split()[0]]] for x in (d.get("sv") or "").split(",") if x.strip()}),
+        **cx.sm,
+        "v": cx.v,
+        "dc": cx.dcv,
         "sk": [[x.split(" +")[0].strip(), SKILL.get(x.split(" +")[0].strip(), x.split(" +")[0].strip())] for x in (d.get("sk") or "").split(",") if x.strip()],
         "res": [d.get("res", ""), dmg_list(d.get("res", ""), "fr")],
         "imm": [d.get("imm", ""), dmg_list(d.get("imm", ""), "fr")],
         "vul": [d.get("vul", ""), dmg_list(d.get("vul", ""), "fr")],
         "cimm": [", ".join(x.strip().lower() for x in (d.get("cimm") or "").split(",") if x.strip()),
                  ", ".join(COND.get(x.strip(), x.strip().lower()) for x in (d.get("cimm") or "").split(",") if x.strip())],
-        "mast": cx.t,
         "atk": [], "tr": [], "act": [], "leg": [], "rea": [],
     }
     for n, t in d.get("tr", []):
@@ -641,9 +558,8 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
                 tiers[school] = max(1, tiers.get(school, 0), spell["cost"])
             primary = max(tiers, key=lambda school: sum(s["school"] == school for s in spells))
             tiers[primary] = max(tiers[primary], cx.t)
-            st6 = six_stats(out["mx"]) if out.get("mx") else None
-            res_men = st6[2] + st6[4] if st6 else 0  # Mental Resilience of the refitted matrix
-            mana = sum([0, 2, 6, 14, 24, 36][v] for v in tiers.values()) + res_men * (max(tiers.values()) // 2)
+            # school ranks as before; Mana = the ranks' table + Mental value × (best rank ÷ 2)
+            mana = sum([0, 2, 6, 14, 24, 36][v] for v in tiers.values()) + max(0, cx.v[1]) * (max(tiers.values()) // 2)
             out["magic"] = {"tiers": tiers, "mana": mana, "spells": spells}
         else:
             out["tr"].append(entry(n, t))
@@ -665,7 +581,7 @@ def convert(m: dict, d: dict, fr: dict, missing: dict | None) -> dict:
         out["leg"].append(entry(n, t))
     for n, t in d.get("rea", []):
         out["rea"].append(entry(n, t))
-    return refit(out)
+    return out
 
 
 def main() -> int:
@@ -679,7 +595,7 @@ def main() -> int:
     missing: dict = {}
     out = {k: convert(mons[k], d, fr, missing) for k, d in det.items() if k in mons}
     # The starter bestiary also has a banshee, absent from the SRD.
-    out["d22"] = refit(json.loads((ROOT / "tools/banshee.json").read_text(encoding="utf-8")))
+    out["d22"] = json.loads((ROOT / "tools/banshee.json").read_text(encoding="utf-8"))  # hand-written, already on rules v2
     if args.templates:
         items = sorted(missing.values(), key=lambda e: (-e["n"], e["id"]))
         args.templates.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
