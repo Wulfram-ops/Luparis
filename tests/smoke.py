@@ -843,7 +843,8 @@ def check_two_screens(browser, url: str) -> None:
     page.wait_for_function("typeof window.DBG === 'function'")
     D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
     tabs = page.evaluate("[...document.querySelectorAll('.tabs a')].map(a => a.dataset.v)")
-    check("five tabs: World, Character, Compendium, Wiki, Options", tabs == ["monde", "fiche", "regles", "wiki", "multijoueur"], str(tabs))
+    # Fred, 12 December: the Wiki joined the World view (like LegendKeeper), four tabs are left
+    check("four tabs: World, Character, Compendium, Options", tabs == ["monde", "fiche", "regles", "multijoueur"], str(tabs))
     page.keyboard.press("Digit2")
     page.wait_for_timeout(100)
     check("number keys follow the tabs (2 = Character)", page.evaluate("location.hash") == "#fiche")
@@ -855,7 +856,7 @@ def check_two_screens(browser, url: str) -> None:
     check("pressing the open tab's digit again goes to its next view (Rules → Bestiary)", page.evaluate("location.hash") == "#bestiaire")
     page.keyboard.press("Digit4")
     page.wait_for_timeout(150)
-    check("4 opens the players' Wiki (its own tab, Fred 10 December)", page.evaluate("location.hash") == "#wiki",
+    check("4 opens Options (the Wiki is in the World view since 12 December)", page.evaluate("location.hash") == "#multijoueur",
           page.evaluate("location.hash"))
     check("the rules' table of contents carries no shortcut", page.locator("#toc [data-kb]").count() == 0)
     page.keyboard.press("Digit1")
@@ -896,9 +897,12 @@ def check_two_screens(browser, url: str) -> None:
           page.locator("#play_pane_in").is_visible() and page.locator("#play_pane_mo").is_visible()
           and page.locator("#play_pane_mo").bounding_box()["y"] >= page.locator("#stage").bounding_box()["y"] + page.locator("#stage").bounding_box()["height"])
     check("the scene has no character module", page.locator("#v-carte #hand").count() == 0)
+    check("the World tab's two views are named World and Scenes (Fred, 12 December)",
+          page.locator('#v-carte .wswitch a[data-wv="monde"]').inner_text().strip() in ("Monde", "World")
+          and page.locator('#v-carte .wswitch a[data-wv="carte"]').inner_text().strip() in ("Scènes", "Scenes"))
     page.locator('#v-carte .wswitch a[data-wv="monde"]').click()
     page.wait_for_timeout(200)
-    check("« World map » brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#v-carte").is_hidden())
+    check("« World » brings the world map back", page.locator("#w_stage").is_visible() and page.locator("#v-carte").is_hidden())
     # Character tab: « In play » (the grid and its presets) or the full sheet
     page.click('.tabs a[data-v="fiche"]')
     page.locator('[data-fv="play"]').click()
@@ -1492,9 +1496,10 @@ def check_player_journal(browser, url: str) -> None:
     page.goto(url + "?debug=1#journal")
     page.wait_for_function("typeof DBG === 'function'")
     page.wait_for_timeout(200)
-    check("wiki: the old #journal address opens the Wiki tab, which asks to sign in without an account",
-          page.locator("#v-wiki").is_visible() and page.locator('[data-jr="signin"]').is_visible()
-          and page.locator('.tabs a[data-v="wiki"][aria-current]').count() == 1)
+    check("wiki: the old #journal address opens the wiki in the World view, which asks to sign in without an account",
+          page.locator("#v-monde #jr_box").is_visible() and page.locator('[data-jr="signin"]').is_visible()
+          and page.locator('.tabs a[data-v="monde"][aria-current]').count() == 1
+          and page.locator('.wswitch a[data-wv="monde"].on').count() >= 1)
     page.evaluate(f"""() => {{ window.__mk = {FAKE_SB};
       const sb = window.__mk({{ campaigns: [{{ id: 'k1', name: 'Tyranny', archived: false }}],
         members: [{{ campaign_id: 'k1', user_id: 'lea', role: 'player' }}, {{ campaign_id: 'k1', user_id: 'tom', role: 'player' }}],
@@ -1556,6 +1561,16 @@ def check_player_journal(browser, url: str) -> None:
     check("wiki: a [[link]] opens its page, which lists the pages that link to it",
           page.locator(".jr-note h3").inner_text() == "Le pont" and "Sanctoria" in page.locator(".wk-back").inner_text())
     page.locator('.wk-back [data-jsel]').click()
+    # Fred, 12 December: the World view works like LegendKeeper, a page and its place share a name
+    page.wait_for_function("DBG('wBurgs.length') > 0")
+    page.locator('[data-wkmap="Sanctoria"]').click()
+    page.wait_for_timeout(300)
+    check("wiki: a page named like a town opens it on the map, its sheet shown",
+          page.locator("#w_sel h3").inner_text() == "Sanctoria" and page.evaluate("location.hash") == "#monde")
+    page.locator('#w_sel [data-wkplace="Sanctoria"]').click()
+    page.wait_for_timeout(400)
+    check("wiki: the town's sheet opens its wiki page",
+          page.locator(".jr-note > h3").inner_text() == "Sanctoria" and page.locator('[data-wkmap]').count() == 1)
     page.locator('.jr-body [data-wl="Le temple"]').click()
     check("wiki: a link to a missing page starts writing it",
           page.locator("#jr_title").input_value() == "Le temple")
@@ -1704,7 +1719,7 @@ def check_scene_layout(browser, url: str) -> None:
     check("the world map panels sit on the same squares", d(aligned.replace("k.length > 2", "k.length > 1") + "(SQ_WORLD)"))
     page.locator("#w_sel [data-pr]").click()
     check("a flag is removed from its own panel", d("!WST.pins.some(x => x.id === 'pe1')") and page.locator("#w_sel").is_hidden())
-    check("the five tabs carry runes", page.locator(".tabs a svg.rune").count() == 5)
+    check("the four tabs carry runes", page.locator(".tabs a svg.rune").count() == 4)
     page.close()
 
 
@@ -3105,7 +3120,7 @@ def run(chrome: str | None) -> None:
         page.locator("#mode_play").click()
         check("Play mode is back", D("document.body.classList.contains('mode-play')"))
         check("AI generation is specific to edit mode", not page.locator("#map_ai_open").is_visible())
-        page.keyboard.press("5")
+        page.keyboard.press("4")
         page.locator("#v-multijoueur").wait_for(state="visible")
         check("multiplayer has its own tab", page.locator("#mp_host").is_visible() and not page.locator("#play_workspace").is_visible())
         # WEB-016: the address without a tab opens the world map

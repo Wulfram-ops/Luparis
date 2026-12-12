@@ -480,8 +480,9 @@ $('reset').onclick = e => {
   }
 };
 // Fred, 5 December: the Compendium tab holds the rules and the bestiary, the Options tab the preferences and the game
-// the players' journal became the Wiki tab (Fred, 10 December): old #journal links open it
-const VIEW_ALIAS = { compendium: 'regles', options: 'multijoueur', journal: 'wiki' };
+// the players' journal became the Wiki (Fred, 10 December), which lives in the World view since 12 December
+// (Fred: « Monde » like LegendKeeper, the lore beside the map): #wiki and the old #journal open it there
+const VIEW_ALIAS = { compendium: 'regles', options: 'multijoueur', journal: 'monde', wiki: 'monde' };
 function activeView() {
   const h = location.hash.slice(1),
     key = VIEW_ALIAS[h] || h;

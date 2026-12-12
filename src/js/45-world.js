@@ -27,8 +27,9 @@ Object.assign(T.en, {
   w_pin: 'Add a place',
   w_meas: 'Measure a trip',
   w_edit: 'Edit towns',
-  w_v_world: 'World map',
-  w_v_scene: 'Active scene',
+  w_v_world: 'World',
+  w_v_scene: 'Scenes',
+  w_wiki: 'Wiki',
   sc_show: 'Set as active scene',
   sc_back: 'Backstage',
   sc_go: 'Go to active scene',
@@ -99,8 +100,9 @@ Object.assign(T.fr, {
   w_pin: 'Ajouter un lieu',
   w_meas: 'Mesurer un trajet',
   w_edit: 'Éditer les villes',
-  w_v_world: 'Carte du monde',
-  w_v_scene: 'Scène active',
+  w_v_world: 'Monde',
+  w_v_scene: 'Scènes',
+  w_wiki: 'Wiki',
   sc_show: 'Définir comme scène active',
   sc_back: 'En coulisse',
   sc_go: 'Rejoindre la scène active',
@@ -982,7 +984,7 @@ function wShow(g, tryAtlas = false) {
   S.innerHTML = `<h3>${esc(b.n)}</h3><p class="small">${esc(kind)}${b.s ? ' · ' + esc(b.s) : ''}${pop}</p>
  ${wLoreHTML(b.id, b.n)}
  ${studioTownFields(b)}
- <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button></div>
+ <div class="row" style="margin-top:8px"><button type="button" class="go" data-town="${esc(b.id)}">${t('w_battle')}</button>${wkPlaceBtn(b.n)}</div>
  ${atlasOpts().length ? `<button type="button" data-atlas-town="${esc(b.id)}">${L2('Town atlas', 'Atlas de la ville')}</button>` : ''}
  <p class="small w-gm">${t('w_citynote')}</p>`;
   wLoreImg(b.id);
@@ -1027,7 +1029,7 @@ function wShowPin(pid, focus) {
     .join(
       '',
     )}</select><input data-pl="${esc(p.id)}" maxlength="40" value="${esc(p.l || '')}" placeholder="${esc(t('w_pk')[k])}" aria-label="${esc(t('w_name'))}"><button type="button" data-pr="${esc(p.id)}">${esc(t('w_rm'))}</button></div>`;
-  S.innerHTML = `<h3>${esc(name)}</h3>${edit}${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : MP.role !== 'player' && k !== 'bmap' ? `<div class="row" style="margin-top:8px"><button type="button" data-pgen="${esc(p.id)}" title="${L2('Generate a battle map from this place: its kind and description are used', 'Générer une carte de bataille à partir de ce lieu : son type et sa description sont repris')}">${L2('Generate its battle map', 'Générer sa carte de bataille')}</button></div>` : ''}`;
+  S.innerHTML = `<h3>${esc(name)}</h3>${edit}${p.l ? `<div class="row">${wkPlaceBtn(p.l)}</div>` : ''}${wLoreHTML(id, name)}${p.mid ? `<div class="row" style="margin-top:8px"><button type="button" class="go" data-pmo="${esc(p.mid)}">${L2('Open the battle map', 'Ouvrir la carte de bataille')}</button></div>` : MP.role !== 'player' && k !== 'bmap' ? `<div class="row" style="margin-top:8px"><button type="button" data-pgen="${esc(p.id)}" title="${L2('Generate a battle map from this place: its kind and description are used', 'Générer une carte de bataille à partir de ce lieu : son type et sa description sont repris')}">${L2('Generate its battle map', 'Générer sa carte de bataille')}</button></div>` : ''}`;
   wLoreImg(id);
   if (focus) S.querySelector('[data-pl]').focus();
 }
@@ -1105,6 +1107,10 @@ $('w_sel').addEventListener('input', e => {
     WST.lore[id] = { ...(WST.lore[id] || {}), u: e.target.value.slice(0, 500) };
     wSave();
   }
+});
+$('w_sel').addEventListener('click', e => {
+  const w = e.target.closest('[data-wkplace]');
+  if (w) wkToWiki(w.dataset.wkplace);
 });
 $('w_sel').addEventListener('click', e => {
   const bt = e.target.closest('[data-town]');
