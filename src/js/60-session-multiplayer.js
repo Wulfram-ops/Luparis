@@ -1000,7 +1000,7 @@ function mpClientMsg(m) {
       CH.active = m.me;
       C = CH.list.find(c => c.id === m.me);
       handId = MP.me;
-      selTok = null;
+      uiSet({ selTok: null });
       mpRemember();
       renderSheet();
       $('c_msg').textContent = L2('Character saved by the GM.', 'Personnage enregistré chez le MJ.');
@@ -1128,7 +1128,7 @@ function mpStop() {
   MP_SENT = null;
   HOLD.clear();
   clearTimeout(holdTimer);
-  INK = [];
+  uiSet({ INK: [] });
   CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
@@ -1446,7 +1446,7 @@ document.getElementById('mp_card').addEventListener('click', e => {
   else if (b.id === 'mp_place' && MP.me) {
     const ch = CH.list.find(c => c.id === MP.me);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
     setTool('place');
     mpRender(L2('Click a square of the map.', 'Clique sur une case de la carte.'));
     location.hash = '#carte';
@@ -1495,7 +1495,7 @@ document.getElementById('mp_card').addEventListener('change', e => {
   if (e.target.id !== 'mp_me' || MP.createPending) return;
   MP.me = e.target.value || null;
   handId = MP.me;
-  selTok = null;
+  uiSet({ selTok: null });
   mpSend({ type: 'claim', me: MP.me || '' });
   mpRemember();
   renderHand();

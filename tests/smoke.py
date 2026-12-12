@@ -489,7 +489,7 @@ def check_player_modules(browser, url: str) -> None:
     check("conditions: a long rest removes one level of exhaustion (rules §9)", D("handChar().exh") == 1)
     check("conditions: a player's sheet only sends known conditions, exhaustion 0 to 6",
           D("JSON.stringify(cleanCharPatch({cond: ['prone', 'evil'], exh: 9}))").find('"cond":["prone"],"exh":6') >= 0)
-    D("(tokens.push({id: 'pmk', x: 2, y: 2, t: 'pj', cid: handChar().id, n: 'K', nm: 'K', esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}), selTok = 'pmk', renderTok(), 1)")
+    D("(tokens.push({id: 'pmk', x: 2, y: 2, t: 'pj', cid: handChar().id, n: 'K', nm: 'K', esq: 1, maj: 1, sev: 2, hp: 3, hpMax: 3}), uiSet({ selTok: 'pmk' }), renderTok(), 1)")
     check("conditions: the token panel shows them", "À terre" in page.locator("#tk_panel").inner_text())
     # dice
     page.locator("#hand [data-dicen]").fill("2")
@@ -2315,7 +2315,7 @@ def run(chrome: str | None) -> None:
             const LU = SRDL[srdKey(m)],
               raw = noT(m);
             tokens.push({ id: 'w14', mid: m.id, no: raw, x: 5, y: 5, sz: 'L', t: 'foe', ab: 'W1', n: 'W11', ty: m.type, nm: m.n, num: 1, esq: 15, maj: 10, sev: 20, hp: 3, hpMax: 3, init: 0 });
-            selTok = 'w14'; renderTok();
+            uiSet({ selTok: 'w14' }); renderTok();
             const P = document.getElementById('tk_panel'),
               first = P.querySelector('.matk'),
               atk = first && first.querySelector('[data-r="atk"]'),
@@ -2331,7 +2331,7 @@ def run(chrome: str | None) -> None:
               };
             const i = tokens.findIndex(x => x.id === 'w14');
             if (i >= 0) tokens.splice(i, 1);
-            selTok = null; renderTok();
+            uiSet({ selTok: null }); renderTok();
             return JSON.stringify(out);
           })"""))
         check(
@@ -2349,7 +2349,7 @@ def run(chrome: str | None) -> None:
             if (!m) return JSON.stringify({ err: 'no monster with a plus attack' });
             const LU = SRDL[srdKey(m)];
             tokens.push({ id: 'w14b', mid: m.id, no: noT(m), x: 5, y: 5, sz: 'L', t: 'foe', ab: 'W1', n: 'W11', ty: m.type, nm: m.n, num: 1, esq: 15, maj: 10, sev: 20, hp: 3, hpMax: 3, init: 0 });
-            selTok = 'w14b'; renderTok();
+            uiSet({ selTok: 'w14b' }); renderTok();
             const P = document.getElementById('tk_panel'),
               pdmg = P.querySelector('.matk [data-r="dmg"]');
             monSheet(m); // the sheet, for the same attack; it repaints once the conversion arrives
@@ -2371,7 +2371,7 @@ def run(chrome: str | None) -> None:
             if (dlg) dlg.close();
             const i = tokens.findIndex(x => x.id === 'w14b');
             if (i >= 0) tokens.splice(i, 1);
-            selTok = null; renderTok();
+            uiSet({ selTok: null }); renderTok();
             return JSON.stringify(out);
           })"""))
         check(
@@ -2668,11 +2668,11 @@ def run(chrome: str | None) -> None:
             }
         })()""")
         page.wait_for_timeout(500)
-        D("CAM.z=2;camSet();drawNow();hover=null")
+        D("CAM.z=2;camSet();drawNow();uiSet({ hover: null })")
         D("""(()=>{for(const[x,y,v]of[[5,5,3],[6,5,-2],[7,7,2]]){H[x][y]=v;if(v<0)F[x][y]=0;drawDirty({x,y})}})()""")
         page.wait_for_timeout(200)
-        a = png(D("hover=null;drawLiteNow();cv.toDataURL()"))
-        b = png(D("hover=null;drawNow();cv.toDataURL()"))
+        a = png(D("uiSet({ hover: null });drawLiteNow();cv.toDataURL()"))
+        b = png(D("uiSet({ hover: null });drawNow();cv.toDataURL()"))
         from PIL import ImageChops
 
         # anti-aliasing at the clip edge may differ by a few levels; anything visible would exceed 16
@@ -3394,15 +3394,15 @@ def run(chrome: str | None) -> None:
         host.wait_for_timeout(200)
         check("clicking a hero in the party panel selects their token",
               host.evaluate("DBG('selTok')") == "pt0" and "XP Test" in host.locator("#tk_panel h3").inner_text())
-        host.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'pt0') }); selTok = null; {const c=CH.list.find(x=>x.id==='xp-test');c.cond=[];c.exh=0;c.used.hp=0;saveC()} draw(); renderTok();`)")
+        host.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'pt0') }); uiSet({ selTok: null }); {const c=CH.list.find(x=>x.id==='xp-test');c.cond=[];c.exh=0;c.used.hp=0;saveC()} draw(); renderTok();`)")
         host.wait_for_timeout(500)
-        player.evaluate("DBG(`selTok = null; renderTok();`)")
+        player.evaluate("DBG(`uiSet({ selTok: null }); renderTok();`)")
         # Check 4: a player's token panel shows their own token
         player.evaluate("DBG(`tokens.push({id:'pt1',x:5,y:5,t:'pj',cid:'xp-test',nm:'XP Test',num:'1'}); draw(); renderTok();`)")
         player.wait_for_timeout(200)
         own = player.evaluate("DBG(`JSON.stringify({sel: selTok, me: MP.me, role: MP.role, hidden: document.getElementById('tk_panel').hidden, h: document.querySelector('#tk_panel h3')?.textContent || '', view: location.hash})`)")
         check("a player's token panel shows their own token", '"sel":"pt1"' in own and '"hidden":false' in own and "XP Test" in own, own)
-        player.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'pt1') }); selTok = null; draw(); renderTok();`)")
+        player.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'pt1') }); uiSet({ selTok: null }); draw(); renderTok();`)")
         # Check 5: the Combat preset shows the GM the monster list (the grid and its presets stay)
         host.evaluate("DBG(`playUsePreset('combat')`)")
         host.wait_for_timeout(300)
@@ -3442,13 +3442,13 @@ def run(chrome: str | None) -> None:
         check("fog: a covered monster, door, marker and relief never reach the players", seen == {"f1": False, "pj": True, "h": 0, "door": False, "mark": False}, str(seen))
         check("fog: the players' own token stays visible under the fog", seen["pj"] is True)
         check("fog: the GM still sees everything under the fog", HD("tokens.some(k => k.id === 'f1') && H[1][2] === 2 && OBJS.some(o => o.x === 6 && o.y === 6)") is True)
-        HD("(tool = 'fog', document.getElementById('fogm').value = 'reveal', document.getElementById('fogb').value = '0', snap(), areaApply({a:{x:0,y:0}, b:{x:2,y:2}}), save(), tool = 'move', 1)")
+        HD("(uiSet({ tool: 'fog' }), document.getElementById('fogm').value = 'reveal', document.getElementById('fogb').value = '0', snap(), areaApply({a:{x:0,y:0}, b:{x:2,y:2}}), save(), uiSet({ tool: 'move' }), 1)")
         player.wait_for_function("() => DBG(`tokens.some(k => k.id === 'f1') && H[1][2] === 2`)")
         check("fog: a revealed rectangle sends its monster and relief", PD("FOG[0][0] === 0 && FOG[2][2] === 0 && FOG[3][3] === 1 && !OBJS.some(o => o.x === 6)") is True)
         HD("(document.getElementById('fogb').value = '3', document.getElementById('fogm').value = 'reveal', fogPaint({x:6,y:6}), save(), 1)")
         player.wait_for_function("() => DBG(`OBJS.some(o => o.x === 6 && o.y === 6)`)")
         check("fog: the 3-square brush reveals around the square", PD("FOG[5][5] === 0 && FOG[7][7] === 0 && FOG[4][4] === 1 && MARKS.some(m => m.id === 'fogm1')") is True)
-        check("fog: the hover text names the fog for players", any(w in PD("(hover = {x:4, y:4}, hoverInfo(), hover = null, info.textContent)") for w in ("Fog of war", "Brouillard de guerre")))
+        check("fog: the hover text names the fog for players", any(w in PD("(uiSet({ hover: {x:4, y:4} }), hoverInfo(), uiSet({ hover: null }), info.textContent)") for w in ("Fog of war", "Brouillard de guerre")))
         check("players have no fog tool", player.locator('#tools button[data-t="fog"]').is_hidden())
         check("fog: saved with the map", HD("(() => { const s = memStateNow(); return Array.isArray(s.fog) && s.fog.length === N && s.fog[0][0] === '0' && s.fog[4][4] === '1'; })()") is True)
         check("fog: a saved map reloads with its fog", HD("(() => { const s = JSON.parse(JSON.stringify(memStateNow())); mapSet({ FOG: null }); applyState(s); return fogAt(4, 4) && !fogAt(0, 0); })()") is True)
@@ -3457,10 +3457,10 @@ def run(chrome: str | None) -> None:
         HD("document.getElementById('undo').click()")
         check("fog: undo brings the fog back", HD("fogAt(4, 4) && !fogAt(0, 0)") is True)
         # drawn at once: a page in the background gets no animation frames
-        HD("(FOGPV = true, fogAll(1), drawNow(), 1)")
+        HD("(uiSet({ FOGPV: true }), fogAll(1), drawNow(), 1)")
         px = HD("(() => { const r = cv.getBoundingClientRect(), c = ctr({x: Math.floor(N/2), y: Math.floor(N/2)}), d = cv.width / r.width, p = ctx.getImageData(Math.round(c[0]*d), Math.round(c[1]*d), 1, 1).data; return [p[0], p[1], p[2]]; })()")
         check("fog: in the players' view the covered map is dark ink", max(px) < 90, str(px))
-        HD("(FOGPV = false, fogAll(0), mapSet({ OBJS: OBJS.filter(o => !(o.x === 6 && o.y === 6)), MARKS: MARKS.filter(m => m.id !== 'fogm1'), tokens: tokens.filter(k => k.id !== 'fogpj') }), H[1][2] = 0, save(), 1)")
+        HD("(uiSet({ FOGPV: false }), fogAll(0), mapSet({ OBJS: OBJS.filter(o => !(o.x === 6 && o.y === 6)), MARKS: MARKS.filter(m => m.id !== 'fogm1'), tokens: tokens.filter(k => k.id !== 'fogpj') }), H[1][2] = 0, save(), 1)")
         player.wait_for_function("() => DBG(`!fogOn() && !tokens.some(k => k.id === 'fogpj')`)")
         check("fog: reveal all removes the fog for players", PD("!fogOn()") is True)
         # a player's Combat layout (Fred, 5 December), now in the Character tab: the character and its actions on the left,
@@ -3733,7 +3733,7 @@ def run(chrome: str | None) -> None:
         host.evaluate("DBG(`mapSet({rot:1});save();mpPush()`)")
         creator.wait_for_timeout(600)
         check("each player keeps their own viewing angle", creator.evaluate("DBG('rot')") == 2)
-        creator.evaluate("DBG(`tplSel='circle';TPLA=null;tplClick({x:3,y:3});mpSend({type:'envarea',a:{x:4,y:4},b:{x:5,y:5},k:'fire',dc:12})`)")
+        creator.evaluate("DBG(`uiSet({ tplSel: 'circle' });uiSet({ TPLA: null });tplClick({x:3,y:3});mpSend({type:'envarea',a:{x:4,y:4},b:{x:5,y:5},k:'fire',dc:12})`)")
         host.wait_for_timeout(600)
         check(
             "players lay zones and effects",

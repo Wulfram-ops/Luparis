@@ -1523,9 +1523,7 @@ function mgCommit(candidate) {
   if (MP.role === 'player') return false;
   mgRestore(candidate.state);
   NZ = null;
-  hover = null;
-  meas = null;
-  TPLA = null;
+  uiSet({ hover: null, meas: null, TPLA: null });
   hist.push(candidate.before);
   if (hist.length > 60) hist.shift();
   MG.seed = candidate.seed;

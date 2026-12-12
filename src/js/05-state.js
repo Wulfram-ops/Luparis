@@ -168,26 +168,13 @@ const B = {
   },
 };
 const ORDER = ['gen', 'prairie', 'foret', 'montagne', 'volcan', 'desert', 'neige', 'marais', 'donjon'];
-let placing = null,
-  meas = null,
-  selTok = null;
 const CAM = { z: 1, px: 0, py: 0 };
 const MAX_ELEVATION = 3;
 // the map itself (N, H, F, tokens, OBJS…) is the module src/js/modules/map-state.js; change it with mapSet({ … })
-let TPLA = null,
-  HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
-  INK = [], // WEB-008: shared annotations (57h-ink.js)
-  inkLive = null,
-  CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
-  selMark = null,
-  tool = 'move',
+// what the person is doing on the map (tool, selection, placing…) is the module src/js/modules/ui-state.js;
+// change it with uiSet({ … })
+let CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
   hist = [],
-  drag = null,
-  painting = null,
-  hover = null,
-  lastPainted = '',
-  FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
-  FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
