@@ -146,9 +146,8 @@ function liveHTML() {
   return '';
 }
 {
-  const _r = mpRender;
-  mpRender = function () {
-    const r = _r.apply(this, arguments),
+  wrap('mpRender', function (next, ...args) {
+    const r = next(...args),
       B = $('mp_box');
     if (!B) return r;
     if (!MP.role) {
@@ -188,9 +187,8 @@ function liveHTML() {
     }
     liveBanner();
     return r;
-  };
-  const _h = mpHost;
-  mpHost = async function (code, camp) {
+  });
+  wrap('mpHost', async function (next, code, camp) {
     if (camp === undefined) {
       if (code) {
         // a reload: the same game, for the same campaign
@@ -206,24 +204,23 @@ function liveHTML() {
     LIVE.err = '';
     if (!code && $('mp_camp')) lsSet(LIVE_PICK, LIVE.hostCamp);
     $('live_call').hidden = true;
-    const r = await _h.apply(this, [code]);
+    const r = await next(code);
     if (MP.role === 'host' && LIVE.hostCamp) {
       ssSet(LIVE_SS, { code: MP.code, camp: LIVE.hostCamp });
       livePublish();
     } else ssSet(LIVE_SS, null);
     return r;
-  };
-  const _s = mpStop;
-  mpStop = function () {
+  });
+  wrap('mpStop', function (next, ...args) {
     const cid = MP.role === 'host' && LIVE.hostCamp;
-    const r = _s.apply(this, arguments);
+    const r = next(...args);
     if (cid) {
       liveUnpublish(cid);
       Object.assign(LIVE, { hostCamp: '', on: false, err: '' });
       ssSet(LIVE_SS, null);
     }
     return r;
-  };
+  });
   // after every sign-in or sign-out (the campaigns are read first): list our game, or read the open ones
   wrap('cloudSet', async (next, ...args) => {
     const r = await next(...args);

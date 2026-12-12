@@ -31,7 +31,11 @@ function snRender() {
  <div class="row sn_row"><button type="button" class="go" id="sn_exp">${L2('Export (.md)', 'Exporter (.md)')}</button><button type="button" id="sn_copy">${L2('Copy', 'Copier')}</button><button type="button" id="sn_end">${L2('End the session', 'Clore la séance')}</button></div><p class="small" id="sn_msg" aria-live="polite"></p>
  ${H.length ? `<details><summary class="small">${L2('Past sessions', 'Séances passées')} (${H.length})</summary><ul class="snh">${H.map((x, i) => `<li><span>${esc(x.t || new Date(x.start).toLocaleDateString(lang))}</span><button type="button" data-snd="${i}">.md</button></li>`).join('')}</ul></details>` : ''}`;
 }
-function snMd(S) {
+// snMd runs through the wrappers other files add with wrap('snMd', …) (modules/hooks.js)
+function snMd(...args) {
+  return hooked('snMd', snMdBase, this, args);
+}
+function snMdBase(S) {
   const d = new Date(S.start),
     xp = [];
   try {
@@ -271,7 +275,11 @@ function mpShowScene() {
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
-function mpState() {
+// mpState runs through the wrappers other files add with wrap('mpState', …) (modules/hooks.js)
+function mpState(...args) {
+  return hooked('mpState', mpStateBase, this, args);
+}
+function mpStateBase() {
   const v = mpView(mpScene(), RL);
   return {
     type: 'state',
@@ -355,7 +363,11 @@ function mpSend(o, conn) {
 }
 // state messages carry a per-connection revision: the player tracks it and asks for the full
 // state when a message is missed; the host re-sends it to that player only
-function mpSendRev(o, conn) {
+// mpSendRev runs through the wrappers other files add with wrap('mpSendRev', …) (modules/hooks.js)
+function mpSendRev(...args) {
+  return hooked('mpSendRev', mpSendRevBase, this, args);
+}
+function mpSendRevBase(o, conn) {
   conn.rev = (conn.rev || 0) + 1;
   return mpSend({ ...o, rev: conn.rev }, conn);
 }
@@ -681,7 +693,11 @@ function mpNotYours(id) {
 function mpYou(conn, msg) {
   mpSend({ type: 'you', role: conn.prole, me: conn.me || null, msg: msg || '' }, conn);
 }
-function mpHostMsg(m, conn) {
+// mpHostMsg runs through the wrappers other files add with wrap('mpHostMsg', …) (modules/hooks.js)
+function mpHostMsg(...args) {
+  return hooked('mpHostMsg', mpHostMsgBase, this, args);
+}
+function mpHostMsgBase(m, conn) {
   conn = conn || {};
   // a message rebuilt from its pieces goes through the whole chain again: later files wrap mpHostMsg and must see it
   if (m && m.type === 'chunk') {
@@ -948,7 +964,11 @@ function mpLastFresh() {
   if (!(Date.now() - (+l.t || 0) < 60000) || !!l.local !== MP.local) return null;
   return l;
 }
-function mpClientMsg(m) {
+// mpClientMsg runs through the wrappers other files add with wrap('mpClientMsg', …) (modules/hooks.js)
+function mpClientMsg(...args) {
+  return hooked('mpClientMsg', mpClientMsgBase, this, args);
+}
+function mpClientMsgBase(m) {
   // same as the host: the rebuilt message goes through every wrapper (the battle map picture 'bmap' is handled by
   // one, and only ever arrives in pieces: without this the players saw the grid of an imported map, never its picture)
   if (m && m.type === 'chunk') {
@@ -1130,7 +1150,11 @@ function mpClientMsg(m) {
   mpRender(tool === 'place' ? undefined : '');
   if (first) setTool('move');
 }
-function mpStop() {
+// mpStop runs through the wrappers other files add with wrap('mpStop', …) (modules/hooks.js)
+function mpStop(...args) {
+  return hooked('mpStop', mpStopBase, this, args);
+}
+function mpStopBase() {
   if (MP.role !== 'host') return;
   clearTimeout(mpT);
   MP_SENT = null;
@@ -1200,7 +1224,11 @@ const MP_NOLIB = () =>
     'Could not load the connection library (check your internet).',
     'Impossible de charger la bibliothèque de connexion (vérifie ta connexion internet).',
   );
-async function mpHost(code) {
+// mpHost runs through the wrappers other files add with wrap('mpHost', …) (modules/hooks.js)
+function mpHost(...args) {
+  return hooked('mpHost', mpHostBase, this, args);
+}
+async function mpHostBase(code) {
   MP.code = code || mpCode();
   MP.role = 'host';
   MP.conns = [];
@@ -1372,7 +1400,11 @@ async function mpJoin(code, opt) {
   MP.peer.on('open', mpConnect);
 }
 const ROLE_N = { player: ['Player', 'Joueur'], spec: ['Spectator', 'Spectateur'] };
-function mpRender(msg) {
+// mpRender runs through the wrappers other files add with wrap('mpRender', …) (modules/hooks.js)
+function mpRender(...args) {
+  return hooked('mpRender', mpRenderBase, this, args);
+}
+function mpRenderBase(msg) {
   const B = document.getElementById('mp_box');
   if (!B) return;
   if (msg !== undefined) MP.msg = msg;

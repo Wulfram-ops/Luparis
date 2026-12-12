@@ -47,13 +47,16 @@ où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` n
 - `ccSaveRaw` (l'enregistrement local sans l'envoi au nuage) devient `saveCNowBase` (tests compris).
 - Une fonction passée par référence avant ses enveloppes (`addEventListener('change', renderSheet)`) reçoit désormais toutes ses enveloppes : seul cas, le changement de famille d'arme redessine aussi la campagne de la fiche.
 
+**Lot 5, partie 2 — fait (12 déc. 2026)** : les enveloppes du multijoueur.
+- 8 fonctions de plus passent par `hooked` : `snMd`, `mpState`, `mpSendRev`, `mpHostMsg`, `mpClientMsg`, `mpStop`, `mpHost`, `mpRender` ; leurs 14 enveloppes (image de la carte, objets, groupe, discussion, parties en direct) sont en `wrap`. Plus aucun fichier du site ne réaffecte la fonction d'un autre.
+- Les tests peuvent encore remplacer `mpClientMsg` / `mpHostMsg` par un espion (via `DBG`) : l'espion garde l'original, enveloppes comprises.
+
 ## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
 
 Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
 
 1. **Lot 4, fin** : les fiches (`C`, `CH`), après leur passage aux règles v2.
-2. **Lot 5, fin — les enveloppes du multijoueur** (`mpClientMsg`, `mpHostMsg`, `mpRender`, `mpHost`, `mpStop`, `mpState`, `mpSendRev`, `snMd`), avec `wrap`, et `tests/session_reelle.py` à chaque fois.
-3. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
+2. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 
 Règles :
 - Un module n'utilise que ce qu'il importe.
