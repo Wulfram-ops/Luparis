@@ -28,11 +28,16 @@ où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` n
 - `i18n.js` : `lang` et `unit` (lus en direct partout), `L2`, `t` et sa table `T`, `tr`, `LI`, `num`, `TY`, `tyName`. Seuls `langSet()` et `unitSet()` les changent (Options, préférences en ligne) ; les tests passent par `langSet('fr')`.
 - Garde-fou : une variable locale du même nom qu'un import (`t`, `T`…) n'est plus prise pour une réaffectation. Vérification complémentaire faite avec une vraie analyse de portée (eslint-scope) : aucune écriture du bloc sur un nom importé.
 
+**Lot 4, partie 1 — fait (12 déc. 2026)** : la carte à l'écran.
+- `map-state.js` : `N`, `H`, `F`, `scene`, `bio`, `rot`, `tokens`, `MARKS`, `OBJS`, `TPLS`, `ENV`, `INI`, `MIMG`, `FOG`, `CTX`, `CTXN`. Tout le site les lit comme avant ; seul `mapSet({ nom: valeur, … })` leur donne une nouvelle valeur (144 affectations dans 12 fichiers, réécrites par script avec une vraie analyse de portée, en regroupant les affectations voisines seulement quand l'ordre ne compte pas). Modifier l'intérieur (`tokens.push`, `H[x][y] = 2`) ne demande rien.
+- Même principe que la langue : des liaisons vivantes plutôt qu'un gros objet, pour ne pas réécrire les milliers de lectures.
+- Les tests changent la carte avec `mapSet` (9 endroits de `tests/smoke.py`), aucune vérification retirée.
+
 ## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
 
 Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
 
-1. **Lot 4 — l'état partagé** : les variables de `05-state.js` deviennent les champs d'un seul objet exporté. Gros changement mécanique, fait en plusieurs PR.
+1. **Lot 4, suite** : l'état de l'interface (`placing`, `selTok`, `tool`, `drag`, `hover`…), les gabarits (`TPLK`, `TPLC`, `tplSel`), le multijoueur (`MP`) et les fiches (`C`, `CH`), sur le même principe.
 2. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
 3. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 

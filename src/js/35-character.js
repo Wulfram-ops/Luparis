@@ -1430,7 +1430,7 @@ fiche.addEventListener('click', e => {
     b.textContent = t('sk_del');
     if (typeof ccDelete === 'function') ccDelete(C);
     CH.list = CH.list.filter(x => x.id !== C.id);
-    tokens = tokens.filter(k => k.cid !== C.id);
+    mapSet({ tokens: tokens.filter(k => k.cid !== C.id) });
     save();
     CH.active = null;
     C = CH.list[0] || null;
