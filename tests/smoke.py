@@ -1026,7 +1026,7 @@ def check_two_screens(browser, url: str) -> None:
     host.evaluate(f"DBG(`holdEnd({tok})`)")
     first.wait_for_timeout(400)
     check("lock: once the GM lets go, the player can drag it again", first.evaluate(f"DBG(`holdFree({tok})`)") is True)
-    host.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'hk1'), save()`)")
+    host.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'hk1') }), save()`)")
     # WEB-008: shared annotations. The GM draws with the mouse, a player draws too; everyone sees both
     host.evaluate("location.hash = '#carte'")
     host.wait_for_timeout(300)
@@ -1051,7 +1051,7 @@ def check_two_screens(browser, url: str) -> None:
           host.evaluate("DBG(`inkShown().filter(s => s.by === 'two-scr').length`)") == 1
           and second.evaluate("DBG(`INK.length`)") == 2)
     check("pencil: a stroke is kept in squares, whatever the rotation",
-          host.evaluate("DBG(`(()=>{const o=rot;try{const p=[2.5,3.25];return [0,1,2,3].every(r=>{rot=r;const q=inkPt(...inkScr(p));return Math.abs(q[0]-p[0])<0.02&&Math.abs(q[1]-p[1])<0.02})}finally{rot=o}})()`)") is True)
+          host.evaluate("DBG(`(()=>{const o=rot;try{const p=[2.5,3.25];return [0,1,2,3].every(r=>{mapSet({rot:r});const q=inkPt(...inkScr(p));return Math.abs(q[0]-p[0])<0.02&&Math.abs(q[1]-p[1])<0.02})}finally{mapSet({rot:o})}})()`)") is True)
     check("pencil: a broken stroke from a player is refused", host.evaluate("DBG(`inkPts([[1,1]]) === null && inkPts([[1,'x'],[2,2]]) === null`)") is True)
     first.evaluate("DBG(`inkClear()`)")
     host.wait_for_timeout(400)
@@ -2945,8 +2945,8 @@ def run(chrome: str | None) -> None:
         check("picking follows the tops and faces of elevated tiles after rotation", D("""(() => {
             const oldH = H, oldRot = rot;
             try {
-                for (rot = 0; rot < 4; rot++) {
-                    H = blank(N);
+                for (let r = 0; r < 4; r++) {
+                    mapSet({ rot: r, H: blank(N) });
                     const [x, y] = unview(2, 2), [px, py] = unview(3, 2);
                     H[x][y] = MAX_ELEVATION;
                     H[px][py] = -2;
@@ -2959,11 +2959,11 @@ def run(chrome: str | None) -> None:
                         !hits(scr(3.5, 2.5, 0), px, py) || pick(...scr(-0.5, 2.5, 0))) return false;
                 }
                 return true;
-            } finally { H = oldH; rot = oldRot; }
+            } finally { mapSet({ H: oldH, rot: oldRot }); }
         })()"""))
         check("square radius two has 13 cells", D("tplCells({k:'circle',x:5,y:5,s:10,a:0}).length===13"))
-        check("tokens caught in a template get a ring at their centre", D("""(()=>{const old=tokens;try{tokens=[{id:'r1',t:'mon',x:5,y:6,hp:3,hpMax:3},{id:'r2',t:'pj',x:12,y:12,hp:3,hpMax:3}];const T={k:'circle',x:5,y:5,s:10,a:0};const seen=[],arc=ctx.arc;ctx.arc=function(x,y,r,...a){seen.push([x,y,r]);return arc.call(this,x,y,r,...a)};try{tplRings(T,'255,140,40')}finally{ctx.arc=arc}const [cx,cy,r]=tokDisc(tokens[0]),[sx,sy]=scr(...view(5,6).map(v=>v+0.5),Math.max(H[5][6],0));return tplTokens(T).length===1&&seen.length===1&&Math.abs(seen[0][0]-cx)<1e-6&&Math.abs(seen[0][1]-cy)<1e-6&&Math.abs(cx-sx)<1e-6&&Math.abs(cy-sy)<1e-6&&seen[0][2]>r}finally{tokens=old}})()"""))
-        check("four rotations round trip", D("(()=>{const old=rot;try{for(rot=0;rot<4;rot++){const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{rot=old}})()"))
+        check("tokens caught in a template get a ring at their centre", D("""(()=>{const old=tokens;try{mapSet({tokens:[{id:'r1',t:'mon',x:5,y:6,hp:3,hpMax:3},{id:'r2',t:'pj',x:12,y:12,hp:3,hpMax:3}]});const T={k:'circle',x:5,y:5,s:10,a:0};const seen=[],arc=ctx.arc;ctx.arc=function(x,y,r,...a){seen.push([x,y,r]);return arc.call(this,x,y,r,...a)};try{tplRings(T,'255,140,40')}finally{ctx.arc=arc}const [cx,cy,r]=tokDisc(tokens[0]),[sx,sy]=scr(...view(5,6).map(v=>v+0.5),Math.max(H[5][6],0));return tplTokens(T).length===1&&seen.length===1&&Math.abs(seen[0][0]-cx)<1e-6&&Math.abs(seen[0][1]-cy)<1e-6&&Math.abs(cx-sx)<1e-6&&Math.abs(cy-sy)<1e-6&&seen[0][2]>r}finally{mapSet({tokens:old})}})()"""))
+        check("four rotations round trip", D("(()=>{const old=rot;try{for(let r=0;r<4;r++){mapSet({rot:r});const p=unview(...view(3,5));if(p[0]!==3||p[1]!==5)return false;}return true;}finally{mapSet({rot:old})}})()"))
         check("hex-era saves retain cells and entities", D("""(()=>{const original=JSON.parse(JSON.stringify(memStateNow()));try{for(const grid of ['hex','hex-offset']){const d={...original,grid,rot:5};if(!applyState(d))return false;const s=memStateNow();if(s.grid!=='square'||rot<0||rot>3)return false;for(const k of ['N','H','F','tokens','marks','objs','env','ini'])if(JSON.stringify(s[k])!==JSON.stringify(original[k]))return false;}return true;}finally{applyState(original);layout();}})()"""))
         # The scene shows the map, then the table panels under it (Fred, 9 December), at every width.
         page.evaluate("location.hash = '#carte'")
@@ -3384,7 +3384,7 @@ def run(chrome: str | None) -> None:
         host.wait_for_timeout(200)
         check("clicking a hero in the party panel selects their token",
               host.evaluate("DBG('selTok')") == "pt0" and "XP Test" in host.locator("#tk_panel h3").inner_text())
-        host.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'pt0'); selTok = null; {const c=CH.list.find(x=>x.id==='xp-test');c.cond=[];c.exh=0;c.used.hp=0;saveC()} draw(); renderTok();`)")
+        host.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'pt0') }); selTok = null; {const c=CH.list.find(x=>x.id==='xp-test');c.cond=[];c.exh=0;c.used.hp=0;saveC()} draw(); renderTok();`)")
         host.wait_for_timeout(500)
         player.evaluate("DBG(`selTok = null; renderTok();`)")
         # Check 4: a player's token panel shows their own token
@@ -3392,7 +3392,7 @@ def run(chrome: str | None) -> None:
         player.wait_for_timeout(200)
         own = player.evaluate("DBG(`JSON.stringify({sel: selTok, me: MP.me, role: MP.role, hidden: document.getElementById('tk_panel').hidden, h: document.querySelector('#tk_panel h3')?.textContent || '', view: location.hash})`)")
         check("a player's token panel shows their own token", '"sel":"pt1"' in own and '"hidden":false' in own and "XP Test" in own, own)
-        player.evaluate("DBG(`tokens = tokens.filter(k => k.id !== 'pt1'); selTok = null; draw(); renderTok();`)")
+        player.evaluate("DBG(`mapSet({ tokens: tokens.filter(k => k.id !== 'pt1') }); selTok = null; draw(); renderTok();`)")
         # Check 5: the Combat preset shows the GM the monster list (the grid and its presets stay)
         host.evaluate("DBG(`playUsePreset('combat')`)")
         host.wait_for_timeout(300)
@@ -3441,7 +3441,7 @@ def run(chrome: str | None) -> None:
         check("fog: the hover text names the fog for players", any(w in PD("(hover = {x:4, y:4}, hoverInfo(), hover = null, info.textContent)") for w in ("Fog of war", "Brouillard de guerre")))
         check("players have no fog tool", player.locator('#tools button[data-t="fog"]').is_hidden())
         check("fog: saved with the map", HD("(() => { const s = memStateNow(); return Array.isArray(s.fog) && s.fog.length === N && s.fog[0][0] === '0' && s.fog[4][4] === '1'; })()") is True)
-        check("fog: a saved map reloads with its fog", HD("(() => { const s = JSON.parse(JSON.stringify(memStateNow())); FOG = null; applyState(s); return fogAt(4, 4) && !fogAt(0, 0); })()") is True)
+        check("fog: a saved map reloads with its fog", HD("(() => { const s = JSON.parse(JSON.stringify(memStateNow())); mapSet({ FOG: null }); applyState(s); return fogAt(4, 4) && !fogAt(0, 0); })()") is True)
         check("fog: a malformed fog is ignored", HD("fogDec(['01x'], 3) === null && fogDec(['01','10'], 3) === null && fogDec(['01','10'], 2)[1][0] === 1") is True)
         HD("fogAll(0)")
         HD("document.getElementById('undo').click()")
@@ -3450,7 +3450,7 @@ def run(chrome: str | None) -> None:
         HD("(FOGPV = true, fogAll(1), drawNow(), 1)")
         px = HD("(() => { const r = cv.getBoundingClientRect(), c = ctr({x: Math.floor(N/2), y: Math.floor(N/2)}), d = cv.width / r.width, p = ctx.getImageData(Math.round(c[0]*d), Math.round(c[1]*d), 1, 1).data; return [p[0], p[1], p[2]]; })()")
         check("fog: in the players' view the covered map is dark ink", max(px) < 90, str(px))
-        HD("(FOGPV = false, fogAll(0), OBJS = OBJS.filter(o => !(o.x === 6 && o.y === 6)), MARKS = MARKS.filter(m => m.id !== 'fogm1'), tokens = tokens.filter(k => k.id !== 'fogpj'), H[1][2] = 0, save(), 1)")
+        HD("(FOGPV = false, fogAll(0), mapSet({ OBJS: OBJS.filter(o => !(o.x === 6 && o.y === 6)), MARKS: MARKS.filter(m => m.id !== 'fogm1'), tokens: tokens.filter(k => k.id !== 'fogpj') }), H[1][2] = 0, save(), 1)")
         player.wait_for_function("() => DBG(`!fogOn() && !tokens.some(k => k.id === 'fogpj')`)")
         check("fog: reveal all removes the fog for players", PD("!fogOn()") is True)
         # a player's Combat layout (Fred, 5 December), now in the Character tab: the character and its actions on the left,
@@ -3719,8 +3719,8 @@ def run(chrome: str | None) -> None:
         creator.evaluate("DBG(`mpSend({type:'obj',x:6,y:6})`)")
         host.wait_for_timeout(500)
         check("players open doors", host.evaluate("DBG('OBJS.find(o=>o.x===6&&o.y===6).o')") is True)
-        creator.evaluate("DBG('rot=2')")
-        host.evaluate("DBG(`rot=1;save();mpPush()`)")
+        creator.evaluate("DBG('mapSet({ rot: 2 })')")
+        host.evaluate("DBG(`mapSet({rot:1});save();mpPush()`)")
         creator.wait_for_timeout(600)
         check("each player keeps their own viewing angle", creator.evaluate("DBG('rot')") == 2)
         creator.evaluate("DBG(`tplSel='circle';TPLA=null;tplClick({x:3,y:3});mpSend({type:'envarea',a:{x:4,y:4},b:{x:5,y:5},k:'fire',dc:12})`)")

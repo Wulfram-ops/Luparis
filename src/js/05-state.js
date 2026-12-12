@@ -173,33 +173,19 @@ let placing = null,
   selTok = null;
 const CAM = { z: 1, px: 0, py: 0 };
 const MAX_ELEVATION = 3;
-let N = 16,
-  H = [],
-  F = [],
-  scene = 'forest_road',
-  MARKS = [],
-  OBJS = [],
-  TPLS = [],
-  TPLA = null,
+// the map itself (N, H, F, tokens, OBJS…) is the module src/js/modules/map-state.js; change it with mapSet({ … })
+let TPLA = null,
   HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
   INK = [], // WEB-008: shared annotations (57h-ink.js)
   inkLive = null,
   CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
-  ENV = {},
-  CTX = null,
-  CTXN = '',
   selMark = null,
-  tokens = [],
-  rot = 0,
   tool = 'move',
   hist = [],
   drag = null,
   painting = null,
   hover = null,
   lastPainted = '',
-  bio = 'gen',
-  MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
-  FOG = null, // fog of war: null, or N×N of 0/1 (1 = hidden from players), 57d-fog.js
   FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
   FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
@@ -207,7 +193,6 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
   return Array.from({ length: n }, () => Array(n).fill(0));
 }
-let INI = { o: [], cur: 0, round: 0 };
 function encG(G, neg) {
   return G.map(r => r.map(v => String.fromCharCode(neg ? 99 + v : 48 + v)).join(''));
 }
@@ -308,32 +293,32 @@ function applyState(d) {
   if (!stateOk(d)) return false;
   const n = d.N,
     grid = G => stateGrid(G, n);
-  N = n;
-  H = decG(d.H, 1);
-  F = grid(d.F) ? decG(d.F, 0) : blank(n);
-  if (d.scene) scene = d.scene;
-  tokens = Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [];
+  mapSet({ N: n, H: decG(d.H, 1), F: grid(d.F) ? decG(d.F, 0) : blank(n) });
+  if (d.scene) mapSet({ scene: d.scene });
+  mapSet({ tokens: Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [] });
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';
   const bearing = Math.round(Number(d.rot) || 0);
-  rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
-  bio = B[d.bio] ? d.bio : 'gen';
-  MIMG = mimgValid(d.img);
-  FOG = fogDec(d.fog, n);
-  INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
-  MARKS = Array.isArray(d.marks) ? d.marks : [];
-  ENV = d.env && typeof d.env === 'object' ? d.env : {};
-  OBJS = Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [];
-  TPLS = Array.isArray(d.tpls)
-    ? d.tpls.map(t => {
-        if (!hex || !t || !Number.isFinite(t.a)) return t;
-        // Hex aiming used a 60-degree axial basis. Convert back to square axes.
-        const dy = (2 * Math.sin(t.a)) / Math.sqrt(3),
-          dx = Math.cos(t.a) - dy / 2;
-        return { ...t, a: Math.atan2(dy, dx) };
-      })
-    : [];
+  mapSet({
+    rot: ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4,
+    bio: B[d.bio] ? d.bio : 'gen',
+    MIMG: mimgValid(d.img),
+    FOG: fogDec(d.fog, n),
+    INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
+    MARKS: Array.isArray(d.marks) ? d.marks : [],
+    ENV: d.env && typeof d.env === 'object' ? d.env : {},
+    OBJS: Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [],
+    TPLS: Array.isArray(d.tpls)
+      ? d.tpls.map(t => {
+          if (!hex || !t || !Number.isFinite(t.a)) return t;
+          // Hex aiming used a 60-degree axial basis. Convert back to square axes.
+          const dy = (2 * Math.sin(t.a)) / Math.sqrt(3),
+            dx = Math.cos(t.a) - dy / 2;
+          return { ...t, a: Math.atan2(dy, dx) };
+        })
+      : [],
+  });
   return true;
 }
 function load() {
@@ -342,8 +327,7 @@ function load() {
     if (c && c.id) {
       const o = towns()[c.id];
       if (o && applyState(o)) {
-        CTX = c.id;
-        CTXN = c.n || o.name || '';
+        mapSet({ CTX: c.id, CTXN: c.n || o.name || '' });
         return true;
       }
     }
@@ -380,24 +364,23 @@ function resizeTo(n) {
   if (fogOn()) {
     const g = blank(n);
     for (let x = 0; x < Math.min(n, N); x++) for (let y = 0; y < Math.min(n, N); y++) g[x][y] = FOG[x][y];
-    FOG = g;
+    mapSet({ FOG: g });
   }
-  N = n;
-  H = nh;
-  F = nf;
+  mapSet({ N: n, H: nh, F: nf });
   CAM.z = 1;
   CAM.px = 0;
   CAM.py = 0;
-  tokens = tokens.filter(k => k.x < n && k.y < n);
-  MARKS = MARKS.filter(m => m.x < n && m.y < n);
-  OBJS = OBJS.filter(o => o.x < n && o.y < n);
-  TPLS = TPLS.filter(o => o.x < n && o.y < n);
+  mapSet({
+    tokens: tokens.filter(k => k.x < n && k.y < n),
+    MARKS: MARKS.filter(m => m.x < n && m.y < n),
+    OBJS: OBJS.filter(o => o.x < n && o.y < n),
+    TPLS: TPLS.filter(o => o.x < n && o.y < n),
+  });
   for (const key of Object.keys(ENV)) {
     const [a, b] = key.split(',').map(Number);
     if (a >= n || b >= n) delete ENV[key];
   }
 }
 if (!load()) {
-  H = blank(N);
-  F = blank(N);
+  mapSet({ H: blank(N), F: blank(N) });
 } else if (!SIZES.includes(N) && !MIMG) resizeTo(SIZES[sizeIdx(N)]);

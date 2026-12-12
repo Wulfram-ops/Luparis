@@ -298,14 +298,16 @@ async function bmiApply() {
     CAM.py = 0;
   }
   // a flat, open board: the picture shows the walls; the GM can still paint blocking cells
-  H = blank(N);
-  F = blank(N);
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
-  tokens = tokens.filter(k => k.x < c && k.y < r);
-  MIMG = { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n };
+  mapSet({
+    H: blank(N),
+    F: blank(N),
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    ENV: {},
+    tokens: tokens.filter(k => k.x < c && k.y < r),
+    MIMG: { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n },
+  });
   MIMGC.k = '';
   showSize();
   save();
@@ -388,7 +390,7 @@ function bmiRemove() {
   if (!MIMG || MP.role === 'player') return;
   hist.push(mgSnapshot());
   if (hist.length > 60) hist.shift();
-  MIMG = null;
+  mapSet({ MIMG: null });
   MIMGC.k = '';
   save();
   draw();

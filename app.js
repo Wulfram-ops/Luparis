@@ -4,6 +4,7 @@ import { $, esc } from './src/js/modules/dom.js';
 import { langSet, unitSet, L2, lang, unit, LI, tr, num, T, TY, tyName, t } from './src/js/modules/i18n.js';
 import { assetFind, assetBrief, OBJT, OBJ_WC, ENVT, ASSET_FAM, AS_OUT, AS_WILD, ASSETS } from './src/js/modules/map-catalogue.js';
 import { MAP_PRESETS } from './src/js/modules/map-presets.js';
+import { mapSet, N, H, F, scene, bio, rot, tokens, MARKS, OBJS, TPLS, ENV, INI, MIMG, FOG, CTX, CTXN } from './src/js/modules/map-state.js';
 import { MG_OBJ, MG_ENV, MG_SIZE, mgNorm, MG_WORDS, MG_DIR_RE, mgDir, MG_LANDSCAPES, MG_NUM, MG_SYN, MG_NEAR, MG_SIDES, MG_FLOORS, MG_PLN, MG_SIDE_N, MG_DIRS, MG_STOP, MG_ZONES, mgInRect, MG_FIX_DEL, MG_FIX_LESS } from './src/js/modules/mapgen-words.js';
 import { rnd, mulberry, seedOf } from './src/js/modules/random.js';
 import { lsGet, lsSet, TABLE_DISPLAY, LS_SCHEMA } from './src/js/modules/storage.js';
@@ -202,33 +203,19 @@ let placing = null,
   selTok = null;
 const CAM = { z: 1, px: 0, py: 0 };
 const MAX_ELEVATION = 3;
-let N = 16,
-  H = [],
-  F = [],
-  scene = 'forest_road',
-  MARKS = [],
-  OBJS = [],
-  TPLS = [],
-  TPLA = null,
+// the map itself (N, H, F, tokens, OBJS…) is the module src/js/modules/map-state.js; change it with mapSet({ … })
+let TPLA = null,
   HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
   INK = [], // WEB-008: shared annotations (57h-ink.js)
   inkLive = null,
   CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
-  ENV = {},
-  CTX = null,
-  CTXN = '',
   selMark = null,
-  tokens = [],
-  rot = 0,
   tool = 'move',
   hist = [],
   drag = null,
   painting = null,
   hover = null,
   lastPainted = '',
-  bio = 'gen',
-  MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
-  FOG = null, // fog of war: null, or N×N of 0/1 (1 = hidden from players), 57d-fog.js
   FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
   FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
@@ -236,7 +223,6 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
   return Array.from({ length: n }, () => Array(n).fill(0));
 }
-let INI = { o: [], cur: 0, round: 0 };
 function encG(G, neg) {
   return G.map(r => r.map(v => String.fromCharCode(neg ? 99 + v : 48 + v)).join(''));
 }
@@ -337,32 +323,32 @@ function applyState(d) {
   if (!stateOk(d)) return false;
   const n = d.N,
     grid = G => stateGrid(G, n);
-  N = n;
-  H = decG(d.H, 1);
-  F = grid(d.F) ? decG(d.F, 0) : blank(n);
-  if (d.scene) scene = d.scene;
-  tokens = Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [];
+  mapSet({ N: n, H: decG(d.H, 1), F: grid(d.F) ? decG(d.F, 0) : blank(n) });
+  if (d.scene) mapSet({ scene: d.scene });
+  mapSet({ tokens: Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [] });
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';
   const bearing = Math.round(Number(d.rot) || 0);
-  rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
-  bio = B[d.bio] ? d.bio : 'gen';
-  MIMG = mimgValid(d.img);
-  FOG = fogDec(d.fog, n);
-  INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
-  MARKS = Array.isArray(d.marks) ? d.marks : [];
-  ENV = d.env && typeof d.env === 'object' ? d.env : {};
-  OBJS = Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [];
-  TPLS = Array.isArray(d.tpls)
-    ? d.tpls.map(t => {
-        if (!hex || !t || !Number.isFinite(t.a)) return t;
-        // Hex aiming used a 60-degree axial basis. Convert back to square axes.
-        const dy = (2 * Math.sin(t.a)) / Math.sqrt(3),
-          dx = Math.cos(t.a) - dy / 2;
-        return { ...t, a: Math.atan2(dy, dx) };
-      })
-    : [];
+  mapSet({
+    rot: ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4,
+    bio: B[d.bio] ? d.bio : 'gen',
+    MIMG: mimgValid(d.img),
+    FOG: fogDec(d.fog, n),
+    INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
+    MARKS: Array.isArray(d.marks) ? d.marks : [],
+    ENV: d.env && typeof d.env === 'object' ? d.env : {},
+    OBJS: Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [],
+    TPLS: Array.isArray(d.tpls)
+      ? d.tpls.map(t => {
+          if (!hex || !t || !Number.isFinite(t.a)) return t;
+          // Hex aiming used a 60-degree axial basis. Convert back to square axes.
+          const dy = (2 * Math.sin(t.a)) / Math.sqrt(3),
+            dx = Math.cos(t.a) - dy / 2;
+          return { ...t, a: Math.atan2(dy, dx) };
+        })
+      : [],
+  });
   return true;
 }
 function load() {
@@ -371,8 +357,7 @@ function load() {
     if (c && c.id) {
       const o = towns()[c.id];
       if (o && applyState(o)) {
-        CTX = c.id;
-        CTXN = c.n || o.name || '';
+        mapSet({ CTX: c.id, CTXN: c.n || o.name || '' });
         return true;
       }
     }
@@ -409,26 +394,25 @@ function resizeTo(n) {
   if (fogOn()) {
     const g = blank(n);
     for (let x = 0; x < Math.min(n, N); x++) for (let y = 0; y < Math.min(n, N); y++) g[x][y] = FOG[x][y];
-    FOG = g;
+    mapSet({ FOG: g });
   }
-  N = n;
-  H = nh;
-  F = nf;
+  mapSet({ N: n, H: nh, F: nf });
   CAM.z = 1;
   CAM.px = 0;
   CAM.py = 0;
-  tokens = tokens.filter(k => k.x < n && k.y < n);
-  MARKS = MARKS.filter(m => m.x < n && m.y < n);
-  OBJS = OBJS.filter(o => o.x < n && o.y < n);
-  TPLS = TPLS.filter(o => o.x < n && o.y < n);
+  mapSet({
+    tokens: tokens.filter(k => k.x < n && k.y < n),
+    MARKS: MARKS.filter(m => m.x < n && m.y < n),
+    OBJS: OBJS.filter(o => o.x < n && o.y < n),
+    TPLS: TPLS.filter(o => o.x < n && o.y < n),
+  });
   for (const key of Object.keys(ENV)) {
     const [a, b] = key.split(',').map(Number);
     if (a >= n || b >= n) delete ENV[key];
   }
 }
 if (!load()) {
-  H = blank(N);
-  F = blank(N);
+  mapSet({ H: blank(N), F: blank(N) });
 } else if (!SIZES.includes(N) && !MIMG) resizeTo(SIZES[sizeIdx(N)]);
 // ---- 06-cloud.js
 // ---- online accounts (ROADMAP §1.4, lot B): sign-in with Google or an e-mail link, through Supabase.
@@ -2374,7 +2358,7 @@ function prefPlace(c, k, quiet, pend) {
       }
       delete ENV[x + ',' + y];
     }
-  OBJS = OBJS.filter(o => !(o.x >= x0 - 1 && o.y >= y0 - 1 && o.x <= x0 + W && o.y <= y0 + Hh));
+  mapSet({ OBJS: OBJS.filter(o => !(o.x >= x0 - 1 && o.y >= y0 - 1 && o.x <= x0 + W && o.y <= y0 + Hh)) });
   for (let x = 0; x < P.w; x++)
     for (let y = 0; y < P.h; y++) {
       const [a, b] = tf(x, y),
@@ -2393,10 +2377,13 @@ function prefPlace(c, k, quiet, pend) {
     const [a, b] = tf(o.x, o.y);
     OBJS.push({ x: x0 + a, y: y0 + b, k: o.k, o: o.o });
   }
-  tokens = tokens.filter(t => {
-    const n = tfp(t);
-    for (let i = t.x; i < t.x + n; i++) for (let j = t.y; j < t.y + n; j++) if (ok(i, j) && F[i][j] === 4) return false;
-    return true;
+  mapSet({
+    tokens: tokens.filter(t => {
+      const n = tfp(t);
+      for (let i = t.x; i < t.x + n; i++)
+        for (let j = t.y; j < t.y + n; j++) if (ok(i, j) && F[i][j] === 4) return false;
+      return true;
+    }),
   });
   if (!quiet) {
     save();
@@ -2910,7 +2897,7 @@ document.getElementById('mk_list').addEventListener('click', e => {
   const b = e.target.closest('[data-mkdel]');
   if (!b) return;
   snap();
-  MARKS = MARKS.filter(m => m.id !== b.dataset.mkdel);
+  mapSet({ MARKS: MARKS.filter(m => m.id !== b.dataset.mkdel) });
   save();
   draw();
 });
@@ -5705,7 +5692,7 @@ function legend() {
 bz.addEventListener('click', e => {
   const b = e.target.closest('button[data-b]');
   if (!b) return;
-  bio = b.dataset.b;
+  mapSet({ bio: b.dataset.b });
   for (const x of bz.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
   legend();
   if (typeof fillScenes === 'function') fillScenes();
@@ -5713,7 +5700,7 @@ bz.addEventListener('click', e => {
   draw();
 });
 document.getElementById('rot').onclick = () => {
-  rot = (rot + 1) % 4;
+  mapSet({ rot: (rot + 1) % 4 });
   save();
   draw();
 };
@@ -5745,21 +5732,18 @@ document.getElementById('undo').onclick = () => {
   undoApply(JSON.parse(s));
 };
 function undoApply(d) {
-  H = d.H;
-  F = d.F || blank(N);
-  tokens = d.tokens;
-  MARKS = d.marks || MARKS;
-  ENV = d.env || {};
-  OBJS = d.objs || [];
-  TPLS = d.tpls || [];
-  if (d.fog !== undefined) FOG = d.fog;
+  mapSet({
+    H: d.H,
+    F: d.F || blank(N),
+    tokens: d.tokens,
+    MARKS: d.marks || MARKS,
+    ENV: d.env || {},
+    OBJS: d.objs || [],
+    TPLS: d.tpls || [],
+  });
+  if (d.fog !== undefined) mapSet({ FOG: d.fog });
   if (d.N) {
-    N = d.N;
-    bio = d.bio;
-    scene = d.scene;
-    INI = d.ini;
-    rot = d.rot;
-    MIMG = mimgValid(d.img);
+    mapSet({ N: d.N, bio: d.bio, scene: d.scene, INI: d.ini, rot: d.rot, MIMG: mimgValid(d.img) });
     CAM.z = 1;
     CAM.px = 0;
     CAM.py = 0;
@@ -5777,7 +5761,7 @@ function setH(c, v) {
   if (!c || H[c.x][c.y] === v) return;
   H[c.x][c.y] = v;
   if (v < 0) F[c.x][c.y] = 0;
-  if (v === -2) tokens = tokens.filter(k => !covers(k, c.x, c.y));
+  if (v === -2) mapSet({ tokens: tokens.filter(k => !covers(k, c.x, c.y)) });
 }
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
@@ -5827,15 +5811,7 @@ window.addEventListener('blur', () => held.clear());
 document.getElementById('clear').onclick = () => {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  MIMG = null;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
-  FOG = null;
+  mapSet({ MIMG: null, H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {}, FOG: null });
   save();
   draw();
 };
@@ -7004,7 +6980,7 @@ function genCity(d) {
   d = d || {};
   const ft = d.ft || '',
     pop = +d.pop || 1500;
-  bio = 'prairie';
+  mapSet({ bio: 'prairie' });
   const L = ok;
   const port = !!d.port,
     river = !!d.river && !port,
@@ -7227,8 +7203,7 @@ function genCity(d) {
         h2[a][b] = H[x][y];
         f2[a][b] = F[x][y];
       }
-    H = h2;
-    F = f2;
+    mapSet({ H: h2, F: f2 });
   }
 }
 function ctxBar() {
@@ -7257,16 +7232,17 @@ document.getElementById('ctxbar').addEventListener('click', e => {
 });
 function regenTown(d, id) {
   snap();
-  ENV = {};
-  N = d && d.c === 'town' ? 64 : 128;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  INI = { o: [], cur: 0, round: 0 };
-  rot = 0;
+  mapSet({ ENV: {}, N: d && d.c === 'town' ? 64 : 128 });
+  mapSet({
+    H: blank(N),
+    F: blank(N),
+    tokens: [],
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    INI: { o: [], cur: 0, round: 0 },
+    rot: 0,
+  });
   const old = RNG;
   RNG = mulberry(seedOf(id, d));
   try {
@@ -7358,8 +7334,7 @@ function memFocus(id, n) {
   if (saveT) saveNow();
   // the recipe of a generated map follows it when it is saved under a name (WEB-024 C)
   if (window.mgKeepRecipe) window.mgKeepRecipe(CTX, 'mem:' + id);
-  CTX = 'mem:' + id;
-  CTXN = n;
+  mapSet({ CTX: 'mem:' + id, CTXN: n });
   save();
   ctxBar();
   layout();
@@ -7397,7 +7372,7 @@ document.getElementById('savebox').addEventListener('submit', e => {
     const i = l.findIndex(x => x.id === cur.id);
     if (i >= 0) l[i] = { ...l[i], n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() };
     if (memSave(l)) {
-      CTXN = n;
+      mapSet({ CTXN: n });
       save();
       ctxBar();
       document.getElementById('save_msg').textContent = L2('Map updated.', 'Carte mise à jour.');
@@ -7432,8 +7407,7 @@ function openMem(id) {
   const m = memList().find(x => x.id === id);
   if (!m) return;
   if (!CTX) save();
-  CTX = 'mem:' + id;
-  CTXN = m.n;
+  mapSet({ CTX: 'mem:' + id, CTXN: m.n });
   const o = towns()[CTX];
   applyState(o && o.v === 2 ? o : m.st);
   finishCtx(null);
@@ -7443,8 +7417,7 @@ function openMem(id) {
 function openTown(id, name, d) {
   if (!sceneMine()) return;
   if (!CTX) save();
-  CTX = 'town:' + id;
-  CTXN = name;
+  mapSet({ CTX: 'town:' + id, CTXN: name });
   const o = towns()[CTX];
   if (o && applyState(o) && o.v === 2) {
     finishCtx(o.src || d);
@@ -7453,14 +7426,12 @@ function openTown(id, name, d) {
 }
 function leaveTown() {
   if (!sceneMine()) return;
-  CTX = null;
-  CTXN = '';
+  mapSet({ CTX: null, CTXN: '' });
   try {
     localStorage.setItem('luparis-ctx', 'null');
   } catch (e) {}
   if (!load()) {
-    H = blank(N);
-    F = blank(N);
+    mapSet({ H: blank(N), F: blank(N) });
   }
   finishCtx(null);
 }
@@ -7468,14 +7439,7 @@ window.lupOpenTown = openTown;
 function runScene() {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  MIMG = null;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
+  mapSet({ MIMG: null, H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {} });
   NZ = null;
   RNG = Math.random;
   const sc = SCN[scene] || SCN.free;
@@ -7513,13 +7477,13 @@ function fillScenes() {
     L = t('scn');
   if (!L) return;
   const list = scenesFor(bio);
-  if (!list.includes(scene)) scene = list[0];
+  if (!list.includes(scene)) mapSet({ scene: list[0] });
   el.innerHTML = list
     .map(k => `<option value="${k}"${k === scene ? ' selected' : ''}>${esc(t('scn')[k])}</option>`)
     .join('');
 }
 document.getElementById('scene').addEventListener('change', e => {
-  scene = e.target.value;
+  mapSet({ scene: e.target.value });
   runScene();
 });
 document.getElementById('gen').onclick = runScene;
@@ -9596,7 +9560,7 @@ fiche.addEventListener('click', e => {
     b.textContent = t('sk_del');
     if (typeof ccDelete === 'function') ccDelete(C);
     CH.list = CH.list.filter(x => x.id !== C.id);
-    tokens = tokens.filter(k => k.cid !== C.id);
+    mapSet({ tokens: tokens.filter(k => k.cid !== C.id) });
     save();
     CH.active = null;
     C = CH.list[0] || null;
@@ -11705,7 +11669,7 @@ $('in_next').onclick = () => {
 };
 function iniReset() {
   sweepUsed.clear();
-  INI = { o: [], cur: 0, round: 0 };
+  mapSet({ INI: { o: [], cur: 0, round: 0 } });
   $('in_xp').hidden = true;
   save();
   draw();
@@ -12946,7 +12910,7 @@ $('tk_panel').addEventListener('click', e => {
     }
   } else if (b.dataset.tkact === 'del') {
     snap();
-    tokens = tokens.filter(x => x.id !== k.id);
+    mapSet({ tokens: tokens.filter(x => x.id !== k.id) });
     selTok = null;
     save();
     draw();
@@ -17432,7 +17396,7 @@ document.getElementById('tpl_list').addEventListener('click', e => {
     return;
   }
   snap();
-  if (b.dataset.tpx === 'all') TPLS = [];
+  if (b.dataset.tpx === 'all') mapSet({ TPLS: [] });
   else TPLS.splice(+b.dataset.tpx, 1);
   save();
   draw();
@@ -17538,7 +17502,7 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
         fn: () => {
           if (typeof ccDelete === 'function') ccDelete(c);
           CH.list = CH.list.filter(x => x.id !== c.id);
-          tokens = tokens.filter(k => k.cid !== c.id);
+          mapSet({ tokens: tokens.filter(k => k.cid !== c.id) });
           if (C && C.id === c.id) C = CH.list[0] || null;
           save();
           saveC();
@@ -19040,14 +19004,16 @@ async function bmiApply() {
     CAM.py = 0;
   }
   // a flat, open board: the picture shows the walls; the GM can still paint blocking cells
-  H = blank(N);
-  F = blank(N);
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
-  tokens = tokens.filter(k => k.x < c && k.y < r);
-  MIMG = { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n };
+  mapSet({
+    H: blank(N),
+    F: blank(N),
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    ENV: {},
+    tokens: tokens.filter(k => k.x < c && k.y < r),
+    MIMG: { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n },
+  });
   MIMGC.k = '';
   showSize();
   save();
@@ -19130,7 +19096,7 @@ function bmiRemove() {
   if (!MIMG || MP.role === 'player') return;
   hist.push(mgSnapshot());
   if (hist.length > 60) hist.shift();
-  MIMG = null;
+  mapSet({ MIMG: null });
   MIMGC.k = '';
   save();
   draw();
@@ -19403,7 +19369,7 @@ function fogRect(x0, y0, x1, y1, v) {
   if (MP.role === 'player') return;
   if (!fogOn()) {
     if (!v) return;
-    FOG = blank(N);
+    mapSet({ FOG: blank(N) });
   }
   for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++)
     for (let y = Math.max(0, y0); y <= Math.min(N - 1, y1); y++) FOG[x][y] = v;
@@ -19416,7 +19382,7 @@ function fogPaint(c) {
 function fogAll(v) {
   if (MP.role === 'player') return;
   snap();
-  FOG = v ? Array.from({ length: N }, () => Array(N).fill(1)) : null;
+  mapSet({ FOG: v ? Array.from({ length: N }, () => Array(N).fill(1)) : null });
   save();
   draw();
   fogUi();
@@ -21695,8 +21661,7 @@ function mgPinCommit(p) {
   if (saveT) saveNow();
   const id = 'm' + Date.now().toString(36),
     n = (pin.l || p.pin.n || L2('Battle map', 'Carte de bataille')).slice(0, 80);
-  CTX = 'mem:' + id;
-  CTXN = n;
+  mapSet({ CTX: 'mem:' + id, CTXN: n });
   if (!mgCommit(p.candidate)) return false;
   hist.pop(); // Undo would bring the previous map back inside this new one
   if (typeof drawNow === 'function') drawNow();
@@ -21777,7 +21742,7 @@ const mgPut = (x, y, k, r = 0, o = false) => {
 };
 // clear a rectangle (and a ring around it) so a building can stand there
 function mgClear([x0, y0, x1, y1], floor) {
-  OBJS = OBJS.filter(o => o.x < x0 - 1 || o.x > x1 + 1 || o.y < y0 - 1 || o.y > y1 + 1);
+  mapSet({ OBJS: OBJS.filter(o => o.x < x0 - 1 || o.x > x1 + 1 || o.y < y0 - 1 || o.y > y1 + 1) });
   for (let x = x0 - 1; x <= x1 + 1; x++)
     for (let y = y0 - 1; y <= y1 + 1; y++) {
       if (!ok(x, y)) continue;
@@ -22022,7 +21987,7 @@ function mgTerrain(t) {
         }
   if (typeof t.veg === 'number') {
     const p = Math.max(0, Math.min(1, t.veg));
-    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k));
+    mapSet({ OBJS: OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k)) });
     // trees grow in groves (3 to 7 trees around a seed), not one by one all over the map
     const groves = Math.round((p * N * N) / 45);
     for (let i = 0; i < groves; i++) {
@@ -22226,7 +22191,7 @@ function mgCarve(path, road, rects = [], width = 1) {
     MG.access.add(key);
     delete ENV[key];
   }
-  OBJS = OBJS.filter(o => o.k === 'door' || !cells.has(o.x + ',' + o.y));
+  mapSet({ OBJS: OBJS.filter(o => o.k === 'door' || !cells.has(o.x + ',' + o.y)) });
 }
 function mgAccess(places, road, links = []) {
   const rects = places.map(p => p.rect),
@@ -22371,9 +22336,11 @@ function mgRuin(p) {
         F[x][y] = 13;
       } else if (H[x][y] >= 0 && (F[x][y] === 2 || F[x][y] === 3) && RNG() < p * 0.35) F[x][y] = RNG() < 0.6 ? 6 : 11;
     }
-  OBJS = OBJS.filter(
-    o => !(['bench', 'chair', 'table', 'shelf', 'bed', 'counter', 'stall'].includes(o.k) && RNG() < p * 0.6),
-  );
+  mapSet({
+    OBJS: OBJS.filter(
+      o => !(['bench', 'chair', 'table', 'shelf', 'bed', 'counter', 'stall'].includes(o.k) && RNG() < p * 0.6),
+    ),
+  });
   for (const o of OBJS) if (['door', 'sarco', 'chest'].includes(o.k) && RNG() < p) o.o = true;
 }
 // a door only stands in a doorway: wall on both sides along one axis, open on the other
@@ -22386,7 +22353,7 @@ function mgDoorway(x, y) {
   return -1;
 }
 function mgFixDoors() {
-  OBJS = OBJS.filter(o => o.k !== 'door' || mgDoorway(o.x, o.y) >= 0);
+  mapSet({ OBJS: OBJS.filter(o => o.k !== 'door' || mgDoorway(o.x, o.y) >= 0) });
   for (const o of OBJS.filter(o => o.k === 'door')) {
     const ax = mgDoorway(o.x, o.y);
     for (const s of [-1, 1]) {
@@ -22518,20 +22485,22 @@ function mgSnapshot() {
 }
 function mgRestore(s) {
   const d = JSON.parse(s);
-  N = d.N;
-  H = d.H;
-  F = d.F;
-  tokens = d.tokens;
-  MARKS = d.marks;
-  ENV = d.env;
-  OBJS = d.objs;
-  TPLS = d.tpls;
-  bio = d.bio;
-  scene = d.scene;
-  INI = d.ini;
-  MIMG = mimgValid(d.img);
-  if (d.fog !== undefined) FOG = d.fog;
-  rot = d.rot;
+  mapSet({
+    N: d.N,
+    H: d.H,
+    F: d.F,
+    tokens: d.tokens,
+    MARKS: d.marks,
+    ENV: d.env,
+    OBJS: d.objs,
+    TPLS: d.tpls,
+    bio: d.bio,
+    scene: d.scene,
+    INI: d.ini,
+    MIMG: mimgValid(d.img),
+  });
+  if (d.fog !== undefined) mapSet({ FOG: d.fog });
+  mapSet({ rot: d.rot });
 }
 function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) {
   if (MP.role === 'player') return false;
@@ -22551,28 +22520,30 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
       need,
       ...r.add.map(a => Math.max(a.w || 0, a.h || 0) + 2),
     );
-    N = SIZES.find(s => s >= n) || 64;
+    mapSet({ N: SIZES.find(s => s >= n) || 64 });
     MG.span = (nb >= 3 ? 0.42 : nb === 2 ? 0.65 : 1) * N;
     const allies = JSON.parse(before).tokens.filter(k => k.cid);
-    H = blank(N);
-    F = blank(N);
-    tokens = [];
-    INI = { o: [], cur: 0, round: 0 };
-    MARKS = [];
-    OBJS = [];
-    TPLS = [];
-    ENV = {};
+    mapSet({
+      H: blank(N),
+      F: blank(N),
+      tokens: [],
+      INI: { o: [], cur: 0, round: 0 },
+      MARKS: [],
+      OBJS: [],
+      TPLS: [],
+      ENV: {},
+    });
     NZ = null;
     RNG = mulberry(seed >>> 0);
     MG.taken = [];
-    if (r.bio) bio = r.bio;
+    if (r.bio) mapSet({ bio: r.bio });
     // a scene made for another setting (a desert oasis in the snow…) is dropped
     if (r.bio && r.scene && typeof SCN[r.scene].bio === 'string' && SCN[r.scene].bio !== r.bio) r.scene = null;
     // a crowded scene (camp, village, ruins…) under one of our own places makes a mess: keep only a landscape scene
     if (r.scene && r.add.some(a => MG_PLACES[a.k]) && !MG_LANDSCAPES.includes(r.scene)) r.scene = null;
     // a named scene draws the whole map; with buildings only, a free landscape of the setting is the base
     const sc = r.scene || (r.add.length ? 'free' : null) || (scenesFor(bio)[0] !== 'free' ? scenesFor(bio)[0] : 'free');
-    scene = sc;
+    mapSet({ scene: sc });
     if (sc === 'free') {
       // underground with rooms: everything is rock, the rooms and their corridors are dug into it
       if (bio === 'donjon' && r.add.length)
@@ -22580,7 +22551,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
       else genFree();
     } else SCN[sc].run();
     if (r.scene && SCN[r.scene].bio && !r.bio)
-      bio = typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio;
+      mapSet({ bio: typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio });
     const T = { ...r.terrain };
     if (T.road && r.add.some(a => MG_PLACES[a.k])) T.road = 'carve';
     mgTerrain(T);
@@ -22604,7 +22575,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
         MARKS.push({ ...p, l: a.label, id: tid() });
       }
     }
-    OBJS = OBJS.filter(o => ok(o.x, o.y) && H[o.x][o.y] >= 0);
+    mapSet({ OBJS: OBJS.filter(o => ok(o.x, o.y) && H[o.x][o.y] >= 0) });
     if (r.ruin > 0) mgRuin(r.ruin);
     mgAccess(places, T.road === 'carve', r.links);
     mgFixDoors();
@@ -22676,7 +22647,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     // WEB-024 B: what the GM excluded goes, whatever the scene or the buildings put there
     if (r.no) {
       const no = new Set(r.no);
-      OBJS = OBJS.filter(o => !no.has(o.k));
+      mapSet({ OBJS: OBJS.filter(o => !no.has(o.k)) });
       for (const c of Object.keys(ENV)) if (no.has(ENV[c].k)) delete ENV[c];
     }
     mgFixDoors();
@@ -22982,7 +22953,7 @@ function mgFix(text, seed = (Math.random() * 4294967296) >>> 0) {
         }
         let n = 0;
         const gone = OBJS.filter(o => kinds.has(o.k) && !o.lk && mgInRect(zone, o.x, o.y) && (!less || RNG() < 0.5));
-        OBJS = OBJS.filter(o => !gone.includes(o));
+        mapSet({ OBJS: OBJS.filter(o => !gone.includes(o)) });
         n += gone.length;
         for (const key of Object.keys(ENV)) {
           const [x, y] = key.split(',').map(Number);
@@ -24733,7 +24704,7 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'tpldel' && conn.me) {
-    TPLS = TPLS.filter(x => !(x.id === m.id && x.by === conn.me));
+    mapSet({ TPLS: TPLS.filter(x => !(x.id === m.id && x.by === conn.me)) });
     save();
     draw();
     renderTpls();
@@ -24981,7 +24952,7 @@ function mpClientMsg(m) {
       return;
     }
     if (m.type === 'ini') {
-      if (m.i && Array.isArray(m.i.o)) INI = m.i;
+      if (m.i && Array.isArray(m.i.o)) mapSet({ INI: m.i });
       if (typeof renderIni === 'function') renderIni();
       return;
     }
@@ -24993,7 +24964,7 @@ function mpClientMsg(m) {
   MP.got = true;
   applyState(m.map);
   // each player keeps their own viewing angle
-  if (!first) rot = rot0;
+  if (!first) mapSet({ rot: rot0 });
   PBEST = (Array.isArray(m.best) ? m.best : []).filter(x => x && x.id && x.n).slice(0, 500);
   renderPBest();
   // the GM changed the map size: start again from the whole map in view

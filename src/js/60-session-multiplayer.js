@@ -817,7 +817,7 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'tpldel' && conn.me) {
-    TPLS = TPLS.filter(x => !(x.id === m.id && x.by === conn.me));
+    mapSet({ TPLS: TPLS.filter(x => !(x.id === m.id && x.by === conn.me)) });
     save();
     draw();
     renderTpls();
@@ -1065,7 +1065,7 @@ function mpClientMsg(m) {
       return;
     }
     if (m.type === 'ini') {
-      if (m.i && Array.isArray(m.i.o)) INI = m.i;
+      if (m.i && Array.isArray(m.i.o)) mapSet({ INI: m.i });
       if (typeof renderIni === 'function') renderIni();
       return;
     }
@@ -1077,7 +1077,7 @@ function mpClientMsg(m) {
   MP.got = true;
   applyState(m.map);
   // each player keeps their own viewing angle
-  if (!first) rot = rot0;
+  if (!first) mapSet({ rot: rot0 });
   PBEST = (Array.isArray(m.best) ? m.best : []).filter(x => x && x.id && x.n).slice(0, 500);
   renderPBest();
   // the GM changed the map size: start again from the whole map in view
