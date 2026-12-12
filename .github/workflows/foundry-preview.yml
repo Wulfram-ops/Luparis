@@ -7,6 +7,9 @@ on:
       - "foundry/**"
       - "tools/build_site.py"
       - "src/js/35-character.js"
+      - "srd-monsters.json"
+      - "srd-luparis.json"
+      - "foundry/luparis-playtest/rules.json"
       - ".github/workflows/foundry-preview.yml"
 
 permissions:
@@ -22,6 +25,7 @@ jobs:
           node-version: "24"
       - run: node --test foundry/tests/*.test.mjs
       - run: python3 tools/build_site.py --check
+      - run: python3 foundry/build_rules.py --check
       - run: python3 foundry/build_release.py --out foundry-preview
       - uses: actions/upload-artifact@v4
         with:

@@ -1,9 +1,4 @@
 showSize();
-function rnd(x, y, k) {
-  let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 7, 668265263) ^ Math.imul(k + 3, 2246822519);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
 function mul(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f))));
@@ -805,49 +800,6 @@ function drawLite() {
     if (!drawQ) drawLiteNow();
   });
 }
-const OBJT = {
-  door: { n: ['Door', 'Porte'], tg: ['open', 'ouverte', 'closed', 'fermée'] },
-  chest: { n: ['Chest', 'Coffre'], tg: ['open', 'ouvert', 'closed', 'fermé'] },
-  table: { n: ['Table', 'Table'] },
-  chair: { n: ['Chair', 'Chaise'] },
-  bench: { n: ['Bench', 'Banc'] },
-  barrel: { n: ['Barrel', 'Tonneau'] },
-  crate: { n: ['Crate', 'Caisse'] },
-  bed: { n: ['Bed', 'Lit'] },
-  counter: { n: ['Counter', 'Comptoir'] },
-  hearth: { n: ['Hearth', 'Âtre'] },
-  shelf: { n: ['Bookshelf', 'Bibliothèque'] },
-  statue: { n: ['Statue', 'Statue'] },
-  altar: { n: ['Altar', 'Autel'] },
-  brazier: { n: ['Brazier', 'Brasero'] },
-  lever: { n: ['Lever', 'Levier'], tg: ['pulled', 'abaissé', 'up', 'levé'] },
-  trap: { n: ['Trapdoor', 'Trappe'], tg: ['open', 'ouverte', 'closed', 'fermée'] },
-  tent: { n: ['Tent', 'Tente'] },
-  campfire: { n: ['Campfire', 'Feu de camp'] },
-  sarco: { n: ['Sarcophagus', 'Sarcophage'], tg: ['open', 'ouvert', 'closed', 'fermé'] },
-  well: { n: ['Well', 'Puits'] },
-  cart: { n: ['Cart', 'Charrette'] },
-  bones: { n: ['Bones', 'Ossements'] },
-  crystal: { n: ['Crystals', 'Cristaux'] },
-  throne: { n: ['Throne', 'Trône'] },
-  cage: { n: ['Cage', 'Cage'], tg: ['open', 'ouverte', 'closed', 'fermée'] },
-  rack: { n: ['Weapon rack', "Râtelier d'armes"] },
-  stall: { n: ['Market stall', 'Étal'] },
-  tree: { n: ['Tree', 'Arbre'] },
-  // WEB-024 asset pack v1 (catalogue and tactical data in 12-assets.js, drawings in 11-watercolor.js)
-  pillar: { n: ['Pillar', 'Pilier'] },
-  pillar_broken: { n: ['Broken pillar', 'Pilier brisé'] },
-  rubble: { n: ['Rubble', 'Gravats'] },
-  rocks: { n: ['Rocks', 'Rochers'] },
-  stump: { n: ['Stump', 'Souche'] },
-  log: { n: ['Fallen log', 'Tronc couché'] },
-  bush: { n: ['Bush', 'Buisson'] },
-  bridge: { n: ['Bridge', 'Pont'] },
-  torch: { n: ['Torch', 'Torche'] },
-  lantern: { n: ['Lantern', 'Lanterne'] },
-  barricade: { n: ['Barricade', 'Barricade'] },
-  stairs: { n: ['Stairs', 'Escalier'] },
-};
 let objSel = 'door',
   prefSel = 'tavern',
   OBJR = 0,
@@ -917,21 +869,6 @@ function drawObj(a, ...r) {
   ctx.restore();
   return v;
 }
-// the WEB-024 assets have no drawing of their own in this older flat style: use their watercolour stamp
-const OBJ_WC = new Set([
-  'pillar',
-  'pillar_broken',
-  'rubble',
-  'rocks',
-  'stump',
-  'log',
-  'bush',
-  'bridge',
-  'torch',
-  'lantern',
-  'barricade',
-  'stairs',
-]);
 function drawObj0(o, vx, vy, h) {
   const [cx, cy] = scr(vx, vy, h),
     Z = LH,
@@ -1521,7 +1458,7 @@ function prefPlace(c, k, quiet, pend) {
       }
       delete ENV[x + ',' + y];
     }
-  OBJS = OBJS.filter(o => !(o.x >= x0 - 1 && o.y >= y0 - 1 && o.x <= x0 + W && o.y <= y0 + Hh));
+  mapSet({ OBJS: OBJS.filter(o => !(o.x >= x0 - 1 && o.y >= y0 - 1 && o.x <= x0 + W && o.y <= y0 + Hh)) });
   for (let x = 0; x < P.w; x++)
     for (let y = 0; y < P.h; y++) {
       const [a, b] = tf(x, y),
@@ -1540,10 +1477,13 @@ function prefPlace(c, k, quiet, pend) {
     const [a, b] = tf(o.x, o.y);
     OBJS.push({ x: x0 + a, y: y0 + b, k: o.k, o: o.o });
   }
-  tokens = tokens.filter(t => {
-    const n = tfp(t);
-    for (let i = t.x; i < t.x + n; i++) for (let j = t.y; j < t.y + n; j++) if (ok(i, j) && F[i][j] === 4) return false;
-    return true;
+  mapSet({
+    tokens: tokens.filter(t => {
+      const n = tfp(t);
+      for (let i = t.x; i < t.x + n; i++)
+        for (let j = t.y; j < t.y + n; j++) if (ok(i, j) && F[i][j] === 4) return false;
+      return true;
+    }),
   });
   if (!quiet) {
     save();
@@ -1629,7 +1569,7 @@ function hoverInfo() {
         (tk && tk.nm && tk.st
           ? `${tr(tk.nm)} ${tk.num || ''} · ${tk.st === 'd' ? L2('down', 'à terre') : tk.st === 'b' ? L2('wounded', 'blessé') : L2('unhurt', 'indemne')}`
           : tk && tk.nm
-            ? `${tr(tk.nm)} ${tk.num || ''} · ${t('esq')} ${tk.esq} · ${t('thr')} ${tk.maj} · ${t('box')} ${tk.hp}/${tk.hpMax}`
+            ? `${tr(tk.nm)} ${tk.num || ''} · ${t('esq')} ${tk.esq}${tk.arm != null ? ` · ${t('thr')} ${tk.arm}` : ''} · ${t('box')} ${tk.hp}/${tk.hpMax}`
             : `${tr(b.n)} · ${t('tile')} ${hover.x + 1}, ${hover.y + 1} — ${label(H[hover.x][hover.y], F[hover.x][hover.y])}${H[hover.x][hover.y] > 0 ? ' · ' + tr(ELEV[H[hover.x][hover.y]]) : ''}${objAt(hover.x, hover.y) >= 0 ? ' · ' + objName(OBJS[objAt(hover.x, hover.y)]) : ''}${envOf(hover.x + ',' + hover.y) ? ` · ${tr(ENVT[envOf(hover.x + ',' + hover.y).k].n)} : ${envRule(envOf(hover.x + ',' + hover.y))}` : ''}`);
   } else
     info.textContent =
@@ -1673,6 +1613,8 @@ function drawNow(partOk) {
     M = baseBegin(part);
   // the painted map lies under everything; cells, decor and objects are already in it
   if (wcImg) ctx.drawImage(wcImg, ox, oy, N * TW, N * TW);
+  // pictures dropped on the scene lie on the map, under the tokens (57l-props.js)
+  if (typeof propsDraw === 'function') propsDraw();
   const spAnim = b.sp && b.sp.k === 'ember';
   BHIDE = drag !== null && tokens[drag] ? tokens[drag].id : null;
   const TKM = new Map(),
@@ -1803,73 +1745,6 @@ function ctr(c) {
     h = Math.max(H[c.x][c.y], 0);
   return scr(vx + 0.5, vy + 0.5, h);
 }
-const ENVT = {
-  fire: {
-    n: ['Flames', 'Flammes'],
-    c: 'rgba(255,110,30,.5)',
-    r: [
-      'Entering or starting a turn here: 1 box (Physical Resilience save DC 12 avoids it).',
-      "Entrer ou commencer son tour ici : 1 case (sauvegarde de Résistance physique DD 12 pour l'éviter).",
-    ],
-  },
-  acid: {
-    n: ['Acid', 'Acide'],
-    c: 'rgba(120,220,40,.5)',
-    r: [
-      'Entering: 1 box, armor counts as 2 lower until repaired (Physical Finesse DC 12 avoids it).',
-      "En entrant : 1 case, l'armure compte 2 de moins jusqu'à réparation (Finesse physique DD 12 pour l'éviter).",
-    ],
-  },
-  ice: {
-    n: ['Ice', 'Glace'],
-    c: 'rgba(190,235,255,.55)',
-    r: [
-      'Difficult terrain. Moving more than half speed: Physical Finesse DC 10 or fall prone.',
-      'Terrain difficile. Bouger de plus de la moitié de sa vitesse : Finesse physique DD 10 ou à terre.',
-    ],
-  },
-  poison: {
-    n: ['Poison cloud', 'Nuage toxique'],
-    c: 'rgba(150,80,190,.45)',
-    r: [
-      'Lightly obscured. Starting a turn here: Physical Resilience DC 12 or poisoned until the end of the next turn.',
-      "Légèrement obscurci. Commencer son tour ici : Résistance physique DD 12 ou empoisonné jusqu'à la fin du tour suivant.",
-    ],
-  },
-  dark: {
-    n: ['Magical darkness', 'Ténèbres'],
-    c: 'rgba(10,8,20,.62)',
-    r: [
-      'Heavily obscured: creatures inside are effectively blinded.',
-      "Fortement obscurci : les créatures à l'intérieur sont comme aveuglées.",
-    ],
-  },
-  web: {
-    n: ['Webs', 'Toiles'],
-    c: 'rgba(245,245,245,.35)',
-    r: [
-      'Difficult terrain. Entering: Physical Finesse DC 12 or restrained (Physical Power DC 12 to break free).',
-      'Terrain difficile. En entrant : Finesse physique DD 12 ou entravé (Puissance physique DD 12 pour se libérer).',
-    ],
-  },
-  fog: { n: ['Fog', 'Brouillard'], c: 'rgba(220,225,230,.55)', r: ['Heavily obscured.', 'Fortement obscurci.'] },
-  thorns: {
-    n: ['Thorns', 'Ronces'],
-    c: 'rgba(70,120,40,.42)',
-    r: [
-      'Difficult terrain. Moving through: 1 box per 2 tiles (Physical Finesse DC 12 avoids it).',
-      "Terrain difficile. Traverser : 1 case toutes les 2 cases (Finesse physique DD 12 pour l'éviter).",
-    ],
-  },
-  holy: {
-    n: ['Consecrated ground', 'Sol consacré'],
-    c: 'rgba(255,230,120,.42)',
-    r: [
-      'Undead and fiends inside have one less Mastery die.',
-      "Les morts-vivants et fiélons à l'intérieur ont un dé de Maîtrise de moins.",
-    ],
-  },
-};
 let envSel = 'fire';
 function envDC() {
   const v = +document.getElementById('envdc').value;
@@ -2110,7 +1985,7 @@ document.getElementById('mk_list').addEventListener('input', e => {
 });
 document.getElementById('mk_list').addEventListener('focusin', e => {
   if (e.target.dataset.id) {
-    selMark = e.target.dataset.id;
+    uiSet({ selMark: e.target.dataset.id });
     draw();
   }
 });
@@ -2124,7 +1999,7 @@ document.getElementById('mk_list').addEventListener('click', e => {
   const b = e.target.closest('[data-mkdel]');
   if (!b) return;
   snap();
-  MARKS = MARKS.filter(m => m.id !== b.dataset.mkdel);
+  mapSet({ MARKS: MARKS.filter(m => m.id !== b.dataset.mkdel) });
   save();
   draw();
 });

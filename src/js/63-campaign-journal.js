@@ -134,7 +134,11 @@ function journalOptions(select, items, selected, placeholder) {
 function journalStatus(text) {
   $('cj_status').textContent = text;
 }
-function journalView(view) {
+// journalView runs through the wrappers other files add with wrap('journalView', …) (modules/hooks.js)
+function journalView(...args) {
+  return hooked('journalView', journalViewBase, this, args);
+}
+function journalViewBase(view) {
   for (const button of journalDialog.querySelectorAll('[data-cj-view]')) {
     const key = button.dataset.cjView;
     button.setAttribute('aria-pressed', String(key === view));
@@ -155,7 +159,11 @@ function journalRenderSource(selected = $('cj_source').value) {
   $('cj_source_read').hidden = !source;
   $('cj_source_text').value = source?.text || '';
 }
-function journalSetCampaign(name) {
+// journalSetCampaign runs through the wrappers other files add with wrap('journalSetCampaign', …) (modules/hooks.js)
+function journalSetCampaign(...args) {
+  return hooked('journalSetCampaign', journalSetCampaignBase, this, args);
+}
+function journalSetCampaignBase(name) {
   journalCampaign = name;
   journalSaved = journalRead(journalStore(), name);
   $('cj_notes').value = journalSaved.notes;
@@ -290,7 +298,11 @@ function journalDraft(text) {
   $('cj_answer').value = text;
   $('cj_answer_view').hidden = !text;
 }
-function journalBusy(busy) {
+// journalBusy runs through the wrappers other files add with wrap('journalBusy', …) (modules/hooks.js)
+function journalBusy(...args) {
+  return hooked('journalBusy', journalBusyBase, this, args);
+}
+function journalBusyBase(busy) {
   for (const el of journalDialog.querySelectorAll(
     'input, select, textarea, #cj_work button:not(#cj_stop):not(.cj-stop)',
   ))
@@ -512,7 +524,7 @@ $('cj_stop').onclick = () => journalRun?.abort();
 
 function journalParts(text, limit) {
   const parts = [];
-  for (let start = 0; start < text.length;) {
+  for (let start = 0; start < text.length; ) {
     let end = Math.min(start + limit, text.length);
     if (end < text.length) {
       const line = text.lastIndexOf('\n', end - 1);

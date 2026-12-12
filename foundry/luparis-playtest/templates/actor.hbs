@@ -1,29 +1,15 @@
 <section class="luparis-sheet">
   <header><strong>{{actor.name}}</strong> · {{localize "LUPARIS.Rules"}} {{version}}</header>
+  <dl class="lp-summary">{{#each summary}}<div><dt>{{this.[0]}}</dt><dd>{{this.[1]}}</dd></div>{{/each}}</dl>
+  {{#each warnings}}<p class="lp-warn">{{this}}</p>{{/each}}
   {{#if editable}}
-    {{#if buildEditable}}<button type="button" data-action="editBuild">{{localize "LUPARIS.XPBuild"}}</button>{{/if}}
-    {{#if build}}
-      <p>{{localize "LUPARIS.level"}} {{limits.L}} · {{localize "LUPARIS.XPSpent"}} {{limits.spent}} / {{build.xp}} · {{localize "LUPARIS.XPRemaining"}} {{limits.remaining}}</p>
-      <p>{{localize "LUPARIS.mana"}} : {{profile.mana}} / {{limits.mana}}</p>
-      {{#if chosenWeapon}}<p>{{localize "LUPARIS.Weapon"}} : {{chosenWeapon}} · d{{profile.weaponDie}} · {{localize "LUPARIS.tier"}} {{profile.tier}}</p>{{/if}}
-      {{#if acquiredTalents}}
-        <details><summary>{{localize "LUPARIS.XPTalents"}}</summary>
-          {{#each acquiredTalents}}<p><b>{{label}} · {{rank}}</b></p><ol>{{#each texts}}<li>{{this}}</li>{{/each}}</ol>{{/each}}
-        </details>
-      {{/if}}
-      {{#if acquiredExpertise}}
-        <details><summary>{{localize "LUPARIS.XPExpertise"}}</summary>
-          <ul>{{#each acquiredExpertise}}<li>{{name}} (+{{bonus}})</li>{{/each}}</ul>
-        </details>
-      {{/if}}
-    {{/if}}
     {{#if hero}}
-      <label>{{localize "LUPARIS.Source"}} <select data-school>
-        <option value="">{{localize "LUPARIS.Weapon"}}</option>
-        {{#each spellOptions}}<option value="{{key}}">{{label}} · d{{die}}</option>{{/each}}
+      <label>{{localize "LUPARIS.Source"}} <select data-source>
+        {{#each sources}}<option value="{{value}}">{{label}}</option>{{/each}}
       </select></label>
-      <label>{{localize "LUPARIS.Matrix"}} <select data-matrix>
-        {{#each cells}}<option value="{{i}}:{{d}}">{{label}} ({{value}})</option>{{/each}}
+      <label>{{localize "LUPARIS.Matrix"}} <select data-cell>
+        <option value="">{{localize "LUPARIS.PathCell"}}</option>
+        {{#each cellOptions}}<option value="{{value}}">{{label}}</option>{{/each}}
       </select></label>
     {{/if}}
     <label>{{localize "LUPARIS.RollStyle"}} <select data-roll-style>
@@ -31,21 +17,28 @@
       <option value="adv">{{localize "LUPARIS.Advantage"}}</option>
       <option value="dis">{{localize "LUPARIS.Disadvantage"}}</option>
     </select></label>
+    <label><span>{{localize "LUPARIS.SecondAttack"}}</span> <input type="checkbox" data-second></label>
     <div class="lp-actions">
       <button type="button" data-action="attack">{{localize "LUPARIS.Attack"}}</button>
       <button type="button" data-action="damage">{{localize "LUPARIS.Damage"}}</button>
-      {{#if hero}}<button type="button" data-action="intercept">{{localize "LUPARIS.Intercept"}}</button>{{/if}}
     </div>
-    <p>{{localize "LUPARIS.vitality"}} : {{profile.vitality}} · {{localize "LUPARIS.stamina"}} : {{profile.stamina}}</p>
-    <p>{{localize "LUPARIS.evasion"}} : {{limits.evasion}} · {{localize "LUPARIS.Thresholds"}} : {{limits.minor}} / {{limits.major}}</p>
+    <div class="lp-actions">
+      <select data-check aria-label="{{localize "LUPARIS.Test"}}">
+        {{#each checkOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <label>{{localize "LUPARIS.dc"}} <input type="number" data-dc min="1" max="40" step="1" placeholder="—"></label>
+      <button type="button" data-action="check">{{localize "LUPARIS.Test"}}</button>
+    </div>
     <details><summary>{{localize "LUPARIS.Profile"}}</summary>
-      <div class="lp-profile">{{#each statFields}}<label>{{label}} <input type="number" required step="1" value="{{value}}" data-stat="{{key}}"></label>{{/each}}</div>
+      <div class="lp-profile">
+        {{#each numbers}}<label>{{label}} <input type="number" required step="1" min="{{min}}" max="{{max}}" value="{{value}}" data-field="{{key}}"{{#if locked}} disabled{{/if}}></label>{{/each}}
+        {{#each selects}}<label>{{label}} <select data-field="{{key}}">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/each}}
+      </div>
       <button type="button" data-action="saveProfile">{{localize "LUPARIS.Save"}}</button>
     </details>
+    <p class="lp-note">{{localize "LUPARIS.Status"}}</p>
   {{else}}
     {{!-- Read-only view: locked compendium entries, or a sheet the user may only observe. --}}
-    <p>{{localize "LUPARIS.vitality"}} : {{profile.vitality}} · {{localize "LUPARIS.stamina"}} : {{profile.stamina}}</p>
-    <p>{{localize "LUPARIS.evasion"}} : {{limits.evasion}} · {{localize "LUPARIS.Thresholds"}} : {{limits.minor}} / {{limits.major}}</p>
-    <div class="lp-profile">{{#each statFields}}<span>{{label}} : {{value}}</span> {{/each}}</div>
+    <div class="lp-profile">{{#each numbers}}<span>{{label}} : {{value}}</span> {{/each}}</div>
   {{/if}}
 </section>

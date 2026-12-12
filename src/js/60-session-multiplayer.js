@@ -31,7 +31,11 @@ function snRender() {
  <div class="row sn_row"><button type="button" class="go" id="sn_exp">${L2('Export (.md)', 'Exporter (.md)')}</button><button type="button" id="sn_copy">${L2('Copy', 'Copier')}</button><button type="button" id="sn_end">${L2('End the session', 'Clore la séance')}</button></div><p class="small" id="sn_msg" aria-live="polite"></p>
  ${H.length ? `<details><summary class="small">${L2('Past sessions', 'Séances passées')} (${H.length})</summary><ul class="snh">${H.map((x, i) => `<li><span>${esc(x.t || new Date(x.start).toLocaleDateString(lang))}</span><button type="button" data-snd="${i}">.md</button></li>`).join('')}</ul></details>` : ''}`;
 }
-function snMd(S) {
+// snMd runs through the wrappers other files add with wrap('snMd', …) (modules/hooks.js)
+function snMd(...args) {
+  return hooked('snMd', snMdBase, this, args);
+}
+function snMdBase(S) {
   const d = new Date(S.start),
     xp = [];
   try {
@@ -242,6 +246,7 @@ function mpView(st, rolls) {
     marks: (st.marks || []).filter(m => !m.hid).map(({ mid, ...m }) => m),
     objs: (st.objs || []).filter(x => !x.hid),
     tpls: (st.tpls || []).filter(x => !x.hid),
+    props: (st.props || []).filter(x => !x.hid),
     env,
     rolls: (rolls || []).filter(r => !r.gm).slice(0, 40),
   };
@@ -270,13 +275,18 @@ function mpShowScene() {
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
-function mpState() {
+// mpState runs through the wrappers other files add with wrap('mpState', …) (modules/hooks.js)
+function mpState(...args) {
+  return hooked('mpState', mpStateBase, this, args);
+}
+function mpStateBase() {
   const v = mpView(mpScene(), RL);
   return {
     type: 'state',
     best: revList(),
     map: { ...v, rolls: undefined },
     chars: CH.list,
+    owners: mpOwnerNames(),
     folders: campaignFolders(),
     rolls: v.rolls,
     party: WST.party,
@@ -334,7 +344,10 @@ function mpJoinPiece(store, m) {
 }
 function mpSend(o, conn) {
   if (MP.local) {
-    MP.bc && MP.bc.postMessage(JSON.stringify({ ...o, from: MP.uid, ...(conn && conn.uid ? { to: conn.uid } : {}) }));
+    // cut into pieces like PeerJS, so that the tests in ?local=1 go through the same path
+    if (MP.bc)
+      for (const p of mpPieces(o))
+        MP.bc.postMessage(JSON.stringify({ ...p, from: MP.uid, ...(conn && conn.uid ? { to: conn.uid } : {}) }));
     return;
   }
   if (MP.role === 'host') {
@@ -350,7 +363,11 @@ function mpSend(o, conn) {
 }
 // state messages carry a per-connection revision: the player tracks it and asks for the full
 // state when a message is missed; the host re-sends it to that player only
-function mpSendRev(o, conn) {
+// mpSendRev runs through the wrappers other files add with wrap('mpSendRev', …) (modules/hooks.js)
+function mpSendRev(...args) {
+  return hooked('mpSendRev', mpSendRevBase, this, args);
+}
+function mpSendRevBase(o, conn) {
   conn.rev = (conn.rev || 0) + 1;
   return mpSend({ ...o, rev: conn.rev }, conn);
 }
@@ -436,7 +453,8 @@ function mpPushNow(syncConn = null) {
     JSON.stringify(prev.tpls) !== JSON.stringify(cur.tpls) ||
     JSON.stringify(prev.env) !== JSON.stringify(cur.env) ||
     JSON.stringify(prev.fog) !== JSON.stringify(cur.fog) ||
-    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null);
+    JSON.stringify(prev.img || null) !== JSON.stringify(cur.img || null) ||
+    JSON.stringify(prev.props || []) !== JSON.stringify(cur.props || []);
   const full = other || syncConn ? mpState() : null;
   if (other) {
     for (const c of conns) mpSendRev(full, c);
@@ -529,7 +547,8 @@ function cleanCharPatch(c) {
   if (c.cond != null || c.exh != null) Object.assign(o, condClean(c));
   return o;
 }
-// The GM owns earned XP. Accept only a legal allocation of that XP on the claimed sheet.
+// The GM owns the level (kept as XP). Rules v2 (10 December 2026): no XP to spend, so a player may set their own
+// build (cells, ranks, Mastery, Toughness, paths, talents, training) within the sheet's bounds; never the level.
 function cleanProgression(incoming, current) {
   const patch = {},
     level = lvl(current),
@@ -542,26 +561,37 @@ function cleanProgression(incoming, current) {
       for (const k of keys) {
         const old = (current[field] || {})[k] || 0,
           v = source[k] ?? 0;
-        if (!integer(v, low, Math.max(old, limit(k)))) return false;
+        if (!integer(v, Math.min(low, old), Math.max(old, limit(k)))) return false;
         if (field !== 'tal' || v) result[k] = v;
       }
       patch[field] = result;
       return true;
     },
-    tierLimit = GATE.reduce((best, gate, i) => (gate <= level ? i : best), 0),
     talentLimit = k => Math.min(TAL[k].c.length, level >= 11 ? 3 : level >= 5 ? 2 : 1);
   if (
-    !readMap('st', [...INT, ...DOM], -1, () => stCap(current)) ||
-    !readMap('sch', Object.keys(SCH), 0, () => tierLimit) ||
-    !readMap('fam', Object.keys(FAM), 0, () => tierLimit) ||
+    !readMap('cells', CELLS, -1, () => 10) ||
+    !readMap('sch', Object.keys(SCH), 0, () => 5) ||
+    !readMap('fam', Object.keys(FAM), 0, () => 5) ||
     !readMap('tal', Object.keys(TAL), 0, talentLimit)
   )
     return null;
   if (incoming.apex != null) {
-    if (!integer(incoming.apex, 0, Math.max(current.apex || 0, tierLimit))) return null;
+    if (!integer(incoming.apex, 0, 5)) return null;
     patch.apex = incoming.apex;
   }
-  // hit dice no longer exist (Fred, 9 December): an incoming dv is ignored
+  if (incoming.mai != null) {
+    if (!integer(incoming.mai, 1, 10)) return null;
+    patch.mai = incoming.mai;
+  }
+  if (incoming.rob != null) {
+    if (!ROB.includes(incoming.rob)) return null;
+    patch.rob = incoming.rob;
+  }
+  for (const k of ['voieS', 'voieM'])
+    if (incoming[k] != null) {
+      if (!CELLS.includes(incoming[k])) return null;
+      patch[k] = incoming[k];
+    }
   if (incoming.prof != null) {
     const p = incoming.prof;
     if (!integer(p.arm, 0, 3) || ![0, 1, false, true].includes(p.shd)) return null;
@@ -577,9 +607,6 @@ function cleanProgression(incoming, current) {
   // Keep existing GM-approved exceptions, but never buy a talent without its prerequisites.
   for (const k of Object.keys(TAL))
     if ((candidate.tal[k] || 0) > ((current.tal || {})[k] || 0) && !talReq(TAL[k], candidate)) return null;
-  const cost = spent(candidate);
-  // Older over-budget sheets may be corrected without forcing an immediate full reset.
-  if (!Number.isFinite(cost) || cost > Math.max(+current.xp || 0, spent(current))) return null;
   if (incoming.stances != null && Array.isArray(incoming.stances))
     patch.stances = [...new Set(incoming.stances.filter(n => Number.isInteger(n) && STANCES[n]))].slice(
       0,
@@ -596,14 +623,86 @@ function mpTwin(a, b) {
 function mpTaken(id, conn) {
   return MP.conns.some(c => c !== conn && (c.open || MP.local) && c.me === id && !mpTwin(c, conn));
 }
+// ---- each character belongs to the player who first takes it (Fred, 9 December 2026): same browser, same name.
+// The host keeps the bindings in luparis-mp-owners and never sends them (the browser id stays secret): players
+// only receive the names (mpOwnerNames). Nobody else can claim a bound character until the GM frees it.
+const MPOWN = 'luparis-mp-owners';
+function mpOwners() {
+  const o = lsGet(MPOWN, {});
+  return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+}
+function mpKey(conn) {
+  return conn && conn.dev
+    ? conn.dev +
+        '|' +
+        String(conn.pname || '')
+          .trim()
+          .toLowerCase()
+    : '';
+}
+function mpOwnerOk(id, conn) {
+  const b = mpOwners()[id];
+  return !b || (!!mpKey(conn) && b.k === mpKey(conn));
+}
+function mpBind(id, conn) {
+  const k = mpKey(conn),
+    o = mpOwners();
+  if (!k || (o[id] && o[id].k === k && o[id].n === conn.pname)) return;
+  o[id] = { k, n: String(conn.pname || '').slice(0, 30) };
+  lsSet(MPOWN, o);
+  mpPush();
+}
+// the GM frees a character: whoever plays it loses it, the next player who takes it becomes its owner
+function mpUnbind(id) {
+  const o = mpOwners();
+  delete o[id];
+  lsSet(MPOWN, o);
+  for (const c of MP.conns)
+    if (c.me === id) {
+      c.me = null;
+      mpYou(c, L2('The GM freed your character.', 'Le MJ a libéré ton personnage.'));
+    }
+  mpPushNow();
+  mpRender();
+}
+// the character this player already owns, given back when they come back without it (reload, new tab)
+function mpBound(conn) {
+  const k = mpKey(conn),
+    o = mpOwners();
+  if (!k) return null;
+  const c = CH.list.find(x => o[x.id] && o[x.id].k === k && !mpTaken(x.id, conn));
+  return c ? c.id : null;
+}
+function mpOwnerNames() {
+  const o = mpOwners(),
+    r = {};
+  for (const c of CH.list) if (o[c.id]) r[c.id] = String(o[c.id].n || '');
+  return r;
+}
+// who plays a character, seen from the host or from a player ('' if nobody owns it)
+function charOwner(id) {
+  return (MP.role === 'host' ? mpOwnerNames() : MP.owners || {})[id] || '';
+}
+function mpNotYours(id) {
+  const n = charOwner(id) || '?';
+  return L2(
+    `This character belongs to ${n}. The GM can free it.`,
+    `Ce personnage appartient à ${n}. Le MJ peut le libérer.`,
+  );
+}
 function mpYou(conn, msg) {
   mpSend({ type: 'you', role: conn.prole, me: conn.me || null, msg: msg || '' }, conn);
 }
-function mpHostMsg(m, conn) {
+// mpHostMsg runs through the wrappers other files add with wrap('mpHostMsg', …) (modules/hooks.js)
+function mpHostMsg(...args) {
+  return hooked('mpHostMsg', mpHostMsgBase, this, args);
+}
+function mpHostMsgBase(m, conn) {
   conn = conn || {};
+  // a message rebuilt from its pieces goes through the whole chain again: later files wrap mpHostMsg and must see it
   if (m && m.type === 'chunk') {
     m = mpJoinPiece((conn._pieces = conn._pieces || {}), m);
-    if (!m) return;
+    return m && m.type !== 'chunk' ? mpHostMsg(m, conn) : undefined;
   }
   if (m.type === 'resync') {
     const now = Date.now();
@@ -621,16 +720,20 @@ function mpHostMsg(m, conn) {
     // the same person coming back (reload, lost network) takes their character back from the dead connection;
     // a second tab of the same browser shares it instead (second screen, WEB-007)
     for (const c of MP.conns)
-      if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn)) {
+      if (c !== conn && c.me === id && c.pname === conn.pname && !mpTwin(c, conn) && mpOwnerOk(id, conn)) {
         c.me = null;
         if (!MP.local)
           try {
             c.close();
           } catch (e) {}
       }
-    conn.me = conn.prole === 'player' && id && CH.list.some(c => c.id === id) && !mpTaken(id, conn) ? id : null;
+    const want = id && CH.list.some(c => c.id === id) && !mpTaken(id, conn),
+      mine = want && mpOwnerOk(id, conn);
+    // the character asked for, if it is theirs or free; else the one they already own (a reload that lost it)
+    conn.me = conn.prole === 'player' ? (mine ? id : mpBound(conn)) : null;
+    if (conn.me) mpBind(conn.me, conn);
     mpPushNow(conn);
-    mpYou(conn);
+    mpYou(conn, want && !mine && !conn.me ? mpNotYours(id) : '');
     if (IMGSHOW) mpSend({ type: 'img', n: IMGSHOW.n, d: IMGSHOW.d }, conn);
     mpRender();
     return;
@@ -650,6 +753,7 @@ function mpHostMsg(m, conn) {
     if (known && CH.list.some(c => c.id === known)) {
       if (mpTaken(known, conn)) return reply(null, L2('Character already claimed.', 'Personnage déjà attribué.'));
       conn.me = known;
+      mpBind(known, conn);
       mpSendRev(mpState(), conn);
       reply(known);
       mpRender();
@@ -673,16 +777,16 @@ function mpHostMsg(m, conn) {
         return reply(
           null,
           L2(
-            'Imported character exceeds the available XP or prerequisites.',
-            'Le personnage importé dépasse les XP disponibles ou ne respecte pas les prérequis.',
+            'Imported character is out of bounds or misses prerequisites.',
+            'Le personnage importé sort des bornes ou ne respecte pas les prérequis.',
           ),
         );
       Object.assign(c, cleanCharPatch(source), progression);
-      syncCells(c);
     }
     rememberCampaignFolder(c.camp);
     CH.list.push(c);
     conn.me = c.id;
+    mpBind(c.id, conn);
     requests.set(m.request, c.id);
     saveCNow(); // durable on the GM before the client receives confirmation
     saveC();
@@ -697,9 +801,14 @@ function mpHostMsg(m, conn) {
     const id = String(m.me || '');
     if (!id) conn.me = null;
     else if (!CH.list.some(c => c.id === id)) return;
+    else if (conn.prole !== 'player') return mpYou(conn);
+    else if (!mpOwnerOk(id, conn)) return mpYou(conn, mpNotYours(id));
     else if (mpTaken(id, conn))
       return mpYou(conn, L2('Someone already plays this character.', 'Quelqu’un joue déjà ce personnage.'));
-    else conn.me = id;
+    else {
+      conn.me = id;
+      mpBind(id, conn);
+    }
     mpYou(conn);
     mpRender();
     return;
@@ -734,7 +843,7 @@ function mpHostMsg(m, conn) {
     return;
   }
   if (m.type === 'tpldel' && conn.me) {
-    TPLS = TPLS.filter(x => !(x.id === m.id && x.by === conn.me));
+    mapSet({ TPLS: TPLS.filter(x => !(x.id === m.id && x.by === conn.me)) });
     save();
     draw();
     renderTpls();
@@ -815,7 +924,6 @@ function mpHostMsg(m, conn) {
       // a sheet sent before the last deal of the host (shop, loot) must not bring back the old purse and items
       if (patch.inv && current.inv && patch.inv.tx < (+current.inv.tx || 0)) delete patch.inv;
       const next = Object.assign({}, current, patch, progression || {});
-      syncCells(next);
       CH.list[i] = next;
       if (C && C.id === m.c.id) C = next;
       // Recompute placed character tokens after changing their stats.
@@ -823,7 +931,6 @@ function mpHostMsg(m, conn) {
       for (const k of tokens) {
         if (k.cid !== next.id) continue;
         k.esq = d.eva;
-        k.maj = d.major;
         k.init = d.init;
         k.hpMax = d.hp;
         k.hp = Math.max(0, d.hp - (next.used.hp || 0));
@@ -857,10 +964,16 @@ function mpLastFresh() {
   if (!(Date.now() - (+l.t || 0) < 60000) || !!l.local !== MP.local) return null;
   return l;
 }
-function mpClientMsg(m) {
+// mpClientMsg runs through the wrappers other files add with wrap('mpClientMsg', …) (modules/hooks.js)
+function mpClientMsg(...args) {
+  return hooked('mpClientMsg', mpClientMsgBase, this, args);
+}
+function mpClientMsgBase(m) {
+  // same as the host: the rebuilt message goes through every wrapper (the battle map picture 'bmap' is handled by
+  // one, and only ever arrives in pieces: without this the players saw the grid of an imported map, never its picture)
   if (m && m.type === 'chunk') {
     m = mpJoinPiece((MP.pieces = MP.pieces || {}), m);
-    if (!m) return;
+    return m && m.type !== 'chunk' ? mpClientMsg(m) : undefined;
   }
   if (m.type === 'closed') {
     MP.closed = true;
@@ -891,6 +1004,12 @@ function mpClientMsg(m) {
     mpSetRole(m.role);
     MP.me = MP.prole === 'spec' ? null : m.me || null;
     handId = MP.me;
+    // a player back after a reload finds their own sheet open, not the list or someone else's
+    if (MP.me && !CH.active && CH.list.some(c => c.id === MP.me)) {
+      CH.active = MP.me;
+      C = CH.list.find(c => c.id === MP.me);
+      renderSheet();
+    } else if (CH.active) renderSheet();
     if (MP.createPending && MP.prole === 'player') mpSend({ type: 'create-char', ...MP.createPending });
     mpRemember();
     renderHand();
@@ -909,7 +1028,7 @@ function mpClientMsg(m) {
       CH.active = m.me;
       C = CH.list.find(c => c.id === m.me);
       handId = MP.me;
-      selTok = null;
+      uiSet({ selTok: null });
       mpRemember();
       renderSheet();
       $('c_msg').textContent = L2('Character saved by the GM.', 'Personnage enregistré chez le MJ.');
@@ -974,7 +1093,7 @@ function mpClientMsg(m) {
       return;
     }
     if (m.type === 'ini') {
-      if (m.i && Array.isArray(m.i.o)) INI = m.i;
+      if (m.i && Array.isArray(m.i.o)) mapSet({ INI: m.i });
       if (typeof renderIni === 'function') renderIni();
       return;
     }
@@ -986,7 +1105,7 @@ function mpClientMsg(m) {
   MP.got = true;
   applyState(m.map);
   // each player keeps their own viewing angle
-  if (!first) rot = rot0;
+  if (!first) mapSet({ rot: rot0 });
   PBEST = (Array.isArray(m.best) ? m.best : []).filter(x => x && x.id && x.n).slice(0, 500);
   renderPBest();
   // the GM changed the map size: start again from the whole map in view
@@ -1000,6 +1119,7 @@ function mpClientMsg(m) {
   wRender();
   if (Array.isArray(m.ink)) inkRecv(m.ink);
   CH.list = m.chars || [];
+  MP.owners = m.owners && typeof m.owners === 'object' ? m.owners : {};
   shopRecv(m.shop);
   lootRecv(m.loot);
   CH.folders = Array.isArray(m.folders) ? m.folders.filter(validCampaignName) : camps();
@@ -1030,13 +1150,17 @@ function mpClientMsg(m) {
   mpRender(tool === 'place' ? undefined : '');
   if (first) setTool('move');
 }
-function mpStop() {
+// mpStop runs through the wrappers other files add with wrap('mpStop', …) (modules/hooks.js)
+function mpStop(...args) {
+  return hooked('mpStop', mpStopBase, this, args);
+}
+function mpStopBase() {
   if (MP.role !== 'host') return;
   clearTimeout(mpT);
   MP_SENT = null;
   HOLD.clear();
   clearTimeout(holdTimer);
-  INK = [];
+  uiSet({ INK: [] });
   CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
@@ -1100,7 +1224,11 @@ const MP_NOLIB = () =>
     'Could not load the connection library (check your internet).',
     'Impossible de charger la bibliothèque de connexion (vérifie ta connexion internet).',
   );
-async function mpHost(code) {
+// mpHost runs through the wrappers other files add with wrap('mpHost', …) (modules/hooks.js)
+function mpHost(...args) {
+  return hooked('mpHost', mpHostBase, this, args);
+}
+async function mpHostBase(code) {
   MP.code = code || mpCode();
   MP.role = 'host';
   MP.conns = [];
@@ -1272,7 +1400,11 @@ async function mpJoin(code, opt) {
   MP.peer.on('open', mpConnect);
 }
 const ROLE_N = { player: ['Player', 'Joueur'], spec: ['Spectator', 'Spectateur'] };
-function mpRender(msg) {
+// mpRender runs through the wrappers other files add with wrap('mpRender', …) (modules/hooks.js)
+function mpRender(...args) {
+  return hooked('mpRender', mpRenderBase, this, args);
+}
+function mpRenderBase(msg) {
   const B = document.getElementById('mp_box');
   if (!B) return;
   if (msg !== undefined) MP.msg = msg;
@@ -1301,6 +1433,7 @@ function mpRender(msg) {
           }).join('')
         : `<li class="small">${L2('Nobody yet.', 'Personne pour l’instant.')}</li>`
     }</ul>
+${mpOwnedHTML()}
 <p class="small">${L2('Players never see what you hide (eye tool), nor monster numbers. They see whether a monster is hurt.', 'Les joueurs ne voient jamais ce que tu caches (outil œil), ni les chiffres des monstres. Ils voient seulement si un monstre est blessé.')}</p>
 <div class="row"><button type="button" id="mp_link">${L2('Copy the invitation link', "Copier le lien d'invitation")}</button><button type="button" id="mp_stop">${L2('Close the game', 'Fermer la partie')}</button></div>`;
   } else {
@@ -1308,11 +1441,37 @@ function mpRender(msg) {
     B.innerHTML = `<p>${L2('Connected to game', 'Connecté à la partie')} <b class="mpcode">${MP.code}</b>${MP.got ? '' : ' …'} · ${L2(...ROLE_N[MP.prole])}</p>${
       spec
         ? `<p class="small">${L2('You follow the game without acting on it.', 'Tu suis la partie sans y agir.')}</p>`
-        : `${MP.me ? '' : `<p class="mppick">${L2('Choose your character to play:', 'Choisis ton personnage pour jouer :')}</p>`}<label class="small${MP.me ? '' : ' mpwant'}">${L2('My character', 'Mon personnage')} <select id="mp_me"><option value="">—</option>${CH.list.map(c => `<option value="${esc(c.id)}"${c.id === MP.me ? ' selected' : ''}>${esc(c.name || '?')}</option>`).join('')}</select></label>${MP.me && MP.got ? `<div class="row"><button type="button" id="mp_place" class="go">${tokens.some(k => k.cid === MP.me) ? L2('Place my token elsewhere', 'Reposer mon pion ailleurs') : L2('Place my token on the map', 'Poser mon pion sur la carte')}</button></div>` : ''}<p class="small">${L2('You can place and move your own token, roll, use your cards and spend your earned XP. The game master awards XP.', 'Tu peux poser et déplacer ton pion, lancer les dés, utiliser tes cartes et dépenser ton XP. Le MJ attribue l’XP.')}</p>`
+        : `${MP.me ? '' : `<p class="mppick">${L2('Choose your character to play:', 'Choisis ton personnage pour jouer :')}</p>`}<label class="small${MP.me ? '' : ' mpwant'}">${L2('My character', 'Mon personnage')} <select id="mp_me"><option value="">—</option>${CH.list
+            .map(c => {
+              const o = charOwner(c.id),
+                other =
+                  o &&
+                  c.id !== MP.me &&
+                  o.trim().toLowerCase() !==
+                    String(MP.name || '')
+                      .trim()
+                      .toLowerCase();
+              return `<option value="${esc(c.id)}"${c.id === MP.me ? ' selected' : ''}${other ? ' disabled' : ''}>${esc(c.name || '?')}${o ? ` (${esc(o)})` : ''}</option>`;
+            })
+            .join(
+              '',
+            )}</select></label>${MP.me && MP.got ? `<div class="row"><button type="button" id="mp_place" class="go">${tokens.some(k => k.cid === MP.me) ? L2('Place my token elsewhere', 'Reposer mon pion ailleurs') : L2('Place my token on the map', 'Poser mon pion sur la carte')}</button></div>` : ''}<p class="small">${L2('You can place and move your own token, roll, use your cards and spend your earned XP. The game master awards XP.', 'Tu peux poser et déplacer ton pion, lancer les dés, utiliser tes cartes et dépenser ton XP. Le MJ attribue l’XP.')}</p>`
     }<div class="row"><button type="button" id="mp_leave">${L2('Leave', 'Quitter')}</button></div>`;
   }
   if (MP.msg) B.insertAdjacentHTML('beforeend', `<p class="small mpmsg" aria-live="polite">${esc(MP.msg)}</p>`);
   if ($('play_workspace')?.dataset.ready) playSync();
+}
+// the GM's list of characters bound to a player, each with « Free » (WEB-005, Fred 9 December)
+function mpOwnedHTML() {
+  const o = mpOwnerNames(),
+    ids = Object.keys(o);
+  if (!ids.length) return '';
+  return `<p class="small mpown-h">${L2('Characters and their players', 'Personnages et leurs joueurs')}</p><ul class="mpown">${ids
+    .map(id => {
+      const c = CH.list.find(x => x.id === id);
+      return `<li><b>${esc((c && c.name) || '?')}</b> <span class="small">${esc(o[id] || '?')}</span><button type="button" data-mpfree="${esc(id)}" title="${L2('Another player may then take this character', 'Un autre joueur pourra alors prendre ce personnage')}">${L2('Free', 'Libérer')}</button></li>`;
+    })
+    .join('')}</ul>`;
 }
 function mpHostPeople() {
   return MP.conns.filter(c => c.open || MP.local);
@@ -1323,10 +1482,11 @@ document.getElementById('mp_card').addEventListener('click', e => {
   if (b.id === 'mp_host') mpHost();
   else if (b.id === 'mp_stop') mpStop();
   else if (b.id === 'mp_leave') mpLeave();
+  else if (b.dataset.mpfree != null && MP.role === 'host') mpUnbind(b.dataset.mpfree);
   else if (b.id === 'mp_place' && MP.me) {
     const ch = CH.list.find(c => c.id === MP.me);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
     setTool('place');
     mpRender(L2('Click a square of the map.', 'Clique sur une case de la carte.'));
     location.hash = '#carte';
@@ -1375,7 +1535,7 @@ document.getElementById('mp_card').addEventListener('change', e => {
   if (e.target.id !== 'mp_me' || MP.createPending) return;
   MP.me = e.target.value || null;
   handId = MP.me;
-  selTok = null;
+  uiSet({ selTok: null });
   mpSend({ type: 'claim', me: MP.me || '' });
   mpRemember();
   renderHand();

@@ -1162,7 +1162,7 @@ function genCity(d) {
   d = d || {};
   const ft = d.ft || '',
     pop = +d.pop || 1500;
-  bio = 'prairie';
+  mapSet({ bio: 'prairie' });
   const L = ok;
   const port = !!d.port,
     river = !!d.river && !port,
@@ -1385,26 +1385,14 @@ function genCity(d) {
         h2[a][b] = H[x][y];
         f2[a][b] = F[x][y];
       }
-    H = h2;
-    F = f2;
+    mapSet({ H: h2, F: f2 });
   }
 }
-function mulberry(a) {
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+// ctxBar runs through the wrappers other files add with wrap('ctxBar', …) (modules/hooks.js)
+function ctxBar(...args) {
+  return hooked('ctxBar', ctxBarBase, this, args);
 }
-function seedOf(id, d) {
-  if (d && +d.seed) return +d.seed;
-  let h = 2166136261;
-  for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
-function ctxBar() {
+function ctxBarBase() {
   const el = document.getElementById('ctxbar');
   if (!el) return;
   el.hidden = !CTX;
@@ -1430,16 +1418,17 @@ document.getElementById('ctxbar').addEventListener('click', e => {
 });
 function regenTown(d, id) {
   snap();
-  ENV = {};
-  N = d && d.c === 'town' ? 64 : 128;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  INI = { o: [], cur: 0, round: 0 };
-  rot = 0;
+  mapSet({ ENV: {}, N: d && d.c === 'town' ? 64 : 128 });
+  mapSet({
+    H: blank(N),
+    F: blank(N),
+    tokens: [],
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    INI: { o: [], cur: 0, round: 0 },
+    rot: 0,
+  });
   const old = RNG;
   RNG = mulberry(seedOf(id, d));
   try {
@@ -1521,6 +1510,7 @@ function memStateNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    props: PROPS,
     fog: fogEnc(),
   };
 }
@@ -1531,8 +1521,7 @@ function memFocus(id, n) {
   if (saveT) saveNow();
   // the recipe of a generated map follows it when it is saved under a name (WEB-024 C)
   if (window.mgKeepRecipe) window.mgKeepRecipe(CTX, 'mem:' + id);
-  CTX = 'mem:' + id;
-  CTXN = n;
+  mapSet({ CTX: 'mem:' + id, CTXN: n });
   save();
   ctxBar();
   layout();
@@ -1570,7 +1559,7 @@ document.getElementById('savebox').addEventListener('submit', e => {
     const i = l.findIndex(x => x.id === cur.id);
     if (i >= 0) l[i] = { ...l[i], n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() };
     if (memSave(l)) {
-      CTXN = n;
+      mapSet({ CTXN: n });
       save();
       ctxBar();
       document.getElementById('save_msg').textContent = L2('Map updated.', 'Carte mise à jour.');
@@ -1600,79 +1589,56 @@ document.getElementById('save_cancel').addEventListener('click', () => {
 function sceneMine() {
   return MP.role !== 'player';
 }
-function openMem(id) {
+// openMem runs through the wrappers other files add with wrap('openMem', …) (modules/hooks.js)
+function openMem(...args) {
+  return hooked('openMem', openMemBase, this, args);
+}
+function openMemBase(id) {
   if (!sceneMine()) return;
   const m = memList().find(x => x.id === id);
   if (!m) return;
   if (!CTX) save();
-  CTX = 'mem:' + id;
-  CTXN = m.n;
+  mapSet({ CTX: 'mem:' + id, CTXN: m.n });
   const o = towns()[CTX];
   applyState(o && o.v === 2 ? o : m.st);
   finishCtx(null);
   location.hash = '#carte';
 }
 
-function openTown(id, name, d) {
+// openTown runs through the wrappers other files add with wrap('openTown', …) (modules/hooks.js)
+function openTown(...args) {
+  return hooked('openTown', openTownBase, this, args);
+}
+function openTownBase(id, name, d) {
   if (!sceneMine()) return;
   if (!CTX) save();
-  CTX = 'town:' + id;
-  CTXN = name;
+  mapSet({ CTX: 'town:' + id, CTXN: name });
   const o = towns()[CTX];
   if (o && applyState(o) && o.v === 2) {
     finishCtx(o.src || d);
   } else regenTown(d, CTX);
   location.hash = '#carte';
 }
-function leaveTown() {
+// leaveTown runs through the wrappers other files add with wrap('leaveTown', …) (modules/hooks.js)
+function leaveTown(...args) {
+  return hooked('leaveTown', leaveTownBase, this, args);
+}
+function leaveTownBase() {
   if (!sceneMine()) return;
-  CTX = null;
-  CTXN = '';
+  mapSet({ CTX: null, CTXN: '' });
   try {
     localStorage.setItem('luparis-ctx', 'null');
   } catch (e) {}
   if (!load()) {
-    H = blank(N);
-    F = blank(N);
+    mapSet({ H: blank(N), F: blank(N) });
   }
   finishCtx(null);
 }
 window.lupOpenTown = openTown;
-const SCN_ORDER = [
-  'forest_road',
-  'forest_clearing',
-  'bandit_camp',
-  'snow_forest',
-  'mtn_bend',
-  'mtn_pass',
-  'cave',
-  'dungeon',
-  'ruins',
-  'graveyard',
-  'river_ford',
-  'bridge',
-  'marsh_walk',
-  'oasis',
-  'lava_field',
-  'crossroads',
-  'farmland',
-  'tavern',
-  'outskirts',
-  'village_square',
-  'docks',
-  'free',
-];
 function runScene() {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  MIMG = null;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
+  mapSet({ MIMG: null, PROPS: [], H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {} });
   NZ = null;
   RNG = Math.random;
   const sc = SCN[scene] || SCN.free;
@@ -1710,13 +1676,13 @@ function fillScenes() {
     L = t('scn');
   if (!L) return;
   const list = scenesFor(bio);
-  if (!list.includes(scene)) scene = list[0];
+  if (!list.includes(scene)) mapSet({ scene: list[0] });
   el.innerHTML = list
     .map(k => `<option value="${k}"${k === scene ? ' selected' : ''}>${esc(t('scn')[k])}</option>`)
     .join('');
 }
 document.getElementById('scene').addEventListener('change', e => {
-  scene = e.target.value;
+  mapSet({ scene: e.target.value });
   runScene();
 });
 document.getElementById('gen').onclick = runScene;

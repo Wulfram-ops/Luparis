@@ -399,24 +399,6 @@ function tokAnchor(k) {
     }
   return [bx, by];
 }
-function tokCell(k, c) {
-  const n = tfp(k);
-  if (n === 1) return k.x === c.x && k.y === c.y;
-  let bx = -1,
-    by = -1,
-    bs = -1;
-  for (let i = k.x; i < k.x + n; i++)
-    for (let j = k.y; j < k.y + n; j++) {
-      const [vx, vy] = view(i, j),
-        sc = (vx + vy) * 1000 + vx;
-      if (sc > bs) {
-        bs = sc;
-        bx = i;
-        by = j;
-      }
-    }
-  return bx === c.x && by === c.y;
-}
 // where a token stands in view coordinates: centre of its footprint, height and scale
 function tokPlace(k) {
   const n = tfp(k);
@@ -497,7 +479,6 @@ function placeAlly(ch, c) {
     n: abbr(ch.name || '?'),
     nm: ch.name || '?',
     esq: D.eva,
-    maj: D.major,
     hp: D.hp - (ch.used ? ch.used.hp || 0 : 0),
     hpMax: D.hp,
     init: D.init,
@@ -507,11 +488,11 @@ function placeAlly(ch, c) {
 function apply(c, inv) {
   const key = c.x + ',' + c.y;
   if (painting && lastPainted === key) return;
-  lastPainted = key;
+  uiSet({ lastPainted: key });
   const h = H[c.x][c.y];
   let t = tool;
   if (t === 'hide') {
-    painting = null;
+    uiSet({ painting: null });
     hideToggle(c);
     return;
   }
@@ -543,7 +524,7 @@ function apply(c, inv) {
     else ENV[key] = { k: envSel, dc: envDC() };
     return;
   } else if (t === 'obj') {
-    painting = null;
+    uiSet({ painting: null });
     if (h < 0) return;
     const i = objAt(c.x, c.y);
     if (i >= 0 && OBJS[i].k === objSel) OBJS.splice(i, 1);
@@ -554,7 +535,7 @@ function apply(c, inv) {
     save();
     return;
   } else if (t === 'pref') {
-    painting = null;
+    uiSet({ painting: null });
     hist.pop();
     prefPlace(c, prefSel, false, prefPend());
     PREFP = null;
@@ -568,20 +549,20 @@ function apply(c, inv) {
         save();
       }
     } else if (i >= 0) {
-      selMark = MARKS[i].id;
+      uiSet({ selMark: MARKS[i].id });
       const e = document.querySelector(`#mk_list input[data-id="${selMark}"]`);
       if (e) setTimeout(() => e.focus(), 30);
     } else {
       const m = { id: tid(), x: c.x, y: c.y, l: '' };
       MARKS.push(m);
-      selMark = m.id;
+      uiSet({ selMark: m.id });
       save();
       setTimeout(() => {
         const e = document.querySelector(`#mk_list input[data-id="${esc(m.id)}"]`);
         if (e) e.focus();
       }, 30);
     }
-    painting = null;
+    uiSet({ painting: null });
     return;
   } else if ((t === 'pj' || t === 'foe') && tokAt(c) < 0 && h > -2)
     tokens.push({ id: tid(), x: c.x, y: c.y, t, n: nextName(t), init: 0 });
@@ -593,8 +574,7 @@ function apply(c, inv) {
       // (a local copy here would stay as a second, unsynchronised "ghost" token)
       if (MP.role === 'player') {
         mpSend({ type: 'place', me: ch.id, x: c.x, y: c.y });
-        painting = null;
-        placing = null;
+        uiSet({ painting: null, placing: null });
         setTool('move');
         mpRender(L2('Token sent to the game master…', 'Pion envoyé au MJ…'));
         return;
@@ -624,9 +604,9 @@ function apply(c, inv) {
       nm: m.n,
       num: nb,
       esq: v.esq,
-      maj: v.maj,
-      hp: v.cases,
-      hpMax: v.cases,
+      arm: v.arm,
+      hp: v.pv,
+      hpMax: v.pv,
       init: +m.init || 0,
     });
   }
@@ -643,15 +623,6 @@ cv.addEventListener(
   { passive: false },
 );
 const AREA_T = new Set(['up', 'down', 'flat', 'env', 'surf']);
-function inArea(c, ar) {
-  return (
-    ar &&
-    c.x >= Math.min(ar.a.x, ar.b.x) &&
-    c.x <= Math.max(ar.a.x, ar.b.x) &&
-    c.y >= Math.min(ar.a.y, ar.b.y) &&
-    c.y <= Math.max(ar.a.y, ar.b.y)
-  );
-}
 // effects laid by a player: on empty squares or their own; the same area again removes them
 function envAreaApply(ar, k, dc, by) {
   const x0 = Math.max(0, Math.min(ar.a.x, ar.b.x)),
@@ -734,7 +705,7 @@ cv.addEventListener('pointerdown', e => {
   // a player lays an effect (flames, ice…) on a square or a dragged area, or takes back their own, like the GM
   if (tool === 'env' && e.button === 0 && c && MP.role === 'player' && MP.prole !== 'spec') {
     cv.setPointerCapture(e.pointerId);
-    painting = { inv: false, area: { a: c, b: c }, player: true };
+    uiSet({ painting: { inv: false, area: { a: c, b: c }, player: true } });
     draw();
     return;
   }
@@ -771,33 +742,31 @@ cv.addEventListener('pointerdown', e => {
     const i = tokAt(c);
     if (i >= 0) {
       if (!holdStart(tokens[i])) return;
-      drag = i;
-      meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
+      uiSet({ drag: i, meas: { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true } });
       draw();
     }
     return;
   }
   if (tool === 'measure') {
-    meas = { a: c, b: c, live: true };
+    uiSet({ meas: { a: c, b: c, live: true } });
     draw();
     return;
   }
   // fog of war (GM): a dragged rectangle, or a brush that paints while the button is held
   if (tool === 'fog') {
     if (fogBrush()) {
-      painting = { inv, fog: true };
+      uiSet({ painting: { inv, fog: true } });
       fogPaint(c);
-    } else painting = { inv, area: { a: c, b: c } };
+    } else uiSet({ painting: { inv, area: { a: c, b: c } } });
     draw();
     return;
   }
   if (AREA_T.has(tool) && !inv) {
-    painting = { inv, area: { a: c, b: c } };
+    uiSet({ painting: { inv, area: { a: c, b: c } } });
     draw();
     return;
   }
-  painting = { inv };
-  lastPainted = '';
+  uiSet({ painting: { inv }, lastPainted: '' });
   apply(c, inv);
   draw();
 });
@@ -812,7 +781,7 @@ cv.addEventListener('pointermove', e => {
   }
   const [mx, my] = pos(e),
     c = pick(mx, my);
-  hover = c;
+  uiSet({ hover: c });
   curMove(c ? inkPt(mx, my) : null);
   if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
@@ -855,13 +824,13 @@ const end = () => {
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
     mpSend({ type: 'envarea', a: painting.area.a, b: painting.area.b, k: envSel, dc: envDC() });
-    painting = null;
+    uiSet({ painting: null });
     draw();
     return;
   }
   if (painting && painting.area) {
     areaApply(painting.area);
-    painting = null;
+    uiSet({ painting: null });
     save();
     draw();
     return;
@@ -872,17 +841,16 @@ const end = () => {
     return;
   }
   if (drag !== null && meas && meas.drag && meas.a.x === meas.b.x && meas.a.y === meas.b.y && tokens[drag]) {
-    selTok = tokens[drag].id;
+    uiSet({ selTok: tokens[drag].id });
     renderTok();
   }
   if (drag !== null) holdEnd(tokens[drag]);
   if (painting || drag !== null) save();
-  painting = null;
-  drag = null;
+  uiSet({ painting: null, drag: null });
   if (meas) {
     meas.live = false;
     if (meas.drag) {
-      meas = null;
+      uiSet({ meas: null });
       draw();
     }
   }
@@ -890,7 +858,7 @@ const end = () => {
 cv.addEventListener('pointerup', end);
 cv.addEventListener('pointercancel', end);
 cv.addEventListener('pointerleave', () => {
-  hover = null;
+  uiSet({ hover: null });
   curMove(null);
   drawLite();
 });
@@ -922,16 +890,16 @@ document.getElementById('tools').addEventListener('click', e => {
   setTool(b.dataset.t);
 });
 function setTool(t) {
-  tool = t;
+  uiSet({ tool: t });
   if (t !== 'place') {
-    placing = null;
+    uiSet({ placing: null });
     const a = document.getElementById('pl_ally'),
       f = document.getElementById('pl_foe');
     if (a) a.value = '';
     if (f) f.value = '';
   }
-  if (t !== 'measure') meas = null;
-  if (t !== 'tpl') TPLA = null;
+  if (t !== 'measure') uiSet({ meas: null });
+  if (t !== 'tpl') uiSet({ TPLA: null });
   {
     const g = document.getElementById('tools');
     if (g) g.dataset.tool = t;
@@ -995,7 +963,7 @@ function legend() {
 bz.addEventListener('click', e => {
   const b = e.target.closest('button[data-b]');
   if (!b) return;
-  bio = b.dataset.b;
+  mapSet({ bio: b.dataset.b });
   for (const x of bz.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
   legend();
   if (typeof fillScenes === 'function') fillScenes();
@@ -1003,7 +971,7 @@ bz.addEventListener('click', e => {
   draw();
 });
 document.getElementById('rot').onclick = () => {
-  rot = (rot + 1) % 4;
+  mapSet({ rot: (rot + 1) % 4 });
   save();
   draw();
 };
@@ -1035,21 +1003,19 @@ document.getElementById('undo').onclick = () => {
   undoApply(JSON.parse(s));
 };
 function undoApply(d) {
-  H = d.H;
-  F = d.F || blank(N);
-  tokens = d.tokens;
-  MARKS = d.marks || MARKS;
-  ENV = d.env || {};
-  OBJS = d.objs || [];
-  TPLS = d.tpls || [];
-  if (d.fog !== undefined) FOG = d.fog;
+  mapSet({
+    H: d.H,
+    F: d.F || blank(N),
+    tokens: d.tokens,
+    MARKS: d.marks || MARKS,
+    ENV: d.env || {},
+    OBJS: d.objs || [],
+    TPLS: d.tpls || [],
+    PROPS: d.props || [],
+  });
+  if (d.fog !== undefined) mapSet({ FOG: d.fog });
   if (d.N) {
-    N = d.N;
-    bio = d.bio;
-    scene = d.scene;
-    INI = d.ini;
-    rot = d.rot;
-    MIMG = mimgValid(d.img);
+    mapSet({ N: d.N, bio: d.bio, scene: d.scene, INI: d.ini, rot: d.rot, MIMG: mimgValid(d.img) });
     CAM.z = 1;
     CAM.px = 0;
     CAM.py = 0;
@@ -1067,11 +1033,7 @@ function setH(c, v) {
   if (!c || H[c.x][c.y] === v) return;
   H[c.x][c.y] = v;
   if (v < 0) F[c.x][c.y] = 0;
-  if (v === -2) tokens = tokens.filter(k => !covers(k, c.x, c.y));
-}
-function pickTool(t) {
-  const b = document.querySelector(`#tools button[data-t="${t}"]`);
-  if (b) b.click();
+  if (v === -2) mapSet({ tokens: tokens.filter(k => !covers(k, c.x, c.y)) });
 }
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
@@ -1121,15 +1083,18 @@ window.addEventListener('blur', () => held.clear());
 document.getElementById('clear').onclick = () => {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  MIMG = null;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
-  FOG = null;
+  mapSet({
+    MIMG: null,
+    PROPS: [],
+    H: blank(N),
+    F: blank(N),
+    tokens: [],
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    ENV: {},
+    FOG: null,
+  });
   save();
   draw();
 };

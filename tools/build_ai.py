@@ -48,6 +48,7 @@ class MD(HTMLParser):
         self.rows: list[list[str]] = []
         self.cell: str | None = None
         self.head_rows = 0
+        self.spans: list[bool] = []
 
     def flush(self, prefix: str = ""):
         t = re.sub(r"\s+", " ", self.buf).strip()
@@ -80,6 +81,10 @@ class MD(HTMLParser):
             self._emit("**")
         if tag in ("i", "em"):
             self._emit("*")
+        if tag == "span":  # status tags of the rules (proposal / to finish) become [tag]
+            self.spans.append("st" in (a.get("class") or "").split())
+            if self.spans[-1]:
+                self._emit("[")
         if tag == "a" and a.get("href", "").startswith("http"):
             self._link = a["href"]
 
@@ -99,6 +104,8 @@ class MD(HTMLParser):
             self._emit("**")
         if tag in ("i", "em"):
             self._emit("*")
+        if tag == "span" and self.spans and self.spans.pop():
+            self._emit("]")
         if tag in ("td", "th") and self.row is not None and self.cell is not None:
             self.row.append(re.sub(r"\s+", " ", self.cell).strip().replace("|", "\\|"))
             self.cell = None
@@ -209,15 +216,20 @@ def bestiary() -> dict:
             "id": m["id"],
             "name": {"en": m["n"][0], "fr": m["n"][1]},
             "type": m.get("type"),
-            "tier": d.get("mast"),
             "size": m.get("sz"),
-            "srd_hp": m.get("pv"),
+            "level": d.get("lv"),
+            "tier": d.get("pal"),
+            "role": {"n": "normal", "m": "mini-boss", "b": "boss"}.get(d.get("role")),
+            "hp": m.get("pv"),
+            "evasion": d.get("esq"),
+            "armor_per_die": d.get("arm"),
+            "to_hit": d.get("att"),
+            "action_points": d.get("pa"),
+            "power_dc": d.get("dc"),
             "srd_ac": m.get("ca"),
         }
-        if d.get("st"):
-            e["stats"] = dict(zip(["power", "finesse", "resilience", "physical", "mental", "social"], d["st"]))
-        if d.get("mx"):
-            e["matrix"] = d["mx"]
+        if d.get("v"):
+            e["values"] = dict(zip(["physical", "mental", "social"], d["v"]))
         if d.get("atk"):
             e["attacks"] = [
                 {
@@ -233,11 +245,12 @@ def bestiary() -> dict:
     return {
         "source": f"{SITE}/ (onglet Bestiaire)",
         "note": (
-            "Creatures of the SRD 5.1 (CC-BY-4.0) converted to the Luparis rules. stats = the six Luparis stats "
-            "(rows power/finesse/resilience, columns physical/mental/social); matrix = the nine cells (row + column), "
-            "rows Power, Finesse, Resilience × columns Physical, Mental, Social; tier = Mastery; attack bonus = the "
-            "matrix cell (d20 + cell); damage = Tier dice + Tier. srd_hp and srd_ac are the original D&D values, "
-            "kept for reference: they are not Luparis rules. magic.tiers uses the school ids listed in schools."
+            "Creatures of the SRD 5.1 (CC-BY-4.0) converted to the Luparis rules v2, a PROPOSAL (monster balance "
+            "still to finish): level = 1.5 x CR, tier = level / 6 rounded up (1 Novice to 5 Myth); role normal, "
+            "mini-boss or boss (legendary creatures); hp as in D&D; evasion and to_hit from the tier; armor_per_die "
+            "from the D&D AC - 10 - Dex; attacks keep their D&D dice + the to_hit value; values = Physical, Mental, "
+            "Social for saves and checks (d20 + value); power_dc = 8 + best value + tier. srd_ac is the original D&D "
+            "value, kept for reference. magic.tiers holds the school ranks (school ids listed in schools)."
         ),
         "schools": {
             "afflux": {"fr": "Afflux", "en": "Surge"},

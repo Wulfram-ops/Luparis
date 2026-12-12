@@ -1129,20 +1129,17 @@ function gsRender() {
 }
 // follow the journal's tabs, campaign changes and the end of each AI task
 {
-  const view0 = journalView,
-    set0 = journalSetCampaign,
-    busy0 = journalBusy;
-  journalView = view => {
-    view0(view);
+  wrap('journalView', (next, view) => {
+    next(view);
     gsTab = view;
     gsRender();
-  };
-  journalSetCampaign = name => {
-    set0(name);
+  });
+  wrap('journalSetCampaign', (next, name) => {
+    next(name);
     gsRender();
-  };
-  journalBusy = busy => {
-    busy0(busy);
+  });
+  wrap('journalBusy', (next, busy) => {
+    next(busy);
     if (!busy) setTimeout(gsRender, 0);
-  };
+  });
 }
