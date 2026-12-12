@@ -8,16 +8,14 @@ import { mapSet, N, H, F, scene, bio, rot, tokens, MARKS, OBJS, TPLS, ENV, INI, 
 import { MG_OBJ, MG_ENV, MG_SIZE, mgNorm, MG_WORDS, MG_DIR_RE, mgDir, MG_LANDSCAPES, MG_NUM, MG_SYN, MG_NEAR, MG_SIDES, MG_FLOORS, MG_PLN, MG_SIDE_N, MG_DIRS, MG_STOP, MG_ZONES, mgInRect, MG_FIX_DEL, MG_FIX_LESS } from './src/js/modules/mapgen-words.js';
 import { rnd, mulberry, seedOf } from './src/js/modules/random.js';
 import { lsGet, lsSet, TABLE_DISPLAY, LS_SCHEMA } from './src/js/modules/storage.js';
+import { uiSet, tool, placing, selTok, selMark, meas, drag, painting, hover, lastPainted, TPLA, tplSel, HOLD, INK, inkLive, FOGPV, FOGC, TPLK, TPLC } from './src/js/modules/ui-state.js';
 import { TAL, TALG, STANCES, SFC, PATR } from './src/js/30-talents-data.js';
 const RULES_META = Object.freeze({"base":"0769d7d","version":"0.1.5"});
 const SDIE = Object.freeze({"afflux":8,"creuset":8,"egide":8,"eidolon":8,"harmonie":8,"horizon":8,"mirage":8});
 const HERO = Object.freeze({"boxesBase":2,"boxesLevelDiv":3,"freeExpertise":2,"majorBase":6});
 const CUR = Object.freeze({"coins":[{"en":["copper","cp"],"fr":["cuivre","pc"],"id":"cu"},{"en":["silver","sp"],"fr":["argent","pa"],"id":"ag"},{"en":["gold","gp"],"fr":["or","po"],"id":"or"},{"en":["luparium","L"],"fr":["luparium","L"],"id":"lu"}],"rate":100});
 // ---- shared state of the table. Browser storage (lsGet, lsSet, TABLE_DISPLAY) is the module src/js/modules/storage.js
-var TPLK = null,
-  TPLC = null,
-  tplSel = 'circle',
-  FOLD = {},
+var FOLD = {},
   INIP = {},
   MP = { role: TABLE_DISPLAY ? 'player' : null, me: null, conns: [], code: '', n: 0 };
 try {
@@ -198,26 +196,13 @@ const B = {
   },
 };
 const ORDER = ['gen', 'prairie', 'foret', 'montagne', 'volcan', 'desert', 'neige', 'marais', 'donjon'];
-let placing = null,
-  meas = null,
-  selTok = null;
 const CAM = { z: 1, px: 0, py: 0 };
 const MAX_ELEVATION = 3;
 // the map itself (N, H, F, tokens, OBJS…) is the module src/js/modules/map-state.js; change it with mapSet({ … })
-let TPLA = null,
-  HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
-  INK = [], // WEB-008: shared annotations (57h-ink.js)
-  inkLive = null,
-  CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
-  selMark = null,
-  tool = 'move',
+// what the person is doing on the map (tool, selection, placing…) is the module src/js/modules/ui-state.js;
+// change it with uiSet({ … })
+let CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
   hist = [],
-  drag = null,
-  painting = null,
-  hover = null,
-  lastPainted = '',
-  FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
-  FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
@@ -2887,7 +2872,7 @@ document.getElementById('mk_list').addEventListener('input', e => {
 });
 document.getElementById('mk_list').addEventListener('focusin', e => {
   if (e.target.dataset.id) {
-    selMark = e.target.dataset.id;
+    uiSet({ selMark: e.target.dataset.id });
     draw();
   }
 });
@@ -5217,11 +5202,11 @@ function placeAlly(ch, c) {
 function apply(c, inv) {
   const key = c.x + ',' + c.y;
   if (painting && lastPainted === key) return;
-  lastPainted = key;
+  uiSet({ lastPainted: key });
   const h = H[c.x][c.y];
   let t = tool;
   if (t === 'hide') {
-    painting = null;
+    uiSet({ painting: null });
     hideToggle(c);
     return;
   }
@@ -5253,7 +5238,7 @@ function apply(c, inv) {
     else ENV[key] = { k: envSel, dc: envDC() };
     return;
   } else if (t === 'obj') {
-    painting = null;
+    uiSet({ painting: null });
     if (h < 0) return;
     const i = objAt(c.x, c.y);
     if (i >= 0 && OBJS[i].k === objSel) OBJS.splice(i, 1);
@@ -5264,7 +5249,7 @@ function apply(c, inv) {
     save();
     return;
   } else if (t === 'pref') {
-    painting = null;
+    uiSet({ painting: null });
     hist.pop();
     prefPlace(c, prefSel, false, prefPend());
     PREFP = null;
@@ -5278,20 +5263,20 @@ function apply(c, inv) {
         save();
       }
     } else if (i >= 0) {
-      selMark = MARKS[i].id;
+      uiSet({ selMark: MARKS[i].id });
       const e = document.querySelector(`#mk_list input[data-id="${selMark}"]`);
       if (e) setTimeout(() => e.focus(), 30);
     } else {
       const m = { id: tid(), x: c.x, y: c.y, l: '' };
       MARKS.push(m);
-      selMark = m.id;
+      uiSet({ selMark: m.id });
       save();
       setTimeout(() => {
         const e = document.querySelector(`#mk_list input[data-id="${esc(m.id)}"]`);
         if (e) e.focus();
       }, 30);
     }
-    painting = null;
+    uiSet({ painting: null });
     return;
   } else if ((t === 'pj' || t === 'foe') && tokAt(c) < 0 && h > -2)
     tokens.push({ id: tid(), x: c.x, y: c.y, t, n: nextName(t), init: 0 });
@@ -5303,8 +5288,7 @@ function apply(c, inv) {
       // (a local copy here would stay as a second, unsynchronised "ghost" token)
       if (MP.role === 'player') {
         mpSend({ type: 'place', me: ch.id, x: c.x, y: c.y });
-        painting = null;
-        placing = null;
+        uiSet({ painting: null, placing: null });
         setTool('move');
         mpRender(L2('Token sent to the game master…', 'Pion envoyé au MJ…'));
         return;
@@ -5435,7 +5419,7 @@ cv.addEventListener('pointerdown', e => {
   // a player lays an effect (flames, ice…) on a square or a dragged area, or takes back their own, like the GM
   if (tool === 'env' && e.button === 0 && c && MP.role === 'player' && MP.prole !== 'spec') {
     cv.setPointerCapture(e.pointerId);
-    painting = { inv: false, area: { a: c, b: c }, player: true };
+    uiSet({ painting: { inv: false, area: { a: c, b: c }, player: true } });
     draw();
     return;
   }
@@ -5472,33 +5456,31 @@ cv.addEventListener('pointerdown', e => {
     const i = tokAt(c);
     if (i >= 0) {
       if (!holdStart(tokens[i])) return;
-      drag = i;
-      meas = { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true };
+      uiSet({ drag: i, meas: { a: { x: c.x, y: c.y }, b: { x: c.x, y: c.y }, live: false, drag: true } });
       draw();
     }
     return;
   }
   if (tool === 'measure') {
-    meas = { a: c, b: c, live: true };
+    uiSet({ meas: { a: c, b: c, live: true } });
     draw();
     return;
   }
   // fog of war (GM): a dragged rectangle, or a brush that paints while the button is held
   if (tool === 'fog') {
     if (fogBrush()) {
-      painting = { inv, fog: true };
+      uiSet({ painting: { inv, fog: true } });
       fogPaint(c);
-    } else painting = { inv, area: { a: c, b: c } };
+    } else uiSet({ painting: { inv, area: { a: c, b: c } } });
     draw();
     return;
   }
   if (AREA_T.has(tool) && !inv) {
-    painting = { inv, area: { a: c, b: c } };
+    uiSet({ painting: { inv, area: { a: c, b: c } } });
     draw();
     return;
   }
-  painting = { inv };
-  lastPainted = '';
+  uiSet({ painting: { inv }, lastPainted: '' });
   apply(c, inv);
   draw();
 });
@@ -5513,7 +5495,7 @@ cv.addEventListener('pointermove', e => {
   }
   const [mx, my] = pos(e),
     c = pick(mx, my);
-  hover = c;
+  uiSet({ hover: c });
   curMove(c ? inkPt(mx, my) : null);
   if (inkMove(mx, my)) return drawLite();
   if (c && held.size) {
@@ -5556,13 +5538,13 @@ const end = () => {
   if (painting && painting.area && painting.player) {
     envAreaApply(painting.area, envSel, envDC(), MP.me);
     mpSend({ type: 'envarea', a: painting.area.a, b: painting.area.b, k: envSel, dc: envDC() });
-    painting = null;
+    uiSet({ painting: null });
     draw();
     return;
   }
   if (painting && painting.area) {
     areaApply(painting.area);
-    painting = null;
+    uiSet({ painting: null });
     save();
     draw();
     return;
@@ -5573,17 +5555,16 @@ const end = () => {
     return;
   }
   if (drag !== null && meas && meas.drag && meas.a.x === meas.b.x && meas.a.y === meas.b.y && tokens[drag]) {
-    selTok = tokens[drag].id;
+    uiSet({ selTok: tokens[drag].id });
     renderTok();
   }
   if (drag !== null) holdEnd(tokens[drag]);
   if (painting || drag !== null) save();
-  painting = null;
-  drag = null;
+  uiSet({ painting: null, drag: null });
   if (meas) {
     meas.live = false;
     if (meas.drag) {
-      meas = null;
+      uiSet({ meas: null });
       draw();
     }
   }
@@ -5591,7 +5572,7 @@ const end = () => {
 cv.addEventListener('pointerup', end);
 cv.addEventListener('pointercancel', end);
 cv.addEventListener('pointerleave', () => {
-  hover = null;
+  uiSet({ hover: null });
   curMove(null);
   drawLite();
 });
@@ -5623,16 +5604,16 @@ document.getElementById('tools').addEventListener('click', e => {
   setTool(b.dataset.t);
 });
 function setTool(t) {
-  tool = t;
+  uiSet({ tool: t });
   if (t !== 'place') {
-    placing = null;
+    uiSet({ placing: null });
     const a = document.getElementById('pl_ally'),
       f = document.getElementById('pl_foe');
     if (a) a.value = '';
     if (f) f.value = '';
   }
-  if (t !== 'measure') meas = null;
-  if (t !== 'tpl') TPLA = null;
+  if (t !== 'measure') uiSet({ meas: null });
+  if (t !== 'tpl') uiSet({ TPLA: null });
   {
     const g = document.getElementById('tools');
     if (g) g.dataset.tool = t;
@@ -7830,7 +7811,7 @@ $('bt').addEventListener('click', e => {
     return;
   }
   if (b.dataset.place) {
-    placing = m;
+    uiSet({ placing: m });
     location.hash = '#carte';
     setTool('place');
   } else if (b.dataset.edit) {
@@ -11608,7 +11589,7 @@ $('pl_ally').addEventListener('change', e => {
   if (!v) return setTool('move');
   $('pl_foe').value = '';
   const ch = CH.list.find(c => c.id === v);
-  placing = { ally: v, n: ch ? ch.name || '?' : '?' };
+  uiSet({ placing: { ally: v, n: ch ? ch.name || '?' : '?' } });
   setTool('place');
 });
 $('pl_foe').addEventListener('change', e => {
@@ -11618,7 +11599,7 @@ $('pl_foe').addEventListener('change', e => {
   $('pl_ally').value = '';
   const m = MON.find(x => x.id === v);
   if (!m) return;
-  placing = m;
+  uiSet({ placing: m });
   setTool('place');
 });
 // the turn order is the GM's (Fred, 9 December): a player or a spectator sees the order, never the values nor the buttons
@@ -12570,7 +12551,7 @@ document.getElementById('hand').addEventListener('change', e => {
   if (e.target.id === 'h_ch') {
     handId = e.target.value || null;
     lsSet('luparis-hand', handId);
-    selTok = null;
+    uiSet({ selTok: null });
     if (typeof renderTok === 'function') renderTok();
     renderHand();
   }
@@ -12928,12 +12909,12 @@ $('tk_panel').addEventListener('click', e => {
   } else if (b.dataset.tkact === 'del') {
     snap();
     mapSet({ tokens: tokens.filter(x => x.id !== k.id) });
-    selTok = null;
+    uiSet({ selTok: null });
     save();
     draw();
     renderTok();
   } else if (b.dataset.tkact === 'close') {
-    selTok = null;
+    uiSet({ selTok: null });
     renderTok();
   } else if (b.dataset.tkact === 'sheet') {
     const m = k.mid && MON.find(x => x.id === k.mid);
@@ -13020,9 +13001,9 @@ $('pl_res').addEventListener('click', e => {
   if (b.dataset.pa) {
     const ch = CH.list.find(c => c.id === b.dataset.pa);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
   } else {
-    placing = MON.find(m => m.id === b.dataset.pm);
+    uiSet({ placing: MON.find(m => m.id === b.dataset.pm) });
   }
   if (!placing) return;
   $('pl_q').value = '';
@@ -16742,7 +16723,7 @@ function usItems() {
         alt: [
           L2('Place', 'Placer'),
           () => {
-            placing = m;
+            uiSet({ placing: m });
             usGo('carte');
             setTool('place');
           },
@@ -16757,7 +16738,7 @@ function usItems() {
       d: `${L2('tile', 'case')} ${k.x}, ${k.y}`,
       go: () => {
         usGo('carte');
-        selTok = k.id;
+        uiSet({ selTok: k.id });
         renderTok();
         draw();
       },
@@ -16843,7 +16824,7 @@ function usItems() {
         d: `${L2('tile', 'case')} ${m.x}, ${m.y}`,
         go: () => {
           usGo('carte');
-          selMark = m.id;
+          uiSet({ selMark: m.id });
           renderMarks();
           draw();
           setTimeout(() => usFlash(document.querySelector(`#mk_list input[data-id="${esc(m.id)}"]`)), 60);
@@ -17219,14 +17200,7 @@ function drawPlacePreview() {
   }
 }
 // ---- area templates (circle, sphere, cone, line, cube)
-((TPLK = {
-  circle: ['Circle', 'Cercle'],
-  sphere: ['Sphere', 'Sphère'],
-  cone: ['Cone', 'Cône'],
-  line: ['Line', 'Ligne'],
-  cube: ['Cube', 'Cube'],
-}),
-  (TPLC = { circle: '255,140,40', sphere: '170,90,220', cone: '230,70,60', line: '60,150,230', cube: '70,170,110' }));
+// kinds and colours of the templates: TPLK and TPLC, module src/js/modules/ui-state.js
 
 function fillTpl() {
   const a = document.getElementById('tplk');
@@ -17365,7 +17339,7 @@ function tplClick(c) {
   const k = tplSel,
     needAim = k === 'cone' || k === 'line';
   if (needAim && !TPLA) {
-    TPLA = { x: c.x, y: c.y };
+    uiSet({ TPLA: { x: c.x, y: c.y } });
     draw();
     return;
   }
@@ -17374,7 +17348,7 @@ function tplClick(c) {
   const T = needAim
     ? { k, x: TPLA.x, y: TPLA.y, a: Math.atan2(c.y - TPLA.y, c.x - TPLA.x), s: tplSize(), id: tid() }
     : { k, x: c.x, y: c.y, a: 0, s: tplSize(), id: tid() };
-  TPLA = null;
+  uiSet({ TPLA: null });
   if (MP.role === 'player') {
     T.by = MP.me;
     TPLS.push(T);
@@ -17408,8 +17382,7 @@ function renderTpls() {
     : `<li class="small">${L2('No zone. Tool “Zone”: click to place a circle, sphere or cube; for a cone or a line, click the origin then the direction.', "Aucune zone. Outil « Zone » : clique pour poser un cercle, une sphère ou un cube ; pour un cône ou une ligne, clique l'origine puis la direction.")}</li>`;
 }
 document.getElementById('tplk').addEventListener('change', e => {
-  tplSel = e.target.value;
-  TPLA = null;
+  uiSet({ tplSel: e.target.value, TPLA: null });
   setTool('tpl');
 });
 document.getElementById('tplsz').addEventListener('input', () => draw());
@@ -18526,7 +18499,7 @@ function gCustomize() {
     if (MP.role === 'player' && MP.prole !== 'spec') {
       if (!tokens.some(x => x.id === selTok)) {
         const own = tokens.find(x => x.cid === MP.me);
-        if (own) selTok = own.id;
+        if (own) uiSet({ selTok: own.id });
       }
     }
     const r = originalTok.apply(this, arguments);
@@ -18543,7 +18516,7 @@ function gCustomize() {
     if (!b) return;
     const k = tokens.find(x => x.id === b.dataset.mo);
     if (!k) return;
-    selTok = k.id;
+    uiSet({ selTok: k.id });
     renderTok();
     draw();
   });
@@ -19479,7 +19452,7 @@ function fogView(st) {
 // ---- drawing: the mask is a tiny N×N picture in view order, stretched over the map
 // (FOGC is declared in 05-state.js: a map with fog may be drawn before this file has run)
 function fogCanvas(rgb) {
-  if (!FOGC) FOGC = document.createElement('canvas');
+  if (!FOGC) uiSet({ FOGC: document.createElement('canvas') });
   if (FOGC.width !== N) {
     FOGC.width = N;
     FOGC.height = N;
@@ -19568,7 +19541,7 @@ function fogFill() {
 document.getElementById('fog_all').addEventListener('click', () => fogAll(1));
 document.getElementById('fog_none').addEventListener('click', () => fogAll(0));
 document.getElementById('fog_pv').addEventListener('change', e => {
-  FOGPV = e.target.checked;
+  uiSet({ FOGPV: e.target.checked });
   draw();
 });
 fogFill();
@@ -19885,7 +19858,7 @@ function partySoon() {
     if (!b) return;
     const k = tokens.find(x => x.t === 'pj' && x.cid === b.dataset.pa);
     if (!k) return;
-    selTok = k.id;
+    uiSet({ selTok: k.id });
     renderTok();
     draw();
   });
@@ -19984,11 +19957,13 @@ function holdDrop(conn) {
 }
 // player: the host's list of holds
 function holdRecv(m) {
-  HOLD = new Map(
-    (Array.isArray(m.h) ? m.h : [])
-      .filter(e => Array.isArray(e) && typeof e[0] === 'string')
-      .map(([id, n, me]) => [id, { n: String(n || '').slice(0, 60), me: String(me || '') }]),
-  );
+  uiSet({
+    HOLD: new Map(
+      (Array.isArray(m.h) ? m.h : [])
+        .filter(e => Array.isArray(e) && typeof e[0] === 'string')
+        .map(([id, n, me]) => [id, { n: String(n || '').slice(0, 60), me: String(me || '') }]),
+    ),
+  });
   draw();
 }
 // drawn over a held token for everyone but the holder: a hand-written name tag
@@ -20112,7 +20087,7 @@ function drawInkLive() {
 // pointer: start, extend and finish a stroke
 function inkDown(mx, my) {
   if (MP.role === 'player' && (MP.prole === 'spec' || !MP.me)) return false;
-  inkLive = { p: [inkPt(mx, my)] };
+  uiSet({ inkLive: { p: [inkPt(mx, my)] } });
   return true;
 }
 function inkMove(mx, my) {
@@ -20125,7 +20100,7 @@ function inkMove(mx, my) {
 function inkUp() {
   if (!inkLive) return false;
   const p = inkPts(inkLive.p);
-  inkLive = null;
+  uiSet({ inkLive: null });
   if (p) {
     if (MP.role === 'player') mpSend({ type: 'ink', p });
     else if (inkKeep('', p)) inkBroadcast();
@@ -20136,10 +20111,10 @@ function inkUp() {
 function inkClear() {
   if (MP.role === 'player') {
     if (MP.prole === 'spec') return;
-    INK = INK.filter(s => s.by !== MP.me);
+    uiSet({ INK: INK.filter(s => s.by !== MP.me) });
     mpSend({ type: 'inkdel' });
   } else {
-    INK = INK.filter(s => s.m !== inkKey());
+    uiSet({ INK: INK.filter(s => s.m !== inkKey()) });
     inkBroadcast();
   }
   draw();
@@ -20147,7 +20122,7 @@ function inkClear() {
 // host: a player's stroke, or their « Erase »
 function inkHost(m, conn) {
   if (!conn.me || conn.prole === 'spec') return;
-  if (m.type === 'inkdel') INK = INK.filter(s => !(s.by === conn.me && s.m === inkKey()));
+  if (m.type === 'inkdel') uiSet({ INK: INK.filter(s => !(s.by === conn.me && s.m === inkKey())) });
   else {
     const p = inkPts(m.p);
     if (!p || !inkKeep(conn.me, p)) return inkBroadcast();
@@ -20157,10 +20132,12 @@ function inkHost(m, conn) {
 }
 // player: the host's list
 function inkRecv(list) {
-  INK = (Array.isArray(list) ? list : [])
-    .slice(0, INK_MAX)
-    .map(s => s && { id: String(s.id || ''), by: String(s.by || ''), p: inkPts(s.p) })
-    .filter(s => s && s.p);
+  uiSet({
+    INK: (Array.isArray(list) ? list : [])
+      .slice(0, INK_MAX)
+      .map(s => s && { id: String(s.id || ''), by: String(s.by || ''), p: inkPts(s.p) })
+      .filter(s => s && s.p),
+  });
   draw();
 }
 document.getElementById('ink_clear').addEventListener('click', inkClear);
@@ -23154,9 +23131,7 @@ function mgCommit(candidate) {
   if (MP.role === 'player') return false;
   mgRestore(candidate.state);
   NZ = null;
-  hover = null;
-  meas = null;
-  TPLA = null;
+  uiSet({ hover: null, meas: null, TPLA: null });
   hist.push(candidate.before);
   if (hist.length > 60) hist.shift();
   MG.seed = candidate.seed;
@@ -25332,7 +25307,7 @@ function mpClientMsg(m) {
       CH.active = m.me;
       C = CH.list.find(c => c.id === m.me);
       handId = MP.me;
-      selTok = null;
+      uiSet({ selTok: null });
       mpRemember();
       renderSheet();
       $('c_msg').textContent = L2('Character saved by the GM.', 'Personnage enregistré chez le MJ.');
@@ -25460,7 +25435,7 @@ function mpStop() {
   MP_SENT = null;
   HOLD.clear();
   clearTimeout(holdTimer);
-  INK = [];
+  uiSet({ INK: [] });
   CURS.clear();
   ssSet(MPH, null);
   mpSend({ type: 'closed' });
@@ -25778,7 +25753,7 @@ document.getElementById('mp_card').addEventListener('click', e => {
   else if (b.id === 'mp_place' && MP.me) {
     const ch = CH.list.find(c => c.id === MP.me);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
     setTool('place');
     mpRender(L2('Click a square of the map.', 'Clique sur une case de la carte.'));
     location.hash = '#carte';
@@ -25827,7 +25802,7 @@ document.getElementById('mp_card').addEventListener('change', e => {
   if (e.target.id !== 'mp_me' || MP.createPending) return;
   MP.me = e.target.value || null;
   handId = MP.me;
-  selTok = null;
+  uiSet({ selTok: null });
   mpSend({ type: 'claim', me: MP.me || '' });
   mpRemember();
   renderHand();
