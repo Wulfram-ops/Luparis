@@ -42,8 +42,17 @@ SHARED_SCHOOLS = {"afflux", "creuset", "mirage", "horizon", "eidolon", "egide", 
 
 # hero.*: free Expertise fields, Major = majorBase + Physical Resistance + armor (two thresholds only: Minor and
 # Major), Vitality boxes = boxesBase + Physical Resistance + level / boxesLevelDiv (Fred, 9 December 2026)
-HERO_LIMITS = {"freeExpertise": (0, 4), "majorBase": (0, 20), "boxesBase": (1, 10), "boxesLevelDiv": (1, 10)}
-HERO_DEFAULT = {"freeExpertise": 0, "majorBase": 6, "boxesBase": 2, "boxesLevelDiv": 3}
+# Rules v2 of the site's sheet (Fred, 10-11 December 2026): hit points = Toughness x hpPerToughness, + Toughness x
+# hpPerTier at each new tier; Evasion = evasionBase + Dexterity (medium armor caps it at mediumDexCap, heavy removes
+# it) + Wisdom; armor takes armor*PerDie off each damage die, a large shield shieldPerDie more. The four keys above
+# are the old system's, still read by the Foundry playtest until it moves to rules v2.
+HERO_LIMITS = {"freeExpertise": (0, 4), "majorBase": (0, 20), "boxesBase": (1, 10), "boxesLevelDiv": (1, 10),
+               "hpPerToughness": (1, 30), "hpPerTier": (0, 10), "evasionBase": (0, 20), "mediumDexCap": (0, 10),
+               "armorLightPerDie": (0, 5), "armorMediumPerDie": (0, 5), "armorHeavyPerDie": (0, 5),
+               "shieldPerDie": (0, 5)}
+HERO_DEFAULT = {"freeExpertise": 0, "majorBase": 6, "boxesBase": 2, "boxesLevelDiv": 3,
+                "hpPerToughness": 10, "hpPerTier": 2, "evasionBase": 10, "mediumDexCap": 2,
+                "armorLightPerDie": 0, "armorMediumPerDie": 1, "armorHeavyPerDie": 2, "shieldPerDie": 1}
 
 
 def valid_hero(hero) -> bool:

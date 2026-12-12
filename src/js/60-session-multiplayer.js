@@ -533,7 +533,8 @@ function cleanCharPatch(c) {
   if (c.cond != null || c.exh != null) Object.assign(o, condClean(c));
   return o;
 }
-// The GM owns earned XP. Accept only a legal allocation of that XP on the claimed sheet.
+// The GM owns the level (kept as XP). Rules v2 (10 December 2026): no XP to spend, so a player may set their own
+// build (cells, ranks, Mastery, Toughness, paths, talents, training) within the sheet's bounds; never the level.
 function cleanProgression(incoming, current) {
   const patch = {},
     level = lvl(current),
@@ -546,26 +547,37 @@ function cleanProgression(incoming, current) {
       for (const k of keys) {
         const old = (current[field] || {})[k] || 0,
           v = source[k] ?? 0;
-        if (!integer(v, low, Math.max(old, limit(k)))) return false;
+        if (!integer(v, Math.min(low, old), Math.max(old, limit(k)))) return false;
         if (field !== 'tal' || v) result[k] = v;
       }
       patch[field] = result;
       return true;
     },
-    tierLimit = GATE.reduce((best, gate, i) => (gate <= level ? i : best), 0),
     talentLimit = k => Math.min(TAL[k].c.length, level >= 11 ? 3 : level >= 5 ? 2 : 1);
   if (
-    !readMap('st', [...INT, ...DOM], -1, () => stCap(current)) ||
-    !readMap('sch', Object.keys(SCH), 0, () => tierLimit) ||
-    !readMap('fam', Object.keys(FAM), 0, () => tierLimit) ||
+    !readMap('cells', CELLS, -1, () => 10) ||
+    !readMap('sch', Object.keys(SCH), 0, () => 5) ||
+    !readMap('fam', Object.keys(FAM), 0, () => 5) ||
     !readMap('tal', Object.keys(TAL), 0, talentLimit)
   )
     return null;
   if (incoming.apex != null) {
-    if (!integer(incoming.apex, 0, Math.max(current.apex || 0, tierLimit))) return null;
+    if (!integer(incoming.apex, 0, 5)) return null;
     patch.apex = incoming.apex;
   }
-  // hit dice no longer exist (Fred, 9 December): an incoming dv is ignored
+  if (incoming.mai != null) {
+    if (!integer(incoming.mai, 1, 10)) return null;
+    patch.mai = incoming.mai;
+  }
+  if (incoming.rob != null) {
+    if (!ROB.includes(incoming.rob)) return null;
+    patch.rob = incoming.rob;
+  }
+  for (const k of ['voieS', 'voieM'])
+    if (incoming[k] != null) {
+      if (!CELLS.includes(incoming[k])) return null;
+      patch[k] = incoming[k];
+    }
   if (incoming.prof != null) {
     const p = incoming.prof;
     if (!integer(p.arm, 0, 3) || ![0, 1, false, true].includes(p.shd)) return null;
@@ -581,9 +593,6 @@ function cleanProgression(incoming, current) {
   // Keep existing GM-approved exceptions, but never buy a talent without its prerequisites.
   for (const k of Object.keys(TAL))
     if ((candidate.tal[k] || 0) > ((current.tal || {})[k] || 0) && !talReq(TAL[k], candidate)) return null;
-  const cost = spent(candidate);
-  // Older over-budget sheets may be corrected without forcing an immediate full reset.
-  if (!Number.isFinite(cost) || cost > Math.max(+current.xp || 0, spent(current))) return null;
   if (incoming.stances != null && Array.isArray(incoming.stances))
     patch.stances = [...new Set(incoming.stances.filter(n => Number.isInteger(n) && STANCES[n]))].slice(
       0,
@@ -750,12 +759,11 @@ function mpHostMsg(m, conn) {
         return reply(
           null,
           L2(
-            'Imported character exceeds the available XP or prerequisites.',
-            'Le personnage importé dépasse les XP disponibles ou ne respecte pas les prérequis.',
+            'Imported character is out of bounds or misses prerequisites.',
+            'Le personnage importé sort des bornes ou ne respecte pas les prérequis.',
           ),
         );
       Object.assign(c, cleanCharPatch(source), progression);
-      syncCells(c);
     }
     rememberCampaignFolder(c.camp);
     CH.list.push(c);
@@ -898,7 +906,6 @@ function mpHostMsg(m, conn) {
       // a sheet sent before the last deal of the host (shop, loot) must not bring back the old purse and items
       if (patch.inv && current.inv && patch.inv.tx < (+current.inv.tx || 0)) delete patch.inv;
       const next = Object.assign({}, current, patch, progression || {});
-      syncCells(next);
       CH.list[i] = next;
       if (C && C.id === m.c.id) C = next;
       // Recompute placed character tokens after changing their stats.
@@ -906,7 +913,6 @@ function mpHostMsg(m, conn) {
       for (const k of tokens) {
         if (k.cid !== next.id) continue;
         k.esq = d.eva;
-        k.maj = d.major;
         k.init = d.init;
         k.hpMax = d.hp;
         k.hp = Math.max(0, d.hp - (next.used.hp || 0));

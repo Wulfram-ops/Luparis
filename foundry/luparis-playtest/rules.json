@@ -67,6 +67,14 @@
     "freeExpertise": 2,
     "majorBase": 6,
     "boxesBase": 2,
-    "boxesLevelDiv": 3
+    "boxesLevelDiv": 3,
+    "hpPerToughness": 10,
+    "hpPerTier": 2,
+    "evasionBase": 10,
+    "mediumDexCap": 2,
+    "armorLightPerDie": 0,
+    "armorMediumPerDie": 1,
+    "armorHeavyPerDie": 2,
+    "shieldPerDie": 1
   }
 }

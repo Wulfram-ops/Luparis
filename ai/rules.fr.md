@@ -18,9 +18,9 @@ Source : https://luparis.fr/rules/fr.html — texte généré pour les assistant
 
 #### Défense
 
-**Esquive** = 10 + Dextérité (plafonnée par l'armure).
+**Esquive** = 10 + Dextérité + Sagesse (l'armure réduit la Dextérité).
 
-**Armure** : retire un montant **par dé** de l'attaque. Légère 0, intermédiaire 1 (Dex +3 max), lourde 2 (Dex +2 max), grand bouclier +1.
+**Armure** : retire un montant **par dé** de l'attaque. Légère 0, intermédiaire 1 (Dex +2 max), lourde 2 (sans Dex), grand bouclier +1.
 
 #### Dégâts et PV
 
@@ -40,7 +40,7 @@ DD = 8 + carac de la source + son palier. [à confirmer : 8 ou 10]
 
 Luparis se joue au d20, sans classes, avec peu de choses à suivre : des points de vie, une Esquive, une armure, du mana ou du Souffle. Quand ce livre ne dit rien, le MJ tranche, en prenant D&D 5e comme repère.
 
-**État des règles : nouvelle base du 10 décembre 2026, à tester en jeu.** Ce qui n'est pas marqué est décidé. [proposition] : idée pas encore validée. [à finir] : sujet ouvert. Les fiches de personnage du site suivent encore l'ancien système (seuils, cases, XP) jusqu'à leur mise à jour.
+**État des règles : nouvelle base du 10 décembre 2026, à tester en jeu.** Ce qui n'est pas marqué est décidé. [proposition] : idée pas encore validée. [à finir] : sujet ouvert. La fiche de personnage du site suit ces règles ; le Bestiaire, les talents et Foundry suivent encore l'ancien système jusqu'à leur mise à jour.
 
 ## 1. Les caractéristiques
 
@@ -171,13 +171,13 @@ Sur la carte tactique : +1 couvert partiel, +2 couvert, +3 obstacle infranchissa
 
 Esquiver et encaisser sont deux choses séparées. L'**Esquive** dit si l'on est touché ; l'**armure** réduit ce qui passe.
 
-**Esquive = 10 + Dextérité**, plafonnée par l'armure portée.
+**Esquive = 10 + Dextérité + Sagesse** : on lit l'attaque (Sagesse) et on bouge pour l'éviter (Dextérité). L'armure gêne le mouvement, jamais la lecture : elle réduit ou retire la Dextérité, la Sagesse compte toujours. [chiffres provisoires]
 
 | Armure | Réduction par dé de l'attaque | Dextérité dans l'Esquive |
 |---|---|---|
 | Aucune ou légère | 0 | entière |
-| Intermédiaire | 1 | +3 au plus |
-| Lourde | 2 | +2 au plus |
+| Intermédiaire | 1 | +2 au plus |
+| Lourde | 2 | aucune |
 | Grand bouclier (en plus) | +1 |  |
 
 Un ogre frappe un tank en armure lourde pour 2d8 + 4 = 13. Deux dés : l'armure retire 4. Le tank perd 9 PV.
@@ -375,4 +375,4 @@ Le **journal des joueurs** (Compendium › Journal) est partagé par toute la ca
 
 - Équilibrage des monstres et quelques monstres prêts à jouer
 
-- Mise à jour des fiches de personnage et du Bestiaire du site sur ces règles
+- Mise à jour du Bestiaire du site sur ces règles

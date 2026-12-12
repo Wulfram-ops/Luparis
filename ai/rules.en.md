@@ -18,9 +18,9 @@ Failure ≤ DC−4 · **grey** DC−3 to DC−1 · clean DC to DC+4 · brilliant
 
 #### Defence
 
-**Evasion** = 10 + Dexterity (capped by armour).
+**Evasion** = 10 + Dexterity + Wisdom (armour reduces Dexterity).
 
-**Armour** removes an amount **per die** of the attack. Light 0, medium 1 (Dex +3 max), heavy 2 (Dex +2 max), great shield +1.
+**Armour** removes an amount **per die** of the attack. Light 0, medium 1 (Dex +2 max), heavy 2 (no Dex), great shield +1.
 
 #### Damage and HP
 
@@ -40,7 +40,7 @@ DC = 8 + the source's stat + its tier. [to confirm: 8 or 10]
 
 Luparis is played with a d20, without classes, with little to track: hit points, an Evasion, an armour, Mana or Stamina. When this book is silent, the GM decides, with D&D 5e as a guide.
 
-**Status of the rules: new base of 10 December 2026, to be tested in play.** What is not marked is decided. [proposal]: idea not validated yet. [to finish]: open topic. The site's character sheets still follow the old system (thresholds, boxes, XP) until they are updated.
+**Status of the rules: new base of 10 December 2026, to be tested in play.** What is not marked is decided. [proposal]: idea not validated yet. [to finish]: open topic. The site's character sheet follows these rules; the Bestiary, the talents and Foundry still follow the old system until they are updated.
 
 ## 1. Stats
 
@@ -171,13 +171,13 @@ On the battle map: +1 partial cover, +2 cover, +3 impassable obstacle; −1 diff
 
 Dodging and taking a blow are two separate things. **Evasion** says whether you are hit; **armour** reduces what gets through.
 
-**Evasion = 10 + Dexterity**, capped by the armour worn.
+**Evasion = 10 + Dexterity + Wisdom**: you read the attack (Wisdom) and move out of its way (Dexterity). Armour hinders moving, never reading: it reduces or removes Dexterity, Wisdom always counts. [provisional numbers]
 
 | Armour | Reduction per die of the attack | Dexterity in Evasion |
 |---|---|---|
 | None or light | 0 | full |
-| Medium | 1 | +3 at most |
-| Heavy | 2 | +2 at most |
+| Medium | 1 | +2 at most |
+| Heavy | 2 | none |
 | Great shield (on top) | +1 |  |
 
 An ogre hits a tank in heavy armour for 2d8 + 4 = 13. Two dice: the armour removes 4. The tank loses 9 HP.
@@ -375,4 +375,4 @@ The **players' journal** (Compendium › Journal) is shared by the whole campaig
 
 - Monster balance and a few monsters ready to play
 
-- Updating the site's character sheets and Bestiary to these rules
+- Updating the site's Bestiary to these rules

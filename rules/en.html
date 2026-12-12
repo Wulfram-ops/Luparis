@@ -2,13 +2,13 @@
 <div class="cheat">
 <div class="ch"><h4>Rolls</h4><p><b>d20 + bonus against a DC</b>: 10 easy, 15 medium, 20 hard, 25 very hard, 30 nearly impossible. Bonus = stat + skill, <b>+10 at most</b>.</p><p>Failure ≤ DC−4 · <b>grey</b> DC−3 to DC−1 · clean DC to DC+4 · brilliant DC+5 · feat on a natural 20 · <b>natural 1 = critical failure</b>, always.</p></div>
 <div class="ch"><h4>Combat</h4><p><b>2 AP</b> per turn (3 from level 13). Attack 1 AP, basic spell 1 AP, area spell 2 AP. Infusion and Apex: 0 AP.</p><p>1 free reaction per round; each AP kept pays for one more. A grey hit deals <b>half damage</b>.</p></div>
-<div class="ch"><h4>Defence</h4><p><b>Evasion</b> = 10 + Dexterity (capped by armour).</p><p><b>Armour</b> removes an amount <b>per die</b> of the attack. Light 0, medium 1 (Dex +3 max), heavy 2 (Dex +2 max), great shield +1.</p></div>
+<div class="ch"><h4>Defence</h4><p><b>Evasion</b> = 10 + Dexterity + Wisdom (armour reduces Dexterity).</p><p><b>Armour</b> removes an amount <b>per die</b> of the attack. Light 0, medium 1 (Dex +2 max), heavy 2 (no Dex), great shield +1.</p></div>
 <div class="ch"><h4>Damage and HP</h4><p><b>Damage</b> = Mastery dice + stat.</p><p><b>HP</b> = Toughness × 10, + Toughness × 2 at each new tier. Toughness 2, 3 or 4.</p></div>
 <div class="ch"><h4>Saves</h4><p>d20 + the Resilience that fits the threat (Physical, Mental or Social), without your tier.</p><p>DC = 8 + the source's stat + its tier. <span class="st wip">to confirm: 8 or 10</span></p></div>
 <div class="ch"><h4>Distances</h4><p>1 tile = 5 ft (1.5 m). Tiles are counted in straight lines, never diagonally: a diagonal step costs 2 tiles, 10 ft (7 tiles along one axis and 2 along the other = 9 tiles, 45 ft); +5 ft per height level.</p></div>
 </div>
 <p class="lead">Luparis is played with a d20, without classes, with little to track: hit points, an Evasion, an armour, Mana or Stamina. When this book is silent, the GM decides, with D&amp;D 5e as a guide.</p>
-<p class="state"><b>Status of the rules: new base of 10 December 2026, to be tested in play.</b> What is not marked is decided. <span class="st prop">proposal</span>: idea not validated yet. <span class="st wip">to finish</span>: open topic. The site's character sheets still follow the old system (thresholds, boxes, XP) until they are updated.</p>
+<p class="state"><b>Status of the rules: new base of 10 December 2026, to be tested in play.</b> What is not marked is decided. <span class="st prop">proposal</span>: idea not validated yet. <span class="st wip">to finish</span>: open topic. The site's character sheet follows these rules; the Bestiary, the talents and Foundry still follow the old system until they are updated.</p>
 <h2 id="r-matrice">1. Stats</h2>
 <p>A character has <b>nine stats</b>, laid out as a matrix: a field (Physical, Mental, Social) crossed with a way of acting (Power, Finesse, Resilience). The situation picks the cell: lifting a portcullis is Physical Power; spotting a trap, Mental Finesse.</p>
 <table><thead><tr><th></th><th>Power</th><th>Finesse</th><th>Resilience</th></tr></thead><tbody>
@@ -68,9 +68,9 @@
 <p>On the battle map: +1 partial cover, +2 cover, +3 impassable obstacle; −1 difficult terrain, −2 impassable.</p>
 <h2 id="r-defense">5. Defence: Evasion and armour</h2>
 <p>Dodging and taking a blow are two separate things. <b>Evasion</b> says whether you are hit; <b>armour</b> reduces what gets through.</p>
-<p><b>Evasion = 10 + Dexterity</b>, capped by the armour worn.</p>
+<p><b>Evasion = 10 + Dexterity + Wisdom</b>: you read the attack (Wisdom) and move out of its way (Dexterity). Armour hinders moving, never reading: it reduces or removes Dexterity, Wisdom always counts. <span class="st wip">provisional numbers</span></p>
 <table><thead><tr><th>Armour</th><th>Reduction per die of the attack</th><th>Dexterity in Evasion</th></tr></thead><tbody>
-<tr><td>None or light</td><td>0</td><td>full</td></tr><tr><td>Medium</td><td>1</td><td>+3 at most</td></tr><tr><td>Heavy</td><td>2</td><td>+2 at most</td></tr><tr><td>Great shield (on top)</td><td>+1</td><td></td></tr></tbody></table>
+<tr><td>None or light</td><td>0</td><td>full</td></tr><tr><td>Medium</td><td>1</td><td>+2 at most</td></tr><tr><td>Heavy</td><td>2</td><td>none</td></tr><tr><td>Great shield (on top)</td><td>+1</td><td></td></tr></tbody></table>
 <p class="ex">An ogre hits a tank in heavy armour for 2d8 + 4 = 13. Two dice: the armour removes 4. The tank loses 9 HP.</p>
 <ul><li><b>Wearing heavy armour</b> takes training, taken as a talent. No heavy armour at creation. A tank pays for their sturdiness: you are not a tank and a heavy hitter at once.</li><li><span class="st prop">proposal</span> A die reduced by armour always deals at least 1; the flat bonus is not reduced.</li><li><span class="st wip">to finish</span> Small shields; enchanted heavy armours.</li></ul>
 <h2 id="r-pv">6. Damage, healing and rest</h2>
@@ -152,4 +152,4 @@
 <p>If the same character is changed on two devices, <b>the online version wins</b>: your version is kept as a "local copy". Nothing is ever deleted silently.</p>
 <p>The <b>players' journal</b> (Compendium › Journal) is shared by the whole campaign: every member, player or GM, can add, edit or delete a note. Each note keeps its history, and a deleted note goes to the bin, where anyone can restore it.</p>
 <h2 id="r-avenir">13. To finish</h2>
-<ul class="todo"><li>Base of the save DC (8 or 10) and the second attack (−5 or half damage)</li><li>Initiative and movement in AP</li><li>Choosing Toughness, character creation on one page</li><li>Knock-out, death, healing and rest</li><li>Weapon and gesture die sizes; small shields</li><li>Grid of magic effects and martial techniques per rank; cost of infusions</li><li>List of talents</li><li>Monster balance and a few monsters ready to play</li><li>Updating the site's character sheets and Bestiary to these rules</li></ul>
+<ul class="todo"><li>Base of the save DC (8 or 10) and the second attack (−5 or half damage)</li><li>Initiative and movement in AP</li><li>Choosing Toughness, character creation on one page</li><li>Knock-out, death, healing and rest</li><li>Weapon and gesture die sizes; small shields</li><li>Grid of magic effects and martial techniques per rank; cost of infusions</li><li>List of talents</li><li>Monster balance and a few monsters ready to play</li><li>Updating the site's Bestiary to these rules</li></ul>

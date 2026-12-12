@@ -18,7 +18,7 @@ Principe d'interface : **sobre et minimaliste, sans défilement pour trouver l'u
 
 ## Priorités (dans l'ordre ; proposées par Claude le 11 décembre, à confirmer par Fred)
 
-1. **WEB-001 : passer la fiche, le bestiaire et Foundry sur la base de règles du 10 décembre.** Le livre de règles FR/EN est déjà réécrit (PR 72) ; le reste du site suit encore l'ancien système. Ce qui est marqué « proposition » ou « à finir » dans les règles attend Fred.
+1. **WEB-001 : passer la fiche, le bestiaire et Foundry sur la base de règles du 10 décembre.** Le livre de règles FR/EN est réécrit (PR 72) et la fiche suit la v2 (lot 1 : calculs, migration) ; le bestiaire, les talents et Foundry suivent encore l'ancien système. Ce qui est marqué « proposition » ou « à finir » dans les règles attend Fred.
 2. **WEB-014 : découpe du code en modules** (en cours, voir `docs/plan-modules-es.md`), sans changer le comportement du site.
 3. **Retours du playtest** : confirmer en séance réelle WEB-002, WEB-005 et WEB-007 (ordinateur et téléphone, avec et sans compte, vrai PeerJS) ; les régressions bloquantes passent avant tout le reste.
 4. **WEB-004 lots F et G** : état de partie par campagne en ligne, puis reprise des données de Fred (essai sur une fiche fictive d'abord).
@@ -30,7 +30,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 
 | ID | Sujet | Statut | État | Reste à faire |
 |---|---|---|---|---|
-| WEB-001 | Règles : équilibrage et cohérence | VALIDÉ | EN COURS | Nouvelle base du 10 déc. (d20 et spectre de réussite, PV par Robustesse, armure par dé, tour en PA, 30 niveaux en 5 paliers, 8 écoles) écrite dans le livre FR/EN ; reste la fiche, le bestiaire, Foundry, puis l'équilibrage monstres et défenses laissé « à finir » par Fred. `tools/sim_combat.py` et `docs/equilibrage-combat.md` simulent l'ancien système : à archiver quand la fiche sera passée |
+| WEB-001 | Règles : équilibrage et cohérence | VALIDÉ | EN COURS | Nouvelle base du 10 déc. (d20 et spectre de réussite, PV par Robustesse, armure par dé, tour en PA, 30 niveaux en 5 paliers, 8 écoles) écrite dans le livre FR/EN. Fiche, lot 1 : PV, Esquive, armure par dé, Maîtrise, voies, niveaux 1-30, migration des anciennes fiches (copie dans `luparis-chars-v1`). Reste : fiche lot 2 (infusions sans dés, talents, niveau de campagne au lieu de l'XP), le bestiaire, Foundry, puis l'équilibrage monstres et défenses laissé « à finir » par Fred. `tools/sim_combat.py` et `docs/equilibrage-combat.md` simulent l'ancien système : à archiver quand la fiche sera passée |
 | WEB-002 | Recette joueurs, régressions, retour en haut | DEMANDÉ | FAIT | Confirmer en séance |
 | WEB-003 | Comptes, profils, campagnes, personnages | VALIDÉ | FAIT (lots A, B, C, D, E, H, I) | Le propriétaire ne crée pas encore un personnage pour un joueur depuis l'écran des campagnes (la base le permet). Contrat et lots : [`docs/comptes-en-ligne.md`](docs/comptes-en-ligne.md) |
 | WEB-004 | État de campagne en ligne, reprise des données locales | VALIDÉ | EN COURS | Aperçu et sauvegarde avant reprise faits ; lots F (état de partie par campagne) et G (reprise des données de Fred) |
@@ -38,7 +38,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-006 | Plus d'onglet Jeu : Scène dans Monde, « En jeu » dans Personnage | VALIDÉ | FAIT | Vues renommées Monde / Scènes (12 déc.). Reste : plusieurs scènes préparées d'avance (liste de scènes) ; Monde à la LegendKeeper (index, lieux reliés au Wiki, zones) |
 | WEB-007 | Second écran par un deuxième onglet | VALIDÉ | FAIT | Second écran du MJ non géré (il peut rejoindre en spectateur) |
 | WEB-008 | Carte tactique : brouillard, annotations, génération | DEMANDÉ | PARTIEL | Fait : brouillard manuel, Manhattan, pions entourés dans un gabarit, crayon partagé. Reste : vision des héros, gabarits de zone encore en distance euclidienne, intérieurs et portes de Taverne/Village, roche des souterrains, effets animés, redessin partiel du rectangle (liste détaillée dans l'historique, §2) |
-| WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL | Fait : historique et annulation des achats d'XP, plusieurs groupes sur la carte du monde. Reste : rencontres prêtes avec difficulté, trajets. Le passage aux règles v2 (sans XP à dépenser) changera l'historique d'XP |
+| WEB-009 | Outils de jeu : XP, rencontres, trajets, monstres | PROPOSITION | PARTIEL | Fait : plusieurs groupes sur la carte du monde. L'historique des achats d'XP est parti avec les règles v2 (plus d'XP à dépenser). Reste : rencontres prêtes avec difficulté, trajets |
 | WEB-010 | Guilde : règles et suivi des commissions | VALIDÉ (règles) ; automatisation À ARBITRER | PARTIEL | Chapitre des règles fait ; automatisation des contrats, rangs et frais à arbitrer |
 | WEB-011 | Journal de campagne et IA du MJ (Studio) | VALIDÉ | PARTIEL | Fait : connecteur IA locale, journal, mémoire, propositions. Reste : audio local avec consentement, traitements reprenables, wiki PNJ/factions/quêtes/chronologie, mesures sur le vrai LM Studio |
 | WEB-012 | Règles modifiables par le propriétaire | DEMANDÉ ; publication à cadrer | EN COURS | Brouillon local des dés de magie seulement, écarté par Fred comme direction. Conception proposée : [`docs/regles-modifiables.md`](docs/regles-modifiables.md), à valider avec Fred |
