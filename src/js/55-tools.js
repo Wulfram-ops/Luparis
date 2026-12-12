@@ -238,7 +238,7 @@ function usItems() {
         alt: [
           L2('Place', 'Placer'),
           () => {
-            placing = m;
+            uiSet({ placing: m });
             usGo('carte');
             setTool('place');
           },
@@ -253,7 +253,7 @@ function usItems() {
       d: `${L2('tile', 'case')} ${k.x}, ${k.y}`,
       go: () => {
         usGo('carte');
-        selTok = k.id;
+        uiSet({ selTok: k.id });
         renderTok();
         draw();
       },
@@ -339,7 +339,7 @@ function usItems() {
         d: `${L2('tile', 'case')} ${m.x}, ${m.y}`,
         go: () => {
           usGo('carte');
-          selMark = m.id;
+          uiSet({ selMark: m.id });
           renderMarks();
           draw();
           setTimeout(() => usFlash(document.querySelector(`#mk_list input[data-id="${esc(m.id)}"]`)), 60);
@@ -715,14 +715,7 @@ function drawPlacePreview() {
   }
 }
 // ---- area templates (circle, sphere, cone, line, cube)
-((TPLK = {
-  circle: ['Circle', 'Cercle'],
-  sphere: ['Sphere', 'Sphère'],
-  cone: ['Cone', 'Cône'],
-  line: ['Line', 'Ligne'],
-  cube: ['Cube', 'Cube'],
-}),
-  (TPLC = { circle: '255,140,40', sphere: '170,90,220', cone: '230,70,60', line: '60,150,230', cube: '70,170,110' }));
+// kinds and colours of the templates: TPLK and TPLC, module src/js/modules/ui-state.js
 
 function fillTpl() {
   const a = document.getElementById('tplk');
@@ -861,7 +854,7 @@ function tplClick(c) {
   const k = tplSel,
     needAim = k === 'cone' || k === 'line';
   if (needAim && !TPLA) {
-    TPLA = { x: c.x, y: c.y };
+    uiSet({ TPLA: { x: c.x, y: c.y } });
     draw();
     return;
   }
@@ -870,7 +863,7 @@ function tplClick(c) {
   const T = needAim
     ? { k, x: TPLA.x, y: TPLA.y, a: Math.atan2(c.y - TPLA.y, c.x - TPLA.x), s: tplSize(), id: tid() }
     : { k, x: c.x, y: c.y, a: 0, s: tplSize(), id: tid() };
-  TPLA = null;
+  uiSet({ TPLA: null });
   if (MP.role === 'player') {
     T.by = MP.me;
     TPLS.push(T);
@@ -904,8 +897,7 @@ function renderTpls() {
     : `<li class="small">${L2('No zone. Tool “Zone”: click to place a circle, sphere or cube; for a cone or a line, click the origin then the direction.', "Aucune zone. Outil « Zone » : clique pour poser un cercle, une sphère ou un cube ; pour un cône ou une ligne, clique l'origine puis la direction.")}</li>`;
 }
 document.getElementById('tplk').addEventListener('change', e => {
-  tplSel = e.target.value;
-  TPLA = null;
+  uiSet({ tplSel: e.target.value, TPLA: null });
   setTool('tpl');
 });
 document.getElementById('tplsz').addEventListener('input', () => draw());

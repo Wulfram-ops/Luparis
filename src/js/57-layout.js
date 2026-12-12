@@ -636,7 +636,7 @@ function gCustomize() {
     if (MP.role === 'player' && MP.prole !== 'spec') {
       if (!tokens.some(x => x.id === selTok)) {
         const own = tokens.find(x => x.cid === MP.me);
-        if (own) selTok = own.id;
+        if (own) uiSet({ selTok: own.id });
       }
     }
     const r = originalTok.apply(this, arguments);
@@ -653,7 +653,7 @@ function gCustomize() {
     if (!b) return;
     const k = tokens.find(x => x.id === b.dataset.mo);
     if (!k) return;
-    selTok = k.id;
+    uiSet({ selTok: k.id });
     renderTok();
     draw();
   });

@@ -303,7 +303,7 @@ $('bt').addEventListener('click', e => {
     return;
   }
   if (b.dataset.place) {
-    placing = m;
+    uiSet({ placing: m });
     location.hash = '#carte';
     setTool('place');
   } else if (b.dataset.edit) {

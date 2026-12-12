@@ -91,11 +91,13 @@ function holdDrop(conn) {
 }
 // player: the host's list of holds
 function holdRecv(m) {
-  HOLD = new Map(
-    (Array.isArray(m.h) ? m.h : [])
-      .filter(e => Array.isArray(e) && typeof e[0] === 'string')
-      .map(([id, n, me]) => [id, { n: String(n || '').slice(0, 60), me: String(me || '') }]),
-  );
+  uiSet({
+    HOLD: new Map(
+      (Array.isArray(m.h) ? m.h : [])
+        .filter(e => Array.isArray(e) && typeof e[0] === 'string')
+        .map(([id, n, me]) => [id, { n: String(n || '').slice(0, 60), me: String(me || '') }]),
+    ),
+  });
   draw();
 }
 // drawn over a held token for everyone but the holder: a hand-written name tag
