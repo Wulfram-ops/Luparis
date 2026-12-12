@@ -396,6 +396,55 @@ def check_backup_import(browser, url: str) -> None:
     ctx.close()
 
 
+def check_sheet_v2_migration(browser, url: str) -> None:
+    """Rules v2 (Fred, 10-12 December 2026): an old list of characters is kept whole once, then each sheet migrates
+    without losing its build; the full sheet shows hit points, Evasion and armor per die, no thresholds or XP."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    old = {"list": [{"id": "old1", "name": "Vieux", "people": "Nain", "camp": "", "xp": 800,
+                     "st": {"P": 1, "F": 0, "R": 2, "phy": 1, "men": 0, "soc": 0}, "cells": {},
+                     "sch": {"afflux": 2}, "fam": {"taille": 3}, "apex": 0, "prof": {"arm": 3, "shd": 1},
+                     "armor": "harn", "shield": "grand", "weapons": [{"n": "Hache", "f": "taille", "s": "two"}],
+                     "used": {"hp": 2, "mana": 1, "st": 0}, "tal": {}, "sf": [], "dv": 8}], "active": "old1"}
+    ctx.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+                        "localStorage.setItem('luparis-prefs', JSON.stringify({lang: 'fr'})); "
+                        f"localStorage.setItem('luparis-chars', {json.dumps(json.dumps(old))}); }}")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#fiche")
+    page.wait_for_function("typeof DBG === 'function'")
+    got = json.loads(page.evaluate("DBG(`JSON.stringify({c: CH.list[0], d: derived(CH.list[0]), "
+                                   "bk: JSON.parse(localStorage.getItem('luparis-chars-v1')), "
+                                   "saved: JSON.parse(localStorage.getItem('luparis-chars') || '{}')})`)"))
+    c, d, bk = got["c"], got["d"], got["bk"]
+    check("rules v2: the old list of characters is kept whole before the migration",
+          bk and bk["chars"]["list"][0]["st"]["R"] == 2 and bk["chars"]["list"][0]["dv"] == 8, str(bk)[:200])
+    check("rules v2: an old sheet keeps its cells, ranks and gear",
+          c["rv"] == 2 and c["cells"]["R_phy"] == 3 and c["cells"]["P_phy"] == 2 and c["fam"]["taille"] == 3
+          and c["sch"]["afflux"] == 2 and c["mai"] == 3 and c["armor"] == "harn" and c["weapons"][0]["n"] == "Hache",
+          str(c)[:300])
+    check("rules v2: its numbers (level 8, Adept, Toughness 3 until chosen, plate and large shield)",
+          d["L"] == 8 and d["P"] == 2 and d["hp"] == 36 and d["eva"] == 10 and d["red"] == 3 and d["robSet"] is False,
+          str(d))
+    page.evaluate("DBG(`location.hash = '#fiche'; CH.active = 'old1'; C = CH.list[0]; fSetView('sheet'); renderSheet()`)")
+    page.wait_for_timeout(200)
+    sheet = page.locator("#c_sheetv").inner_text()
+    check("rules v2: the full sheet shows hit points, Evasion, armor per die and Toughness to choose",
+          "PV" in sheet and "Esquive" in sheet and "par dé" in sheet and "Robustesse à choisir" in sheet
+          and "Majeur" not in sheet and "XP dépensée" not in sheet, sheet[:300])
+    page.select_option("#c_rob", "4")
+    page.wait_for_timeout(200)
+    check("rules v2: choosing Toughness 4 sets 48 hit points in Adept",
+          page.evaluate("DBG('derived(C).hp')") == 48 and "Robustesse à choisir" not in page.locator("#c_sum").inner_text())
+    page.reload()
+    page.wait_for_function("typeof DBG === 'function'")
+    check("rules v2: the backup is written once, never over itself",
+          page.evaluate("JSON.parse(localStorage.getItem('luparis-chars-v1')).chars.list[0].dv") == 8
+          and page.evaluate("DBG('CH.list[0].rob')") == 4)
+    check("rules v2 migration: no script error", not errors, "; ".join(errors))
+    ctx.close()
+
+
 def check_rail_and_menu(browser, url: str) -> None:
     """WEB-014 E: right-click menu readable in the dark theme; left menu resizable, without a scrollbar."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 700}, color_scheme="dark", reduced_motion="reduce")
@@ -2232,6 +2281,7 @@ def run(chrome: str | None) -> None:
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
+        check_sheet_v2_migration(browser, url)
         check_square_grid(browser, url)
         check_scene_layout(browser, url)
         check_world_gestures(browser, url)
@@ -2259,30 +2309,33 @@ def run(chrome: str | None) -> None:
               json.loads(D("JSON.stringify(SDIE)")) == rules["spellDice"])
         check("site character rules match the feed Foundry reads",
               D("HERO.freeExpertise") == (rules.get("hero") or {}).get("freeExpertise", 0))
-        # two Expertise fields at rank 1 are free at creation (Fred, 9 December); a third and rank 2 are paid
-        check("two Expertise fields at rank 1 are free", D("""(()=>{const c=blankC(),z=talCost(c);
-            c.sf=[{n:'a',r:1}];const one=talCost(c);c.sf.push({n:'b',r:1});const two=talCost(c);
-            c.sf.push({n:'c',r:1});const three=talCost(c);c.sf[0].r=2;const rk2=talCost(c);
-            return z===0&&one===0&&two===0&&three===20&&rk2===60})()""") is True)
-        # thresholds and Vitality without hit dice (Fred, 9 December): Major = 6 + Physical Resistance + armor,
-        # two thresholds only (Minor = armor, Major), boxes = 2 + Physical Resistance + level / 3; an old d12 costs no XP
-        check("paper-friendly thresholds and Vitality", D("""(()=>{const c=blankC();c.xp=1000;c.dv=12;
-            c.st={P:0,F:0,R:2,phy:3,men:0,soc:0};c.prof={arm:3,shd:0};c.armor='harn';syncCells(c);const d=derived(c);
-            const m=blankC(),e=derived(m);
-            return d.minor===8&&d.major===19&&d.severe===undefined&&d.hp===10&&e.major===6&&e.hp===2
-              &&spent(m)===0&&HERO.majorBase===6&&HERO.boxesLevelDiv===3&&HERO.boxesBase===2})()""") is True)
-        # light shields add Evasion, heavy shields add armor value (Fred, 9 December)
-        check("light shields add Evasion, heavy shields add armor", D("""(()=>{const c=blankC();c.prof={arm:0,shd:1};
-            c.shield='ecu';const a=derived(c);c.shield='pavois';const b=derived(c);
-            return a.eva===12&&a.av===0&&b.eva===10&&b.av===3&&b.minor===3&&b.major===9})()""") is True)
-        # martial arts and natural weapons set no Matrix cell: they start on the better physical cell
-        check("martial arts and natural weapons take the better physical cell", D("""(()=>{const c=blankC();
-            c.st={P:0,F:0,R:0,phy:1,men:0,soc:0};c.st.F=2;syncCells(c);c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Griffes',f:'nat',s:'one'},{n:'Hache',f:'taille',s:'one'}];
-            const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy'&&weaponCell(c,2)==='P_phy';
-            c.st.F=0;c.st.P=2;syncCells(c);return a&&weaponCell(c,0)==='P_phy'&&weaponCell(c,1)==='P_phy'})()""") is True)
-        # no multiclass surcharge (Fred, 9 December): two Tier 2 disciplines cost twice a Tier 2
-        check("disciplines have no multiclass surcharge", D("""(()=>{const c=blankC();c.fam.taille=2;c.fam.estoc=2;c.apex=1;
-            return discCost(c)===2*COST.tier[2]+COST.tier[1]&&COST.mult===undefined})()""") is True)
+        # rules v2 (Fred, 10-11 December 2026): hit points from Toughness, levels 1-30 in five tiers
+        check("rules v2: hit points = Toughness x 10, + Toughness x 2 per new tier", D("""(()=>{const c=blankC();
+            const fresh=derived(c);delete c.rob;const none=derived(c);c.rob=2;const a=derived(c);c.xp=700;const b=derived(c);c.rob=4;c.xp=3000;const d=derived(c);
+            return fresh.hp===20&&fresh.robSet&&none.hp===30&&none.robSet===false&&a.hp===20&&a.robSet&&b.hp===24&&b.P===2&&d.hp===72&&d.L===30&&d.P===5
+              &&lvl({xp:99999})===30&&tierOf(6)===1&&tierOf(7)===2&&tierOf(25)===5})()""") is True)
+        # Evasion = 10 + Dexterity + Wisdom (medium caps Dex at +2, heavy removes it); armor per damage die
+        check("rules v2: Evasion and armor per die", D("""(()=>{const c=blankC();c.cells.F_phy=3;c.cells.F_men=2;
+            const a=derived(c);c.prof={arm:2,shd:1};c.armor='chem';const m=derived(c);c.prof.arm=3;c.armor='harn';
+            const h=derived(c);c.shield='grand';const g=derived(c);c.shield='ecu';const e=derived(c);c.prof.arm=0;c.shield='none';
+            const u=derived(c);
+            return a.eva===15&&a.red===0&&m.eva===14&&m.red===1&&h.eva===12&&h.red===2&&g.red===3&&e.eva===14&&e.red===2
+              &&u.eva===10&&u.red===2&&HERO.untrainedEvasion===2&&a.major===undefined&&a.minor===undefined})()""") is True)
+        # weapons attack with the martial path chosen at creation (Fred, 10 December)
+        check("rules v2: weapons use the martial path", D("""(()=>{const c=blankC();c.voieM='F_phy';
+            c.weapons=[{n:'Poings',f:'martial',s:'poly1'},{n:'Hache',f:'taille',s:'one'}];
+            const a=weaponCell(c,0)==='F_phy'&&weaponCell(c,1)==='F_phy';c.voieM='P_phy';
+            return a&&weaponCell(c,1)==='P_phy'})()""") is True)
+        # a gray hit (1 to 3 under Evasion) hits for half damage
+        check("rules v2: gray hits", D("""(()=>{const g=weaponOutcome('taille',0,10,12,14,null),m=weaponOutcome('taille',0,10,10,14,null),
+            n=weaponOutcome('taille',0,1,30,14,null);return g.gray&&g.hit&&!g.missed&&!m.gray&&m.missed&&!n.hit})()""") is True)
+        # an old sheet (six stats, boxes, XP) keeps its nine cells, ranks and gear; Mastery = its best old Tier
+        check("rules v2: an old sheet migrates without losing its build", D("""(()=>{const o={id:'mig',name:'Vieux',xp:800,
+            st:{P:1,F:0,R:2,phy:1,men:0,soc:0},sch:{afflux:2},fam:{taille:3,estoc:1},apex:0,armor:'harn',shield:'none',
+            weapons:[{n:'Hache',f:'taille',s:'two'}],used:{hp:2,mana:1,st:0},dv:8};charFix(o);
+            return o.rv===2&&o.cells.P_phy===2&&o.cells.R_phy===3&&o.cells.F_soc===0&&o.mai===3&&o.voieM==='P_phy'
+              &&o.voieS==='P_men'&&o.sch.prisme===0&&o.fam.taille===3&&o.used.hp===0&&o.used.mana===1&&o.st===undefined
+              &&o.dv===undefined&&o.weapons.length===1&&!charV2(o)})()""") is True)
         # a versatile weapon is added once and gets two lines; removing one line removes its twin
         check("versatile weapons get two lines and go away together", D("""(()=>{const L=[{n:'Épée',f:'taille',s:'poly1'},
             {n:'Épée',f:'taille',s:'poly2'},{n:'Dague',f:'estoc',s:'one'},{n:'Poings',f:'martial',s:'poly1'}];
@@ -2386,7 +2439,7 @@ def run(chrome: str | None) -> None:
         )
         # WEB-R-001: damage = Mastery dice + the Matrix cell rolled for the attack; the Aegis shield takes 1 off
         dmg = json.loads(D("""JSON.stringify((() => {
-            const c = blankC(); c.st.P = 3; c.st.phy = 1; syncCells(c); c.fam.taille = 2;
+            const c = blankC(); c.cells.P_phy = 4; c.fam.taille = 2; c.mai = 2;
             c.weapons = [{ n: 'Hache', f: 'taille', s: 'poly2' }];
             weaponAttack(c, 0, '');
             const cell = c.cells[weaponCell(c, 0)];
@@ -2397,9 +2450,10 @@ def run(chrome: str | None) -> None:
         check("weapon damage adds the attack cell, not the Tier", dmg[1] is True, str(dmg))
         check("Aegis shield reduces damage by 1", D("JSON.stringify(FXS.egide[0][2])").find("1") > 0
               and "ignore" not in D("JSON.stringify(FXS.egide[0][2])"))
-        # WEB-017: the Crucible school is now Alchemy; the saved id stays 'creuset'
-        check("school renamed: creuset shows as Alchimie / Alchemy",
-              D("JSON.stringify([SCH.creuset, SDIE.creuset])") == '[["Alchemy","Alchimie"],8]')
+        # the school is named Creuset again (Fred, 10 December 2026, back from Alchimie); the saved id stays 'creuset'.
+        # Prisme, the elemental school split from Afflux, joins the sheet (d8 until rules.json has its die)
+        check("school names: Creuset is back, Prisme joins the sheet",
+              D("JSON.stringify([SCH.creuset, SDIE.creuset, SCH.prisme, Object.keys(SCH).length])") == '[["Crucible","Creuset"],8,["Prism","Prisme"],8]')
         # world map: Vingeland (north) and Batheolia (south) swapped places on 27 November 2026
         sw = D("""(() => { const f = n => BASEB.find(b => b.n === n) || {};
             return JSON.stringify(['Krönnegard','Fort Ursa','Oxhendyr','Lagooncairn','Tlanoxa','Sanctoria','Hjartvik']
@@ -2575,7 +2629,7 @@ def run(chrome: str | None) -> None:
             return q;
           };
           CLOUD.sb = { from: () => T() }; CLOUD.user = { id: 'u1' }; CLOUD.owner = false; CLOUD.err = '';
-          const c = blankC(); c.name = 'Aria'; c.xp = 300; syncCells(c); CH.list.push(c); window.__aria = c.id;
+          const c = blankC(); c.name = 'Aria'; c.xp = 300; CH.list.push(c); window.__aria = c.id;
           return 1;
         })()""")
         page.evaluate("x => DBG(x)", "ccSync()")
@@ -3199,9 +3253,9 @@ def run(chrome: str | None) -> None:
         check("weak point does not trigger at margin four", D("weaponOutcome('estoc',1,13,17,13,null).weak") is False)
         check("sweep requires both targets to be hit", D("weaponOutcome('taille',1,14,17,15,17).sweep && !weaponOutcome('taille',1,14,17,15,18).sweep"))
         check("sweep needs mastery and a primary hit", D("!weaponOutcome('taille',0,14,17,15,17).sweep && !weaponOutcome('taille',1,14,17,18,15).sweep"))
-        # Point faible = +Tier flat, not doubled on a critical (Fred, 9 December)
+        # Point faible = +rank flat, not doubled on a critical (Fred, 9 December); rules v2: Mastery sets the dice
         check("weak point adds the Tier, not a die", D("""(()=>{
-            const c=blankC();c.id='weak-test';c.fam.estoc=3;c.weapons=[{n:'Rapière',f:'estoc',s:'one'}];syncCells(c);
+            const c=blankC();c.id='weak-test';c.fam.estoc=3;c.mai=3;c.weapons=[{n:'Rapière',f:'estoc',s:'one'}];
             const original=Math.random;
             const seq=[0.9,0,0,0];let n=0;
             try { Math.random=()=>seq[n++]??0;weaponAttack(c,0,10);const h=weaponDamage(c,0);
@@ -3218,115 +3272,9 @@ def run(chrome: str | None) -> None:
               return first.includes(tr(WP.taille)) && first.includes('<b>6</b>') && !second.includes(tr(WP.taille));
             } finally { Math.random=original;sweepUsed.delete(c.id);weaponInputs.delete(k);weaponStrikes.delete(k); }
         })()"""))
-        # WEB-009: XP purchase history on the sheet, with "undo last purchase"
-        # a fresh sheet, made active, drives the real saveC() path (the 37-xp-log wrapper)
-        def xplog(cid: str, body: str):
-            js = (
-                "JSON.stringify((() => {\n"
-                "  const c = blankC(); c.id = '" + cid + "'; c.name = 'Xplog';\n"
-                "  CH.list.push(c);\n"
-                "  const prev = { c: C, active: CH.active };\n"
-                "  let out;\n"
-                "  CH.active = c.id; C = c;\n"
-                "  saveC();\n"
-                "  " + body + "\n"
-                "  const i = CH.list.findIndex(x => x.id === '" + cid + "'); if (i >= 0) CH.list.splice(i, 1);\n"
-                "  CH.active = prev.active; C = prev.c;\n"
-                "  return out;\n"
-                "})())"
-            )
-            return json.loads(D(js))
-
-        # the real path: a sheet opened (rendered), then one click on + — no save beforehand
-        x0 = json.loads(D("""JSON.stringify((() => {
-          const c = blankC(); c.id = 'xplog0'; c.name = 'Xplog0'; CH.list.push(c);
-          const prev = { c: C, active: CH.active };
-          CH.active = c.id; C = c; renderSheet();
-          c.st.P = 1; syncCells(c); saveC();
-          const out = { n: (c.xpLog || []).length };
-          CH.list.splice(CH.list.indexOf(c), 1); CH.active = prev.active; C = prev.c; renderSheet();
-          return out;
-        })())"""))
-        check("XP history: the first purchase after opening a sheet is logged", x0["n"] == 1, str(x0))
-        x1 = xplog(
-            "xplog1",
-            """
-          const before = spent(c);
-          c.st.P = 1; syncCells(c);
-          saveC();
-          const e = (c.xpLog || [])[0];
-          out = { n: (c.xpLog || []).length, d: e && e.d, delta: spent(c) - before, prevP: e && (e.prev.st || {}).P };
-        """,
-        )
-        check(
-            "XP history: raising a stat logs one entry whose cost equals the spent() delta",
-            x1["n"] == 1 and x1["d"] == x1["delta"] and x1["delta"] == 20 and x1["prevP"] == 0,
-            str(x1),
-        )
-        x2 = xplog(
-            "xplog2",
-            """
-          const before = spent(c);
-          c.st.P = 1; syncCells(c); saveC();
-          c.st.P = 2; syncCells(c); saveC();
-          c.st.P = 3; syncCells(c); saveC();
-          const e = (c.xpLog || [])[0];
-          out = { n: (c.xpLog || []).length, d: e && e.d, delta: spent(c) - before };
-        """,
-        )
-        check(
-            "XP history: three rapid clicks on the same + merge into one entry",
-            x2["n"] == 1 and x2["d"] == x2["delta"] and x2["delta"] == 140,
-            str(x2),
-        )
-        x3 = xplog(
-            "xplog3",
-            """
-          c.name = 'Renamed';
-          c.people = 'Dwarf';
-          c.notes = 'a note';
-          saveC();
-          out = { hasLog: 'xpLog' in c, n: (c.xpLog || []).length };
-        """,
-        )
-        check(
-            "XP history: changing an uncounted field (name, notes) logs nothing",
-            x3["hasLog"] is False and x3["n"] == 0,
-            str(x3),
-        )
-        x4 = xplog(
-            "xplog4",
-            """
-          const before = spent(c);
-          c.st.P = 1; syncCells(c);
-          saveC();
-          const n1 = (c.xpLog || []).length;
-          xpLogUndo(c);
-          out = { n1, n2: (c.xpLog || []).length, spentAfter: spent(c), before, P: c.st.P };
-        """,
-        )
-        check(
-            "XP history: undo restores spent() to the previous value and removes the entry",
-            x4["n1"] == 1
-            and x4["n2"] == 0
-            and x4["spentAfter"] == x4["before"]
-            and x4["P"] == 0,
-            str(x4),
-        )
-        x5 = xplog(
-            "xplog5",
-            """
-          c.demo = true;
-          c.st.P = 1; syncCells(c);
-          saveC();
-          out = { hasLog: 'xpLog' in c, n: (c.xpLog || []).length };
-        """,
-        )
-        check(
-            "XP history: a demo sheet never gets a log",
-            x5["hasLog"] is False and x5["n"] == 0,
-            str(x5),
-        )
+        # WEB-009's XP history went with XP purchases (rules v2, Fred 10 December 2026: no XP to spend); an old
+        # c.xpLog stays in the save, untouched
+        check("rules v2: no XP purchase history any more", D("typeof xpLogUndo === 'undefined' && !document.getElementById('c_xplog')") is True)
         # multiplayer (same browser): a player's roll reaches the GM cleaned of any script
         host = ctx.new_page()
         host.goto(url + "?debug=1&local=1")
@@ -3373,17 +3321,18 @@ def run(chrome: str | None) -> None:
         player_mon = player.locator("#mo_list").inner_text()
         check("players never see the monster list (monster names omitted)",
               "H" not in player_mon and "Gob" not in player_mon, player_mon)
-        # « The party » (GM only): the connected player's hero with boxes, Evasion, thresholds and conditions
+        # « The party » (GM only): the connected player's hero with hit points, Evasion, armor and conditions
         host.evaluate("DBG(`{const c=CH.list.find(x=>x.id==='xp-test');c.cond=['prone'];c.exh=2;c.used.hp=1;saveC()}`)")
         host.wait_for_timeout(100)
         party = host.locator("#pa_list").inner_text()
-        hero = host.evaluate("DBG(`JSON.stringify((({d,hp})=>({hp,max:d.hp,eva:d.eva,maj:d.major}))(partyStats(CH.list.find(x=>x.id==='xp-test'))))`)")
+        hero = host.evaluate("DBG(`JSON.stringify((({d,hp})=>({hp,max:d.hp,eva:d.eva,red:d.red}))(partyStats(CH.list.find(x=>x.id==='xp-test'))))`)")
         hero = json.loads(hero)
         check("the party panel lists the connected player's hero",
               host.locator("#pa_list [data-pa='xp-test']").count() == 1 and "XP Test" in party, party)
-        check("the party panel shows boxes left, Evasion and thresholds",
-              f"{hero['hp']}/{hero['max']}" in party and str(hero["eva"]) in party and str(hero["maj"]) in party
-              and ("Esquive" in party or "Evasion" in party), party + str(hero))
+        check("the party panel shows hit points left, Evasion and armor per die",
+              f"{hero['hp']}/{hero['max']}" in party and str(hero["eva"]) in party and hero["max"] == 20
+              and ("Esquive" in party or "Evasion" in party) and ("Armure" in party or "Armor" in party)
+              and "Seuils" not in party and "Thresholds" not in party, party + str(hero))
         check("the party panel shows the hero's conditions",
               ("Prone" in party or "À terre" in party) and ("Exhaustion 2" in party or "Épuisement 2" in party), party)
         check("players and spectators never see the party panel",
@@ -3605,15 +3554,14 @@ def run(chrome: str | None) -> None:
             "the Play gallery leaves the place illustrations out",
             host.evaluate("x => DBG(x)", "(IMGS = [{ id: 'g1', n: 'a', d: '' }, { id: 'w1', k: 'lieu', n: 'b', d: '' }], imgGame().map(x => x.id).join())") == "g1",
         )
-        check("player cannot award own XP", player.locator("#c_xp").get_attribute("readonly") is not None)
-        player.locator('[data-stat="P"][data-d="1"]').click()
+        check("player cannot set their own level", player.locator("#c_xp").get_attribute("readonly") is not None)
+        player.locator('[data-cell="P_phy"][data-d="1"]').click()
         host.wait_for_timeout(600)
-        check("player XP purchase reaches GM", host.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').st.P\")") == 1)
-        check("XP purchase recalculates cells", host.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').cells.P_phy\")") == 1)
-        check("XP purchase survives host sync", player.evaluate("DBG(\"spent(CH.list.find(c=>c.id==='xp-test'))\")") == 20)
-        player.evaluate("DBG(`{const c=CH.list.find(c=>c.id==='xp-test');mpSend({type:'char',c:{...c,xp:999999,dv:12}})}`)")
+        check("a player's ability change reaches the GM", host.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').cells.P_phy\")") == 1)
+        check("a player's ability change survives host sync", player.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').cells.P_phy\")") == 1)
+        player.evaluate("DBG(`{const c=CH.list.find(c=>c.id==='xp-test');mpSend({type:'char',c:{...c,xp:999999,cells:{...c.cells,P_phy:99},rob:9}})}`)")
         host.wait_for_timeout(600)
-        check("host rejects over-budget upgrades and forged XP", host.evaluate("DBG(\"{const c=CH.list.find(c=>c.id==='xp-test');c.xp===150&&c.dv===6&&c.st.P===1}\")"))
+        check("host rejects out-of-bounds builds and forged levels", host.evaluate("DBG(\"{const c=CH.list.find(c=>c.id==='xp-test');c.xp===150&&c.cells.P_phy===1&&c.rob===2}\")"))
         player.evaluate("DBG(`{const c=CH.list.find(c=>c.id==='xp-test');mpSend({type:'char',c:{...c,xp:999999}})}`)")
         host.wait_for_timeout(600)
         check("host ignores forged XP even with valid allocation", host.evaluate("DBG(\"CH.list.find(c=>c.id==='xp-test').xp\")") == 150)
@@ -3682,10 +3630,10 @@ def run(chrome: str | None) -> None:
         check("player creation is registered and automatically claimed", host.evaluate("id => DBG('CH.list.some(c=>c.id===' + JSON.stringify(id) + ')')", created_id))
         creator.fill("#c_name", "Renamed Adventurer")
         creator.fill("#c_people", "Elf")
-        creator.locator('[data-stat="P"][data-d="1"]').click()
+        creator.locator('[data-cell="P_phy"][data-d="1"]').click()
         creator.wait_for_timeout(800)
-        check("new character survives sync and edits", creator.evaluate("DBG(\"C.id===MP.me && C.name==='Renamed Adventurer' && C.people==='Elf' && C.st.P===1\")"))
-        check("new character is saved on GM browser", host.evaluate("id => JSON.parse(localStorage.getItem('luparis-chars')).list.some(c=>c.id===id&&c.name==='Renamed Adventurer'&&c.st.P===1)", created_id))
+        check("new character survives sync and edits", creator.evaluate("DBG(\"C.id===MP.me && C.name==='Renamed Adventurer' && C.people==='Elf' && C.cells.P_phy===1\")"))
+        check("new character is saved on GM browser", host.evaluate("id => JSON.parse(localStorage.getItem('luparis-chars')).list.some(c=>c.id===id&&c.name==='Renamed Adventurer'&&c.cells.P_phy===1)", created_id))
         creator.reload()
         creator.wait_for_function("id => DBG('MP.got && MP.me===' + JSON.stringify(id) + ' && CH.list.some(c=>c.id===MP.me)')", arg=created_id)
         check("created character survives player reload", creator.evaluate("DBG(\"CH.list.find(c=>c.id===MP.me).name\")") == "Renamed Adventurer")

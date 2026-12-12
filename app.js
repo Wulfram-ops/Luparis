@@ -11,7 +11,7 @@ import { lsGet, lsSet, TABLE_DISPLAY, LS_SCHEMA } from './src/js/modules/storage
 import { TAL, TALG, STANCES, SFC, PATR } from './src/js/30-talents-data.js';
 const RULES_META = Object.freeze({"base":"0769d7d","version":"0.1.5"});
 const SDIE = Object.freeze({"afflux":8,"creuset":8,"egide":8,"eidolon":8,"harmonie":8,"horizon":8,"mirage":8});
-const HERO = Object.freeze({"boxesBase":2,"boxesLevelDiv":3,"freeExpertise":2,"majorBase":6});
+const HERO = Object.freeze({"armorHeavyPerDie":2,"armorLightPerDie":0,"armorMediumPerDie":1,"boxesBase":2,"boxesLevelDiv":3,"evasionBase":10,"freeExpertise":2,"hpPerTier":2,"hpPerToughness":10,"majorBase":6,"mediumDexCap":2,"shieldPerDie":1,"untrainedEvasion":2});
 const CUR = Object.freeze({"coins":[{"en":["copper","cp"],"fr":["cuivre","pc"],"id":"cu"},{"en":["silver","sp"],"fr":["argent","pa"],"id":"ag"},{"en":["gold","gp"],"fr":["or","po"],"id":"or"},{"en":["luparium","L"],"fr":["luparium","L"],"id":"lu"}],"rate":100});
 // ---- shared state of the table. Browser storage (lsGet, lsSet, TABLE_DISPLAY) is the module src/js/modules/storage.js
 var TPLK = null,
@@ -5203,7 +5203,6 @@ function placeAlly(ch, c) {
     n: abbr(ch.name || '?'),
     nm: ch.name || '?',
     esq: D.eva,
-    maj: D.major,
     hp: D.hp - (ch.used ? ch.used.hp || 0 : 0),
     hpMax: D.hp,
     init: D.init,
@@ -8133,11 +8132,9 @@ Object.assign(T.en, {
   tab_sheet: 'Character',
   sk_name: 'Name',
   sk_people: 'People',
-  sk_xp: 'XP earned',
+  sk_xp: 'Level (1 to 30)',
   sk_level: 'Level',
-  sk_spent: 'XP spent',
-  sk_left: 'XP left',
-  sk_over: 'Over budget by',
+  sk_tier: 'Tier',
   sk_don: 'Talents',
   sk_matrix: 'Matrix of Intents',
   sk_schools: 'Schools of magic',
@@ -8146,12 +8143,11 @@ Object.assign(T.en, {
   sk_armor: 'Armor',
   sk_shield: 'Shield',
   sk_eva: 'Evasion',
-  sk_armv: 'Armor value',
-  sk_minor: 'Minor',
-  sk_major: 'Major',
+  sk_armv: 'Armor, per damage die',
   sk_init: 'Initiative',
-  sk_res: 'Vitality and resources',
+  sk_res: 'Hit points and resources',
   sk_vit: 'Vitality',
+  sk_hp: 'Hit points',
   sk_st: 'Stamina',
   sk_short: 'Short rest',
   sk_long: 'Long rest',
@@ -8167,7 +8163,7 @@ Object.assign(T.en, {
   sk_remove: 'Remove',
   sk_spell: 'basic spell',
   sk_dc: 'DC',
-  sk_nospell: 'Buy a Tier in a school to get its spells.',
+  sk_nospell: 'Take a rank in a school to get its spells.',
   sk_log: 'Rolls',
   sk_nolog: 'Your rolls will show up here.',
   sk_hit: 'Hit',
@@ -8183,10 +8179,7 @@ Object.assign(T.en, {
   sk_done: 'Sheet imported.',
   sk_demo: 'Example character: change anything, the sheet recalculates.',
   sk_costs:
-    'XP costs, v0.4: each of the 6 stats costs 20, 40, 80, 160… per +1 (cap +3 to level 5, +5 to 10, +7 to 15), and −1 gives back 20; Fleet-footed 40 per rank; armor training light 20, medium 60, heavy 140 in total; shield training 40; Tiers 1 to 5 cost 40, 80, 160, 240, 320 (840 in total); schools, weapon families and the Apex each cost their Tier price, with no multiclass surcharge; two Expertise fields at rank 1 are free. Level = XP earned ÷ 100. Tier 2 from level 3, Tier 3 from 5, Tier 4 from 11, Tier 5 from 17.',
-  sk_mb: b => `Mastery +${b}`,
-  sk_next: n => `next +${n} XP`,
-  sk_lock: (tt, l) => `Tier ${tt} from level ${l}`,
+    'Rules v2 (10 December 2026, to playtest): no XP to spend. The GM announces each new level; at each level the hit points rise and you make one choice: +1 rank (school, weapon or martial gesture), +1 Mastery (one more damage die), a talent or +1 in an ability. Hit points = Toughness × 10, + Toughness × 2 at each new tier (levels 7, 13, 19, 25). Evasion = 10 + Dexterity + Wisdom; medium armor caps Dexterity at +2, heavy armor removes it. Armor takes off a fixed amount per damage die: light 0, medium 1, heavy 2, large shield +1.',
   sk_fx: n => `effects up to ${n}`,
   sk_unm: 'not mastered',
   sz: {
@@ -8199,25 +8192,23 @@ Object.assign(T.en, {
   dm: ['Physical', 'Mental', 'Social'],
   hint: {
     P_phy: 'Strength',
-    F_phy: 'Evasion',
-    R_phy: 'Thresholds, Stamina',
-    P_men: 'Offensive spells',
-    F_men: 'Perception',
-    R_men: 'Mana',
-    P_soc: 'Authority',
+    F_phy: 'Dexterity, Evasion',
+    R_phy: 'Poison, fatigue, grapple',
+    P_men: 'Intelligence, lore',
+    F_men: 'Wisdom, Evasion',
+    R_men: 'Magic, fear',
+    P_soc: 'Intimidation',
     F_soc: 'Persuasion',
-    R_soc: 'Composure',
+    R_soc: 'Influence, charm',
   },
 });
 Object.assign(T.fr, {
   tab_sheet: 'Personnage',
   sk_name: 'Nom',
   sk_people: 'Peuple',
-  sk_xp: 'XP gagnée',
+  sk_xp: 'Niveau (1 à 30)',
   sk_level: 'Niveau',
-  sk_spent: 'XP dépensée',
-  sk_left: 'XP restante',
-  sk_over: 'Budget dépassé de',
+  sk_tier: 'Palier',
   sk_don: 'Talents',
   sk_matrix: 'Matrice des intentions',
   sk_schools: 'Écoles de magie',
@@ -8226,12 +8217,11 @@ Object.assign(T.fr, {
   sk_armor: 'Armure',
   sk_shield: 'Bouclier',
   sk_eva: 'Esquive',
-  sk_armv: "Valeur d'armure",
-  sk_minor: 'Mineur',
-  sk_major: 'Majeur',
+  sk_armv: 'Armure, par dé de dégâts',
   sk_init: 'Initiative',
-  sk_res: 'Vitalité et ressources',
+  sk_res: 'Points de vie et ressources',
   sk_vit: 'Vitalité',
+  sk_hp: 'PV',
   sk_st: 'Souffle',
   sk_short: 'Repos court',
   sk_long: 'Repos long',
@@ -8247,7 +8237,7 @@ Object.assign(T.fr, {
   sk_remove: 'Retirer',
   sk_spell: 'sort de base',
   sk_dc: 'DD',
-  sk_nospell: 'Achète un Tier dans une école pour obtenir ses sorts.',
+  sk_nospell: 'Prends un rang dans une école pour obtenir ses sorts.',
   sk_log: 'Jets',
   sk_nolog: "Tes jets s'afficheront ici.",
   sk_hit: 'Touché',
@@ -8263,10 +8253,7 @@ Object.assign(T.fr, {
   sk_done: 'Fiche importée.',
   sk_demo: "Personnage d'exemple : change ce que tu veux, la fiche recalcule tout.",
   sk_costs:
-    "Coûts en XP, v0.4 : chacune des 6 stats coûte 20, 40, 80, 160… par +1 (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15), et −1 rend 20 ; Pas rapide 40 par rang ; entraînement aux armures légères 20, intermédiaires 60, lourdes 140 au total ; aux boucliers 40 ; les Tiers 1 à 5 coûtent 40, 80, 160, 240, 320 (840 au total) ; écoles, familles d'armes et Apex coûtent chacun le prix de leur Tier, sans surcoût de multiclassage ; deux Savoir-faire au rang 1 sont offerts. Niveau = XP gagnée ÷ 100. Tier 2 dès le niveau 3, Tier 3 dès le 5, Tier 4 dès le 11, Tier 5 dès le 17.",
-  sk_mb: b => `Maîtrise +${b}`,
-  sk_next: n => `suivant +${n} XP`,
-  sk_lock: (tt, l) => `Tier ${tt} dès le niveau ${l}`,
+    "Règles v2 (10 décembre 2026, à playtester) : plus d'XP à dépenser. Le MJ annonce chaque nouveau niveau ; à chaque niveau, les PV montent et on fait un choix : +1 rang (école, arme ou geste martial), +1 Maîtrise (un dé de dégâts de plus), un talent ou +1 dans une caractéristique. PV = Robustesse × 10, + Robustesse × 2 à chaque nouveau palier (niveaux 7, 13, 19, 25). Esquive = 10 + Dextérité + Sagesse ; l'armure intermédiaire plafonne la Dextérité à +2, la lourde la retire. L'armure retire un montant fixe par dé de dégâts : légère 0, intermédiaire 1, lourde 2, grand bouclier +1.",
   sk_fx: n => `effets jusqu'à ${n}`,
   sk_unm: 'non maîtrisée',
   sz: {
@@ -8280,25 +8267,19 @@ Object.assign(T.fr, {
   dmH: ['Physique', 'Mental', 'Social'],
   hint: {
     P_phy: 'Force',
-    F_phy: 'Esquive',
-    R_phy: 'Seuils, Souffle',
-    P_men: 'Sorts offensifs',
-    F_men: 'Perception',
-    R_men: 'Mana',
-    P_soc: 'Autorité',
+    F_phy: 'Dextérité, Esquive',
+    R_phy: 'Poison, fatigue, étreinte',
+    P_men: 'Intelligence, savoir',
+    F_men: 'Sagesse, Esquive',
+    R_men: 'Magie, peur',
+    P_soc: 'Intimidation',
     F_soc: 'Persuasion',
-    R_soc: 'Sang-froid',
+    R_soc: 'Influence, charme',
   },
 });
-const stCost = v => (v < 0 ? -20 * -v : 20 * (2 ** v - 1));
-const COST = {
-    pas: 40,
-    cell: [0, 5, 15, 35, 75, 155],
-    prof: { arm: [0, 20, 60, 140], shd: 40 },
-    tier: [0, 40, 120, 280, 520, 840],
-  },
-  GATE = [1, 1, 3, 5, 11, 17],
-  MANA = [0, 2, 6, 14, 24, 36],
+// Rules v2 (Fred, 10–11 December 2026, rules/*.html): no XP to spend any more. Mana and Breath keep the site's
+// tables (Fred, 12 December: « le Souffle et le mana restent les mêmes »), read from the ranks.
+const MANA = [0, 2, 6, 14, 24, 36],
   STAM = [0, 1, 3, 7, 12, 18];
 const INT = ['P', 'F', 'R'],
   DOM = ['phy', 'men', 'soc'];
@@ -8315,26 +8296,9 @@ const favMax = c => ((c.tal || {}).pact || 0) + 1,
     const r = (c.tal || {}).pact || 0;
     return 3 * r + (r >= 3 ? 2 : 0);
   };
-function talCost(c) {
-  let s = 0;
-  for (const k in c.tal || {}) {
-    const T = TAL[k];
-    if (T) for (let i = 0; i < Math.min(c.tal[k], T.c.length); i++) s += T.c[i];
-  }
-  for (const f of c.sf || []) for (let i = 0; i < Math.min(f.r || 0, 3); i++) s += SFC[i];
-  // rank 1 of the first Expertise fields is free at creation (Fred, 9 December; HERO from rules.json)
-  return s - sfFree(c) * SFC[0];
-}
-function sfFree(c) {
-  return Math.min(HERO.freeExpertise || 0, (c.sf || []).filter(f => (f.r || 0) > 0).length);
-}
-const stCap = (c = C) => {
-  const L = lvl(c);
-  return L <= 5 ? 3 : L <= 10 ? 5 : L <= 15 ? 7 : 99;
-};
-function syncCells(c) {
-  const S = c.st;
-  c.cells = Object.fromEntries(INT.flatMap(i => DOM.map(d => [i + '_' + d, (S[i] || 0) + (S[d] || 0)])));
+// The old sheets kept six stats (rows and columns) and summed them into the cells; v2 keeps the nine cells.
+function cellsFromSt(S) {
+  return Object.fromEntries(INT.flatMap(i => DOM.map(d => [i + '_' + d, (+S[i] || 0) + (+S[d] || 0)])));
 }
 function stFromCells(cl) {
   const g = k => +(cl && cl[k]) || 0,
@@ -8349,8 +8313,10 @@ function stFromCells(cl) {
 // SDIE is generated from the shared Foundry playtest rules by tools/build_site.py.
 const SCH = {
   afflux: ['Surge', 'Afflux'],
-  // id 'creuset' kept for saved sheets; the school is now named Alchemy (decision L-20261130-08)
-  creuset: ['Alchemy', 'Alchimie'],
+  // Prisme, the elemental school split from Afflux (Fred, 10 December 2026); its die is d8 until rules.json has it
+  prisme: ['Prism', 'Prisme'],
+  // the school is named Creuset again (Fred, 10 December 2026, back from Alchimie); its id never changed
+  creuset: ['Crucible', 'Creuset'],
   mirage: ['Mirage', 'Mirage'],
   horizon: ['Horizon', 'Horizon'],
   eidolon: ['Eidolon', 'Eidolon'],
@@ -8392,17 +8358,15 @@ const weaponInputs = new Map(),
 const weaponKey = (c, i) => JSON.stringify([c.id, i]);
 // the Matrix cell used to attack depends on the situation; by default the family's own
 const CELLS = ['P_phy', 'F_phy', 'R_phy', 'P_men', 'F_men', 'R_men', 'P_soc', 'F_soc', 'R_soc'];
-// a family without a cell of its own starts on the better of Physical Power and Physical Finesse
-function famCell(c, f) {
-  const k = FAM[f] && FAM[f].c;
-  if (k) return k;
-  const cl = c.cells || {};
-  return (cl.F_phy || 0) > (cl.P_phy || 0) ? 'F_phy' : 'P_phy';
+// rules v2: every weapon attacks with the character's martial path (a cell chosen at creation), unless the
+// player picks another cell for the situation in play
+function famCell(c) {
+  return CELLS.includes(c.voieM) ? c.voieM : 'P_phy';
 }
 function weaponCell(c, i) {
   const w = c.weapons[i],
     k = typeof handSel !== 'undefined' && handSel[c.id + '_cell' + i];
-  return CELLS.includes(k) ? k : famCell(c, w.f);
+  return w && CELLS.includes(k) ? k : famCell(c);
 }
 function weaponInput(c, i) {
   const key = weaponKey(c, i);
@@ -8422,13 +8386,13 @@ function weaponPassiveText(f) {
     );
   if (f === 'estoc')
     return L2(
-      '+Tier damage when your attack exceeds the target’s Evasion by at least 5.',
-      '+Tier aux dégâts si ton jet dépasse l’Esquive de la cible d’au moins 5.',
+      '+rank damage when your attack exceeds the target’s Evasion by at least 5.',
+      '+rang aux dégâts si ton jet dépasse l’Esquive de la cible d’au moins 5.',
     );
   if (f === 'cont')
     return L2(
-      'Ignore up to 2 armor value; reduce both damage thresholds accordingly.',
-      'Ignore jusqu’à 2 points de valeur d’armure : réduis les deux seuils de dégâts en conséquence.',
+      'Ignore up to 2 of the target’s armor (old system, to review with rules v2).',
+      'Ignore jusqu’à 2 points de l’armure de la cible (ancien système, à revoir avec les règles v2).',
     );
   return '';
 }
@@ -8455,15 +8419,22 @@ document.addEventListener('click', e => {
   sweepUsed.delete(b.dataset.wpReset);
 });
 // A natural 1 misses; a natural 20 hits, but the secondary target still needs a sufficient total.
+// Rules v2: 1 to 3 under the target's Evasion is a gray hit, for half damage.
+function hitGray(r, total, target) {
+  return r !== 1 && r !== 20 && target != null && total < target && total >= target - 3;
+}
 function weaponOutcome(f, tier, r, total, target, second) {
-  const hit = r !== 1 && (r === 20 || (target != null && total >= target));
-  const missed = r === 1 || (r !== 20 && target != null && total < target);
+  const gray = hitGray(r, total, target);
+  const hit = r !== 1 && (r === 20 || (target != null && total >= target) || gray);
+  const missed = r === 1 || (r !== 20 && target != null && total < target - 3);
   return {
     hit,
     missed,
+    gray,
     crit: r === 20,
-    weak: !!(tier && f === 'estoc' && hit && target != null && total - target >= 5),
-    sweep: !!(tier && f === 'taille' && hit && second != null && total >= second),
+    weak: !!(tier && f === 'estoc' && hit && !gray && target != null && total - target >= 5),
+    // the passives need a clean hit: a gray hit only does half damage
+    sweep: !!(tier && f === 'taille' && hit && !gray && second != null && total >= second),
   };
 }
 function weaponAttack(c, i, target) {
@@ -8480,9 +8451,11 @@ function weaponAttack(c, i, target) {
     ? ` <span class="cr">${t('sk_crit')}</span>`
     : result.missed
       ? ` <span class="ko">${t('sk_miss')}</span>`
-      : result.hit
-        ? ` · ${t('sk_hit')}`
-        : '';
+      : result.gray
+        ? ` · ${L2('Gray hit, half damage', 'Touche grise, moitié des dégâts')}`
+        : result.hit
+          ? ` · ${t('sk_hit')}`
+          : '';
   const bonus = result.weak
     ? ` · ${tr(WP.estoc)} +${tier}`
     : result.sweep && sweepUsed.get(c.id) !== sweepTurn()
@@ -8500,15 +8473,18 @@ function weaponDamage(c, i) {
     previous = weaponStrikes.get(key),
     strike = previous && previous.f === w.f && previous.n === w.n && previous.s === w.s ? previous : null;
   weaponStrikes.delete(key);
-  // damage = Mastery dice + the Matrix cell rolled for the attack (WEB-R-001, Fred, 30 November)
+  // rules v2: damage = Mastery dice (the character's, not the weapon's rank) + the cell rolled for the attack;
+  // a natural 20 doubles the dice, a gray hit halves the total
   const d = SZ[w.s] || 6,
     mod = c.cells[strike && strike.cell ? strike.cell : weaponCell(c, i)] || 0,
-    n = Math.max(1, tier) * (strike && strike.crit ? 2 : 1),
+    n = maiOf(c) * (strike && strike.crit ? 2 : 1),
     rs = Array.from({ length: n }, () => dRoll(d)),
-    // Point faible adds a flat bonus equal to the Tier, never doubled (Fred, 9 December: was one more die)
+    // Point faible adds a flat bonus equal to the rank, never doubled (Fred, 9 December: was one more die)
     weak = tier && strike && strike.weak ? tier : 0,
-    total = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod + weak);
-  let h = `${esc(w.n)} · ${n}d${d}${mod ? sgn(mod) : ''}${weak ? '+' + weak : ''} [${rs.join(', ')}] = <b>${total}</b>`;
+    full = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod + weak),
+    gray = !!(strike && strike.gray),
+    total = gray ? Math.floor(full / 2) : full;
+  let h = `${esc(w.n)} · ${n}d${d}${mod ? sgn(mod) : ''}${weak ? '+' + weak : ''} [${rs.join(', ')}] = <b>${total}</b>${gray ? ` (${L2('gray hit, half of', 'touche grise, moitié de')} ${full})` : ''}`;
   if (strike && strike.missed) return h + ` · ${t('sk_miss')}`;
   if (weak) h += ` · ${tr(WP.estoc)} (+${weak})`;
   else if (tier && w.f === 'estoc')
@@ -8521,7 +8497,7 @@ function weaponDamage(c, i) {
   }
   if (tier && w.f === 'cont') {
     const reduction = weaponArmorReduction(weaponNumber(weaponInput(c, i).armor));
-    h += ` · ${tr(WP.cont)}: ${reduction == null ? L2('ignore up to 2 armor (all thresholds)', 'ignore jusqu’à 2 d’armure (tous les seuils)') : L2('all thresholds', 'tous les seuils') + ' −' + reduction}`;
+    h += ` · ${tr(WP.cont)}: ${reduction == null ? L2('ignore up to 2 armor', 'ignore jusqu’à 2 d’armure') : L2('armor', 'armure') + ' −' + reduction}`;
   }
   return h;
 }
@@ -8553,6 +8529,7 @@ function polyTwin(list, i) {
     ? j
     : -1;
 }
+// [name, old armor value (kept for the order of the list), weight: l light, m medium, h heavy]
 const ARM = {
   none: [['None', 'Aucune'], 0, 'l'],
   cuir: [['Leather', 'Cuir'], 1, 'l'],
@@ -8564,32 +8541,99 @@ const ARM = {
   clib: [['Splint', 'Clibanion'], 7, 'h'],
   harn: [['Plate', 'Harnois'], 8, 'h'],
 };
+const ARMW = { l: ['light', 'légère'], m: ['medium', 'intermédiaire'], h: ['heavy', 'lourde'] };
+// [name, Evasion bonus, armor per damage die]. Rules v2: the large shield adds 1 per die; the small shields give
+// Evasion (Fred, 12 December; numbers provisional: buckler and round +1, heater +2); the tower shield counts as a
+// large one.
 const SHD = {
-  none: [['None', 'Aucun'], 0],
-  // [name, Evasion bonus, Finesse cap for Evasion (heavy shields, like armor), armor bonus]
-  // Light shields add Evasion, heavy shields add armor value (Fred, 9 December)
-  bocle: [['Buckler', 'Bocle'], 1],
-  rond: [['Small shield', 'Rondache'], 1],
-  ecu: [['Heater shield', 'Écu'], 2],
-  grand: [['Large shield', 'Grand bouclier'], 0, 2, 2],
-  pavois: [['Tower shield', 'Pavois'], 0, 1, 3],
+  none: [['None', 'Aucun'], 0, 0],
+  bocle: [['Buckler', 'Bocle'], 1, 0],
+  rond: [['Small shield', 'Rondache'], 1, 0],
+  ecu: [['Heater shield', 'Écu'], 2, 0],
+  grand: [['Large shield', 'Grand bouclier'], 0, 1],
+  pavois: [['Tower shield', 'Pavois'], 0, 1],
 };
-// "+2 Evasion" or "+2 armor": what a shield adds
+// "+2 Evasion" or "+1 armor per die": what a shield adds
 function shdBonus(sh) {
-  return sh[3] ? `+${sh[3]} ${L2('armor', 'armure')}` : sh[1] ? `+${sh[1]} ${L2('Evasion', 'Esquive')}` : '';
+  return sh[2]
+    ? `+${sh[2] * HERO.shieldPerDie} ${L2('armor per die', 'armure par dé')}`
+    : sh[1]
+      ? `+${sh[1]} ${L2('Evasion', 'Esquive')}`
+      : '';
+}
+// ---- Rules v2 of the sheet (Fred, 10–11 December 2026; numbers in rules.json › hero, shared with Foundry) ----
+// Level 1 to 30 in five tiers of six; the GM announces it. It is still kept as c.xp = level × 100, so that the
+// campaign XP of the GM, the online rows and the old sheets keep working (level = XP ÷ 100, as before).
+const LVL_MAX = 30,
+  RV = 2,
+  ROB = [2, 3, 4],
+  TIERS = [
+    ['Novice', 'Novice'],
+    ['Adept', 'Adepte'],
+    ['Master', 'Maître'],
+    ['Legend', 'Légende'],
+    ['Myth', 'Mythe'],
+  ];
+function lvl(c = C) {
+  return Math.min(LVL_MAX, Math.max(1, Math.floor((+c.xp || 0) / 100)));
+}
+function tierOf(L) {
+  return Math.min(5, Math.max(1, Math.ceil(L / 6)));
+}
+// proposal of 10 December, not decided: a cell up to +3 (Novice, Adept), +4 (Master, Legend), +5 (Myth)
+function cellCap(c = C) {
+  return [3, 3, 4, 4, 5][tierOf(lvl(c)) - 1];
+}
+// Mastery = number of damage dice, at least 1 (proposal: at most tier + 1)
+function maiOf(c) {
+  return Math.max(1, Math.round(+c.mai || 0));
+}
+// Toughness 2, 3 or 4, paid from the 5 creation points (Fred, 12 December: 3 costs 1, 4 costs 2); an old sheet
+// that has none counts 3 and asks for it
+function robOf(c) {
+  return ROB.includes(+c.rob) ? +c.rob : 3;
+}
+// An old sheet (thresholds, boxes, XP purchases) becomes a v2 sheet without losing anything it can keep:
+// the same nine cells (Fred, 12 December: « la matrice reste la même »), the same ranks, weapons, armor, talents
+// and gear. Mastery = its best old Tier (its damage dice), the martial path = the cell its best weapon used,
+// the spell path = Mental Power (the old spell cell). Wounds were counted in boxes: they are healed. The whole
+// list as it was is kept once in luparis-chars-v1 (Options › backup) before any change.
+function charV2(c) {
+  if (!c || c.rv === RV) return false;
+  c.cells = c.st && typeof c.st === 'object' ? cellsFromSt(c.st) : Object.assign({}, c.cells);
+  for (const k of CELLS) c.cells[k] = Math.round(+c.cells[k] || 0);
+  c.sch = Object.assign(Object.fromEntries(Object.keys(SCH).map(k => [k, 0])), c.sch || {});
+  c.fam = Object.assign(Object.fromEntries(Object.keys(FAM).map(k => [k, 0])), c.fam || {});
+  const tiers = [...Object.values(c.sch), ...Object.values(c.fam), c.apex || 0].map(v => +v || 0);
+  c.mai = Math.max(1, ...tiers);
+  const best = Object.keys(FAM)
+    .filter(k => c.fam[k] > 0 && FAM[k].c)
+    .sort((a, b) => c.fam[b] - c.fam[a])[0];
+  c.voieM = best ? FAM[best].c : (c.cells.F_phy || 0) > (c.cells.P_phy || 0) ? 'F_phy' : 'P_phy';
+  c.voieS = 'P_men';
+  if (c.used) c.used.hp = 0;
+  // an old sheet never chose its Toughness: it spent its points on the cells already, so it is asked again
+  delete c.rob;
+  delete c.st;
+  delete c.dv;
+  c.rv = RV;
+  return true;
 }
 const blankC = () => ({
   id: tid(),
+  rv: RV,
   camp: '',
   name: '',
   people: '',
   xp: 150,
-  st: { P: 0, F: 0, R: 0, phy: 0, men: 0, soc: 0 },
+  rob: 2,
+  cells: Object.fromEntries(CELLS.map(k => [k, 0])),
+  mai: 1,
+  voieS: 'P_men',
+  voieM: 'P_phy',
   tal: {},
   sf: [],
   stances: [],
-  cells: Object.fromEntries(INT.flatMap(i => DOM.map(d => [i + '_' + d, 0]))),
-  dv: 6,
   sch: Object.fromEntries(Object.keys(SCH).map(k => [k, 0])),
   apex: 0,
   prof: { arm: 0, shd: 0 },
@@ -8608,19 +8652,52 @@ function demoC() {
     name: 'Kael',
     people: lang === 'fr' ? 'Humain' : 'Human',
     xp: 300,
+    rob: 4,
     prof: { arm: 2, shd: 0 },
     armor: 'chem',
     shield: 'none',
     demo: true,
   });
-  c.st = { P: 1, F: 0, R: 1, phy: 1, men: 0, soc: -1 };
-  syncCells(c);
+  Object.assign(c.cells, { P_phy: 2, F_phy: 1, R_phy: 1, F_men: 1 });
   c.fam.taille = 1;
   c.weapons = [
     { n: lang === 'fr' ? 'Épée longue' : 'Longsword', f: 'taille', s: 'poly1' },
     { n: lang === 'fr' ? 'Épée longue' : 'Longsword', f: 'taille', s: 'poly2' },
     { n: lang === 'fr' ? 'Dague' : 'Dagger', f: 'estoc', s: 'one' },
   ];
+  return c;
+}
+// the checks every sheet goes through when it is loaded, imported or received (then the v2 migration)
+function charFix(c) {
+  if (!c.prof) c.prof = { arm: armNeed(c.armor || 'none'), shd: c.shield && c.shield !== 'none' ? 1 : 0 };
+  if (c.sch && c.sch.apex != null) {
+    if (c.sch.apex > 0 && !c.apex) c.apex = c.sch.apex;
+    delete c.sch.apex;
+  }
+  if (c.apex == null) c.apex = 0;
+  if (!c.fam) c.fam = {};
+  for (const k of Object.keys(FAM)) if (c.fam[k] == null) c.fam[k] = 0;
+  if (!c.sch) c.sch = {};
+  for (const k of Object.keys(SCH)) if (c.sch[k] == null) c.sch[k] = 0;
+  if (!c.id) c.id = tid();
+  if (c.camp == null) c.camp = c.demo ? (lang === 'fr' ? 'Exemple' : 'Example') : '';
+  if (c.people == null) c.people = '';
+  if (c.name == null) c.name = '';
+  if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
+  if (!c.st && !c.cells) c.cells = {};
+  if (!c.tal || typeof c.tal !== 'object') c.tal = {};
+  for (const k in c.tal) if (!TAL[k]) delete c.tal[k];
+  if (c.pas) {
+    c.tal.pas = Math.max(c.tal.pas || 0, c.pas);
+  }
+  delete c.pas;
+  if (!Array.isArray(c.sf)) c.sf = [];
+  if (!Array.isArray(c.stances)) c.stances = [];
+  if (!Array.isArray(c.weapons)) c.weapons = [];
+  charV2(c);
+  for (const k of CELLS) c.cells[k] = Math.round(+c.cells[k] || 0);
+  if (!CELLS.includes(c.voieS)) c.voieS = 'P_men';
+  if (!CELLS.includes(c.voieM)) c.voieM = 'P_phy';
   return c;
 }
 let CH;
@@ -8640,28 +8717,10 @@ CH.folders = [
 ];
 // campaign folders start folded (Fred, 10 December): only the ones opened by hand are remembered as open
 const openCampaignFolders = new Set(lsGet('luparis-camp-folders-open', []) || []);
-for (const c of CH.list) {
-  if (!c.prof) c.prof = { arm: armNeed(c.armor || 'none'), shd: c.shield && c.shield !== 'none' ? 1 : 0 };
-  if (c.sch && c.sch.apex != null) {
-    if (c.sch.apex > 0 && !c.apex) c.apex = c.sch.apex;
-    delete c.sch.apex;
-  }
-  if (c.apex == null) c.apex = 0;
-  for (const k of Object.keys(FAM)) if (c.fam && c.fam[k] == null) c.fam[k] = 0;
-  if (!c.id) c.id = tid();
-  if (c.camp == null) c.camp = c.demo ? (lang === 'fr' ? 'Exemple' : 'Example') : '';
-  if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
-  if (!c.st) c.st = stFromCells(c.cells);
-  if (!c.tal || typeof c.tal !== 'object') c.tal = {};
-  for (const k in c.tal) if (!TAL[k]) delete c.tal[k];
-  if (c.pas) {
-    c.tal.pas = Math.max(c.tal.pas || 0, c.pas);
-  }
-  delete c.pas;
-  if (!Array.isArray(c.sf)) c.sf = [];
-  if (!Array.isArray(c.stances)) c.stances = [];
-  syncCells(c);
-}
+// rules v2: before the first old sheet changes, the whole list as it was is kept once (backups include it)
+if (CH.list.some(c => c.rv !== RV) && lsGet('luparis-chars-v1', null) == null)
+  lsSet('luparis-chars-v1', { at: new Date().toISOString(), chars: JSON.parse(JSON.stringify(CH)) });
+for (const c of CH.list) charFix(c);
 let C = CH.list.find(c => c.id === CH.active) || CH.list[0];
 campSync();
 if (!CH.list.some(c => c.id === CH.active)) CH.active = null;
@@ -8690,62 +8749,47 @@ function saveC() {
     });
   }
 }
-const lvl = (c = C) => Math.max(1, Math.floor((+c.xp || 0) / 100)),
-  mb = tier => (tier > 0 ? tier : 0),
-  sgn = v => (v >= 0 ? '+' : '') + v;
-function discs(c = C) {
-  return [
-    ...Object.keys(c.sch).map(k => ['sch', k, c.sch[k]]),
-    ...Object.keys(c.fam).map(k => ['fam', k, c.fam[k]]),
-    ['apx', 'apex', c.apex || 0],
-  ]
-    .filter(d => d[2] > 0)
-    .sort((a, b) => b[2] - a[2]);
-}
-// no multiclass surcharge any more (Fred, 9 December): every discipline costs its Tier price
-function discCost(c = C) {
-  return discs(c).reduce((s, d) => s + COST.tier[d[2]], 0);
-}
-function spent(c = C) {
-  const pr = c.prof || {};
-  let s = discCost(c) + COST.prof.arm[pr.arm || 0] + (pr.shd ? COST.prof.shd : 0);
-  for (const k in c.st) s += stCost(c.st[k]);
-  // hit dice are gone (Fred, 9 December): an old sheet's d8–d12 costs nothing, its XP is back
-  return s + talCost(c);
-}
+const sgn = v => (v >= 0 ? '+' : '') + v;
 function armNeed(k) {
   return k === 'none' ? 0 : { l: 1, m: 2, h: 3 }[(ARM[k] || ARM.none)[2]];
 }
 function derived(c = C) {
   const L = lvl(c),
+    P = tierOf(L),
     a = ARM[c.armor] || ARM.none,
     cl = c.cells,
     pr = c.prof || { arm: 0, shd: 0 },
     armOk = armNeed(c.armor) <= (pr.arm || 0),
     shdOk = c.shield === 'none' || !!pr.shd,
     sh = shdOk ? SHD[c.shield] || SHD.none : SHD.none,
-    cap = Math.min(a[2] === 'l' ? 5 : a[2] === 'm' ? 2 : 1, sh[2] ?? 99),
-    nat = Math.max(2 * (c.apex || 0), (c.tal || {}).pact && c.patron === 'dragon' ? 2 : 0),
-    av = Math.max(armOk ? a[1] : 0, nat) + (sh[3] || 0);
-  const eva = 10 + Math.min(cl.F_phy, cap) + sh[1] - (armOk ? 0 : 2),
-    // Fred, 9 December, for play on paper: two thresholds only, Minor = armor, Major = 6 + Physical Resistance
-    // + armor; boxes = 2 + Physical Resistance + level / 3; numbers from rules.json (HERO)
-    major = Math.max(1, HERO.majorBase + cl.R_phy + av),
+    rob = robOf(c),
+    dex = cl.F_phy || 0,
+    // Evasion = 10 + Dexterity + Wisdom (Fred, 11 December, numbers provisional): medium armor caps Dexterity,
+    // heavy armor removes it, Wisdom always counts. Untrained armor still protects but costs Evasion (Fred,
+    // 12 December; −2 is provisional, HERO.untrainedEvasion).
+    dexPart = a[2] === 'm' ? Math.min(dex, HERO.mediumDexCap) : a[2] === 'h' ? Math.min(dex, 0) : dex,
+    eva = HERO.evasionBase + dexPart + (cl.F_men || 0) + (sh[1] || 0) - (armOk ? 0 : HERO.untrainedEvasion),
+    // armor takes a fixed amount off each damage die (Fred, 10 December): light 0, medium 1, heavy 2, large shield +1
+    red =
+      { l: HERO.armorLightPerDie, m: HERO.armorMediumPerDie, h: HERO.armorHeavyPerDie }[a[2]] +
+      (sh[2] || 0) * HERO.shieldPerDie,
     ts = Object.values(c.sch),
     maxT = Math.max(0, ...ts);
   return {
     L,
+    P,
+    rob,
+    robSet: ROB.includes(+c.rob),
     eva,
-    av,
+    red,
     armOk,
     shdOk,
-    minor: av,
-    major,
-    hp: Math.max(1, HERO.boxesBase + cl.R_phy + Math.floor(L / HERO.boxesLevelDiv)),
-    mana: ts.reduce((s, x) => s + MANA[x], 0) + cl.R_men * Math.floor(maxT / 2),
-    nat,
-    st: Math.max(0, Object.values(c.fam).reduce((s, x) => s + STAM[x], 0) + STAM[c.apex || 0] + cl.R_phy),
-    init: cl.F_phy,
+    // hit points = Toughness × 10, + Toughness × 2 at each new tier (Fred, 10 December)
+    hp: rob * HERO.hpPerToughness + rob * HERO.hpPerTier * (P - 1),
+    mana: ts.reduce((s, x) => s + MANA[x], 0) + (cl.R_men || 0) * Math.floor(maxT / 2),
+    st: Math.max(0, Object.values(c.fam).reduce((s, x) => s + STAM[x], 0) + STAM[c.apex || 0] + (cl.R_phy || 0)),
+    mai: maiOf(c),
+    init: dex,
     mv: 6 + 2 * ((c.tal || {}).pas || 0) - (armOk && a[2] === 'h' ? 2 : 0),
   };
 }
@@ -8769,8 +8813,7 @@ function restCharacter(c, long) {
     // rules §9: a long rest removes one level of exhaustion
     if (c.exh > 0) c.exh = Math.max(0, Math.round(+c.exh) - 1);
   } else {
-    c.used.hp = Math.floor((c.used.hp || 0) / 2);
-    // Mana does not come back on a short rest (Fred, 27 November 2026): only a long rest refills it
+    // rules v2, until Fred writes rest: a short rest gives back all the Breath, never hit points or Mana
     c.used.st = 0;
   }
   syncCharacterVitality(c, derived(c).hp);
@@ -8966,7 +9009,7 @@ function renderList() {
           members
             .map(c => {
               const D = derived(c);
-              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${charOwner(c.id) ? ` <span class="small cown" title="${L2('Player', 'Joueur')}">· ${esc(charOwner(c.id))}</span>` : ''}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_vit')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
+              return `<div class="cc"><div class="cn">${esc(c.name || '?')}${charOwner(c.id) ? ` <span class="small cown" title="${L2('Player', 'Joueur')}">· ${esc(charOwner(c.id))}</span>` : ''}${c.cloud && CLOUD.user && c.cloud.owner === CLOUD.user.id ? ` <span class="cloud-dot" title="${L2('Saved online', 'Enregistré en ligne')}">☁</span>` : ''}</div><div class="cs">${esc(c.people || '')}${c.people ? ' · ' : ''}${t('sk_level')} ${D.L} · ${t('sk_eva')} ${D.eva} · ${t('sk_hp')} ${D.hp}</div><button type="button" data-open="${esc(c.id)}">${t('sk_open')}</button>${MP.role !== 'player' ? `<label class="cf-move"><span>${L2('Move to', 'Déplacer vers')}</span><select data-campmove="${esc(c.id)}">${campaignFolderOptions(g)}</select></label>` : ''}</div>`;
             })
             .join('') +
           (members.length ? '' : `<p class="small">${L2('Empty folder', 'Dossier vide')}</p>`) +
@@ -8989,14 +9032,12 @@ function renderSheet() {
   }
   $('c_sheetv').hidden = false;
   $('c_listv').hidden = true;
-  const D = derived(),
-    sp = spent(),
-    left = (+C.xp || 0) - sp;
+  const D = derived();
   for (const [id, v] of [
     ['c_name', C.name],
     ['c_people', C.people],
     ['c_camp', C.camp || ''],
-    ['c_xp', C.xp],
+    ['c_xp', D.L],
     ['c_notes', C.notes],
   ]) {
     const e = $(id);
@@ -9004,7 +9045,7 @@ function renderSheet() {
   }
   // a player sees the other characters' sheets read-only: only the host's copy counts, and it refuses their changes
   const ro = MP.role === 'player' && (MP.prole === 'spec' || MP.me !== C.id);
-  for (const e of document.querySelectorAll('#c_sheetv .shead, #c_xplog, #c_mods')) e.inert = ro;
+  for (const e of document.querySelectorAll('#c_sheetv .shead, #c_mods')) e.inert = ro;
   $('c_sheetv').classList.toggle('c-ro', ro);
   $('c_demo').textContent = ro
     ? charOwner(C.id)
@@ -9023,45 +9064,51 @@ function renderSheet() {
     e.readOnly = MP.role === 'player' || !!cr;
     e.title = e.readOnly
       ? L2(
-          'Campaign XP, managed by the GM in the character list.',
-          'XP de campagne, gérée par le MJ dans la liste des personnages.',
+          'Level of the campaign, given by the GM in the character list.',
+          'Niveau de la campagne, donné par le MJ dans la liste des personnages.',
         )
       : '';
   }
+  const tooHigh = [...Object.values(C.sch), ...Object.values(C.fam), C.apex || 0].some(v => v > D.P);
   $('c_sum').innerHTML =
-    `<span class="pill">${t('sk_level')} <b>${D.L}</b></span><span class="pill">${t('sk_spent')} <b>${sp}</b></span>` +
-    (left >= 0
-      ? `<span class="pill">${t('sk_left')} <b>${left}</b></span>`
-      : `<span class="pill bad">${t('sk_over')} <b>${-left}</b></span>`);
-  const hd = lang === 'fr' ? T.fr.dmH : T.en.dm;
-  const cap = stCap(),
-    S = C.st,
-    stB = (k, name) => {
-      const v = S[k];
-      return `<div class="sth"><b>${esc(name)}</b><div class="stp"><button type="button" data-stat="${k}" data-d="-1" aria-label="${esc(name)} −"${v <= -1 ? ' disabled' : ''}>−</button><span class="sv${v > cap ? ' bad' : ''}">${sgn(v)}</span><button type="button" data-stat="${k}" data-d="1" aria-label="${esc(name)} +"${v >= cap ? ' disabled' : ''}>+</button></div><small>${v < cap ? t('sk_next')(stCost(v + 1) - stCost(v)) : L2('cap', 'plafond')}</small></div>`;
-    };
+    `<span class="pill">${t('sk_level')} <b>${D.L}</b></span><span class="pill">${t('sk_tier')} <b>${esc(tr(TIERS[D.P - 1]))}</b> (${D.P})</span>` +
+    (D.robSet ? '' : `<span class="pill bad">${L2('Toughness to choose', 'Robustesse à choisir')}</span>`) +
+    (tooHigh
+      ? `<span class="pill bad" title="${L2('Proposal, not decided: a rank at most equal to the tier', 'Proposition, pas encore décidée : un rang au plus égal au palier')}">${L2('Rank above the tier', 'Rang au-dessus du palier')}</span>`
+      : '');
+  const hd = lang === 'fr' ? T.fr.dmH : T.en.dm,
+    cap = cellCap(),
+    // Toughness is paid from the same points (Fred, 12 December): 2 free, 3 costs 1, 4 costs 2
+    robCost = D.robSet ? D.rob - 2 : 0,
+    sum = CELLS.reduce((s2, k) => s2 + (C.cells[k] || 0), 0) + robCost,
+    cellSel = (id, v, label) =>
+      `<label><span>${label}</span><select id="${id}">${CELLS.map(k => opt(k, cellName(k), k === v)).join('')}</select></label>`;
   $('c_mx').innerHTML =
-    `<p class="small">${L2(`Each cell = its row + its column. Stats from −1 to ${cap > 50 ? 'no limit' : '+' + cap} at level ${D.L} (cap +3 up to level 5, +5 up to 10, +7 up to 15, none beyond). Each +1 costs double the previous (20, 40, 80…). A stat at −1 gives back 20 XP.`, `Chaque case = sa ligne + sa colonne. Stats de −1 à ${cap > 50 ? 'sans limite' : '+' + cap} au niveau ${D.L} (plafond +3 jusqu'au niveau 5, +5 jusqu'au 10, +7 jusqu'au 15, aucun au-delà). Chaque +1 coûte le double du précédent (20, 40, 80…). Une stat à −1 rend 20 XP.`)}</p><div class="mx"><span></span>${DOM.map((d, di) => stB(d, hd[di])).join('')}` +
+    `<p class="small">${L2(`Nine abilities, one per cell. 5 points to share at creation (Toughness 3 takes 1 of them, Toughness 4 takes 2), then +1 each time a level is spent on an ability. Proposal: at most +${cap} in this tier (+3 Novice and Adept, +4 Master and Legend, +5 Myth).`, `Neuf caractéristiques, une par case. 5 points à répartir à la création (Robustesse 3 en prend 1, Robustesse 4 en prend 2), puis +1 chaque fois qu'un niveau est pris en caractéristique. Proposition : +${cap} au plus à ce palier (+3 Novice et Adepte, +4 Maître et Légende, +5 Mythe).`)} ${L2('Points placed', 'Points placés')} : <b>${sum}</b>${robCost ? ` (${L2('Toughness', 'Robustesse')} ${robCost})` : ''}.</p><div class="mx"><span></span>${DOM.map((d, di) => `<div class="sth"><b>${esc(hd[di])}</b></div>`).join('')}` +
     INT.map(
       (i, ii) =>
-        stB(i, T[lang].it[ii]) +
+        `<div class="sth"><b>${esc(T[lang].it[ii])}</b></div>` +
         DOM.map(d => {
           const k = i + '_' + d,
-            v = C.cells[k];
-          return `<div class="cell" title="${esc(cellName(k))}"><div class="v">${sgn(v)}</div><div class="c">${esc(T[lang].hint[k])}</div></div>`;
+            v = C.cells[k],
+            nm = cellName(k);
+          return `<div class="cell" title="${esc(nm)}"><div class="v${v > cap ? ' bad' : ''}">${sgn(v)}</div><div class="c">${esc(T[lang].hint[k])}</div><div class="stp"><button type="button" data-cell="${k}" data-d="-1" aria-label="${esc(nm)} −"${v <= -1 ? ' disabled' : ''}>−</button><button type="button" data-cell="${k}" data-d="1" aria-label="${esc(nm)} +">+</button></div></div>`;
         }).join(''),
     ).join('') +
     '</div>' +
-    (Object.values(S).some(v => v > cap)
-      ? `<p class="warn">${L2('A stat is above the cap for this level.', 'Une stat dépasse le plafond de ce niveau.')}</p>`
-      : '');
-  const tierRow = (grp, k, name, v) => {
-    const lock = GATE.findIndex((l, ti) => ti > 0 && D.L < l);
-    return `<div class="tr"><div><div class="tn">${esc(name)}</div><div class="ti">${v ? t('sk_mb')(mb(v)) + (grp === 'sch' ? ' · ' + esc(t('sk_fx')(v)) + ' · Mana ' + MANA[v] : ` · ${t('sk_st')} ${STAM[v]}`) : '—'}</div></div>
-  <div class="pips">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-${grp}="${k}" data-t="${n}" aria-pressed="${n <= v}" aria-label="${esc(name)} Tier ${n}"${D.L < GATE[n] ? ' disabled' : ''}>${n}</button>`).join('')}</div></div>`;
-  };
-  const nl = GATE.findIndex((l, ti) => ti > 0 && D.L < l),
-    ln = nl > 0 ? `<p class="lockn">${esc(t('sk_lock')(nl, GATE[nl]))}</p>` : '';
+    (CELLS.some(k => C.cells[k] > cap)
+      ? `<p class="warn">${L2('An ability is above the proposed cap of this tier.', 'Une caractéristique dépasse le plafond proposé pour ce palier.')}</p>`
+      : '') +
+    `<div class="row c-build">` +
+    `<label><span>${L2('Toughness', 'Robustesse')}</span><select id="c_rob">${D.robSet ? '' : `<option value="" selected>${L2('to choose', 'à choisir')}</option>`}${ROB.map(r => opt(String(r), `${r} · ${[L2('free', 'gratuite'), L2('1 ability point', '1 point de carac'), L2('2 ability points', '2 points de carac')][r - 2]}`, D.robSet && r === D.rob)).join('')}</select></label>` +
+    `<div class="sth"><b>${L2('Mastery (damage dice)', 'Maîtrise (dés de dégâts)')}</b><div class="stp"><button type="button" data-mai="-1" aria-label="${L2('Mastery', 'Maîtrise')} −"${D.mai <= 1 ? ' disabled' : ''}>−</button><span class="sv${D.mai > D.P + 1 ? ' bad' : ''}">${D.mai}</span><button type="button" data-mai="1" aria-label="${L2('Mastery', 'Maîtrise')} +">+</button></div><small>${L2(`proposal: at most ${D.P + 1}`, `proposition : ${D.P + 1} au plus`)}</small></div>` +
+    cellSel('c_voies', C.voieS, L2('Spellcasting path', "Voie d'incantation")) +
+    cellSel('c_voiem', C.voieM, L2('Martial path', 'Voie martiale')) +
+    `</div><p class="small">${D.robSet ? '' : L2('Choose the Toughness: until then, the sheet counts 3. ', 'Choisis la Robustesse : en attendant, la fiche compte 3. ')}${L2('The paths are chosen at creation: the cell used for all your spells, and the one used with your weapons.', 'Les voies se choisissent à la création : la case de tous tes sorts, et celle de tes armes.')}</p>`;
+  const tierRow = (grp, k, name, v) =>
+    `<div class="tr"><div><div class="tn">${esc(name)}</div><div class="ti">${v ? `${L2('Rank', 'Rang')} ${v}` + (grp === 'sch' ? ' · ' + esc(t('sk_fx')(v)) + ' · Mana ' + MANA[v] : ` · ${t('sk_st')} ${STAM[v]}`) : '—'}</div></div>
+  <div class="pips">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-${grp}="${k}" data-t="${n}" aria-pressed="${n <= v}" aria-label="${esc(name)} ${L2('rank', 'rang')} ${n}"${n > D.P && n > v ? ' class="over"' : ''}>${n}</button>`).join('')}</div></div>`;
+  const ln = '';
   $('c_sch').innerHTML =
     ln +
     Object.keys(SCH)
@@ -9076,14 +9123,12 @@ function renderSheet() {
     tierRow('apx', 'apex', 'Apex', C.apex || 0) +
     `<p class="small" id="c_apxn">${esc(
       L2(
-        'Apex: abnormal physical power. Each Tier adds Breath like a weapon family and grants natural armor 2 × Tier (keep the better of natural and worn armor). Its infusion costs Breath and adds the weapon die',
-        "Apex : puissance physique anormale. Chaque Tier ajoute du Souffle comme une famille d'armes et donne une armure naturelle de 2 × Tier (on garde la meilleure entre armure naturelle et armure portée). Son infusion coûte du Souffle et ajoute le dé de l'arme",
-      ) +
-        (C.weapons.length ? ' (' + [...new Set(C.weapons.map(x => 'd' + SZ[x.s]))].join(', ') + ').' : '.') +
-        (C.apex ? ` ${L2('Natural armor', 'Armure naturelle')} : ${2 * C.apex}.` : ''),
+        'Apex: abnormal physical power. Each rank adds Breath like a weapon family; it is paid in Breath, never in Mana, and costs no action point. Its natural armor of the old system is still to be written for rules v2 (« à finir »)',
+        "Apex : puissance physique anormale. Chaque rang ajoute du Souffle comme une famille d'armes ; il se paie en Souffle, jamais en mana, et ne coûte pas de PA. Son armure naturelle de l'ancien système reste à écrire pour les règles v2 (« à finir »)",
+      ) + '.',
     )}</p>`;
   $('c_armor').innerHTML = Object.keys(ARM)
-    .map(k => opt(k, `${tr(ARM[k][0])} (${ARM[k][1]})`, k === C.armor))
+    .map(k => opt(k, k === 'none' ? tr(ARM[k][0]) : `${tr(ARM[k][0])} (${tr(ARMW[ARM[k][2]])})`, k === C.armor))
     .join('');
   $('c_shield').innerHTML = Object.keys(SHD)
     .map(k => opt(k, `${tr(SHD[k][0])}${shdBonus(SHD[k]) ? ' (' + shdBonus(SHD[k]) + ')' : ''}`, k === C.shield))
@@ -9093,20 +9138,19 @@ function renderSheet() {
     const pr = C.prof || (C.prof = { arm: 0, shd: 0 }),
       lv = [L2('None', 'Aucun'), L2('Light', 'Légères'), L2('Medium', 'Intermédiaires'), L2('Heavy', 'Lourdes')];
     $('c_prof').innerHTML =
-      `<div class="prof"><span class="small">${L2('Armor training', 'Entraînement aux armures')}</span><div class="seg">${lv.map((n, i) => `<button type="button" data-prof="arm" data-v="${i}" aria-pressed="${(pr.arm || 0) === i}">${n}<small>${COST.prof.arm[i]} XP</small></button>`).join('')}</div><label class="ck"><input type="checkbox" data-prof="shd"${pr.shd ? ' checked' : ''}> ${L2('Shield training', 'Entraînement aux boucliers')} (${COST.prof.shd} XP)</label>${D.armOk ? '' : `<p class="warn">${L2('Not trained for this armor: no armor value and −2 Evasion.', "Pas d'entraînement pour cette armure : aucune valeur d'armure et −2 à l'Esquive.")}</p>`}${D.shdOk ? '' : `<p class="warn">${L2('Not trained for shields: no bonus, no Parry.', "Pas d'entraînement aux boucliers : ni bonus ni Parade.")}</p>`}</div>`;
+      `<div class="prof"><span class="small">${L2('Armor training (heavy armor: a talent, never at creation)', 'Formation aux armures (lourde : un talent, jamais à la création)')}</span><div class="seg">${lv.map((n, i) => `<button type="button" data-prof="arm" data-v="${i}" aria-pressed="${(pr.arm || 0) === i}">${n}</button>`).join('')}</div><label class="ck"><input type="checkbox" data-prof="shd"${pr.shd ? ' checked' : ''}> ${L2('Shield training', 'Formation aux boucliers')}</label>${D.armOk ? '' : `<p class="warn">${L2(`Not trained for this armor: −${HERO.untrainedEvasion} Evasion (provisional number).`, `Pas de formation pour cette armure : −${HERO.untrainedEvasion} à l'Esquive (chiffre provisoire).`)}</p>`}${D.shdOk ? '' : `<p class="warn">${L2('Not trained for shields: no bonus.', 'Pas de formation aux boucliers : aucun bonus.')}</p>`}</div>`;
   }
   $('c_def').innerHTML =
+    st(t('sk_hp'), D.hp) +
     st(t('sk_eva'), D.eva) +
-    st(t('sk_armv'), D.av) +
-    st(t('sk_minor'), D.minor) +
-    st(t('sk_major'), D.major) +
+    st(t('sk_armv'), D.red) +
     st(t('sk_init'), sgn(D.init)) +
     st(L2('Speed', 'Déplacement'), `${D.mv} ${L2('tiles', 'cases')}`);
   {
     const TGL = [0, 1, 5, 11],
       ti = lang === 'fr' ? 1 : 0,
       TT = C.tal || (C.tal = {});
-    let h = '';
+    let h = `<p class="small">${L2('The talents below belong to the old system: the common list of rules v2 is still to be written (« à finir »). They no longer cost XP.', "Les talents ci-dessous viennent de l'ancien système : la liste commune des règles v2 reste à écrire (« à finir »). Ils ne coûtent plus d'XP.")}</p>`;
     for (const g in TALG) {
       h += `<h4 class="tg">${esc(TALG[g][ti])}</h4>`;
       for (const k in TAL) {
@@ -9120,7 +9164,7 @@ function renderSheet() {
           const kn = C.stances || [];
           h += `<div class="chips">${STANCES.map((st, n) => `<button type="button" class="chip${kn.includes(n) ? ' on' : ''}" data-stc="${n}" title="${esc(st[2 + ti])}" aria-pressed="${kn.includes(n)}"${!kn.includes(n) && kn.length >= v ? ' disabled' : ''}>${esc(st[ti])}</button>`).join('')}</div><div class="ti small">${kn.length}/${v} ${L2('known', 'connues')}${kn.length ? ' · ' + kn.map(n => esc(STANCES[n][ti]) + ' : ' + esc(STANCES[n][2 + ti])).join(' · ') : ''}</div>`;
         }
-        h += `</div><div class="pips">${T.c.map((c, n) => `<button type="button" data-tal="${k}" data-t="${n + 1}" aria-pressed="${n < v}" title="${c} XP" aria-label="${esc(T.n[ti])} ${n + 1}"${D.L < TGL[n + 1] || (!rok && n >= v) ? ' disabled' : ''}>${n + 1}</button>`).join('')}</div></div>`;
+        h += `</div><div class="pips">${T.c.map((c, n) => `<button type="button" data-tal="${k}" data-t="${n + 1}" aria-pressed="${n < v}" aria-label="${esc(T.n[ti])} ${n + 1}"${D.L < TGL[n + 1] || (!rok && n >= v) ? ' disabled' : ''}>${n + 1}</button>`).join('')}</div></div>`;
         if (k === 'pact' && v) {
           const P = PATR[C.patron],
             U = C.used || (C.used = { hp: 0, mana: 0, st: 0 }),
@@ -9153,11 +9197,11 @@ function renderSheet() {
       }
     }
     h +=
-      `<h4 class="tg">${L2('Expertise', 'Savoir-faire')}</h4><p class="small">${L2('A precise field (lockpicking, tracking, history…): +2, +4, +6 to its checks, for 20, 40, 80 XP.', 'Un domaine précis (crochetage, pistage, histoire…) : +2, +4, +6 à ses tests, pour 20, 40, 80 XP.')}${HERO.freeExpertise ? ' ' + L2(`Rank 1 of your first ${HERO.freeExpertise} fields is free.`, `Le rang 1 de tes ${HERO.freeExpertise} premiers domaines est offert.`) : ''}</p>` +
+      `<h4 class="tg">${L2('Expertise', 'Savoir-faire')}</h4><p class="small">${L2('A precise field (lockpicking, tracking, history…): +2, +4, +6 to its checks. Ability + expertise: +10 at most.', 'Un domaine précis (crochetage, pistage, histoire…) : +2, +4, +6 à ses tests. Carac + savoir-faire : +10 au plus.')}</p>` +
       (C.sf || [])
         .map(
           (f, i) =>
-            `<div class="tr"><div class="sfrow"><input data-sfn="${i}" value="${esc(f.n || '')}" placeholder="${L2('Field', 'Domaine')}" aria-label="${L2('Field', 'Domaine')}"><b>+${2 * (f.r || 0)}</b></div><div class="pips">${[1, 2, 3].map(n => `<button type="button" data-sf="${i}" data-t="${n}" aria-pressed="${n <= (f.r || 0)}" title="${SFC[n - 1]} XP"${D.L < TGL[n] ? ' disabled' : ''}>${n}</button>`).join('')}<button type="button" data-sfdel="${i}" aria-label="${L2('Remove', 'Retirer')}">×</button></div></div>`,
+            `<div class="tr"><div class="sfrow"><input data-sfn="${i}" value="${esc(f.n || '')}" placeholder="${L2('Field', 'Domaine')}" aria-label="${L2('Field', 'Domaine')}"><b>+${2 * (f.r || 0)}</b></div><div class="pips">${[1, 2, 3].map(n => `<button type="button" data-sf="${i}" data-t="${n}" aria-pressed="${n <= (f.r || 0)}"${D.L < TGL[n] ? ' disabled' : ''}>${n}</button>`).join('')}<button type="button" data-sfdel="${i}" aria-label="${L2('Remove', 'Retirer')}">×</button></div></div>`,
         )
         .join('') +
       `<button type="button" data-sfadd="1">+ ${L2('Add a field', 'Ajouter un domaine')}</button>`;
@@ -9177,7 +9221,7 @@ function renderSheet() {
   const trk = (k, lab, m, cls) =>
     `<div class="trk"><div><b>${lab}</b><div class="bar2 ${cls}"><i style="width:${m ? Math.round((100 * cur[k]) / m) : 0}%"></i></div></div><div class="ctl"><button type="button" data-trk="${k}" data-d="-1" aria-label="${lab} −">−</button><span class="num">${cur[k]} / ${m}</span><button type="button" data-trk="${k}" data-d="1" aria-label="${lab} +">+</button></div></div>`;
   $('c_trk').innerHTML =
-    trk('hp', t('sk_vit'), D.hp, 'hp') + trk('mana', 'Mana', D.mana, 'mn') + trk('st', t('sk_st'), D.st, '');
+    trk('hp', t('sk_hp'), D.hp, 'hp') + trk('mana', 'Mana', D.mana, 'mn') + trk('st', t('sk_st'), D.st, '');
   $('c_wfam').innerHTML = Object.keys(FAM)
     .map(k => opt(k, tr(FAM[k].n), k === $('c_wfam').value))
     .join('');
@@ -9198,19 +9242,20 @@ function renderSheet() {
       const tier = C.fam[x.f] || 0,
         ab = C.cells[weaponCell(C, i)] || 0,
         mod = ab,
-        nd = Math.max(1, tier),
+        nd = D.mai,
         dd = SZ[x.s];
-      return `<div class="atk"><div><div class="an">${esc(x.n)}</div><div class="ad">${esc(tr(FAM[x.f].n))} · ${esc(szLabel(x.f, x.s))} · ${tier ? 'Tier ' + tier : esc(t('sk_unm'))}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${nd}d${dd}${mod ? sgn(mod) : ''}</div>${weaponPassiveHTML(C, i, x, tier)}</div>
+      return `<div class="atk"><div><div class="an">${esc(x.n)}</div><div class="ad">${esc(tr(FAM[x.f].n))} · ${esc(szLabel(x.f, x.s))} · ${tier ? L2('Rank', 'Rang') + ' ' + tier : esc(t('sk_unm'))}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${nd}d${dd}${mod ? sgn(mod) : ''}</div>${weaponPassiveHTML(C, i, x, tier)}</div>
   <div class="ab"><button type="button" class="go" data-roll="atk" data-i="${i}">${t('sk_attack')}</button><button type="button" data-roll="dmg" data-i="${i}">${t('sk_damage')}</button><button type="button" data-wdel="${i}" aria-label="${t('sk_remove')} ${esc(x.n)}">×</button></div></div>`;
     })
     .join('');
-  const sMod = C.cells.P_men,
+  // rules v2: spells use the spellcasting path; damage = Mastery dice of the school; DC = 8 + cell + tier
+  const sMod = C.cells[C.voieS] || 0,
     s = Object.keys(SCH)
       .filter(k => C.sch[k] > 0)
       .map(k => {
         const tier = C.sch[k],
           ab = sMod;
-        return `<div class="atk"><div><div class="an">${esc(tr(SCH[k]))} — ${t('sk_spell')}</div><div class="ad">Tier ${tier} · ${esc(t('sk_fx')(tier))} · ${t('sk_dc')} ${8 + ab + tier}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${tier}d${SDIE[k] || 8}${sgn(ab)}</div></div>
+        return `<div class="atk"><div><div class="an">${esc(tr(SCH[k]))} — ${t('sk_spell')}</div><div class="ad">${L2('Rank', 'Rang')} ${tier} · ${esc(t('sk_fx')(tier))} · ${t('sk_dc')} ${8 + ab + D.P}<br>${t('sk_attack')} ${sgn(ab)} · ${t('sk_damage')} ${D.mai}d${SDIE[k] || 8}${sgn(ab)}</div></div>
   <div class="ab"><button type="button" class="go" data-roll="satk" data-k="${k}">${t('sk_attack')}</button><button type="button" data-roll="sdmg" data-k="${k}">${t('sk_damage')}</button></div></div>`;
       })
       .join('');
@@ -9218,7 +9263,8 @@ function renderSheet() {
   if (typeof renderInv === 'function') renderInv();
 }
 const LOG = [];
-let lastCrit = {};
+let lastCrit = {},
+  lastGray = {};
 const dRoll = n => 1 + Math.floor(Math.random() * n);
 let RL = [],
   rlOpen = false;
@@ -9328,27 +9374,34 @@ function logIt(h) {
 function rollAtk(name, ab, key) {
   const r = dRoll(20),
     tot = r + ab,
-    tg = +$('c_tgt').value,
-    crit = r === 20;
+    tg = $('c_tgt').value !== '' ? +$('c_tgt').value : null,
+    crit = r === 20,
+    gray = hitGray(r, tot, tg);
   lastCrit[key] = crit;
+  lastGray[key] = gray;
   const res = crit
     ? `<span class="cr">${t('sk_crit')}</span>`
     : r === 1
       ? `<span class="ko">${t('sk_miss')}</span>`
-      : $('c_tgt').value !== ''
+      : tg != null
         ? tot >= tg
           ? `<span class="ok">${t('sk_hit')}</span>`
-          : `<span class="ko">${t('sk_miss')}</span>`
+          : gray
+            ? `<span class="ok">${L2('Gray hit, half damage', 'Touche grise, moitié des dégâts')}</span>`
+            : `<span class="ko">${t('sk_miss')}</span>`
         : '';
   logIt(`${esc(name)} · ${t('sk_attack')}${lang === 'fr' ? ' :' : ':'} d20 (${r}) ${sgn(ab)} = <b>${tot}</b> ${res}`);
 }
 function rollDmg(name, nd, dd, mod, key) {
   const n = lastCrit[key] ? nd * 2 : nd,
     rs = Array.from({ length: n }, () => dRoll(dd)),
-    tot = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod);
+    full = Math.max(0, rs.reduce((a, b) => a + b, 0) + mod),
+    gray = !!lastGray[key],
+    tot = gray ? Math.floor(full / 2) : full;
   lastCrit[key] = false;
+  lastGray[key] = false;
   logIt(
-    `${esc(name)} · ${t('sk_damage')}${lang === 'fr' ? ' :' : ':'} ${n}d${dd}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>`,
+    `${esc(name)} · ${t('sk_damage')}${lang === 'fr' ? ' :' : ':'} ${n}d${dd}${mod ? sgn(mod) : ''} [${rs.join(', ')}] = <b>${tot}</b>${gray ? ` (${L2('gray hit, half of', 'touche grise, moitié de')} ${full})` : ''}`,
   );
 }
 const fiche = $('v-fiche');
@@ -9388,11 +9441,15 @@ fiche.addEventListener('click', e => {
     campAward(ds.cxa, +ds.x, ds.l);
     return;
   }
-  if (ds.stat) {
-    const v = C.st[ds.stat] + +ds.d;
-    if (v < -1 || (+ds.d > 0 && v > stCap())) return;
-    C.st[ds.stat] = v;
-    syncCells(C);
+  if (ds.cell) {
+    // rules v2: each of the nine cells is its own ability; going under 0 is « à finir », −1 stays the floor
+    if (!CELLS.includes(ds.cell)) return;
+    const v = (C.cells[ds.cell] || 0) + +ds.d;
+    if (v < -1 || v > 10) return;
+    C.cells[ds.cell] = v;
+    C.demo = false;
+  } else if (ds.mai) {
+    C.mai = Math.max(1, Math.min(10, maiOf(C) + +ds.mai));
     C.demo = false;
   } else if (ds.tal) {
     const n = +ds.t,
@@ -9458,8 +9515,9 @@ fiche.addEventListener('click', e => {
       const k = ds.k,
         tier = C.sch[k],
         nm = tr(SCH[k]);
-      if (ds.roll === 'satk') rollAtk(nm, C.cells.P_men, 's' + k);
-      else rollDmg(nm, tier, SDIE[k] || 8, C.cells.P_men || 0, 's' + k);
+      if (!tier) return;
+      if (ds.roll === 'satk') rollAtk(nm, C.cells[C.voieS] || 0, 's' + k);
+      else rollDmg(nm, maiOf(C), SDIE[k] || 8, C.cells[C.voieS] || 0, 's' + k);
     }
     return;
   } else if (b.id === 'c_short' || b.id === 'c_long') {
@@ -9481,9 +9539,15 @@ fiche.addEventListener('click', e => {
       const o = JSON.parse($('c_paste').value);
       if (!o || !(o.cells || o.st) || !o.sch || !o.fam) throw 0;
       const c = blankC();
-      if (o.st && typeof o.st === 'object')
-        for (const k in c.st) c.st[k] = Math.max(-1, Math.min(20, Math.round(+o.st[k] || 0)));
-      else c.st = stFromCells(o.cells);
+      // an old sheet (six stats) gets the same nine cells as on its own site, then the v2 migration
+      const v2 = o.rv === RV && o.cells && typeof o.cells === 'object';
+      if (v2) for (const k of CELLS) c.cells[k] = Math.max(-1, Math.min(10, Math.round(+o.cells[k] || 0)));
+      else {
+        const S = o.st && typeof o.st === 'object' ? o.st : stFromCells(o.cells);
+        c.cells = cellsFromSt(
+          Object.fromEntries([...INT, ...DOM].map(k => [k, Math.max(-1, Math.min(20, Math.round(+S[k] || 0)))])),
+        );
+      }
       if (o.tal && typeof o.tal === 'object')
         for (const k in o.tal)
           if (TAL[k]) c.tal[k] = Math.max(0, Math.min(TAL[k].c.length, Math.round(+o.tal[k] || 0)));
@@ -9497,13 +9561,11 @@ fiche.addEventListener('click', e => {
       c.debt = Math.max(0, Math.round(+o.debt || 0));
       c.corder = Array.isArray(o.corder) ? o.corder.map(String).slice(0, 80) : [];
       c.stances = (Array.isArray(o.stances) ? o.stances : []).filter(n => STANCES[n]).slice(0, c.tal.stance || 0);
-      syncCells(c);
       for (const k in c.sch) c.sch[k] = Math.max(0, Math.min(5, +o.sch[k] || 0));
       for (const k in c.fam) c.fam[k] = Math.max(0, Math.min(5, +o.fam[k] || 0));
       c.name = String(o.name || '');
       c.people = String(o.people || '');
-      c.xp = Math.max(0, +o.xp || 0);
-      c.dv = [6, 8, 10, 12].includes(+o.dv) ? +o.dv : 6;
+      c.xp = Math.max(0, Math.min(LVL_MAX * 100, +o.xp || 0));
       c.armor = ARM[o.armor] ? o.armor : 'none';
       c.shield = SHD[o.shield] ? o.shield : 'none';
       c.notes = String(o.notes || '');
@@ -9516,6 +9578,16 @@ fiche.addEventListener('click', e => {
         .filter(w => w && FAM[w.f] && SZ[w.s])
         .map(w => ({ n: String(w.n || '?'), f: w.f, s: w.s }));
       c.camp = String(o.camp || '');
+      c.apex = Math.max(0, Math.min(5, Math.round(+o.apex || 0)));
+      if (v2) {
+        c.mai = Math.max(1, Math.min(10, Math.round(+o.mai || 1)));
+        if (ROB.includes(+o.rob)) c.rob = +o.rob;
+        if (CELLS.includes(o.voieS)) c.voieS = o.voieS;
+        if (CELLS.includes(o.voieM)) c.voieM = o.voieM;
+      } else {
+        c.rv = 0;
+        charV2(c);
+      }
       if (MP.role === 'player') {
         mpCreateCharacter(c, true);
         return;
@@ -9607,10 +9679,11 @@ $('c_don').addEventListener('input', e => {
   saveC();
 });
 const POTS = [
-  ['soin', ['Healing potion', 'Potion de soins'], ['+1 Vitality box', '+1 case de Vitalité'], 'hp', 1],
-  ['soin2', ['Greater healing potion', 'Potion de soins supérieure'], ['+2 boxes', '+2 cases'], 'hp', 2],
-  ['soin3', ['Major healing potion', 'Potion de soins majeure'], ['+3 boxes', '+3 cases'], 'hp', 3],
-  ['soin5', ['Supreme healing potion', 'Potion de soins suprême'], ['+5 boxes', '+5 cases'], 'hp', 5],
+  // healing until Fred writes it (rules v2, « à finir »): the SRD potion, in hit points
+  ['soin', ['Healing potion', 'Potion de soins'], ['+2d4+2 HP', '+2d4+2 PV'], 'hp', [2, 4, 2]],
+  ['soin2', ['Greater healing potion', 'Potion de soins supérieure'], ['+4d4+4 HP', '+4d4+4 PV'], 'hp', [4, 4, 4]],
+  ['soin3', ['Major healing potion', 'Potion de soins majeure'], ['+8d4+8 HP', '+8d4+8 PV'], 'hp', [8, 4, 8]],
+  ['soin5', ['Supreme healing potion', 'Potion de soins suprême'], ['+10d4+20 HP', '+10d4+20 PV'], 'hp', [10, 4, 20]],
   ['vig', ['Vigor tonic', 'Tonique de vigueur'], ['+3 Breath', '+3 Souffle'], 'st', 3],
   ['el1', ['Minor Mana elixir', 'Élixir de Mana mineur'], ['+2 Mana', '+2 Mana'], 'mana', 2],
   ['el2', ['Mana elixir', 'Élixir de Mana'], ['+6 Mana', '+6 Mana'], 'mana', 6],
@@ -9649,15 +9722,17 @@ function invAct(c, ds) {
     const p = POTS.find(x => x[0] === ds.drink);
     if (!p || !(v.pot[p[0]] > 0)) return false;
     v.pot[p[0]]--;
-    const u = c.used;
-    u[p[3]] = Math.max(0, u[p[3]] - p[4]);
+    const u = c.used,
+      rs = Array.isArray(p[4]) ? Array.from({ length: p[4][0] }, () => dRoll(p[4][1])) : null,
+      gain = rs ? rs.reduce((a, b) => a + b, 0) + p[4][2] : p[4];
+    u[p[3]] = Math.max(0, u[p[3]] - gain);
     if (p[3] === 'hp') {
       const D = derived(c);
       for (const k of tokens) if (k.cid === c.id) k.hp = D.hp - u.hp;
       save();
       draw();
     }
-    pushRoll(`${esc(tr(p[1]))} : ${esc(tr(p[2]))}`, c.name || '');
+    pushRoll(`${esc(tr(p[1]))} : ${esc(tr(p[2]))}${rs ? ` [${rs.join(', ')}] = <b>${gain}</b>` : ''}`, c.name || '');
   } else if (ds.itq != null) {
     const it = v.items[+ds.itq];
     if (!it) return false;
@@ -9701,7 +9776,7 @@ function invCards(c) {
     D = derived(c),
     pr = c.prof || {},
     lv = [L2('none', 'aucun'), L2('light', 'légères'), L2('medium', 'intermédiaires'), L2('heavy', 'lourdes')];
-  const eq = `<div class="hc k-eq"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Equipment', 'Équipement')}</div><ul class="eql"><li><span>${L2('Armor', 'Armure')}</span> ${esc(tr(a[0]))}${a[1] ? ` <b>${a[1]}</b>` : ''}${D.armOk ? '' : ` <span class="ko">⚠ ${L2('untrained', 'sans entraînement')}</span>`}</li><li><span>${L2('Shield', 'Bouclier')}</span> ${c.shield !== 'none' ? esc(tr(sh[0])) + (shdBonus(sh) ? ` <b>${shdBonus(sh)}</b>` : '') + (D.shdOk ? '' : ` <span class="ko">⚠</span>`) : '—'}</li>${(c.weapons || []).map(w => `<li><span>${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}</span> ${esc(w.n)} <b>d${SZ[w.s] || 6}</b></li>`).join('')}<li><span>${L2('Training', 'Entraînement')}</span> ${pr.arm ? `${L2('armor', 'armures')} ${lv[pr.arm]}` : L2('no armor', 'aucune armure')}${pr.shd ? ' · ' + L2('shields', 'boucliers') : ''}</li></ul></div>`;
+  const eq = `<div class="hc k-eq"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Equipment', 'Équipement')}</div><ul class="eql"><li><span>${L2('Armor', 'Armure')}</span> ${esc(tr(a[0]))}${c.armor !== 'none' ? ` <b>${esc(tr(ARMW[a[2]]))}</b>` : ''}${D.armOk ? '' : ` <span class="ko">⚠ ${L2('untrained', 'sans entraînement')}</span>`}</li><li><span>${L2('Shield', 'Bouclier')}</span> ${c.shield !== 'none' ? esc(tr(sh[0])) + (shdBonus(sh) ? ` <b>${shdBonus(sh)}</b>` : '') + (D.shdOk ? '' : ` <span class="ko">⚠</span>`) : '—'}</li>${(c.weapons || []).map(w => `<li><span>${esc(tr(FAM[w.f] ? FAM[w.f].n : ['', '']))}</span> ${esc(w.n)} <b>d${SZ[w.s] || 6}</b></li>`).join('')}<li><span>${L2('Training', 'Entraînement')}</span> ${pr.arm ? `${L2('armor', 'armures')} ${lv[pr.arm]}` : L2('no armor', 'aucune armure')}${pr.shd ? ' · ' + L2('shields', 'boucliers') : ''}</li></ul></div>`;
   const pots = POTS.filter(p => (v.pot[p[0]] || 0) > 0);
   const inv = `<div class="hc k-inv"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Inventory', 'Inventaire')}</div><div class="igold">${moneyHtml(v.cu)}${moneyForm(c)}</div>
   <ul class="ipl">${pots.map(p => `<li title="${esc(tr(p[2]))}"><span>${esc(tr(p[1]))}</span><button type="button" data-hinv="1" data-pot="${p[0]}" data-d="-1" aria-label="−">−</button><b>${v.pot[p[0]]}</b><button type="button" data-hinv="1" data-pot="${p[0]}" data-d="1" aria-label="+">+</button><button type="button" class="go" data-hinv="1" data-drink="${p[0]}">${L2('Use', 'Boire')}</button></li>`).join('')}
@@ -9767,9 +9842,27 @@ fiche.addEventListener('submit', e => {
   renderSheet();
   window.scrollTo(0, 0);
 });
-$('c_xp').addEventListener('input', e => {
+// the level is kept as XP = level × 100 (see lvl); the field shows and takes the level
+$('c_xp').addEventListener('change', e => {
   if (MP.role === 'player' || e.target.readOnly) return;
-  C.xp = Math.max(0, +e.target.value || 0);
+  const L = Math.round(+e.target.value);
+  if (!(L >= 1 && L <= LVL_MAX)) {
+    e.target.value = lvl(C);
+    return;
+  }
+  C.xp = L * 100;
+  saveC();
+  renderSheet();
+});
+// Toughness and the two paths (rules v2): chosen on the full sheet
+fiche.addEventListener('change', e => {
+  if (!C) return;
+  const id = e.target.id;
+  if (id === 'c_rob' && ROB.includes(+e.target.value)) C.rob = +e.target.value;
+  else if ((id === 'c_voies' || id === 'c_voiem') && CELLS.includes(e.target.value))
+    C[id === 'c_voies' ? 'voieS' : 'voieM'] = e.target.value;
+  else return;
+  C.demo = false;
   saveC();
   renderSheet();
 });
@@ -9866,7 +9959,9 @@ function ccFromRow(row, local) {
   if (c.camp == null) c.camp = '';
   if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
   delete c.demo;
-  syncCells(c);
+  // a row written by an older site (thresholds, XP) becomes a v2 sheet like a local one (35-character.js)
+  if (d.rv !== RV) c.rv = 0;
+  charFix(c);
   c.cloud = {
     id: row.id,
     rev: row.rev || 0,
@@ -10035,232 +10130,6 @@ saveCNow = () => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && ccOn() && Date.now() - CCS.lastPull > 60000) ccPull().catch(() => {});
 });
-// ---- 37-xp-log.js
-// WEB-009: XP purchase history on the sheet, with "undo last purchase".
-// Only the fields spent() reads are tracked (st, sch, fam, apex, tal, sf, prof, dv):
-// not HP, not Mana, not weapons, not earned XP.
-const XPLOG_FIELDS = ['st', 'sch', 'fam', 'apex', 'tal', 'sf', 'prof', 'dv'];
-const XPLOG_MAX = 50;
-const xpLogMemo = new Map(); // char id -> { spent, snap, obj }
-let xpLogAll = false; // "show all" toggle of the history block
-
-function progSnap(c) {
-  const s = {};
-  for (const k of XPLOG_FIELDS) s[k] = JSON.parse(JSON.stringify(c[k] == null ? null : c[k]));
-  return s;
-}
-
-// "what" for a log entry: the first changed field, in both languages,
-// with the same labels the sheet uses (T[lang].it, SCH, FAM, TAL, 'Tier').
-function xpLogWhat(prev, cur) {
-  const L = LI();
-  if (JSON.stringify(prev.st) !== JSON.stringify(cur.st)) {
-    const A = prev.st || {},
-      B = cur.st || {};
-    for (const k of new Set([...Object.keys(A), ...Object.keys(B)]))
-      if ((A[k] || 0) !== (B[k] || 0)) return `${cellName(k)} ${A[k] || 0} → ${B[k] || 0}`;
-  }
-  if (JSON.stringify(prev.sch) !== JSON.stringify(cur.sch))
-    for (const k in SCH)
-      if ((prev.sch[k] || 0) !== (cur.sch[k] || 0)) return `${SCH[k][L]} Tier ${prev.sch[k] || 0} → ${cur.sch[k] || 0}`;
-  if (JSON.stringify(prev.fam) !== JSON.stringify(cur.fam))
-    for (const k in FAM)
-      if ((prev.fam[k] || 0) !== (cur.fam[k] || 0))
-        return `${FAM[k].n[L]} Tier ${prev.fam[k] || 0} → ${cur.fam[k] || 0}`;
-  if (prev.apex !== cur.apex) return `Apex ${prev.apex || 0} → ${cur.apex || 0}`;
-  if (JSON.stringify(prev.tal) !== JSON.stringify(cur.tal))
-    for (const k in TAL)
-      if ((prev.tal[k] || 0) !== (cur.tal[k] || 0))
-        return `Talent: ${TAL[k].n[L]} ${prev.tal[k] || 0} → ${cur.tal[k] || 0}`;
-  if (JSON.stringify(prev.sf) !== JSON.stringify(cur.sf))
-    for (let i = 0; i < Math.max((prev.sf || []).length, (cur.sf || []).length); i++) {
-      const a = (prev.sf || [])[i],
-        b = (cur.sf || [])[i];
-      if (((a || {}).r || 0) !== ((b || {}).r || 0)) {
-        const f = b || a || {},
-          name = f.n || (L ? `Domaine ${i + 1}` : `Field ${i + 1}`);
-        return `${name} ${(a || {}).r || 0} → ${(b || {}).r || 0}`;
-      }
-    }
-  if (JSON.stringify(prev.prof) !== JSON.stringify(cur.prof)) {
-    const p = prev.prof || {},
-      q = cur.prof || {};
-    if ((p.arm || 0) !== (q.arm || 0))
-      return L
-        ? `Entraînement aux armures ${p.arm || 0} → ${q.arm || 0}`
-        : `Armor training ${p.arm || 0} → ${q.arm || 0}`;
-    return L
-      ? `Bouclier ${p.shd ? 'oui' : 'non'} → ${q.shd ? 'oui' : 'non'}`
-      : `Shield ${p.shd ? 'yes' : 'no'} → ${q.shd ? 'yes' : 'no'}`;
-  }
-  if (prev.dv !== cur.dv) return `${L ? 'Dé de vie' : 'Hit die'} d${prev.dv} → d${cur.dv}`;
-  return '';
-}
-
-// fine-grained signature of what changed between two snaps: "st.P", "sch.afflux", "dv"…
-function diffSig(a, b) {
-  const sig = [];
-  for (const k of XPLOG_FIELDS) {
-    if (k === 'st') {
-      const A = a.st || {},
-        B = b.st || {};
-      for (const s of new Set([...Object.keys(A), ...Object.keys(B)]))
-        if ((A[s] || 0) !== (B[s] || 0)) sig.push('st.' + s);
-    } else if (k === 'sch' || k === 'fam' || k === 'tal') {
-      const A = a[k] || {},
-        B = b[k] || {};
-      for (const s of new Set([...Object.keys(A), ...Object.keys(B)]))
-        if ((A[s] || 0) !== (B[s] || 0)) sig.push(k + '.' + s);
-    } else if (k === 'sf') {
-      const A = a.sf || [],
-        B = b.sf || [];
-      for (let i = 0; i < Math.max(A.length, B.length); i++)
-        if (((A[i] || {}).r || 0) !== ((B[i] || {}).r || 0)) sig.push('sf.' + i);
-    } else if (k === 'prof') {
-      const A = a.prof || {},
-        B = b.prof || {};
-      if ((A.arm || 0) !== (B.arm || 0)) sig.push('prof.arm');
-      if (!!A.shd !== !!B.shd) sig.push('prof.shd');
-    } else if ((a[k] || 0) !== (b[k] || 0)) sig.push(k);
-  }
-  return sig.sort().join('|');
-}
-
-function xpLogRecord(c) {
-  if (!c || c.id == null || c.demo) return;
-  const now = spent(c),
-    snap = progSnap(c),
-    m = xpLogMemo.get(c.id);
-  if (!m || m.obj !== c) {
-    // first sight of this sheet, or a sheet replaced by its online version: remember, do not log
-    xpLogMemo.set(c.id, { spent: now, snap, obj: c });
-    return;
-  }
-  if (now === m.spent) {
-    // uncounted fields, or changes that net to the same spend: refresh the snapshot, no entry
-    if (JSON.stringify(m.snap) !== JSON.stringify(snap)) xpLogMemo.set(c.id, { spent: now, snap, obj: c });
-    return;
-  }
-  const what = xpLogWhat(m.snap, snap),
-    d = now - m.spent,
-    t = new Date().toISOString(),
-    log = (c.xpLog = c.xpLog || []),
-    last = log[log.length - 1];
-  if (last && Date.now() - Date.parse(last.t) < 3000 && diffSig(last.prev, m.snap) === diffSig(m.snap, snap)) {
-    // rapid repeats on the same field (e.g. three clicks on +): merge, keep the first prev
-    last.d += d;
-    last.what = xpLogWhat(last.prev, snap);
-    xpLogMemo.set(c.id, { spent: now, snap, obj: c });
-    return;
-  }
-  log.push({ t, d, what, prev: m.snap });
-  if (log.length > XPLOG_MAX) log.splice(0, log.length - XPLOG_MAX);
-  xpLogMemo.set(c.id, { spent: now, snap, obj: c });
-}
-
-function xpLogUndo(c) {
-  const log = c.xpLog;
-  if (!log || !log.length) return false;
-  const p = progSnap(log.pop().prev); // fresh copy: the entry leaves the log, the sheet must not alias it
-  for (const k of XPLOG_FIELDS) c[k] = p[k];
-  xpLogMemo.set(c.id, { spent: spent(c), snap: progSnap(c), obj: c });
-  syncCells(c);
-  saveC();
-  renderSheet();
-  return true;
-}
-
-// every save is the moment the sheet is written: record the change before it lands.
-// saveC is the single entry point (local saves schedule saveCNow, the player path
-// sends to the GM) — wrapping it here keeps the 36-cloud-chars saveCNow chain intact.
-const _saveC = saveC;
-saveC = function () {
-  xpLogRecord(C);
-  return _saveC.apply(this, arguments);
-};
-
-// the "Historique d'XP" block under the XP pills
-function renderXpLog() {
-  const box = $('c_xplog');
-  if (!box) return;
-  const log = C && !C.demo ? C.xpLog || [] : [];
-  if (!log.length) {
-    box.innerHTML = '';
-    box.hidden = true;
-    return;
-  }
-  box.hidden = false;
-  const all = xpLogAll,
-    shown = (all ? log : log.slice(-10)).slice().reverse(),
-    dt = x =>
-      new Date(x).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    canUndo = MP.role !== 'player';
-  box.innerHTML =
-    `<details class="xplog"><summary>${t('sk_xplog')}</summary><ol>` +
-    shown
-      .map(
-        x =>
-          `<li><span class="d">${dt(x.t)}</span><span class="w">${esc(x.what)}</span><b class="${x.d < 0 ? 'neg' : ''}">${x.d >= 0 ? '+' : ''}${x.d} XP</b></li>`,
-      )
-      .join('') +
-    `</ol>` +
-    (log.length > 10
-      ? `<button type="button" class="small xplog-more" data-xpall>${all ? t('sk_xplog_last10') : t('sk_xplog_all').replace('{n}', log.length)}</button>`
-      : '') +
-    `<button type="button" data-xpundo${canUndo ? '' : ' disabled'}>${t('sk_xpundo')}</button></details>`;
-}
-const _renderSheet = renderSheet;
-renderSheet = function () {
-  // a sheet just shown: remember its state now, so that the very first purchase is logged too
-  if (C && C.id != null && !C.demo) {
-    const m = xpLogMemo.get(C.id);
-    if (!m || m.obj !== C) xpLogMemo.set(C.id, { spent: spent(C), snap: progSnap(C), obj: C });
-  }
-  const r = _renderSheet.apply(this, arguments);
-  renderXpLog();
-  return r;
-};
-
-// "Annuler le dernier achat" button, with the same two-step armed pattern as c_del;
-// "tout voir" expands the list. Both live here so 35-character.js stays untouched.
-fiche.addEventListener('click', e => {
-  const b = e.target.closest('button[data-xpundo], button[data-xpall]');
-  if (!b || !C) return;
-  if (b.dataset.xpall != null) {
-    xpLogAll = !xpLogAll;
-    renderXpLog();
-    return;
-  }
-  if (MP.role === 'player' || C.demo || !(C.xpLog || []).length) return;
-  if (!b.dataset.armed) {
-    b.dataset.armed = '1';
-    b.textContent = t('sk_xpundo2');
-    setTimeout(() => {
-      if (b.isConnected) {
-        delete b.dataset.armed;
-        b.textContent = t('sk_xpundo');
-      }
-    }, 3000);
-    return;
-  }
-  xpLogUndo(C);
-});
-
-T.en.sk_xplog = 'XP history';
-T.fr.sk_xplog = 'Historique d’XP';
-T.en.sk_xplog_all = 'See all {n} entries';
-T.fr.sk_xplog_all = 'Tout voir ({n} entrées)';
-T.en.sk_xplog_last10 = 'Show the last 10';
-T.fr.sk_xplog_last10 = 'Afficher les 10 dernières';
-T.en.sk_xpundo = 'Undo last purchase';
-T.fr.sk_xpundo = 'Annuler le dernier achat';
-T.en.sk_xpundo2 = 'Confirm: undo the last purchase?';
-T.fr.sk_xpundo2 = 'Confirmer : annuler le dernier achat ?';
 // ---- 38-cloud-campaigns.js
 // ---- WEB-003 lot E: online campaigns (ROADMAP §1.4) ----
 // The owner (Fred) creates, renames and archives campaigns, invites people with a single-use link
@@ -12223,7 +12092,7 @@ function trk(lbl, key, max, used) {
   return `<div class="htrk" data-resource="${key}"><span>${lbl}</span><b>${left}<small>/${max}</small></b><div class="htrk-controls"><button type="button" data-ht="${key}" data-d="1" aria-label="${esc(lbl)} −"${left ? '' : ' disabled'}>−</button><button type="button" data-ht="${key}" data-d="-1" aria-label="${esc(lbl)} +"${left < max ? '' : ' disabled'}>+</button></div></div>`;
 }
 function playSheetHeader(c, D, u, sel) {
-  const details = [c.people, `${t('sk_level')} ${D.L}`, `${+c.xp || 0} XP`, c.camp]
+  const details = [c.people, `${t('sk_level')} ${D.L}`, tr(TIERS[D.P - 1]), c.camp]
     .filter(Boolean)
     .map(esc)
     .join(' · ');
@@ -12242,27 +12111,25 @@ function playSheetHeader(c, D, u, sel) {
     ${sel}
     <div class="play-combat-stats">
       ${stat(t('sk_eva'), D.eva)}
-      ${stat(L2('Armor', 'Armure'), D.av)}
-      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major}`)}
+      ${stat(L2('Armor per die', 'Armure par dé'), D.red)}
       ${stat(L2('Speed', 'Déplacement'), D.mv + ' ' + L2('tiles', 'cases'))}
       <button type="button" class="play-stat" data-pfi="1" aria-label="${L2('Roll initiative', 'Lancer l’initiative')} ${sgn(D.init)}">
         <span>${t('sk_init')}</span><b>${initiative ?? sgn(D.init)}${initiative != null ? ` <small>(${sgn(D.init)})</small>` : ''}</b>
       </button>
     </div>
     <div class="play-resources">
-      ${trk(t('sk_vit'), 'hp', D.hp, u.hp)}
+      ${trk(t('sk_hp'), 'hp', D.hp, u.hp)}
       ${D.mana > 0 ? trk('Mana', 'mana', D.mana, u.mana) : ''}
       ${D.st ? trk(L2('Breath', 'Souffle'), 'st', D.st, u.st) : ''}
     </div>
   </div>`;
 }
 function pfSheet(c) {
-  const S = c.st || {},
-    hd = lang === 'fr' ? T.fr.dmH : T.en.dm,
+  const hd = lang === 'fr' ? T.fr.dmH : T.en.dm,
     Q = handSel[c.id + '_pf'] || (handSel[c.id + '_pf'] = { sf: -1, adv: 0 });
-  const mx = `<table class="pfmx"><thead><tr><td></td>${DOM.map((d, i) => `<th scope="col">${hd[i]} <small>${sgn(S[d] || 0)}</small></th>`).join('')}</tr></thead><tbody>${INT.map(
+  const mx = `<table class="pfmx"><thead><tr><td></td>${DOM.map((d, i) => `<th scope="col">${hd[i]}</th>`).join('')}</tr></thead><tbody>${INT.map(
     (i, ii) =>
-      `<tr><th scope="row">${T[lang].it[ii]} <small>${sgn(S[i] || 0)}</small></th>${DOM.map(d => {
+      `<tr><th scope="row">${T[lang].it[ii]}</th>${DOM.map(d => {
         const k = i + '_' + d,
           score = sgn(c.cells[k] || 0);
         return `<td><button type="button" data-pfr="${k}" aria-label="${esc(cellName(k))} ${score}"><b>${score}</b><small>${esc(T[lang].hint[k])}</small></button></td>`;
@@ -12389,7 +12256,7 @@ function renderHand() {
   const cards = [];
   const shd = SHD[c.shield] || SHD.none;
   cards.push(
-    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
+    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} · ${L2('takes off', 'retire')} <b>${D.red}</b> ${L2('per damage die', 'par dé de dégâts')}${D.armOk ? '' : ' ⚠'}<br>${L2('Evasion', 'Esquive')} <b>${D.eva}</b> (10 + ${L2('Dexterity', 'Dextérité')} + ${L2('Wisdom', 'Sagesse')})<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Step in: take the blow aimed at an adjacent ally, with your own armor (free reaction)', 'S’interposer : prendre le coup visé sur un allié adjacent, avec ta propre armure (réaction gratuite)')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
   );
   const WL = [];
   (c.weapons || []).forEach((w, i) => {
@@ -12397,7 +12264,7 @@ function renderHand() {
       cellK = weaponCell(c, i),
       ab = c.cells[cellK] || 0,
       mod = ab, // damage = Mastery dice + the attack cell (WEB-R-001)
-      nd = Math.max(1, tier),
+      nd = D.mai,
       dd = SZ[w.s] || 6;
     const srcs = infSrcs(c),
       picks = infPicks(c, i, dd),
@@ -12430,7 +12297,8 @@ function renderHand() {
   cards.unshift(
     `<div class="hc k-atk"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Weapons', 'Armes')}</div>${WL.join('') || `<p class="small">${L2('No weapons equipped.', 'Aucune arme équipée.')}</p>`}</div>`,
   );
-  const sMod = c.cells.P_men || 0;
+  // rules v2: the spellcasting path, Mastery dice, DC = 8 + cell + tier
+  const sMod = c.cells[c.voieS] || 0;
   for (const k of Object.keys(SCH)) {
     const tier = c.sch[k] || 0;
     if (!tier) continue;
@@ -12438,7 +12306,7 @@ function renderHand() {
       list = fxFor(k),
       st = handSel[c.id + k] || (handSel[c.id + k] = new Set()),
       cost = [...st].reduce((s, i) => s + list[i][0], 0);
-    cards.push(`<div class="hc k-spl"><div class="ht">${L2('Magic', 'Magie')} · Tier ${tier}</div><div class="hn">${esc(tr(SCH[k]))}</div><div class="hb">${L2('Attack', 'Attaque')} <b>${sgn(ab)}</b> · ${L2('Save DC', 'DD')} <b>${8 + ab + tier}</b> · ${L2('Damage', 'Dégâts')} <b>${tier}d${SDIE[k] || 8}${sgn(ab)}</b></div>
+    cards.push(`<div class="hc k-spl"><div class="ht">${L2('Magic', 'Magie')} · ${L2('rank', 'rang')} ${tier}</div><div class="hn">${esc(tr(SCH[k]))}</div><div class="hb">${L2('Attack', 'Attaque')} <b>${sgn(ab)}</b> · ${L2('Save DC', 'DD')} <b>${8 + ab + D.P}</b> · ${L2('Damage', 'Dégâts')} <b>${D.mai}d${SDIE[k] || 8}${sgn(ab)}</b></div>
   <div class="fx">${list
     .map((f, i) => {
       // effects above the tier are not playable yet: they stay out of the card
@@ -12455,7 +12323,7 @@ function renderHand() {
     const st = handSel[c.id + '_m'] || (handSel[c.id + '_m'] = new Set()),
       cost = [...st].reduce((s, i) => s + MAN[i][0], 0);
     const mt = Math.max(famT, 1);
-    cards.push(`<div class="hc k-man"><div class="ht">${L2('Combat', 'Combat')} · Tier ${famT}</div><div class="hn">${L2('Maneuvers', 'Manœuvres')}</div><div class="fx">${MAN.map(
+    cards.push(`<div class="hc k-man"><div class="ht">${L2('Combat', 'Combat')} · ${L2('rank', 'rang')} ${famT}</div><div class="hn">${L2('Maneuvers', 'Manœuvres')}</div><div class="fx">${MAN.map(
       (f, i) => {
         if (f[0] > mt) return '';
         const on = st.has(i),
@@ -12475,14 +12343,21 @@ function renderHand() {
   }
   // Favourites, Conditions, Dice (42-play-cards.js)
   cards.push(...playCards(c));
-  const disciplines = discs(c).map(([kind, key, tier]) => {
-    const name = kind === 'sch' ? tr(SCH[key]) : kind === 'fam' ? tr(FAM[key].n) : 'Apex';
-    return `<li>${esc(name)} <b>+${mb(tier)}</b></li>`;
-  });
-  if (disciplines.length)
-    cards.push(
-      `<div class="hc k-training"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Masteries', 'Maîtrises')}</div><ul class="play-masteries">${disciplines.join('')}</ul></div>`,
-    );
+  // rules v2: the ranks (schools, weapon families, Apex) and the Mastery, the number of damage dice
+  const disciplines = [
+    `<li>${L2('Mastery', 'Maîtrise')} <b>${D.mai} ${L2(D.mai > 1 ? 'dice' : 'die', D.mai > 1 ? 'dés' : 'dé')}</b></li>`,
+    ...[
+      ...Object.keys(c.sch).map(k => [tr(SCH[k] || [k, k]), c.sch[k]]),
+      ...Object.keys(c.fam).map(k => [tr(FAM[k] ? FAM[k].n : [k, k]), c.fam[k]]),
+      ['Apex', c.apex || 0],
+    ]
+      .filter(d => d[1] > 0)
+      .sort((x, y) => y[1] - x[1])
+      .map(([name, rank]) => `<li>${esc(name)} <b>${L2('rank', 'rang')} ${rank}</b></li>`),
+  ];
+  cards.push(
+    `<div class="hc k-training"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Masteries', 'Maîtrises')}</div><ul class="play-masteries">${disciplines.join('')}</ul></div>`,
+  );
   cards.push(...talCards(c), ...invCards(c));
   cards.push(
     `<div class="hc k-note"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Notes', 'Notes')}</div><textarea class="hnote" data-hnotes="1" rows="7" placeholder="${L2('Same notes as on the character sheet.', 'Mêmes notes que sur la fiche du personnage.')}">${esc(c.notes || '')}</textarea></div>`,
@@ -12717,12 +12592,12 @@ document.getElementById('hand').addEventListener('click', e => {
   if (ds.ha === 'cast' || ds.ha === 'sdmg') {
     const k = ds.k,
       tier = c.sch[k],
-      ab = c.cells.P_men || 0,
+      ab = c.cells[c.voieS] || 0,
       list = fxFor(k),
       st = handSel[c.id + k],
       nm = tr(SCH[k]);
     if (ds.ha === 'sdmg') {
-      hRoll(hDmg(nm, tier, SDIE[k] || 8, ab));
+      hRoll(hDmg(nm, D.mai, SDIE[k] || 8, ab));
       return;
     }
     const cost = [...st].reduce((s, i) => s + list[i][0], 0);
@@ -12788,8 +12663,8 @@ function renderTok() {
   if (!k.hpMax && !ch) {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
-    h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
-  <div class="trk"><div><b>${t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
+    h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
+  <div class="trk"><div><b>${ch ? t('sk_hp') : t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
     if (ch) {
       const D = derived(ch),
         cl = condLine(ch);
@@ -12802,17 +12677,16 @@ function renderTok() {
           h += `<div class="trk"><div><b>${lab}</b></div><div class="ctl"><button type="button" data-tkres="${key}" data-d="-1" aria-label="${lab} −">−</button><span class="num">${mx - (ch.used[key] || 0)} / ${mx}</span><button type="button" data-tkres="${key}" data-d="1" aria-label="${lab} +">+</button></div></div>`;
       h += ch.weapons
         .map((w, i) => {
-          const tier = ch.fam[w.f] || 0,
-            mod = ch.cells[weaponCell(ch, i)] || 0;
-          return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${Math.max(1, tier)}d${SZ[w.s]}${sgn(mod)}</p>`;
+          const mod = ch.cells[weaponCell(ch, i)] || 0;
+          return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${D.mai}d${SZ[w.s]}${sgn(mod)}</p>`;
         })
         .join('');
       h += Object.keys(SCH)
         .filter(x => ch.sch[x])
         .map(x => {
           const tier = ch.sch[x],
-            ab = ch.cells.P_men;
-          return `<p class="tline"><b>${esc(tr(SCH[x]))}</b> · Tier ${tier} · ${t('sk_attack')} ${sgn(ab)} · ${tier}d${SDIE[x] || 8}${sgn(ab)} · ${t('sk_dc')} ${8 + ab + tier}</p>`;
+            ab = ch.cells[ch.voieS] || 0;
+          return `<p class="tline"><b>${esc(tr(SCH[x]))}</b> · ${L2('rank', 'rang')} ${tier} · ${t('sk_attack')} ${sgn(ab)} · ${D.mai}d${SDIE[x] || 8}${sgn(ab)} · ${t('sk_dc')} ${8 + ab + D.P}</p>`;
         })
         .join('');
     }
@@ -15848,7 +15722,7 @@ function railSetMini(on) {
 const RD_DICE = [4, 6, 8, 10, 12];
 const RD_SCHOOLS = [
   ['afflux', 'Surge', 'Afflux'],
-  ['creuset', 'Alchemy', 'Alchimie'],
+  ['creuset', 'Crucible', 'Creuset'],
   ['egide', 'Aegis', 'Égide'],
   ['eidolon', 'Eidolon', 'Eidolon'],
   ['horizon', 'Horizon', 'Horizon'],
@@ -19750,7 +19624,7 @@ function sceneCallDone() {
 }
 // ---- 57f-party.js
 // ---- Scene view: « The party » (GM only, brainstorm of 5 December, Combat preset priority 2).
-// One line per hero at the table: boxes left, thresholds, Evasion, Stamina, Mana and conditions, read from the
+// One line per hero at the table: hit points left, Evasion, armor per die, Breath, Mana and conditions, read from the
 // GM's copy of each sheet (players send their sheet to the host). Seeing, not managing: a click selects the hero's
 // token on the map, nothing here changes a sheet. Heroes = characters claimed by connected players, plus the
 // characters that have a token on the open map. Players and spectators never get this panel.
@@ -19798,7 +19672,7 @@ function renderParty() {
         tok = tokens.find(k => k.t === 'pj' && k.cid === c.id),
         pct = s.d.hp ? Math.round((100 * s.hp) / s.d.hp) : 0,
         cur = turn && turn.cid === c.id;
-      return `<li${cur ? ' class="cur"' : ''}><button type="button" class="mo pa" data-pa="${esc(c.id)}"${tok ? '' : ' aria-disabled="true"'}${tok && selTok === tok.id ? ' aria-pressed="true"' : ''} title="${tok ? L2('Select this hero’s token', 'Sélectionner le pion de ce héros') : L2('No token on this map', 'Pas de pion sur cette carte')}"><span class="pa-top"><span class="mo-nm">${esc(c.name || '?')}</span><span class="small">${L2('Lvl', 'Niv.')} ${s.d.L}</span><span class="mo-hp" title="${L2('Boxes', 'Cases')} ${s.hp}/${s.d.hp}"><i style="width:${pct}%"></i></span><span class="pa-hp">${s.hp}/${s.d.hp}${s.hp === 0 ? ' · ' + L2('down', 'à terre') : ''}</span></span><span class="pa-line"><span class="pa-r">${L2('Evasion', 'Esquive')} <b>${s.d.eva}</b></span><span class="pa-r">${L2('Thresholds', 'Seuils')} <b>${s.d.minor}</b>/<b>${s.d.major}</b></span>${res(L2('Stamina', 'Souffle'), s.st, s.d.st)}${res('Mana', s.mana, s.d.mana)}</span>${s.cond ? `<span class="pa-cond">${esc(s.cond)}</span>` : ''}</button></li>`;
+      return `<li${cur ? ' class="cur"' : ''}><button type="button" class="mo pa" data-pa="${esc(c.id)}"${tok ? '' : ' aria-disabled="true"'}${tok && selTok === tok.id ? ' aria-pressed="true"' : ''} title="${tok ? L2('Select this hero’s token', 'Sélectionner le pion de ce héros') : L2('No token on this map', 'Pas de pion sur cette carte')}"><span class="pa-top"><span class="mo-nm">${esc(c.name || '?')}</span><span class="small">${L2('Lvl', 'Niv.')} ${s.d.L}</span><span class="mo-hp" title="${L2('HP', 'PV')} ${s.hp}/${s.d.hp}"><i style="width:${pct}%"></i></span><span class="pa-hp">${s.hp}/${s.d.hp}${s.hp === 0 ? ' · ' + L2('down', 'à terre') : ''}</span></span><span class="pa-line"><span class="pa-r">${L2('Evasion', 'Esquive')} <b>${s.d.eva}</b></span><span class="pa-r">${L2('Armor', 'Armure')} <b>${s.d.red}</b>/${L2('die', 'dé')}</span>${res(L2('Stamina', 'Souffle'), s.st, s.d.st)}${res('Mana', s.mana, s.d.mana)}</span>${s.cond ? `<span class="pa-cond">${esc(s.cond)}</span>` : ''}</button></li>`;
     })
     .join('');
 }
@@ -24428,7 +24302,8 @@ function cleanCharPatch(c) {
   if (c.cond != null || c.exh != null) Object.assign(o, condClean(c));
   return o;
 }
-// The GM owns earned XP. Accept only a legal allocation of that XP on the claimed sheet.
+// The GM owns the level (kept as XP). Rules v2 (10 December 2026): no XP to spend, so a player may set their own
+// build (cells, ranks, Mastery, Toughness, paths, talents, training) within the sheet's bounds; never the level.
 function cleanProgression(incoming, current) {
   const patch = {},
     level = lvl(current),
@@ -24441,26 +24316,37 @@ function cleanProgression(incoming, current) {
       for (const k of keys) {
         const old = (current[field] || {})[k] || 0,
           v = source[k] ?? 0;
-        if (!integer(v, low, Math.max(old, limit(k)))) return false;
+        if (!integer(v, Math.min(low, old), Math.max(old, limit(k)))) return false;
         if (field !== 'tal' || v) result[k] = v;
       }
       patch[field] = result;
       return true;
     },
-    tierLimit = GATE.reduce((best, gate, i) => (gate <= level ? i : best), 0),
     talentLimit = k => Math.min(TAL[k].c.length, level >= 11 ? 3 : level >= 5 ? 2 : 1);
   if (
-    !readMap('st', [...INT, ...DOM], -1, () => stCap(current)) ||
-    !readMap('sch', Object.keys(SCH), 0, () => tierLimit) ||
-    !readMap('fam', Object.keys(FAM), 0, () => tierLimit) ||
+    !readMap('cells', CELLS, -1, () => 10) ||
+    !readMap('sch', Object.keys(SCH), 0, () => 5) ||
+    !readMap('fam', Object.keys(FAM), 0, () => 5) ||
     !readMap('tal', Object.keys(TAL), 0, talentLimit)
   )
     return null;
   if (incoming.apex != null) {
-    if (!integer(incoming.apex, 0, Math.max(current.apex || 0, tierLimit))) return null;
+    if (!integer(incoming.apex, 0, 5)) return null;
     patch.apex = incoming.apex;
   }
-  // hit dice no longer exist (Fred, 9 December): an incoming dv is ignored
+  if (incoming.mai != null) {
+    if (!integer(incoming.mai, 1, 10)) return null;
+    patch.mai = incoming.mai;
+  }
+  if (incoming.rob != null) {
+    if (!ROB.includes(incoming.rob)) return null;
+    patch.rob = incoming.rob;
+  }
+  for (const k of ['voieS', 'voieM'])
+    if (incoming[k] != null) {
+      if (!CELLS.includes(incoming[k])) return null;
+      patch[k] = incoming[k];
+    }
   if (incoming.prof != null) {
     const p = incoming.prof;
     if (!integer(p.arm, 0, 3) || ![0, 1, false, true].includes(p.shd)) return null;
@@ -24476,9 +24362,6 @@ function cleanProgression(incoming, current) {
   // Keep existing GM-approved exceptions, but never buy a talent without its prerequisites.
   for (const k of Object.keys(TAL))
     if ((candidate.tal[k] || 0) > ((current.tal || {})[k] || 0) && !talReq(TAL[k], candidate)) return null;
-  const cost = spent(candidate);
-  // Older over-budget sheets may be corrected without forcing an immediate full reset.
-  if (!Number.isFinite(cost) || cost > Math.max(+current.xp || 0, spent(current))) return null;
   if (incoming.stances != null && Array.isArray(incoming.stances))
     patch.stances = [...new Set(incoming.stances.filter(n => Number.isInteger(n) && STANCES[n]))].slice(
       0,
@@ -24645,12 +24528,11 @@ function mpHostMsg(m, conn) {
         return reply(
           null,
           L2(
-            'Imported character exceeds the available XP or prerequisites.',
-            'Le personnage importé dépasse les XP disponibles ou ne respecte pas les prérequis.',
+            'Imported character is out of bounds or misses prerequisites.',
+            'Le personnage importé sort des bornes ou ne respecte pas les prérequis.',
           ),
         );
       Object.assign(c, cleanCharPatch(source), progression);
-      syncCells(c);
     }
     rememberCampaignFolder(c.camp);
     CH.list.push(c);
@@ -24793,7 +24675,6 @@ function mpHostMsg(m, conn) {
       // a sheet sent before the last deal of the host (shop, loot) must not bring back the old purse and items
       if (patch.inv && current.inv && patch.inv.tx < (+current.inv.tx || 0)) delete patch.inv;
       const next = Object.assign({}, current, patch, progression || {});
-      syncCells(next);
       CH.list[i] = next;
       if (C && C.id === m.c.id) C = next;
       // Recompute placed character tokens after changing their stats.
@@ -24801,7 +24682,6 @@ function mpHostMsg(m, conn) {
       for (const k of tokens) {
         if (k.cid !== next.id) continue;
         k.esq = d.eva;
-        k.maj = d.major;
         k.init = d.init;
         k.hpMax = d.hp;
         k.hp = Math.max(0, d.hp - (next.used.hp || 0));

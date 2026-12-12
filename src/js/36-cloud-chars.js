@@ -47,7 +47,9 @@ function ccFromRow(row, local) {
   if (c.camp == null) c.camp = '';
   if (!c.used) c.used = { hp: 0, mana: 0, st: 0 };
   delete c.demo;
-  syncCells(c);
+  // a row written by an older site (thresholds, XP) becomes a v2 sheet like a local one (35-character.js)
+  if (d.rv !== RV) c.rv = 0;
+  charFix(c);
   c.cloud = {
     id: row.id,
     rev: row.rev || 0,

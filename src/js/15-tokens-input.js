@@ -479,7 +479,6 @@ function placeAlly(ch, c) {
     n: abbr(ch.name || '?'),
     nm: ch.name || '?',
     esq: D.eva,
-    maj: D.major,
     hp: D.hp - (ch.used ? ch.used.hp || 0 : 0),
     hpMax: D.hp,
     init: D.init,
