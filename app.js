@@ -8,22 +8,15 @@ import { mapSet, N, H, F, scene, bio, rot, tokens, MARKS, OBJS, TPLS, ENV, INI, 
 import { MG_OBJ, MG_ENV, MG_SIZE, mgNorm, MG_WORDS, MG_DIR_RE, mgDir, MG_LANDSCAPES, MG_NUM, MG_SYN, MG_NEAR, MG_SIDES, MG_FLOORS, MG_PLN, MG_SIDE_N, MG_DIRS, MG_STOP, MG_ZONES, mgInRect, MG_FIX_DEL, MG_FIX_LESS } from './src/js/modules/mapgen-words.js';
 import { rnd, mulberry, seedOf } from './src/js/modules/random.js';
 import { lsGet, lsSet, TABLE_DISPLAY, LS_SCHEMA } from './src/js/modules/storage.js';
+import { foldSave, MP, INIP, FOLD } from './src/js/modules/table-state.js';
 import { uiSet, tool, placing, selTok, selMark, meas, drag, painting, hover, lastPainted, TPLA, tplSel, HOLD, INK, inkLive, FOGPV, FOGC, TPLK, TPLC } from './src/js/modules/ui-state.js';
 import { TAL, TALG, STANCES, SFC, PATR } from './src/js/30-talents-data.js';
 const RULES_META = Object.freeze({"base":"0769d7d","version":"0.1.5"});
 const SDIE = Object.freeze({"afflux":8,"creuset":8,"egide":8,"eidolon":8,"harmonie":8,"horizon":8,"mirage":8});
 const HERO = Object.freeze({"armorHeavyPerDie":2,"armorLightPerDie":0,"armorMediumPerDie":1,"boxesBase":2,"boxesLevelDiv":3,"evasionBase":10,"freeExpertise":2,"hpPerTier":2,"hpPerToughness":10,"majorBase":6,"mediumDexCap":2,"shieldPerDie":1,"untrainedEvasion":2});
 const CUR = Object.freeze({"coins":[{"en":["copper","cp"],"fr":["cuivre","pc"],"id":"cu"},{"en":["silver","sp"],"fr":["argent","pa"],"id":"ag"},{"en":["gold","gp"],"fr":["or","po"],"id":"or"},{"en":["luparium","L"],"fr":["luparium","L"],"id":"lu"}],"rate":100});
-// ---- shared state of the table. Browser storage (lsGet, lsSet, TABLE_DISPLAY) is the module src/js/modules/storage.js
-var FOLD = {},
-  INIP = {},
-  MP = { role: TABLE_DISPLAY ? 'player' : null, me: null, conns: [], code: '', n: 0 };
-try {
-  FOLD = lsGet('luparis-fold', null) || {};
-} catch (e) {}
-function foldSave() {
-  lsSet('luparis-fold', FOLD);
-}
+// ---- runs before the block of app.js. Nothing is left here: the shared state lives in the ES modules of
+// src/js/modules/ (storage, language, map, interface, table), imported at the top of app.js (WEB-014).
 {
 // ---- 05-state.js
 const cv = document.getElementById('cv');
