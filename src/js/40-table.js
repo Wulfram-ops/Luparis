@@ -332,7 +332,7 @@ $('pl_ally').addEventListener('change', e => {
   if (!v) return setTool('move');
   $('pl_foe').value = '';
   const ch = CH.list.find(c => c.id === v);
-  placing = { ally: v, n: ch ? ch.name || '?' : '?' };
+  uiSet({ placing: { ally: v, n: ch ? ch.name || '?' : '?' } });
   setTool('place');
 });
 $('pl_foe').addEventListener('change', e => {
@@ -342,7 +342,7 @@ $('pl_foe').addEventListener('change', e => {
   $('pl_ally').value = '';
   const m = MON.find(x => x.id === v);
   if (!m) return;
-  placing = m;
+  uiSet({ placing: m });
   setTool('place');
 });
 // the turn order is the GM's (Fred, 9 December): a player or a spectator sees the order, never the values nor the buttons
@@ -1294,7 +1294,7 @@ document.getElementById('hand').addEventListener('change', e => {
   if (e.target.id === 'h_ch') {
     handId = e.target.value || null;
     lsSet('luparis-hand', handId);
-    selTok = null;
+    uiSet({ selTok: null });
     if (typeof renderTok === 'function') renderTok();
     renderHand();
   }
@@ -1652,12 +1652,12 @@ $('tk_panel').addEventListener('click', e => {
   } else if (b.dataset.tkact === 'del') {
     snap();
     mapSet({ tokens: tokens.filter(x => x.id !== k.id) });
-    selTok = null;
+    uiSet({ selTok: null });
     save();
     draw();
     renderTok();
   } else if (b.dataset.tkact === 'close') {
-    selTok = null;
+    uiSet({ selTok: null });
     renderTok();
   } else if (b.dataset.tkact === 'sheet') {
     const m = k.mid && MON.find(x => x.id === k.mid);
@@ -1744,9 +1744,9 @@ $('pl_res').addEventListener('click', e => {
   if (b.dataset.pa) {
     const ch = CH.list.find(c => c.id === b.dataset.pa);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
   } else {
-    placing = MON.find(m => m.id === b.dataset.pm);
+    uiSet({ placing: MON.find(m => m.id === b.dataset.pm) });
   }
   if (!placing) return;
   $('pl_q').value = '';

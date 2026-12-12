@@ -1983,7 +1983,7 @@ document.getElementById('mk_list').addEventListener('input', e => {
 });
 document.getElementById('mk_list').addEventListener('focusin', e => {
   if (e.target.dataset.id) {
-    selMark = e.target.dataset.id;
+    uiSet({ selMark: e.target.dataset.id });
     draw();
   }
 });

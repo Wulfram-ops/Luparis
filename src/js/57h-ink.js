@@ -101,7 +101,7 @@ function drawInkLive() {
 // pointer: start, extend and finish a stroke
 function inkDown(mx, my) {
   if (MP.role === 'player' && (MP.prole === 'spec' || !MP.me)) return false;
-  inkLive = { p: [inkPt(mx, my)] };
+  uiSet({ inkLive: { p: [inkPt(mx, my)] } });
   return true;
 }
 function inkMove(mx, my) {
@@ -114,7 +114,7 @@ function inkMove(mx, my) {
 function inkUp() {
   if (!inkLive) return false;
   const p = inkPts(inkLive.p);
-  inkLive = null;
+  uiSet({ inkLive: null });
   if (p) {
     if (MP.role === 'player') mpSend({ type: 'ink', p });
     else if (inkKeep('', p)) inkBroadcast();
@@ -125,10 +125,10 @@ function inkUp() {
 function inkClear() {
   if (MP.role === 'player') {
     if (MP.prole === 'spec') return;
-    INK = INK.filter(s => s.by !== MP.me);
+    uiSet({ INK: INK.filter(s => s.by !== MP.me) });
     mpSend({ type: 'inkdel' });
   } else {
-    INK = INK.filter(s => s.m !== inkKey());
+    uiSet({ INK: INK.filter(s => s.m !== inkKey()) });
     inkBroadcast();
   }
   draw();
@@ -136,7 +136,7 @@ function inkClear() {
 // host: a player's stroke, or their « Erase »
 function inkHost(m, conn) {
   if (!conn.me || conn.prole === 'spec') return;
-  if (m.type === 'inkdel') INK = INK.filter(s => !(s.by === conn.me && s.m === inkKey()));
+  if (m.type === 'inkdel') uiSet({ INK: INK.filter(s => !(s.by === conn.me && s.m === inkKey())) });
   else {
     const p = inkPts(m.p);
     if (!p || !inkKeep(conn.me, p)) return inkBroadcast();
@@ -146,10 +146,12 @@ function inkHost(m, conn) {
 }
 // player: the host's list
 function inkRecv(list) {
-  INK = (Array.isArray(list) ? list : [])
-    .slice(0, INK_MAX)
-    .map(s => s && { id: String(s.id || ''), by: String(s.by || ''), p: inkPts(s.p) })
-    .filter(s => s && s.p);
+  uiSet({
+    INK: (Array.isArray(list) ? list : [])
+      .slice(0, INK_MAX)
+      .map(s => s && { id: String(s.id || ''), by: String(s.by || ''), p: inkPts(s.p) })
+      .filter(s => s && s.p),
+  });
   draw();
 }
 document.getElementById('ink_clear').addEventListener('click', inkClear);
