@@ -473,8 +473,7 @@ function mgPinCommit(p) {
   if (saveT) saveNow();
   const id = 'm' + Date.now().toString(36),
     n = (pin.l || p.pin.n || L2('Battle map', 'Carte de bataille')).slice(0, 80);
-  CTX = 'mem:' + id;
-  CTXN = n;
+  mapSet({ CTX: 'mem:' + id, CTXN: n });
   if (!mgCommit(p.candidate)) return false;
   hist.pop(); // Undo would bring the previous map back inside this new one
   if (typeof drawNow === 'function') drawNow();
@@ -555,7 +554,7 @@ const mgPut = (x, y, k, r = 0, o = false) => {
 };
 // clear a rectangle (and a ring around it) so a building can stand there
 function mgClear([x0, y0, x1, y1], floor) {
-  OBJS = OBJS.filter(o => o.x < x0 - 1 || o.x > x1 + 1 || o.y < y0 - 1 || o.y > y1 + 1);
+  mapSet({ OBJS: OBJS.filter(o => o.x < x0 - 1 || o.x > x1 + 1 || o.y < y0 - 1 || o.y > y1 + 1) });
   for (let x = x0 - 1; x <= x1 + 1; x++)
     for (let y = y0 - 1; y <= y1 + 1; y++) {
       if (!ok(x, y)) continue;
@@ -800,7 +799,7 @@ function mgTerrain(t) {
         }
   if (typeof t.veg === 'number') {
     const p = Math.max(0, Math.min(1, t.veg));
-    OBJS = OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k));
+    mapSet({ OBJS: OBJS.filter(o => !['tree', 'bush', 'pine'].includes(o.k)) });
     // trees grow in groves (3 to 7 trees around a seed), not one by one all over the map
     const groves = Math.round((p * N * N) / 45);
     for (let i = 0; i < groves; i++) {
@@ -1004,7 +1003,7 @@ function mgCarve(path, road, rects = [], width = 1) {
     MG.access.add(key);
     delete ENV[key];
   }
-  OBJS = OBJS.filter(o => o.k === 'door' || !cells.has(o.x + ',' + o.y));
+  mapSet({ OBJS: OBJS.filter(o => o.k === 'door' || !cells.has(o.x + ',' + o.y)) });
 }
 function mgAccess(places, road, links = []) {
   const rects = places.map(p => p.rect),
@@ -1149,9 +1148,11 @@ function mgRuin(p) {
         F[x][y] = 13;
       } else if (H[x][y] >= 0 && (F[x][y] === 2 || F[x][y] === 3) && RNG() < p * 0.35) F[x][y] = RNG() < 0.6 ? 6 : 11;
     }
-  OBJS = OBJS.filter(
-    o => !(['bench', 'chair', 'table', 'shelf', 'bed', 'counter', 'stall'].includes(o.k) && RNG() < p * 0.6),
-  );
+  mapSet({
+    OBJS: OBJS.filter(
+      o => !(['bench', 'chair', 'table', 'shelf', 'bed', 'counter', 'stall'].includes(o.k) && RNG() < p * 0.6),
+    ),
+  });
   for (const o of OBJS) if (['door', 'sarco', 'chest'].includes(o.k) && RNG() < p) o.o = true;
 }
 // a door only stands in a doorway: wall on both sides along one axis, open on the other
@@ -1164,7 +1165,7 @@ function mgDoorway(x, y) {
   return -1;
 }
 function mgFixDoors() {
-  OBJS = OBJS.filter(o => o.k !== 'door' || mgDoorway(o.x, o.y) >= 0);
+  mapSet({ OBJS: OBJS.filter(o => o.k !== 'door' || mgDoorway(o.x, o.y) >= 0) });
   for (const o of OBJS.filter(o => o.k === 'door')) {
     const ax = mgDoorway(o.x, o.y);
     for (const s of [-1, 1]) {
@@ -1296,20 +1297,22 @@ function mgSnapshot() {
 }
 function mgRestore(s) {
   const d = JSON.parse(s);
-  N = d.N;
-  H = d.H;
-  F = d.F;
-  tokens = d.tokens;
-  MARKS = d.marks;
-  ENV = d.env;
-  OBJS = d.objs;
-  TPLS = d.tpls;
-  bio = d.bio;
-  scene = d.scene;
-  INI = d.ini;
-  MIMG = mimgValid(d.img);
-  if (d.fog !== undefined) FOG = d.fog;
-  rot = d.rot;
+  mapSet({
+    N: d.N,
+    H: d.H,
+    F: d.F,
+    tokens: d.tokens,
+    MARKS: d.marks,
+    ENV: d.env,
+    OBJS: d.objs,
+    TPLS: d.tpls,
+    bio: d.bio,
+    scene: d.scene,
+    INI: d.ini,
+    MIMG: mimgValid(d.img),
+  });
+  if (d.fog !== undefined) mapSet({ FOG: d.fog });
+  mapSet({ rot: d.rot });
 }
 function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) {
   if (MP.role === 'player') return false;
@@ -1329,28 +1332,30 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
       need,
       ...r.add.map(a => Math.max(a.w || 0, a.h || 0) + 2),
     );
-    N = SIZES.find(s => s >= n) || 64;
+    mapSet({ N: SIZES.find(s => s >= n) || 64 });
     MG.span = (nb >= 3 ? 0.42 : nb === 2 ? 0.65 : 1) * N;
     const allies = JSON.parse(before).tokens.filter(k => k.cid);
-    H = blank(N);
-    F = blank(N);
-    tokens = [];
-    INI = { o: [], cur: 0, round: 0 };
-    MARKS = [];
-    OBJS = [];
-    TPLS = [];
-    ENV = {};
+    mapSet({
+      H: blank(N),
+      F: blank(N),
+      tokens: [],
+      INI: { o: [], cur: 0, round: 0 },
+      MARKS: [],
+      OBJS: [],
+      TPLS: [],
+      ENV: {},
+    });
     NZ = null;
     RNG = mulberry(seed >>> 0);
     MG.taken = [];
-    if (r.bio) bio = r.bio;
+    if (r.bio) mapSet({ bio: r.bio });
     // a scene made for another setting (a desert oasis in the snow…) is dropped
     if (r.bio && r.scene && typeof SCN[r.scene].bio === 'string' && SCN[r.scene].bio !== r.bio) r.scene = null;
     // a crowded scene (camp, village, ruins…) under one of our own places makes a mess: keep only a landscape scene
     if (r.scene && r.add.some(a => MG_PLACES[a.k]) && !MG_LANDSCAPES.includes(r.scene)) r.scene = null;
     // a named scene draws the whole map; with buildings only, a free landscape of the setting is the base
     const sc = r.scene || (r.add.length ? 'free' : null) || (scenesFor(bio)[0] !== 'free' ? scenesFor(bio)[0] : 'free');
-    scene = sc;
+    mapSet({ scene: sc });
     if (sc === 'free') {
       // underground with rooms: everything is rock, the rooms and their corridors are dug into it
       if (bio === 'donjon' && r.add.length)
@@ -1358,7 +1363,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
       else genFree();
     } else SCN[sc].run();
     if (r.scene && SCN[r.scene].bio && !r.bio)
-      bio = typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio;
+      mapSet({ bio: typeof SCN[r.scene].bio === 'function' ? SCN[r.scene].bio() : SCN[r.scene].bio });
     const T = { ...r.terrain };
     if (T.road && r.add.some(a => MG_PLACES[a.k])) T.road = 'carve';
     mgTerrain(T);
@@ -1382,7 +1387,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
         MARKS.push({ ...p, l: a.label, id: tid() });
       }
     }
-    OBJS = OBJS.filter(o => ok(o.x, o.y) && H[o.x][o.y] >= 0);
+    mapSet({ OBJS: OBJS.filter(o => ok(o.x, o.y) && H[o.x][o.y] >= 0) });
     if (r.ruin > 0) mgRuin(r.ruin);
     mgAccess(places, T.road === 'carve', r.links);
     mgFixDoors();
@@ -1454,7 +1459,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
     // WEB-024 B: what the GM excluded goes, whatever the scene or the buildings put there
     if (r.no) {
       const no = new Set(r.no);
-      OBJS = OBJS.filter(o => !no.has(o.k));
+      mapSet({ OBJS: OBJS.filter(o => !no.has(o.k)) });
       for (const c of Object.keys(ENV)) if (no.has(ENV[c].k)) delete ENV[c];
     }
     mgFixDoors();
@@ -1760,7 +1765,7 @@ function mgFix(text, seed = (Math.random() * 4294967296) >>> 0) {
         }
         let n = 0;
         const gone = OBJS.filter(o => kinds.has(o.k) && !o.lk && mgInRect(zone, o.x, o.y) && (!less || RNG() < 0.5));
-        OBJS = OBJS.filter(o => !gone.includes(o));
+        mapSet({ OBJS: OBJS.filter(o => !gone.includes(o)) });
         n += gone.length;
         for (const key of Object.keys(ENV)) {
           const [x, y] = key.split(',').map(Number);

@@ -410,7 +410,7 @@ $('in_next').onclick = () => {
 };
 function iniReset() {
   sweepUsed.clear();
-  INI = { o: [], cur: 0, round: 0 };
+  mapSet({ INI: { o: [], cur: 0, round: 0 } });
   $('in_xp').hidden = true;
   save();
   draw();
@@ -1651,7 +1651,7 @@ $('tk_panel').addEventListener('click', e => {
     }
   } else if (b.dataset.tkact === 'del') {
     snap();
-    tokens = tokens.filter(x => x.id !== k.id);
+    mapSet({ tokens: tokens.filter(x => x.id !== k.id) });
     selTok = null;
     save();
     draw();

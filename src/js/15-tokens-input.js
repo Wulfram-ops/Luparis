@@ -968,7 +968,7 @@ function legend() {
 bz.addEventListener('click', e => {
   const b = e.target.closest('button[data-b]');
   if (!b) return;
-  bio = b.dataset.b;
+  mapSet({ bio: b.dataset.b });
   for (const x of bz.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
   legend();
   if (typeof fillScenes === 'function') fillScenes();
@@ -976,7 +976,7 @@ bz.addEventListener('click', e => {
   draw();
 });
 document.getElementById('rot').onclick = () => {
-  rot = (rot + 1) % 4;
+  mapSet({ rot: (rot + 1) % 4 });
   save();
   draw();
 };
@@ -1008,21 +1008,18 @@ document.getElementById('undo').onclick = () => {
   undoApply(JSON.parse(s));
 };
 function undoApply(d) {
-  H = d.H;
-  F = d.F || blank(N);
-  tokens = d.tokens;
-  MARKS = d.marks || MARKS;
-  ENV = d.env || {};
-  OBJS = d.objs || [];
-  TPLS = d.tpls || [];
-  if (d.fog !== undefined) FOG = d.fog;
+  mapSet({
+    H: d.H,
+    F: d.F || blank(N),
+    tokens: d.tokens,
+    MARKS: d.marks || MARKS,
+    ENV: d.env || {},
+    OBJS: d.objs || [],
+    TPLS: d.tpls || [],
+  });
+  if (d.fog !== undefined) mapSet({ FOG: d.fog });
   if (d.N) {
-    N = d.N;
-    bio = d.bio;
-    scene = d.scene;
-    INI = d.ini;
-    rot = d.rot;
-    MIMG = mimgValid(d.img);
+    mapSet({ N: d.N, bio: d.bio, scene: d.scene, INI: d.ini, rot: d.rot, MIMG: mimgValid(d.img) });
     CAM.z = 1;
     CAM.px = 0;
     CAM.py = 0;
@@ -1040,7 +1037,7 @@ function setH(c, v) {
   if (!c || H[c.x][c.y] === v) return;
   H[c.x][c.y] = v;
   if (v < 0) F[c.x][c.y] = 0;
-  if (v === -2) tokens = tokens.filter(k => !covers(k, c.x, c.y));
+  if (v === -2) mapSet({ tokens: tokens.filter(k => !covers(k, c.x, c.y)) });
 }
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
@@ -1090,15 +1087,7 @@ window.addEventListener('blur', () => held.clear());
 document.getElementById('clear').onclick = () => {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  MIMG = null;
-  H = blank(N);
-  F = blank(N);
-  tokens = [];
-  MARKS = [];
-  OBJS = [];
-  TPLS = [];
-  ENV = {};
-  FOG = null;
+  mapSet({ MIMG: null, H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {}, FOG: null });
   save();
   draw();
 };

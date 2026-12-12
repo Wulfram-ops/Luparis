@@ -36,7 +36,7 @@ function fogRect(x0, y0, x1, y1, v) {
   if (MP.role === 'player') return;
   if (!fogOn()) {
     if (!v) return;
-    FOG = blank(N);
+    mapSet({ FOG: blank(N) });
   }
   for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++)
     for (let y = Math.max(0, y0); y <= Math.min(N - 1, y1); y++) FOG[x][y] = v;
@@ -49,7 +49,7 @@ function fogPaint(c) {
 function fogAll(v) {
   if (MP.role === 'player') return;
   snap();
-  FOG = v ? Array.from({ length: N }, () => Array(N).fill(1)) : null;
+  mapSet({ FOG: v ? Array.from({ length: N }, () => Array(N).fill(1)) : null });
   save();
   draw();
   fogUi();

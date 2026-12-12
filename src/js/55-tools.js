@@ -923,7 +923,7 @@ document.getElementById('tpl_list').addEventListener('click', e => {
     return;
   }
   snap();
-  if (b.dataset.tpx === 'all') TPLS = [];
+  if (b.dataset.tpx === 'all') mapSet({ TPLS: [] });
   else TPLS.splice(+b.dataset.tpx, 1);
   save();
   draw();

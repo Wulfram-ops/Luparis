@@ -1458,7 +1458,7 @@ function prefPlace(c, k, quiet, pend) {
       }
       delete ENV[x + ',' + y];
     }
-  OBJS = OBJS.filter(o => !(o.x >= x0 - 1 && o.y >= y0 - 1 && o.x <= x0 + W && o.y <= y0 + Hh));
+  mapSet({ OBJS: OBJS.filter(o => !(o.x >= x0 - 1 && o.y >= y0 - 1 && o.x <= x0 + W && o.y <= y0 + Hh)) });
   for (let x = 0; x < P.w; x++)
     for (let y = 0; y < P.h; y++) {
       const [a, b] = tf(x, y),
@@ -1477,10 +1477,13 @@ function prefPlace(c, k, quiet, pend) {
     const [a, b] = tf(o.x, o.y);
     OBJS.push({ x: x0 + a, y: y0 + b, k: o.k, o: o.o });
   }
-  tokens = tokens.filter(t => {
-    const n = tfp(t);
-    for (let i = t.x; i < t.x + n; i++) for (let j = t.y; j < t.y + n; j++) if (ok(i, j) && F[i][j] === 4) return false;
-    return true;
+  mapSet({
+    tokens: tokens.filter(t => {
+      const n = tfp(t);
+      for (let i = t.x; i < t.x + n; i++)
+        for (let j = t.y; j < t.y + n; j++) if (ok(i, j) && F[i][j] === 4) return false;
+      return true;
+    }),
   });
   if (!quiet) {
     save();
@@ -1994,7 +1997,7 @@ document.getElementById('mk_list').addEventListener('click', e => {
   const b = e.target.closest('[data-mkdel]');
   if (!b) return;
   snap();
-  MARKS = MARKS.filter(m => m.id !== b.dataset.mkdel);
+  mapSet({ MARKS: MARKS.filter(m => m.id !== b.dataset.mkdel) });
   save();
   draw();
 });
