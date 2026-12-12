@@ -18753,8 +18753,7 @@ function mimgCanvas() {
   return cv2;
 }
 // host: the picture goes once to each connection, before the state that names it
-const _bmSendRev = mpSendRev;
-mpSendRev = (o, conn) => {
+wrap('mpSendRev', (next, o, conn) => {
   const m = o && o.type === 'state' && o.map && o.map.img;
   if (m && conn && conn.bmap !== m.id) {
     conn.bmap = m.id;
@@ -18763,11 +18762,10 @@ mpSendRev = (o, conn) => {
       else conn.bmap = null;
     });
   }
-  return _bmSendRev(o, conn);
-};
+  return next(o, conn);
+});
 // host: the picture asked for, only if it is the one of the scene the players see
-const _bmHostMsg = mpHostMsg;
-mpHostMsg = (m, conn) => {
+wrap('mpHostMsg', (next, m, conn) => {
   if (m && m.type === 'bmapq') {
     const img = mpScene().img;
     if (!conn || !conn.prole || !img || m.id !== img.id || Date.now() - (conn.bmapq || 0) < 2000) return;
@@ -18776,10 +18774,9 @@ mpHostMsg = (m, conn) => {
     mimgBytes(img.id).then(d => d && mpSend({ type: 'bmap', id: img.id, d }, conn));
     return;
   }
-  return _bmHostMsg(m, conn);
-};
-const _bmClientMsg = mpClientMsg;
-mpClientMsg = m => {
+  return next(m, conn);
+});
+wrap('mpClientMsg', (next, m) => {
   if (m && m.type === 'bmap') {
     if (typeof m.id === 'string' && /^[a-z0-9]{2,20}$/i.test(m.id) && imgOk(m.d)) {
       MIMGD[m.id] = m.d;
@@ -18789,8 +18786,8 @@ mpClientMsg = m => {
     }
     return;
   }
-  return _bmClientMsg(m);
-};
+  return next(m);
+});
 
 // ---- the import dialog (GM, edit mode)
 var BMI = null; // { d, w, h, n } the picture being calibrated
@@ -19775,12 +19772,11 @@ function partySoon() {
       partySoon();
       return r;
     });
-  const _mr = mpRender;
-  mpRender = function () {
-    const r = _mr.apply(this, arguments);
+  wrap('mpRender', function (next, ...args) {
+    const r = next(...args);
     partySoon();
     return r;
-  };
+  });
   wrap('renderTok', (next, ...args) => {
     const r = next(...args);
     partySoon();
@@ -21506,8 +21502,7 @@ stage.addEventListener('drop', e => {
 });
 
 // ---- multiplayer: each object's picture goes once to each connection, like the scene's picture (57b)
-const _prSendRev = mpSendRev;
-mpSendRev = (o, conn) => {
+wrap('mpSendRev', (next, o, conn) => {
   const l = o && o.type === 'state' && o.map && Array.isArray(o.map.props) ? o.map.props : null;
   if (l && conn) {
     conn.props = conn.props || new Set();
@@ -21520,11 +21515,10 @@ mpSendRev = (o, conn) => {
         });
       }
   }
-  return _prSendRev(o, conn);
-};
+  return next(o, conn);
+});
 // asked again: only a picture of an object the players can see on the scene shown
-const _prHostMsg = mpHostMsg;
-mpHostMsg = (m, conn) => {
+wrap('mpHostMsg', (next, m, conn) => {
   if (m && m.type === 'bmapq' && conn && conn.prole) {
     const seen = (mpView(mpScene(), null).props || []).some(p => p.id === m.id);
     if (seen) {
@@ -21534,8 +21528,8 @@ mpHostMsg = (m, conn) => {
       return;
     }
   }
-  return _prHostMsg(m, conn);
-};
+  return next(m, conn);
+});
 // ---- 57m-hud.js
 // ---- Player HUD on the scene (WEB-026, Fred 12 December 2026, brief and mock-up of Ulf): the actions a player
 // uses most, at one click over the battle map, so that the full sheet on a second screen becomes optional.
@@ -24849,7 +24843,11 @@ function snRender() {
  <div class="row sn_row"><button type="button" class="go" id="sn_exp">${L2('Export (.md)', 'Exporter (.md)')}</button><button type="button" id="sn_copy">${L2('Copy', 'Copier')}</button><button type="button" id="sn_end">${L2('End the session', 'Clore la séance')}</button></div><p class="small" id="sn_msg" aria-live="polite"></p>
  ${H.length ? `<details><summary class="small">${L2('Past sessions', 'Séances passées')} (${H.length})</summary><ul class="snh">${H.map((x, i) => `<li><span>${esc(x.t || new Date(x.start).toLocaleDateString(lang))}</span><button type="button" data-snd="${i}">.md</button></li>`).join('')}</ul></details>` : ''}`;
 }
-function snMd(S) {
+// snMd runs through the wrappers other files add with wrap('snMd', …) (modules/hooks.js)
+function snMd(...args) {
+  return hooked('snMd', snMdBase, this, args);
+}
+function snMdBase(S) {
   const d = new Date(S.start),
     xp = [];
   try {
@@ -25089,7 +25087,11 @@ function mpShowScene() {
   mpSend({ type: 'goscene', n: String(MP.sceneN).slice(0, 80), t: Date.now() });
   sceneUI(L2('The players are called to this scene.', 'Les joueurs sont appelés sur cette scène.'));
 }
-function mpState() {
+// mpState runs through the wrappers other files add with wrap('mpState', …) (modules/hooks.js)
+function mpState(...args) {
+  return hooked('mpState', mpStateBase, this, args);
+}
+function mpStateBase() {
   const v = mpView(mpScene(), RL);
   return {
     type: 'state',
@@ -25173,7 +25175,11 @@ function mpSend(o, conn) {
 }
 // state messages carry a per-connection revision: the player tracks it and asks for the full
 // state when a message is missed; the host re-sends it to that player only
-function mpSendRev(o, conn) {
+// mpSendRev runs through the wrappers other files add with wrap('mpSendRev', …) (modules/hooks.js)
+function mpSendRev(...args) {
+  return hooked('mpSendRev', mpSendRevBase, this, args);
+}
+function mpSendRevBase(o, conn) {
   conn.rev = (conn.rev || 0) + 1;
   return mpSend({ ...o, rev: conn.rev }, conn);
 }
@@ -25499,7 +25505,11 @@ function mpNotYours(id) {
 function mpYou(conn, msg) {
   mpSend({ type: 'you', role: conn.prole, me: conn.me || null, msg: msg || '' }, conn);
 }
-function mpHostMsg(m, conn) {
+// mpHostMsg runs through the wrappers other files add with wrap('mpHostMsg', …) (modules/hooks.js)
+function mpHostMsg(...args) {
+  return hooked('mpHostMsg', mpHostMsgBase, this, args);
+}
+function mpHostMsgBase(m, conn) {
   conn = conn || {};
   // a message rebuilt from its pieces goes through the whole chain again: later files wrap mpHostMsg and must see it
   if (m && m.type === 'chunk') {
@@ -25766,7 +25776,11 @@ function mpLastFresh() {
   if (!(Date.now() - (+l.t || 0) < 60000) || !!l.local !== MP.local) return null;
   return l;
 }
-function mpClientMsg(m) {
+// mpClientMsg runs through the wrappers other files add with wrap('mpClientMsg', …) (modules/hooks.js)
+function mpClientMsg(...args) {
+  return hooked('mpClientMsg', mpClientMsgBase, this, args);
+}
+function mpClientMsgBase(m) {
   // same as the host: the rebuilt message goes through every wrapper (the battle map picture 'bmap' is handled by
   // one, and only ever arrives in pieces: without this the players saw the grid of an imported map, never its picture)
   if (m && m.type === 'chunk') {
@@ -25948,7 +25962,11 @@ function mpClientMsg(m) {
   mpRender(tool === 'place' ? undefined : '');
   if (first) setTool('move');
 }
-function mpStop() {
+// mpStop runs through the wrappers other files add with wrap('mpStop', …) (modules/hooks.js)
+function mpStop(...args) {
+  return hooked('mpStop', mpStopBase, this, args);
+}
+function mpStopBase() {
   if (MP.role !== 'host') return;
   clearTimeout(mpT);
   MP_SENT = null;
@@ -26018,7 +26036,11 @@ const MP_NOLIB = () =>
     'Could not load the connection library (check your internet).',
     'Impossible de charger la bibliothèque de connexion (vérifie ta connexion internet).',
   );
-async function mpHost(code) {
+// mpHost runs through the wrappers other files add with wrap('mpHost', …) (modules/hooks.js)
+function mpHost(...args) {
+  return hooked('mpHost', mpHostBase, this, args);
+}
+async function mpHostBase(code) {
   MP.code = code || mpCode();
   MP.role = 'host';
   MP.conns = [];
@@ -26190,7 +26212,11 @@ async function mpJoin(code, opt) {
   MP.peer.on('open', mpConnect);
 }
 const ROLE_N = { player: ['Player', 'Joueur'], spec: ['Spectator', 'Spectateur'] };
-function mpRender(msg) {
+// mpRender runs through the wrappers other files add with wrap('mpRender', …) (modules/hooks.js)
+function mpRender(...args) {
+  return hooked('mpRender', mpRenderBase, this, args);
+}
+function mpRenderBase(msg) {
   const B = document.getElementById('mp_box');
   if (!B) return;
   if (msg !== undefined) MP.msg = msg;
@@ -26654,9 +26680,8 @@ function liveHTML() {
   return '';
 }
 {
-  const _r = mpRender;
-  mpRender = function () {
-    const r = _r.apply(this, arguments),
+  wrap('mpRender', function (next, ...args) {
+    const r = next(...args),
       B = $('mp_box');
     if (!B) return r;
     if (!MP.role) {
@@ -26696,9 +26721,8 @@ function liveHTML() {
     }
     liveBanner();
     return r;
-  };
-  const _h = mpHost;
-  mpHost = async function (code, camp) {
+  });
+  wrap('mpHost', async function (next, code, camp) {
     if (camp === undefined) {
       if (code) {
         // a reload: the same game, for the same campaign
@@ -26714,24 +26738,23 @@ function liveHTML() {
     LIVE.err = '';
     if (!code && $('mp_camp')) lsSet(LIVE_PICK, LIVE.hostCamp);
     $('live_call').hidden = true;
-    const r = await _h.apply(this, [code]);
+    const r = await next(code);
     if (MP.role === 'host' && LIVE.hostCamp) {
       ssSet(LIVE_SS, { code: MP.code, camp: LIVE.hostCamp });
       livePublish();
     } else ssSet(LIVE_SS, null);
     return r;
-  };
-  const _s = mpStop;
-  mpStop = function () {
+  });
+  wrap('mpStop', function (next, ...args) {
     const cid = MP.role === 'host' && LIVE.hostCamp;
-    const r = _s.apply(this, arguments);
+    const r = next(...args);
     if (cid) {
       liveUnpublish(cid);
       Object.assign(LIVE, { hostCamp: '', on: false, err: '' });
       ssSet(LIVE_SS, null);
     }
     return r;
-  };
+  });
   // after every sign-in or sign-out (the campaigns are read first): list our game, or read the open ones
   wrap('cloudSet', async (next, ...args) => {
     const r = await next(...args);
@@ -27558,34 +27581,31 @@ function chJournal(S) {
   if (!rows.length) return '';
   return `\n\n## ${L2('Chat', 'Discussion')}\n${rows.join('\n')}\n`;
 }
-// ---- wrappers: the established pattern of this repo (see 57-layout.js)
-const _chmpHostMsg = mpHostMsg;
-mpHostMsg = (m, conn) => {
+// ---- wrappers: wrap() from modules/hooks.js (see AGENTS.md)
+wrap('mpHostMsg', (next, m, conn) => {
   if (m && m.type === 'chat') {
     chHost(m, conn);
     return;
   }
-  return _chmpHostMsg(m, conn);
-};
-const _chmpClientMsg = mpClientMsg;
-mpClientMsg = m => {
+  return next(m, conn);
+});
+wrap('mpClientMsg', (next, m) => {
   if (m && m.type === 'chat') {
     if (m.m) chApply(m.m);
     return;
   }
   if (m && m.type === 'state') {
-    const r = _chmpClientMsg(m);
+    const r = next(m);
     if (Array.isArray(m.chat)) chMergePublic(m.chat);
     return r;
   }
-  return _chmpClientMsg(m);
-};
-const _chmpState = mpState;
-mpState = () => {
-  const s = _chmpState();
+  return next(m);
+});
+wrap('mpState', next => {
+  const s = next();
   s.chat = CHT.filter(m => !m.w).slice(-CHT_SYNC);
   return s;
-};
+});
 wrap('pushRoll', (_chpushRoll, h, src, remote, by) => {
   const before = RL[0];
   const r = _chpushRoll(h, src, remote, by);
@@ -27596,14 +27616,12 @@ wrap('applyLang', next => {
   next();
   chRender();
 });
-const _chsnMd = snMd;
-snMd = S => _chsnMd(S) + chJournal(S);
-const _chmpRender = mpRender;
-mpRender = (...a) => {
-  const r = _chmpRender(...a);
+wrap('snMd', (next, S) => next(S) + chJournal(S));
+wrap('mpRender', (next, ...a) => {
+  const r = next(...a);
   chRender();
   return r;
-};
+});
 {
   const P = $('chat');
   if (P) {

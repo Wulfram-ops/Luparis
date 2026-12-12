@@ -389,34 +389,31 @@ function chJournal(S) {
   if (!rows.length) return '';
   return `\n\n## ${L2('Chat', 'Discussion')}\n${rows.join('\n')}\n`;
 }
-// ---- wrappers: the established pattern of this repo (see 57-layout.js)
-const _chmpHostMsg = mpHostMsg;
-mpHostMsg = (m, conn) => {
+// ---- wrappers: wrap() from modules/hooks.js (see AGENTS.md)
+wrap('mpHostMsg', (next, m, conn) => {
   if (m && m.type === 'chat') {
     chHost(m, conn);
     return;
   }
-  return _chmpHostMsg(m, conn);
-};
-const _chmpClientMsg = mpClientMsg;
-mpClientMsg = m => {
+  return next(m, conn);
+});
+wrap('mpClientMsg', (next, m) => {
   if (m && m.type === 'chat') {
     if (m.m) chApply(m.m);
     return;
   }
   if (m && m.type === 'state') {
-    const r = _chmpClientMsg(m);
+    const r = next(m);
     if (Array.isArray(m.chat)) chMergePublic(m.chat);
     return r;
   }
-  return _chmpClientMsg(m);
-};
-const _chmpState = mpState;
-mpState = () => {
-  const s = _chmpState();
+  return next(m);
+});
+wrap('mpState', next => {
+  const s = next();
   s.chat = CHT.filter(m => !m.w).slice(-CHT_SYNC);
   return s;
-};
+});
 wrap('pushRoll', (_chpushRoll, h, src, remote, by) => {
   const before = RL[0];
   const r = _chpushRoll(h, src, remote, by);
@@ -427,14 +424,12 @@ wrap('applyLang', next => {
   next();
   chRender();
 });
-const _chsnMd = snMd;
-snMd = S => _chsnMd(S) + chJournal(S);
-const _chmpRender = mpRender;
-mpRender = (...a) => {
-  const r = _chmpRender(...a);
+wrap('snMd', (next, S) => next(S) + chJournal(S));
+wrap('mpRender', (next, ...a) => {
+  const r = next(...a);
   chRender();
   return r;
-};
+});
 {
   const P = $('chat');
   if (P) {

@@ -98,8 +98,7 @@ function mimgCanvas() {
   return cv2;
 }
 // host: the picture goes once to each connection, before the state that names it
-const _bmSendRev = mpSendRev;
-mpSendRev = (o, conn) => {
+wrap('mpSendRev', (next, o, conn) => {
   const m = o && o.type === 'state' && o.map && o.map.img;
   if (m && conn && conn.bmap !== m.id) {
     conn.bmap = m.id;
@@ -108,11 +107,10 @@ mpSendRev = (o, conn) => {
       else conn.bmap = null;
     });
   }
-  return _bmSendRev(o, conn);
-};
+  return next(o, conn);
+});
 // host: the picture asked for, only if it is the one of the scene the players see
-const _bmHostMsg = mpHostMsg;
-mpHostMsg = (m, conn) => {
+wrap('mpHostMsg', (next, m, conn) => {
   if (m && m.type === 'bmapq') {
     const img = mpScene().img;
     if (!conn || !conn.prole || !img || m.id !== img.id || Date.now() - (conn.bmapq || 0) < 2000) return;
@@ -121,10 +119,9 @@ mpHostMsg = (m, conn) => {
     mimgBytes(img.id).then(d => d && mpSend({ type: 'bmap', id: img.id, d }, conn));
     return;
   }
-  return _bmHostMsg(m, conn);
-};
-const _bmClientMsg = mpClientMsg;
-mpClientMsg = m => {
+  return next(m, conn);
+});
+wrap('mpClientMsg', (next, m) => {
   if (m && m.type === 'bmap') {
     if (typeof m.id === 'string' && /^[a-z0-9]{2,20}$/i.test(m.id) && imgOk(m.d)) {
       MIMGD[m.id] = m.d;
@@ -134,8 +131,8 @@ mpClientMsg = m => {
     }
     return;
   }
-  return _bmClientMsg(m);
-};
+  return next(m);
+});
 
 // ---- the import dialog (GM, edit mode)
 var BMI = null; // { d, w, h, n } the picture being calibrated

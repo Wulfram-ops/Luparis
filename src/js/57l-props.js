@@ -358,8 +358,7 @@ stage.addEventListener('drop', e => {
 });
 
 // ---- multiplayer: each object's picture goes once to each connection, like the scene's picture (57b)
-const _prSendRev = mpSendRev;
-mpSendRev = (o, conn) => {
+wrap('mpSendRev', (next, o, conn) => {
   const l = o && o.type === 'state' && o.map && Array.isArray(o.map.props) ? o.map.props : null;
   if (l && conn) {
     conn.props = conn.props || new Set();
@@ -372,11 +371,10 @@ mpSendRev = (o, conn) => {
         });
       }
   }
-  return _prSendRev(o, conn);
-};
+  return next(o, conn);
+});
 // asked again: only a picture of an object the players can see on the scene shown
-const _prHostMsg = mpHostMsg;
-mpHostMsg = (m, conn) => {
+wrap('mpHostMsg', (next, m, conn) => {
   if (m && m.type === 'bmapq' && conn && conn.prole) {
     const seen = (mpView(mpScene(), null).props || []).some(p => p.id === m.id);
     if (seen) {
@@ -386,5 +384,5 @@ mpHostMsg = (m, conn) => {
       return;
     }
   }
-  return _prHostMsg(m, conn);
-};
+  return next(m, conn);
+});

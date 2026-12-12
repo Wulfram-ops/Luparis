@@ -68,12 +68,11 @@ function partySoon() {
       partySoon();
       return r;
     });
-  const _mr = mpRender;
-  mpRender = function () {
-    const r = _mr.apply(this, arguments);
+  wrap('mpRender', function (next, ...args) {
+    const r = next(...args);
     partySoon();
     return r;
-  };
+  });
   wrap('renderTok', (next, ...args) => {
     const r = next(...args);
     partySoon();
