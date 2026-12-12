@@ -13680,6 +13680,10 @@ function wPx() {
   const r = $('w_stage').getBoundingClientRect();
   return { r, k: Math.min(r.width / WV.w, r.height / WV.h) };
 }
+// the world map is hidden (another tab or the scene): it has no size, so nothing can be drawn to scale. Drawing then
+// gave NaN and Infinity (hundreds of console errors, e.g. when the map picture finished loading on the scene);
+// the ResizeObserver further down draws it again as soon as it is shown.
+const wNoSize = k => !(k > 0 && Number.isFinite(k));
 let wPQ = 0,
   wAQ = 0;
 function wApplyRaf() {
@@ -13695,6 +13699,7 @@ function wPan() {
     wPQ = 0;
     if (!WS) return;
     const { r, k } = wPx();
+    if (wNoSize(k)) return;
     const vw = r.width / k,
       vh = r.height / k,
       cx = WV.x + WV.w / 2,
@@ -13715,6 +13720,7 @@ function wImg(x0, y0, k) {
 function wApply() {
   if (!WS) return;
   const { r, k } = wPx();
+  if (wNoSize(k)) return;
   const vw = r.width / k,
     vh = r.height / k,
     cx = WV.x + WV.w / 2,
@@ -13760,6 +13766,7 @@ function wLabels() {
   if (!WS) return;
   const { k } = wPx(),
     s = 1 / k;
+  if (wNoSize(k)) return;
   {
     const kept = [];
     for (const st of [...wStates].sort((p, q) => q.a - p.a)) {
@@ -13838,6 +13845,7 @@ function wRender() {
     $('w_info').textContent = WT === 'edit' ? (wNew ? t('w_click_new') : t('w_edit_hint')) : wNavigationHint();
   const { k } = wPx(),
     s = 1 / k;
+  if (wNoSize(k)) return;
   wOv.replaceChildren();
   const flag = (x, y, col, lab) => {
     const g = wEl('g', { transform: `translate(${x},${y}) scale(${s})` });

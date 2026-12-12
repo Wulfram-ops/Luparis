@@ -1712,6 +1712,16 @@ def check_world_gestures(browser, url) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     page.goto(url + "?debug=1#monde")
     page.wait_for_function("typeof DBG === 'function' && DBG('Boolean(WS)')")
+    # drawing the world map while it is hidden (its picture loading on the scene) once gave NaN / Infinity, 715 errors
+    werr = []
+    page.on("console", lambda m: werr.append(m.text) if m.type == "error" else None)
+    check("the hidden world map is not drawn to a zero size (no NaN, no Infinity)", page.evaluate("""DBG(`(() => {
+        const v = $('v-monde'), was = v.hidden;
+        v.hidden = true;
+        try { wApply(); wRender(); wLabels(); } finally { v.hidden = was; }
+        const out = WS.getAttribute('viewBox') + [...WS.querySelectorAll('[transform]')].map(e => e.getAttribute('transform')).join();
+        return !/NaN|Infinity/.test(out);
+    })()`)""") and not werr, "; ".join(werr[:2]))
     map_stage = page.locator("#w_stage")
     box = map_stage.bounding_box()
     x, y = box["x"] + box["width"] * .52, box["y"] + box["height"] * .45
