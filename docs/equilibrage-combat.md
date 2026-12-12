@@ -2,7 +2,7 @@
 
 > **30 novembre (WEB-R-001)** : les dégâts sont désormais dés de Maîtrise + la case de la Matrice lancée pour l'attaque (avant : + Tier). **1er décembre (WEB-001) : les simulations sont refaites avec la nouvelle formule** — le tableau « Attaques des personnages » ci-dessous donne la nouvelle valeur, l'ancienne (formule + Tier) entre parenthèses.
 
-Les calculs partent des règles en vigueur et des données du Bestiaire. Ils couvrent les sections 0.1 et 0.2. Les variantes de Maîtrise restent des hypothèses à tester. [Feuille de route](../ROADMAP.md)
+Les calculs partent des règles en vigueur et des données du Bestiaire. Ils couvrent les sections 0.1 et 0.2 de l'[ancienne feuille de route](../archives/roadmap/ROADMAP-2026-12-11.md) (système d'avant le 10 décembre 2026). Les variantes de Maîtrise restent des hypothèses à tester. [Feuille de route](../ROADMAP.md)
 
 **Relancer les simulations :** `python3 tools/sim_combat.py` (graine fixe, 20 000 combats par cas ; les valeurs « ancien » entre parenthèses sont recalculées avec la même cible pour isoler l'effet de la formule).
 

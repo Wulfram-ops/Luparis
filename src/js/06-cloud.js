@@ -140,8 +140,8 @@ function cloudPrefsApply(merged) {
       const nl = merged.prefs.lang === 'fr' ? 'fr' : 'en',
         nu = merged.prefs.unit === 'm' ? 'm' : 'ft';
       if (typeof lang !== 'undefined' && (lang !== nl || unit !== nu)) {
-        lang = nl;
-        unit = nu;
+        langSet(nl);
+        unitSet(nu);
         langChanged = true;
       }
       lsSet('luparis-prefs', { lang: nl, unit: nu });
@@ -275,7 +275,11 @@ function cloudLoad() {
   return CLOUD.loading;
 }
 
-async function cloudSet(user) {
+// cloudSet runs through the wrappers other files add with wrap('cloudSet', …) (modules/hooks.js)
+function cloudSet(...args) {
+  return hooked('cloudSet', cloudSetBase, this, args);
+}
+async function cloudSetBase(user) {
   const was = CLOUD.user && CLOUD.user.id;
   CLOUD.user = user || null;
   if (was !== CLOUD.user?.id) {

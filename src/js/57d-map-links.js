@@ -95,9 +95,8 @@ function memGoUp() {
   else if (u.ctx.startsWith('town:')) openTown(u.ctx.slice(5), u.n, null);
   memNav = false;
 }
-const _memCtxBar = ctxBar;
-ctxBar = () => {
-  _memCtxBar();
+wrap('ctxBar', next => {
+  next();
   const el = $('ctxbar'),
     u = MEMUP[MEMUP.length - 1];
   if (!el || el.hidden || !u) return;
@@ -107,27 +106,24 @@ ctxBar = () => {
   b.textContent = '← ' + (u.n || L2('Free table', 'Table libre'));
   b.title = L2('Back to the map this one was opened from', 'Revenir à la carte d’où celle-ci a été ouverte');
   el.querySelector('b').after(b);
-};
+});
 $('ctxbar').addEventListener('click', e => {
   if (e.target.id === 'ctx_up') memGoUp();
 });
-const _memLeave = leaveTown;
-leaveTown = () => {
+wrap('leaveTown', next => {
   MEMUP.length = 0;
-  _memLeave();
-};
+  next();
+});
 // any other way of opening a map (My maps, the world map) starts a new path
 let memNav = false;
-const _memOpen = openMem,
-  _memTown = openTown;
-openMem = id => {
+wrap('openMem', (next, id) => {
   if (!memNav) MEMUP.length = 0;
   memNav = false;
-  _memOpen(id);
-};
-openTown = (id, name, d) => {
+  next(id);
+});
+wrap('openTown', (next, id, name, d) => {
   if (!memNav) MEMUP.length = 0;
   memNav = false;
-  _memTown(id, name, d);
-};
+  next(id, name, d);
+});
 window.lupOpenTown = openTown;

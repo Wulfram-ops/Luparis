@@ -238,7 +238,7 @@ function usItems() {
         alt: [
           L2('Place', 'Placer'),
           () => {
-            placing = m;
+            uiSet({ placing: m });
             usGo('carte');
             setTool('place');
           },
@@ -253,12 +253,31 @@ function usItems() {
       d: `${L2('tile', 'case')} ${k.x}, ${k.y}`,
       go: () => {
         usGo('carte');
-        selTok = k.id;
+        uiSet({ selTok: k.id });
         renderTok();
         draw();
       },
     });
   }
+  // the world map's countries, towns and places (Fred, 10 December: this search replaces the « Find » panel)
+  for (const [k, L] of [
+    ['s', wStates],
+    ['b', wBurgs],
+    ['m', wMarks],
+  ])
+    for (const x of L)
+      I.push({
+        ty: k === 's' ? ty('Country', 'Pays') : k === 'b' ? ty('Town', 'Ville') : ty('Place', 'Lieu'),
+        n: x.n,
+        d: k === 'b' ? x.s || '' : '',
+        go: () => {
+          usGo('monde');
+          setTimeout(() => {
+            wCenter(x.x, x.y, k === 's' ? 500 : 200);
+            if (k !== 's' && x.g) wShow(x.g);
+          }, 60);
+        },
+      });
   for (const c of CH.list)
     I.push({
       ty: ty('Character', 'Personnage'),
@@ -320,7 +339,7 @@ function usItems() {
         d: `${L2('tile', 'case')} ${m.x}, ${m.y}`,
         go: () => {
           usGo('carte');
-          selMark = m.id;
+          uiSet({ selMark: m.id });
           renderMarks();
           draw();
           setTimeout(() => usFlash(document.querySelector(`#mk_list input[data-id="${esc(m.id)}"]`)), 60);
@@ -436,6 +455,15 @@ function usRender() {
   document.getElementById('us_q').setAttribute('aria-activedescendant', R.length ? 'us_o' + USI : '');
 }
 function usOpen() {
+  // the world map's places are part of the index too: load the map once in the background
+  if (!wStarted)
+    initWorld().then(() => {
+      const dl = document.getElementById('usdlg');
+      if (dl && dl.open) {
+        US = usItems();
+        usRender();
+      }
+    });
   // the rules are part of the index: load them once in the background, then refresh the list
   if (rulesShown !== lang) {
     const r = rules(true);
@@ -494,8 +522,8 @@ function usOpen() {
   USI = 0;
   const q = d.querySelector('#us_q');
   q.placeholder = L2(
-    'Search monsters, objects, effects, tokens, notes, settings…',
-    'Rechercher monstres, objets, effets, tokens, notes, réglages…',
+    'Search towns, places, monsters, objects, effects, tokens, notes, settings…',
+    'Rechercher villes, lieux, monstres, objets, effets, tokens, notes, réglages…',
   );
   q.setAttribute('aria-label', q.placeholder);
   q.value = '';
@@ -687,14 +715,7 @@ function drawPlacePreview() {
   }
 }
 // ---- area templates (circle, sphere, cone, line, cube)
-((TPLK = {
-  circle: ['Circle', 'Cercle'],
-  sphere: ['Sphere', 'Sphère'],
-  cone: ['Cone', 'Cône'],
-  line: ['Line', 'Ligne'],
-  cube: ['Cube', 'Cube'],
-}),
-  (TPLC = { circle: '255,140,40', sphere: '170,90,220', cone: '230,70,60', line: '60,150,230', cube: '70,170,110' }));
+// kinds and colours of the templates: TPLK and TPLC, module src/js/modules/ui-state.js
 
 function fillTpl() {
   const a = document.getElementById('tplk');
@@ -833,7 +854,7 @@ function tplClick(c) {
   const k = tplSel,
     needAim = k === 'cone' || k === 'line';
   if (needAim && !TPLA) {
-    TPLA = { x: c.x, y: c.y };
+    uiSet({ TPLA: { x: c.x, y: c.y } });
     draw();
     return;
   }
@@ -842,7 +863,7 @@ function tplClick(c) {
   const T = needAim
     ? { k, x: TPLA.x, y: TPLA.y, a: Math.atan2(c.y - TPLA.y, c.x - TPLA.x), s: tplSize(), id: tid() }
     : { k, x: c.x, y: c.y, a: 0, s: tplSize(), id: tid() };
-  TPLA = null;
+  uiSet({ TPLA: null });
   if (MP.role === 'player') {
     T.by = MP.me;
     TPLS.push(T);
@@ -876,8 +897,7 @@ function renderTpls() {
     : `<li class="small">${L2('No zone. Tool “Zone”: click to place a circle, sphere or cube; for a cone or a line, click the origin then the direction.', "Aucune zone. Outil « Zone » : clique pour poser un cercle, une sphère ou un cube ; pour un cône ou une ligne, clique l'origine puis la direction.")}</li>`;
 }
 document.getElementById('tplk').addEventListener('change', e => {
-  tplSel = e.target.value;
-  TPLA = null;
+  uiSet({ tplSel: e.target.value, TPLA: null });
   setTool('tpl');
 });
 document.getElementById('tplsz').addEventListener('input', () => draw());
@@ -895,7 +915,7 @@ document.getElementById('tpl_list').addEventListener('click', e => {
     return;
   }
   snap();
-  if (b.dataset.tpx === 'all') TPLS = [];
+  if (b.dataset.tpx === 'all') mapSet({ TPLS: [] });
   else TPLS.splice(+b.dataset.tpx, 1);
   save();
   draw();

@@ -1,12 +1,16 @@
 function nm0(m) {
   return tr(m.n);
 }
-function applyLang() {
+// applyLang runs through the wrappers other files add with wrap('applyLang', …) (modules/hooks.js)
+function applyLang(...args) {
+  return hooked('applyLang', applyLangBase, this, args);
+}
+function applyLangBase() {
   document.documentElement.lang = lang;
   document.title = 'Luparis';
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
   if (typeof fillScenes === 'function') fillScenes();
-  if (typeof fillSz === 'function') fillSz();
+  if (typeof fillSz === 'function') (fillSz(), fillArmRole());
   if (typeof fillEnv === 'function') fillEnv();
   if (typeof fillSurf === 'function') fillSurf();
   if (typeof fillObj === 'function') fillObj();
@@ -108,14 +112,14 @@ function savePrefs(sync = true) {
 $('langs').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  lang = b.dataset.lang;
+  langSet(b.dataset.lang);
   savePrefs();
   applyLang();
 });
 $('units').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  unit = b.dataset.u;
+  unitSet(b.dataset.u);
   savePrefs();
   applyLang();
 });
@@ -135,6 +139,19 @@ $('themes').addEventListener('click', e => {
   themeApply();
 });
 themeApply();
+// the tabs in a band at the top (Fred, 12 December 2026, the default) or in the left rail; this device only
+function tabsApply() {
+  const pos = lsGet('luparis-tabs', 'top') === 'left' ? 'left' : 'top';
+  document.documentElement.classList.toggle('tabs-top', pos === 'top');
+  for (const b of document.querySelectorAll('#tabs_pos button')) b.setAttribute('aria-pressed', b.dataset.tabs === pos);
+}
+$('tabs_pos').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tabs]');
+  if (!b) return;
+  lsSet('luparis-tabs', b.dataset.tabs);
+  tabsApply();
+});
+tabsApply();
 applyLang();
 route();
 function makeReorder(box, key) {
@@ -278,12 +295,10 @@ function kbRows() {
     ];
   } else if (v === 'monde') {
     r[1] = [...document.querySelectorAll('#w_tools button')].filter(b => b.getClientRects().length);
-  } else if (v === 'regles') {
-    const b = [...document.querySelectorAll('#toc button')];
-    r[1] = b.slice(0, 10);
-    r[2] = b.slice(10, 19);
-  } else if (v === 'bestiaire') {
-    r[1] = ['q', 'ft', 'fh', 'fmin', 'fma'].map(id => $(id)).filter(Boolean);
+  } else if (v === 'regles' || v === 'bestiaire') {
+    // Compendium (Fred, 10 December): the letters open Rules and Bestiary, not the table of contents
+    r[1] = [...document.querySelectorAll(`#v-${v} .cswitch a`)];
+    if (v === 'bestiaire') r[2] = ['q', 'ft', 'fh', 'fmin', 'fma'].map(id => $(id)).filter(Boolean);
   } else if (v === 'fiche') {
     r[1] = ['c_back', 'c_short', 'c_long', 'c_xp'].map(id => $(id)).filter(Boolean);
   }
@@ -317,7 +332,15 @@ document.addEventListener(
       const a = document.querySelectorAll('.tabs a')[+dm[1] - 1];
       if (a) {
         e.preventDefault();
-        location.hash = a.getAttribute('href');
+        // the tab already open: its digit goes to the tab's next view (World map ⇄ Scene, In play ⇄ Sheet,
+        // Rules ⇄ Bestiary), Fred 10 December
+        const sw = a.hasAttribute('aria-current')
+          ? [...document.querySelectorAll(`#v-${activeView()} .bar :is(.wswitch a, .cswitch a, .fswitch button)`)]
+          : [];
+        if (sw.length > 1) {
+          const i = sw.findIndex(x => x.classList.contains('on') || x.getAttribute('aria-pressed') === 'true');
+          sw[(i + 1) % sw.length].click();
+        } else location.hash = a.getAttribute('href');
       }
       return;
     }
@@ -415,19 +438,19 @@ function srdKey(m) {
 let SBA = [],
   SBRP = null;
 function monBlockHTML(m, D, tk, LU) {
+  // rules v2 (WEB-001, proposal: Fred left the balance of monsters « à finir »): conv() in 25-bestiary.js
   const v = conv(m),
     P = x => (Array.isArray(x) ? x[lang === 'fr' ? 1 : 0] : x || ''),
-    f = fpNum(m.fp),
-    T = monTier(f),
-    key = tk ? tk.id : m.id;
+    T = v.pal;
   SBA =
     LU && LU.atk && LU.atk.length
       ? LU.atk.map(a => ({
           n: P(a.n),
-          ab: a.ab,
+          // every converted attack hits with the tier's value and adds it to the damage (the GM may change the role)
+          ab: v.att,
           nd: a.nd,
           dd: a.dd,
-          mod: a.mod,
+          mod: a.nd ? v.att : 0,
           ty: P(a.ty),
           how: P(a.how),
           plus: a.plus ? P(a.plus) : '',
@@ -449,20 +472,14 @@ function monBlockHTML(m, D, tk, LU) {
             .map((x, i) => {
               const rc = x[4] && x[4].rc;
               let ctl = '';
-              if (rc) {
-                // recharge chosen at the table: N turns of recharge = N × Tier dice
+              if (rc && rc.n) {
+                // rules v2 (proposal): the D&D dice × the tier's ratio, and the D&D recharge (d6) between uses
                 const id = sec + i,
-                  cd = tk && tk.cd ? +tk.cd[id] || 0 : 0;
+                  wait = !!(tk && tk.cd && tk.cd[id]);
                 ctl =
-                  `<div class="msrc">` +
-                  [1, 2, 3]
-                    .map(
-                      n =>
-                        `<button type="button" data-sbrc="${id}" data-n="${n}" data-t="${rc.t}" data-d="${rc.d}" data-ty="${esc(P(rc.ty))}" data-nm="${esc(P([x[0], x[1]]).replace(/\s*\(.*$/, ''))}">${n === 1 ? L2('every turn', 'chaque tour') : n + ' ' + L2('turns', 'tours')} · ${rc.t * n}d${rc.d}</button>`,
-                    )
-                    .join('') +
-                  (tk
-                    ? `<span class="msrcs${cd ? ' wait' : ''}">${cd ? L2(`recharging: ${cd} turn${cd > 1 ? 's' : ''}`, `en recharge : ${cd} tour${cd > 1 ? 's' : ''}`) : L2('ready', 'prêt')}</span>`
+                  `<div class="msrc"><button type="button" data-sbrc="${id}" data-n="${rc.n}" data-d="${rc.d}" data-r="${rc.r || 0}" data-ty="${esc(P(rc.ty))}" data-nm="${esc(P([x[0], x[1]]).replace(/\s*\(.*$/, ''))}">${rc.n}d${rc.d} ${esc(P(rc.ty))}</button>` +
+                  (tk && rc.r
+                    ? `<button type="button" data-sbrr="${id}" data-r="${rc.r}" data-nm="${esc(P([x[0], x[1]]).replace(/\s*\(.*$/, ''))}">${L2('Recharge', 'Recharge')} d6 ≥ ${rc.r}</button><span class="msrcs${wait ? ' wait' : ''}">${wait ? L2('recharging', 'en recharge') : L2('ready', 'prêt')}</span>`
                     : '') +
                   `</div>`;
               }
@@ -471,29 +488,18 @@ function monBlockHTML(m, D, tk, LU) {
             .join('')
         : '';
   const sub = [tr(SZN2[monSz(m)] || ['', '']) + ' ' + tyName(m.type), LU ? P(LU.al) : ''].filter(Boolean).join(' · ');
-  let h = `<div class="ms"><div class="mshd"><h2>${esc(tr(m.n))}${tk && tk.num ? ' ' + tk.num : ''}</h2><span class="mst">Tier ${T} · ${L2('CR', 'FP')} ${esc(m.fp)}</span></div>
+  let h = `<div class="ms"><div class="mshd"><h2>${esc(tr(m.n))}${tk && tk.num ? ' ' + tk.num : ''}</h2><span class="mst">${esc(tr(TIERS[T - 1]))} · ${L2('level', 'niveau')} ${v.lv} · ${L2('CR', 'FP')} ${esc(m.fp)}${v.role !== 'n' ? ' · ' + esc(roleName(v.role)) : ''}</span></div>
  <p class="mss">${esc(sub)}</p>
- <div class="msk">${stat(L2('Evasion', 'Esquive'), v.esq)}${stat(L2('Major', 'Majeur'), v.maj)}${stat(L2('Boxes', 'Cases'), tk ? tk.hp + ' / ' + tk.hpMax : v.cases)}${stat(L2('Mastery', 'Maîtrise'), sgn(T))}${stat('Init', sgn(+m.init || 0))}</div>`;
-  if (LU && LU.mx) {
-    // six stats like the players (row + column = cell); older blocks without them show the cells only
-    const st6 = Array.isArray(LU.st) && LU.st.length === 6 ? LU.st : null,
-      I = [L2('Power', 'Puissance'), 'Finesse', L2('Resilience', 'Résistance')],
-      Dm = [
-        [L2('Physical', 'Physique'), 'phy'],
-        [L2('Mental', 'Mental'), 'men'],
-        [L2('Social', 'Social'), 'soc'],
-      ];
+ <div class="msk">${stat(L2('Evasion', 'Esquive'), v.esq)}${stat(L2('Armour / die', 'Armure / dé'), v.arm)}${stat(L2('HP', 'PV'), tk ? tk.hp + ' / ' + tk.hpMax : v.pv)}${stat(L2('To hit', 'Toucher'), sgn(v.att))}${stat(L2('AP', 'PA'), v.pa + (v.rea > 1 ? ` <small>· ${v.rea} ${L2('reac.', 'réac.')}</small>` : ''))}${stat('Init', sgn(+m.init || 0))}</div>
+ <p class="msn"><span class="st prop">${L2('proposal', 'proposition')}</span> ${L2('Rules v2: level = 1.5 × CR, Evasion and to hit by tier, armour from the D&D AC − 10 − Dex, HP and weapon dice as in D&D + the to-hit value; breaths and spells × 1, ¾ or ½ of the D&D dice by tier. Monster balance is still to finish.', 'Règles v2 : niveau = 1,5 × FP, Esquive et toucher selon le palier, armure depuis la CA de D&D − 10 − Dex, PV et dés d’arme de D&D + la valeur du toucher ; souffles et sorts × 1, ¾ ou ½ des dés de D&D selon le palier. L’équilibrage des monstres reste à finir.')}</p>`;
+  if (LU && Array.isArray(LU.v) && LU.v.length === 3) {
+    // three values like Fred's one-line monster (11 December): attack, save and check = d20 + the value that fits
+    const Dm = [L2('Physical', 'Physique'), L2('Mental', 'Mental'), L2('Social', 'Social')];
     h +=
-      `<table class="msm"><thead><tr><th></th>${Dm.map(([n, k]) => `<th${(LU.sv || []).includes(k) ? ` class="sv" title="${L2('Mastered saving throws', 'Sauvegardes maîtrisées')}"` : ''}>${n}${st6 ? ` <small>${sgn(st6[3 + Dm.findIndex(d => d[1] === k)])}</small>` : ''}</th>`).join('')}</tr></thead><tbody>` +
-      I.map(
-        (n, i) =>
-          `<tr><th>${n}${st6 ? ` <small>${sgn(st6[i])}</small>` : ''}</th>${[0, 1, 2].map(j => `<td>${sgn(LU.mx[i * 3 + j])}</td>`).join('')}</tr>`,
-      ).join('') +
-      `</tbody></table>`;
-    if (st6)
-      h += `<p class="msn">${L2('Each cell = its row + its column, as for the players.', 'Chaque case = sa ligne + sa colonne, comme pour les joueurs.')}</p>`;
-    if ((LU.sv || []).length)
-      h += `<p class="msn">${L2('● mastered saving throws: add the Mastery', '● sauvegardes maîtrisées : ajoute la Maîtrise')}</p>`;
+      `<table class="msm"><thead><tr>${Dm.map(n => `<th>${n}</th>`).join('')}<th>${L2('Power DC', 'DD des pouvoirs')}</th></tr></thead><tbody><tr>` +
+      LU.v.map(x => `<td>${sgn(x)}</td>`).join('') +
+      `<td>${8 + Math.max(...LU.v) + T}</td></tr></tbody></table>` +
+      `<p class="msn">${L2('Saves and checks: d20 + the value that fits. Power DC = 8 + best value + tier', 'Sauvegardes et tests : d20 + la valeur qui colle. DD des pouvoirs = 8 + meilleure valeur + palier')} <span class="st wip">${L2('base 8 or 10 to confirm', 'base 8 ou 10 à confirmer')}</span></p>`;
   }
   if (LU)
     h +=
@@ -519,8 +525,9 @@ function monBlockHTML(m, D, tk, LU) {
     const { tiers, mana, spells } = LU.magic;
     h += `<h4>${L2('School magic', 'Magie des écoles')} · ${mana} ${L2('Mana', 'Mana')}</h4>`;
     for (const [school, tier] of Object.entries(tiers)) {
-      const ab = LU.mx[1];
-      h += `<details class="msmagic"><summary><b>${tr(SCH[school])}</b> · ${L2('Tier', 'Tier')} ${tier}</summary><p>${L2('Basic strike', 'Frappe de base')} · <button type="button" data-school="${school}" data-mode="atk">d20 ${sgn(ab)}</button> <button type="button" data-school="${school}" data-mode="dmg">${tier}d8${sgn(ab)}</button> · ${L2('DC', 'DD')} ${8 + ab + tier}${school === 'afflux' ? L2(' · ignores 2 armour', ' · ignore 2 points d’armure') : ''}</p>`;
+      // rules v2 (proposal): to hit = the tier's value, damage = rank d8 + that value, DC = 8 + value + tier
+      const ab = v.att;
+      h += `<details class="msmagic"><summary><b>${tr(SCH[school])}</b> · ${L2('rank', 'rang')} ${tier}</summary><p>${L2('Basic strike', 'Frappe de base')} · <button type="button" data-school="${school}" data-mode="atk">d20 ${sgn(ab)}</button> <button type="button" data-school="${school}" data-mode="dmg">${tier}d8${sgn(ab)}</button> · ${L2('DC', 'DD')} ${8 + ab + T}</p>`;
       for (const spell of spells.filter(x => x.school === school)) {
         h += `<p><b>${esc(P(spell.n))}</b> · ${spell.cost} ${L2('Mana', 'Mana')} · ${esc(P(spell.effect))}${spell.limit ? ' (' + esc(P(spell.limit)) + ')' : ''}</p>`;
       }
@@ -577,7 +584,7 @@ function monSheet(m, tk) {
           block = SRDL && SRDL[srdKey(SBM)],
           tier = block && block.magic ? block.magic.tiers[school] : null;
         if (tier) {
-          const ab = block.mx[1],
+          const ab = conv(SBM).att,
             nm = tr(SBM.n) + (SBT && SBT.num ? ' ' + SBT.num : '') + ' · ' + tr(SCH[school]),
             key = (SBT ? SBT.id : SBM.id) + '_' + school;
           if (b.dataset.mode === 'atk') {
@@ -597,20 +604,34 @@ function monSheet(m, tk) {
         return;
       }
       if (b.dataset.sbrc) {
-        const n = +b.dataset.n,
-          nd = n * +b.dataset.t,
+        // a recharge ability: its dice (D&D × the tier's ratio); on a token it waits for its recharge roll
+        const nd = +b.dataset.n,
           dd = +b.dataset.d,
           rs = Array.from({ length: nd }, () => dRoll(dd)),
           tot = rs.reduce((x, y) => x + y, 0),
           who = tr(SBM.n) + (SBT && SBT.num ? ' ' + SBT.num : '');
         pushRoll(
-          `${esc(who)} · ${esc(b.dataset.nm)} · ${nd}d${dd} [${rs.join(', ')}] = <b>${tot}</b> ${esc(b.dataset.ty)}` +
-            (n > 1 ? ` · ${L2(`recharge ${n} turns`, `recharge ${n} tours`)}` : ''),
+          `${esc(who)} · ${esc(b.dataset.nm)} · ${nd}d${dd} [${rs.join(', ')}] = <b>${tot}</b> ${esc(b.dataset.ty)}`,
         );
-        if (SBT) {
+        if (SBT && +b.dataset.r) {
           SBT.cd = SBT.cd || {};
-          if (n > 1) SBT.cd[b.dataset.sbrc] = n - 1;
-          else delete SBT.cd[b.dataset.sbrc];
+          SBT.cd[b.dataset.sbrc] = 1;
+          save();
+          SBRP && SBRP();
+        }
+        return;
+      }
+      if (b.dataset.sbrr) {
+        // the D&D recharge: d6 at the start of the monster's turn, ready again on the number or more
+        const r = dRoll(6),
+          ok = r >= +b.dataset.r,
+          who = tr(SBM.n) + (SBT && SBT.num ? ' ' + SBT.num : '');
+        pushRoll(
+          `${esc(who)} · ${esc(b.dataset.nm)} · ${L2('recharge', 'recharge')} d6 (${r}) ${ok ? L2('ready', 'prêt') : L2('not yet', 'pas encore')}`,
+        );
+        if (SBT && ok) {
+          SBT.cd = SBT.cd || {};
+          delete SBT.cd[b.dataset.sbrr];
           save();
           SBRP && SBRP();
         }

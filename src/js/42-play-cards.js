@@ -10,6 +10,7 @@
 //   { t: 'man', fx: [i] }        a set of maneuvers
 //   { t: 'cell', k }             a check on a cell of the matrix
 //   { t: 'ini' }                 initiative
+//   { t: 'pot', k }              drink a potion of the inventory (WEB-026: the HUD's action bar)
 function favAll() {
   const o = lsGet('luparis-favs', {});
   return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
@@ -49,6 +50,10 @@ function favLabel(c, f) {
   }
   if (f.t === 'cell') return CELLS.includes(f.k) ? `${cellName(f.k)} ${sgn((c.cells || {})[f.k] || 0)}` : '';
   if (f.t === 'ini') return L2('Initiative', 'Initiative');
+  if (f.t === 'pot') {
+    const p = POTS.find(x => x[0] === f.k);
+    return p ? tr(p[1]) : '';
+  }
   return '';
 }
 // what the "Add" list offers: the sheet's actions, with the effects and maneuvers selected right now
@@ -67,6 +72,7 @@ function favChoices(c) {
     if (st && st.size) out.push({ t: 'man', fx: [...st].sort((a, b) => a - b) });
   }
   out.push({ t: 'ini' });
+  for (const p of POTS) out.push({ t: 'pot', k: p[0] });
   for (const k of CELLS) out.push({ t: 'cell', k });
   return out.filter(f => favLabel(c, f));
 }
@@ -81,7 +87,9 @@ function favButton(f, n) {
           ? 'data-ha="man"'
           : f.t === 'cell'
             ? `data-pfr="${esc(f.k)}"`
-            : 'data-pfi="1"';
+            : f.t === 'pot'
+              ? `data-hinv="1" data-drink="${esc(f.k)}"`
+              : 'data-pfi="1"';
   return `<button type="button" class="${f.t === 'atk' || f.t === 'cast' || f.t === 'cell' ? 'go' : ''}" ${a} data-favi="${n}">`;
 }
 function favCard(c) {

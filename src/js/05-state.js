@@ -168,293 +168,18 @@ const B = {
   },
 };
 const ORDER = ['gen', 'prairie', 'foret', 'montagne', 'volcan', 'desert', 'neige', 'marais', 'donjon'];
-let placing = null,
-  meas = null,
-  selTok = null;
-let lang = 'en',
-  unit = 'ft';
-try {
-  const p = lsGet('luparis-prefs', null);
-  if (p) {
-    if (p.lang === 'fr') lang = 'fr';
-    if (p.unit === 'm') unit = 'm';
-  }
-} catch (e) {}
-const LI = () => (lang === 'fr' ? 1 : 0),
-  tr = v => (Array.isArray(v) ? v[LI()] : v);
-const T = {
-  en: {
-    title: 'Luparis',
-    sub: 'Prototype: sculpt a battle map in a few clicks.',
-    u_ft: 'feet',
-    u_m: 'meters',
-    tab_map: 'Play',
-    tab_best: 'Bestiary',
-    tab_rules: 'Rules',
-    tab_comp: 'Compendium',
-    tab_opts: 'Options',
-    opt_title: 'Preferences',
-    camp_title: 'Online campaigns',
-    tab_journal: 'Journal',
-    sk_ocamp: 'Online campaign',
-    opt_lang: 'Language',
-    opt_units: 'Distances',
-    opt_theme: 'Theme',
-    opt_th_auto: 'Like the device',
-    opt_th_light: 'Light',
-    opt_th_dark: 'Dark',
-    toc: 'Contents',
-    ver: 'Draft v0.7, filled in as we go',
-    t_up: 'Raise',
-    t_down: 'Dig',
-    t_flat: 'Flatten',
-    t_pj: 'Ally token',
-    t_foe: 'Enemy token',
-    t_move: 'Interact',
-    t_measure: 'Measure',
-    rot: 'Rotate',
-    undo: 'Undo',
-    redo: 'Redo',
-    gen: 'Generate',
-    clear: 'Clear all',
-    size: 'Size',
-    decor: 'Setting',
-    h_click:
-      '<b>Left click</b> applies the tool; drag to paint. You can aim at the top or the sides of a tile. <b>Right click and drag</b> moves the view in both Play and Edit; the mouse wheel zooms. On mobile, pick a tool, then tap.',
-    h_keys:
-      '<b>Keyboard, row by row</b> (keys follow the physical rows, whatever your layout; each button shows its key): number row <b>1–6</b> the tabs; top row (Q W E R T Y on QWERTY, A Z E R T Y on AZERTY) the tools; middle row the session (search a token, initiative: roll, next, end); bottom row zoom out, zoom in, fit, undo, generate, save the map, in the order of the buttons. Rotate is the second key of the top row. Heights on the hovered tile: <b>Shift + 1 2 3</b> height, <b>Shift + 4</b> ditch, <b>Shift + 5</b> chasm, <b>Shift + 0</b> ground (hold and drag to paint). <b>Esc</b> back to Interact, <b>Ctrl+Z</b> undo, <b>Ctrl+Y</b> redo.',
-    h_meas:
-      '<b>Measure:</b> click and drag from one tile to another. Every tile counts 5 ft (1.5 m), counted in straight lines: a diagonal step is 2 tiles (10 ft). <b>Monsters:</b> hover a token and press <b>−</b> or <b>+</b> to remove or restore a Vitality box.',
-    h_heights:
-      '<b>Heights:</b> +1 half cover, +2 cover, +3 wall or impassable obstacle. −1 difficult terrain, −2 impassable. The map is kept in your browser.',
-    hover: 'Hover a tile',
-    ground: 'Ground',
-    tile: 'tile',
-    placing: 'Placing',
-    stop: 'Esc to stop',
-    click_tile: 'Click a tile, Esc to stop.',
-    meas_hint: 'Measure: click and drag between two tiles.',
-    esq: 'Evasion',
-    thr: 'Major',
-    box: 'Vitality',
-    sq: 'tile',
-    sqs: 'tiles',
-    height: 'height',
-    f_search: 'Search',
-    f_search_ph: 'Name, type, note',
-    f_type: 'Type',
-    f_hab: 'Habitat',
-    f_min: 'Minimum CR',
-    f_max: 'Maximum CR',
-    f_sort: 'Sort by',
-    all: 'All',
-    s_fp: 'Challenge rating',
-    s_n: 'Name',
-    s_type: 'Type',
-    s_pv: 'Hit points',
-    c_name: 'Name',
-    c_cr: 'CR',
-    c_esq: 'Evasion',
-    c_thr: 'Major',
-    c_box: 'Vitality',
-    c_act: 'Actions',
-    hp: 'HP',
-    place: 'Place',
-    edit: 'Edit',
-    del: 'Delete',
-    confirm: 'Confirm?',
-    none: 'No monster matches these filters.',
-    count: (a, b) => `${a} monster${a > 1 ? 's' : ''} of ${b}`,
-    b_note:
-      'Evasion, thresholds and Vitality boxes are computed automatically from the D&D AC, HP and CR, using the Luparis rules. Includes the creatures of the System Reference Document 5.1 by Wizards of the Coast LLC (CC-BY-4.0 license), converted to Luparis attacks, plus generic NPCs; add your own monsters below. The bestiary is kept in your browser.',
-    add: 'Add a monster',
-    editing: 'Edit: ',
-    m_ac: 'AC (D&D)',
-    m_hp: 'HP (D&D)',
-    m_habs: 'Habitats',
-    m_notes: 'Notes',
-    m_notes_ph: 'Abilities, tactics, lore',
-    save: 'Save',
-    cancel: 'Cancel',
-    prev: v => `Luparis: Evasion ${v.esq} · Major ${v.maj} · ${v.cases} Vitality box${v.cases > 1 ? 'es' : ''}`,
-    io_sum: 'Export or import the bestiary',
-    io_note: 'Copy the bestiary to back it up or move it to another browser, then paste it here to import it.',
-    exp: 'Copy the bestiary',
-    impb: 'Import pasted text',
-    reset: 'Restore the base bestiary',
-    reset_c: 'Confirm: erase your monsters?',
-    imp_ph: 'Paste a copied bestiary here',
-    copied: 'Bestiary copied.',
-    copy_no: 'Copy refused: the text is in the box below, copy it by hand.',
-    imported: n => `${n} monsters imported.`,
-    bad: 'This text is not a valid bestiary.',
-    restored: 'Examples restored.',
-  },
-  fr: {
-    title: 'Luparis',
-    sub: 'Prototype : sculpte une battle map en quelques clics.',
-    u_ft: 'pieds',
-    u_m: 'mètres',
-    tab_map: 'Jeu',
-    tab_best: 'Bestiaire',
-    tab_rules: 'Règles',
-    tab_comp: 'Compendium',
-    tab_opts: 'Options',
-    opt_title: 'Préférences',
-    camp_title: 'Campagnes en ligne',
-    tab_journal: 'Journal',
-    sk_ocamp: 'Campagne en ligne',
-    opt_lang: 'Langue',
-    opt_units: 'Distances',
-    opt_theme: 'Thème',
-    opt_th_auto: "Comme l'appareil",
-    opt_th_light: 'Clair',
-    opt_th_dark: 'Sombre',
-    toc: 'Sommaire',
-    ver: 'Brouillon v0.7, complété au fur et à mesure',
-    t_up: 'Monter',
-    t_down: 'Creuser',
-    t_flat: 'Aplanir',
-    t_pj: 'Pion allié',
-    t_foe: 'Pion ennemi',
-    t_move: 'Interagir',
-    t_measure: 'Mesurer',
-    rot: 'Pivoter',
-    undo: 'Annuler',
-    redo: 'Rétablir',
-    gen: 'Générer',
-    clear: 'Tout effacer',
-    size: 'Taille',
-    decor: 'Décor',
-    h_click:
-      "<b>Clic gauche</b> applique l'outil, en glissant pour peindre ; on peut viser le sommet ou les flancs d'une case. <b>Clic droit maintenu</b> déplace la vue en partie et en édition ; la molette zoome. Sur mobile, choisis l'outil puis touche.",
-    h_keys:
-      "<b>Clavier, ligne par ligne</b> (les touches suivent les rangées physiques, quel que soit ton clavier ; chaque bouton affiche sa touche) : rangée des chiffres <b>1–6</b> les onglets ; rangée du haut (A Z E R T Y en AZERTY) les outils ; rangée du milieu la séance (rechercher un pion, initiative : lancer, suivant, fin) ; rangée du bas dézoomer, zoomer, ajuster, annuler, générer, enregistrer la carte, dans l'ordre des boutons. Pivoter est la deuxième touche de la rangée du haut. Hauteurs sur la case survolée : <b>Maj + 1 2 3</b> hauteur, <b>Maj + 4</b> fossé, <b>Maj + 5</b> gouffre, <b>Maj + 0</b> sol (garder et glisser pour peindre). <b>Échap</b> revenir à Interagir, <b>Ctrl+Z</b> annuler, <b>Ctrl+Y</b> rétablir.",
-    h_meas:
-      "<b>Mesurer :</b> clique et glisse d'une case à l'autre. Chaque case compte 5 pieds (1,5 m), comptées en ligne droite : un pas en diagonale vaut 2 cases (10 pieds). <b>Monstres :</b> survole un pion et appuie sur <b>−</b> ou <b>+</b> pour retirer ou rendre une case de Vitalité.",
-    h_heights:
-      '<b>Hauteurs :</b> +1 couvert partiel, +2 couvert, +3 mur ou obstacle infranchissable. −1 terrain difficile, −2 infranchissable. La carte est gardée dans ton navigateur.',
-    hover: 'Survole une case',
-    ground: 'Sol',
-    tile: 'case',
-    placing: 'Placement',
-    stop: 'Échap pour arrêter',
-    click_tile: 'Clique sur une case, Échap pour arrêter.',
-    meas_hint: 'Mesure : clique et glisse entre deux cases.',
-    esq: 'Esquive',
-    thr: 'Majeur',
-    box: 'Cases',
-    sq: 'case',
-    sqs: 'cases',
-    height: 'hauteur',
-    f_search: 'Recherche',
-    f_search_ph: 'Nom, type, note',
-    f_type: 'Type',
-    f_hab: 'Habitat',
-    f_min: 'FP minimum',
-    f_max: 'FP maximum',
-    f_sort: 'Trier par',
-    all: 'Tous',
-    s_fp: 'Facteur de puissance',
-    s_n: 'Nom',
-    s_type: 'Type',
-    s_pv: 'Points de vie',
-    c_name: 'Nom',
-    c_cr: 'FP',
-    c_esq: 'Esquive',
-    c_thr: 'Majeur',
-    c_box: 'Cases',
-    c_act: 'Actions',
-    hp: 'PV',
-    place: 'Placer',
-    edit: 'Modifier',
-    del: 'Supprimer',
-    confirm: 'Confirmer ?',
-    none: 'Aucun monstre ne correspond à ces filtres.',
-    count: (a, b) => `${a} monstre${a > 1 ? 's' : ''} sur ${b}`,
-    b_note:
-      'Esquive, seuils et cases sont calculés automatiquement depuis la CA, les PV et le FP de D&D, selon les règles de Luparis. Comprend les créatures du System Reference Document 5.1 de Wizards of the Coast LLC (licence CC-BY-4.0), converties en attaques Luparis, et des PNJ génériques ; ajoute tes propres monstres ci-dessous. Le bestiaire est gardé dans ton navigateur.',
-    add: 'Ajouter un monstre',
-    editing: 'Modifier : ',
-    m_ac: 'CA (D&D)',
-    m_hp: 'PV (D&D)',
-    m_habs: 'Habitats',
-    m_notes: 'Notes',
-    m_notes_ph: 'Capacités, tactique, lore',
-    save: 'Enregistrer',
-    cancel: 'Annuler',
-    prev: v => `Luparis : Esquive ${v.esq} · Majeur ${v.maj} · ${v.cases} case${v.cases > 1 ? 's' : ''}`,
-    io_sum: 'Exporter ou importer le bestiaire',
-    io_note:
-      "Copie le bestiaire pour le sauvegarder ou le passer à un autre navigateur, puis colle-le ici pour l'importer.",
-    exp: 'Copier le bestiaire',
-    impb: 'Importer le texte collé',
-    reset: 'Revenir au bestiaire de base',
-    reset_c: 'Confirmer : effacer tes monstres ?',
-    imp_ph: 'Colle ici un bestiaire copié',
-    copied: 'Bestiaire copié.',
-    copy_no: 'Copie refusée : le texte est dans la zone ci-dessous, copie-le à la main.',
-    imported: n => `${n} monstres importés.`,
-    bad: "Ce texte n'est pas un bestiaire valide.",
-    restored: 'Exemples restaurés.',
-  },
-};
-const t = k => T[lang][k];
-const TY = {
-  humanoid: ['Humanoid', 'Humanoïde'],
-  undead: ['Undead', 'Mort-vivant'],
-  beast: ['Beast', 'Bête'],
-  fiend: ['Fiend', 'Fiélon'],
-  fey: ['Fey', 'Fée'],
-  giant: ['Giant', 'Géant'],
-  ooze: ['Ooze', 'Vase'],
-  monstrosity: ['Monstrosity', 'Monstruosité'],
-  elemental: ['Elemental', 'Élémentaire'],
-  celestial: ['Celestial', 'Céleste'],
-  plant: ['Plant', 'Plante'],
-  dragon: ['Dragon', 'Dragon'],
-  construct: ['Construct', 'Créature artificielle'],
-  aberration: ['Aberration', 'Aberration'],
-};
-const tyName = k => (TY[k] ? tr(TY[k]) : k);
-const num = v => (lang === 'fr' ? String(v).replace('.', ',') : String(v));
 const CAM = { z: 1, px: 0, py: 0 };
 const MAX_ELEVATION = 3;
-let N = 16,
-  H = [],
-  F = [],
-  scene = 'forest_road',
-  MARKS = [],
-  OBJS = [],
-  TPLS = [],
-  TPLA = null,
-  HOLD = new Map(), // WEB-005: tokens being dragged by someone (57g-hold.js)
-  INK = [], // WEB-008: shared annotations (57h-ink.js)
-  inkLive = null,
-  CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
-  ENV = {},
-  CTX = null,
-  CTXN = '',
-  selMark = null,
-  tokens = [],
-  rot = 0,
-  tool = 'move',
+// the map itself (N, H, F, tokens, OBJS…) is the module src/js/modules/map-state.js; change it with mapSet({ … })
+// what the person is doing on the map (tool, selection, placing…) is the module src/js/modules/ui-state.js;
+// change it with uiSet({ … })
+let CURS = new Map(), // WEB-005: the others' cursors (57i-cursors.js)
   hist = [],
-  drag = null,
-  painting = null,
-  hover = null,
-  lastPainted = '',
-  bio = 'gen',
-  MIMG = null, // imported battle map picture { id, c, r, g } (57b-battlemap-import.js)
-  FOG = null, // fog of war: null, or N×N of 0/1 (1 = hidden from players), 57d-fog.js
-  FOGPV = false, // the GM looks at the map as the players see it (57d-fog.js)
-  FOGC = null, // the fog mask, one pixel per square (57d-fog.js)
   t0 = performance.now();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function blank(n) {
   return Array.from({ length: n }, () => Array(n).fill(0));
 }
-let INI = { o: [], cur: 0, round: 0 };
 function encG(G, neg) {
   return G.map(r => r.map(v => String.fromCharCode(neg ? 99 + v : 48 + v)).join(''));
 }
@@ -509,6 +234,7 @@ function saveNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    props: PROPS,
     fog: fogEnc(),
   };
   try {
@@ -555,32 +281,34 @@ function applyState(d) {
   if (!stateOk(d)) return false;
   const n = d.N,
     grid = G => stateGrid(G, n);
-  N = n;
-  H = decG(d.H, 1);
-  F = grid(d.F) ? decG(d.F, 0) : blank(n);
-  if (d.scene) scene = d.scene;
-  tokens = Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [];
+  mapSet({ N: n, H: decG(d.H, 1), F: grid(d.F) ? decG(d.F, 0) : blank(n) });
+  if (d.scene) mapSet({ scene: d.scene });
+  mapSet({ tokens: Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [] });
+  tokensV2(); // monster tokens saved with thresholds and boxes get rules v2 (25-bestiary.js)
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';
   const bearing = Math.round(Number(d.rot) || 0);
-  rot = ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4;
-  bio = B[d.bio] ? d.bio : 'gen';
-  MIMG = mimgValid(d.img);
-  FOG = fogDec(d.fog, n);
-  INI = d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 };
-  MARKS = Array.isArray(d.marks) ? d.marks : [];
-  ENV = d.env && typeof d.env === 'object' ? d.env : {};
-  OBJS = Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [];
-  TPLS = Array.isArray(d.tpls)
-    ? d.tpls.map(t => {
-        if (!hex || !t || !Number.isFinite(t.a)) return t;
-        // Hex aiming used a 60-degree axial basis. Convert back to square axes.
-        const dy = (2 * Math.sin(t.a)) / Math.sqrt(3),
-          dx = Math.cos(t.a) - dy / 2;
-        return { ...t, a: Math.atan2(dy, dx) };
-      })
-    : [];
+  mapSet({
+    rot: ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4,
+    bio: B[d.bio] ? d.bio : 'gen',
+    MIMG: mimgValid(d.img),
+    PROPS: propsValid(d.props),
+    FOG: fogDec(d.fog, n),
+    INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
+    MARKS: Array.isArray(d.marks) ? d.marks : [],
+    ENV: d.env && typeof d.env === 'object' ? d.env : {},
+    OBJS: Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [],
+    TPLS: Array.isArray(d.tpls)
+      ? d.tpls.map(t => {
+          if (!hex || !t || !Number.isFinite(t.a)) return t;
+          // Hex aiming used a 60-degree axial basis. Convert back to square axes.
+          const dy = (2 * Math.sin(t.a)) / Math.sqrt(3),
+            dx = Math.cos(t.a) - dy / 2;
+          return { ...t, a: Math.atan2(dy, dx) };
+        })
+      : [],
+  });
   return true;
 }
 function load() {
@@ -589,8 +317,7 @@ function load() {
     if (c && c.id) {
       const o = towns()[c.id];
       if (o && applyState(o)) {
-        CTX = c.id;
-        CTXN = c.n || o.name || '';
+        mapSet({ CTX: c.id, CTXN: c.n || o.name || '' });
         return true;
       }
     }
@@ -604,7 +331,7 @@ function tid() {
   return 't' + Math.random().toString(36).slice(2, 9);
 }
 function snap() {
-  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG }));
+  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG, props: PROPS }));
   if (hist.length > 60) hist.shift();
 }
 const SIZES = [8, 16, 24, 32, 64, 128];
@@ -627,24 +354,23 @@ function resizeTo(n) {
   if (fogOn()) {
     const g = blank(n);
     for (let x = 0; x < Math.min(n, N); x++) for (let y = 0; y < Math.min(n, N); y++) g[x][y] = FOG[x][y];
-    FOG = g;
+    mapSet({ FOG: g });
   }
-  N = n;
-  H = nh;
-  F = nf;
+  mapSet({ N: n, H: nh, F: nf });
   CAM.z = 1;
   CAM.px = 0;
   CAM.py = 0;
-  tokens = tokens.filter(k => k.x < n && k.y < n);
-  MARKS = MARKS.filter(m => m.x < n && m.y < n);
-  OBJS = OBJS.filter(o => o.x < n && o.y < n);
-  TPLS = TPLS.filter(o => o.x < n && o.y < n);
+  mapSet({
+    tokens: tokens.filter(k => k.x < n && k.y < n),
+    MARKS: MARKS.filter(m => m.x < n && m.y < n),
+    OBJS: OBJS.filter(o => o.x < n && o.y < n),
+    TPLS: TPLS.filter(o => o.x < n && o.y < n),
+  });
   for (const key of Object.keys(ENV)) {
     const [a, b] = key.split(',').map(Number);
     if (a >= n || b >= n) delete ENV[key];
   }
 }
 if (!load()) {
-  H = blank(N);
-  F = blank(N);
+  mapSet({ H: blank(N), F: blank(N) });
 } else if (!SIZES.includes(N) && !MIMG) resizeTo(SIZES[sizeIdx(N)]);

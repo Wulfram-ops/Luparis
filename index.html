@@ -24,10 +24,16 @@
   }
   if (theme === 'auto') delete root.dataset.theme;
   else root.dataset.theme = theme;
+  // the tabs in a band at the top of the screen (Fred, 12 December), unless « on the left » was chosen in Options
+  let tabs = 'top';
+  try {
+    if (localStorage.getItem('luparis-tabs') === '"left"') tabs = 'left';
+  } catch {}
+  root.classList.toggle('tabs-top', tabs === 'top');
   document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=13cce17eb2">
+<link rel="stylesheet" href="css/luparis.css?v=1e2e87a782">
 </head>
 <body>
 <header class="rail">
@@ -38,22 +44,23 @@
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
  <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" aria-pressed="false" hidden></button><button type="button" id="studio_files" hidden></button></div>
 </header>
+<div class="scene-call live-call" id="live_call" role="status" hidden><span id="live_call_t"></span><button type="button" class="go" id="live_go"></button><button type="button" id="live_call_x" aria-label="×">×</button></div>
 <div class="scene-call" id="scene_call" role="status" hidden><span id="scene_call_t"></span><a href="#carte" class="go" id="scene_go" data-i18n="sc_go"></a><button type="button" id="scene_call_x" aria-label="×">×</button></div>
 <section id="v-monde" class="view" hidden>
 <div class="bar">
   <div class="grp wswitch" role="group"><a href="#monde" data-wv="monde" data-i18n="w_v_world"></a><a href="#carte" data-wv="carte" data-i18n="w_v_scene"></a></div>
   <div class="grp" id="w_tools"><button data-w="party" data-i18n="w_party"></button><button data-w="pin" data-i18n="w_pin"></button><button data-w="meas" data-i18n="w_meas"></button><button data-w="edit" data-i18n="w_edit"></button></div>
   <div class="grp" id="w_groups" hidden></div>
+  <div class="grp"><a href="#wiki" class="btn" id="w_wiki" data-i18n="w_wiki"></a></div>
 </div>
 <div class="mapwrap"><div class="wstage" id="w_stage" tabindex="0" aria-describedby="w_info"><div id="w_svg"><img id="w_lo" alt="" decoding="async" draggable="false"><img id="w_hi" alt="" decoding="async" draggable="false" hidden></div><div class="wframe" aria-hidden="true"></div>
 
 <div class="wscale" id="w_scale"></div><div id="w_info" class="winfo"></div></div>
-<aside class="side">
-  <section class="card"><h3 data-i18n="w_find"></h3><label><span class="small" data-i18n="w_find_hint"></span><input id="w_q" type="search" autocomplete="off" data-i18n-ph="w_find_ph"></label><div class="pres" id="w_res"></div></section>
-  <section class="card" id="w_sel" hidden></section>
-  <section class="card" id="w_memcard"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button></div></section>
-  <section class="card"><h3 data-i18n="w_pins"></h3><ul class="pins" id="w_pins"></ul><p class="small" data-i18n="w_pins_hint"></p></section>
+<aside class="side" id="w_side">
+  <section class="card" id="w_sel" data-sq="sel" hidden></section>
+  <section class="card" id="w_memcard" data-sq="mem"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button><button type="button" data-bmi-list id="w_bmi_list"></button></div></section>
 </aside></div>
+<div class="band jr wk" id="jr_box"></div>
 <p class="small band w-world-note" style="padding-top:8px" data-i18n="w_note"></p>
 <section id="w_atlas" hidden></section>
 </section>
@@ -134,7 +141,7 @@
   <div class="bmi-body">
     <canvas width="420" height="320" id="bmi_canvas" class="bmi-canvas"></canvas>
     <div class="bmi-opts">
-      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.jfif,.webp,.gif"></label>
       <label><span id="bmi_cols_l"></span><input type="number" id="bmi_cols" min="1" max="128" step="1"></label>
       <label class="row"><input type="checkbox" id="bmi_grid" checked><span id="bmi_grid_l"></span></label>
       <label class="row"><input type="checkbox" id="bmi_keep" checked><span id="bmi_keep_l"></span></label>
@@ -144,11 +151,11 @@
     </div>
   </div>
 </dialog>
-<input type="file" id="mem_file" accept=".json,application/json" hidden>
+<input type="file" id="mem_file" accept=".json,application/json,image/png,image/jpeg,.png,.jpg,.jpeg,.jfif" hidden>
 <dialog class="map-editor-dialog" id="mem_dialog" aria-labelledby="mem_title">
   <form method="dialog" class="map-dialog-head"><h2 id="mem_title"></h2><button type="submit" id="mem_close"></button></form>
   <ul class="pins mem" id="mem_list"></ul>
-  <div class="row"><button type="button" data-mem-import id="mem_import"></button></div><p class="small" id="mem_msg" role="status"></p>
+  <div class="row"><button type="button" data-mem-import id="mem_import"></button><button type="button" data-bmi-list id="mem_bmi_list"></button></div><p class="small" id="mem_msg" role="status"></p>
 </dialog>
 <dialog class="map-editor-dialog" id="map_ai_dialog" aria-labelledby="map_ai_title">
   <form method="dialog" class="map-dialog-head"><h2 id="map_ai_title" data-i18n="map_ai"></h2><button type="submit" data-i18n="map_dialog_close"></button></form>
@@ -206,12 +213,12 @@
     <div class="stage" id="stage" tabindex="-1" aria-labelledby="play_map_label"><canvas id="cv"></canvas><div id="info"></div></div>
     <h2 id="play_map_label" class="vh" data-play-i18n="play_map"></h2>
   </div>
-    <aside id="play_aux" class="play-aux scene-side">
-      <div class="play-aux-body"><div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
+  <div class="play-aux-pane" id="play_pane_in" data-play-pane="in"><section class="card"><h3 data-i18n="in_title"></h3>
     <div class="row" id="in_gm"><button type="button" class="go" id="in_roll" data-i18n="in_roll"></button><button type="button" id="in_next" data-i18n="in_next"></button><button type="button" id="in_end" data-i18n="in_end"></button></div>
     <p class="small" id="in_round"></p><div id="in_xp" hidden></div><ol class="ini" id="in_list"></ol></section>
 </div>
-<div class="play-aux-pane" id="play_pane_pa" data-play-pane="pa"><section class="card" id="pa_card"><h3 data-play-i18n="pa_title"></h3><ol class="mos pas" id="pa_list"></ol></section></div>
+    <aside id="play_aux" class="play-aux scene-side">
+      <div class="play-aux-body"><div class="play-aux-pane" id="play_pane_pa" data-play-pane="pa"><section class="card" id="pa_card"><h3 data-play-i18n="pa_title"></h3><ol class="mos pas" id="pa_list"></ol></section></div>
 <div class="play-aux-pane" id="play_pane_mo" data-play-pane="mo"><section class="card" id="mo_card"><h3 data-play-i18n="mo_title"></h3><ol class="mos" id="mo_list"></ol></section></div>
 <div class="play-aux-pane" id="play_pane_tk" data-play-pane="tk"><section class="card" id="tk_panel" hidden></section><section class="card play-tk-empty"><h3 data-play-i18n="play_tk_title"></h3><p class="small" data-play-i18n="play_tk_empty"></p></section></div>
 <div class="play-aux-pane" id="play_pane_mk" data-play-pane="mk"><section class="card" id="mk_card"><h3 data-i18n="mk_title"></h3><ol class="mks" id="mk_list"></ol><p class="small" data-i18n="mk_hint"></p><h4 class="tplh" data-i18n="tpl_zones"></h4><ul class="tpls" id="tpl_list"></ul></section></div>
@@ -231,7 +238,7 @@
 </details>
 </section>
 <section id="v-bestiaire" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
 <div class="band" id="pbest" hidden></div>
 <div class="band">
   <div class="bhead"><h2 data-i18n="tab_best"></h2><span class="small" id="bcount"></span></div>
@@ -262,6 +269,8 @@
       <label><span data-i18n="c_cr"></span> <select id="mfp"></select></label>
       <label><span data-i18n="m_sz"></span> <select id="msz"></select></label>
       <label><span data-i18n="m_ac"></span> <input id="mca" type="number" min="1" max="30" value="12" required></label>
+      <label><span data-i18n="m_arm"></span> <select id="marm"></select></label>
+      <label><span data-i18n="m_role"></span> <select id="mrole"></select></label>
       <label><span data-i18n="m_hp"></span> <input id="mpv" type="number" min="1" max="999" value="10" required></label>
       <label><span data-i18n="m_init"></span> <input id="min" type="number" min="-5" max="15" value="0"></label>
       <div class="wide"><span class="small" data-i18n="m_habs"></span><div class="habs" id="mhab"></div></div>
@@ -307,10 +316,9 @@
     <label><span data-i18n="sk_people"></span><input id="c_people" autocomplete="off"></label>
     <label><span data-i18n="sk_camp"></span><input id="c_camp" list="c_camps" autocomplete="off"></label>
     <label id="c_ocamp_l" hidden><span data-i18n="sk_ocamp"></span><select id="c_ocamp"></select></label>
-    <label class="xpin"><span data-i18n="sk_xp"></span><input id="c_xp" type="number" min="0" step="10"></label>
+    <label class="xpin"><span data-i18n="sk_xp"></span><input id="c_xp" type="number" min="1" max="30" step="1"></label>
     <div class="sum" id="c_sum" aria-live="polite"></div>
   </div>
-  <div id="c_xplog" hidden></div>
   <p class="small" id="c_demo"></p>
   <div class="sgrid sfix" id="c_mods"><div class="scol"><div class="scolh" data-en="1 · Abilities" data-fr="1 · Caractéristiques"></div><section class="card mod" data-mod="mx"><h3 data-i18n="sk_matrix"></h3><div id="c_mx"></div></section><section class="card mod" data-mod="dv"><h3 data-i18n="sk_dv"></h3><div class="seg" id="c_dv"></div></section><section class="card mod" data-mod="def"><h3 data-i18n="sk_def"></h3>
         <div class="two"><label><span data-i18n="sk_armor"></span><select id="c_armor"></select></label><label><span data-i18n="sk_shield"></span><select id="c_shield"></select></label></div>
@@ -331,12 +339,8 @@
   </details>
 </div></div><datalist id="c_camps"></datalist>
 </section>
-<section id="v-journal" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
-<div class="band jr" id="jr_box"></div>
-</section>
 <section id="v-regles" class="view" hidden>
-<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a><a href="#journal" data-cv="journal" data-i18n="tab_journal"></a></div></div>
+<div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
 <section class="card" id="rules_draft" hidden></section>
 <div class="book"><nav class="toc" id="toc"></nav><article class="page" id="rbody"></article></div>
 </section>
@@ -348,6 +352,8 @@
     <div class="opt-row"><span data-i18n="opt_lang"></span><div class="grp" id="langs"><button data-lang="en">EN</button><button data-lang="fr">FR</button></div></div>
     <div class="opt-row"><span data-i18n="opt_units"></span><div class="grp" id="units"><button data-u="ft" data-i18n="u_ft"></button><button data-u="m" data-i18n="u_m"></button></div></div>
     <div class="opt-row"><span data-i18n="opt_theme"></span><div class="grp" id="themes"><button type="button" data-th="auto" data-i18n="opt_th_auto"></button><button type="button" data-th="light" data-i18n="opt_th_light"></button><button type="button" data-th="dark" data-i18n="opt_th_dark"></button></div></div>
+    <div class="opt-row"><span data-i18n="opt_tabs"></span><div class="grp" id="tabs_pos"><button type="button" data-tabs="top" data-i18n="opt_tabs_top"></button><button type="button" data-tabs="left" data-i18n="opt_tabs_left"></button></div></div>
+    <div class="opt-row"><span data-i18n="hud_opt"></span><div class="grp" id="hud_opt"><button type="button" data-hudoff="0" data-i18n="hud_on"></button><button type="button" data-hudoff="1" data-i18n="hud_off"></button></div></div>
   </section>
   <section class="card camp-card" id="camp_card" aria-labelledby="camp_heading" hidden>
     <h2 id="camp_heading" data-i18n="camp_title"></h2>
@@ -454,6 +460,7 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="module" src="app.js?v=07243f57b6"></script>
+<script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/hooks.js":"./src/js/modules/hooks.js?v=644b1a844f","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=c05b2f9f72","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/map-state.js":"./src/js/modules/map-state.js?v=7de811dece","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/modules/table-state.js":"./src/js/modules/table-state.js?v=4a29efc9f5","./src/js/modules/ui-state.js":"./src/js/modules/ui-state.js?v=12c0d23eaa","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
+<script type="module" src="app.js?v=30df8507d2"></script>
 </body>
 </html>

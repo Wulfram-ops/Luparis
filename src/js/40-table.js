@@ -332,7 +332,7 @@ $('pl_ally').addEventListener('change', e => {
   if (!v) return setTool('move');
   $('pl_foe').value = '';
   const ch = CH.list.find(c => c.id === v);
-  placing = { ally: v, n: ch ? ch.name || '?' : '?' };
+  uiSet({ placing: { ally: v, n: ch ? ch.name || '?' : '?' } });
   setTool('place');
 });
 $('pl_foe').addEventListener('change', e => {
@@ -342,12 +342,16 @@ $('pl_foe').addEventListener('change', e => {
   $('pl_ally').value = '';
   const m = MON.find(x => x.id === v);
   if (!m) return;
-  placing = m;
+  uiSet({ placing: m });
   setTool('place');
 });
 // the turn order is the GM's (Fred, 9 December): a player or a spectator sees the order, never the values nor the buttons
 const iniMine = () => MP.role !== 'player';
-function renderIni() {
+// renderIni runs through the wrappers other files add with wrap('renderIni', …) (modules/hooks.js)
+function renderIni(...args) {
+  return hooked('renderIni', renderIniBase, this, args);
+}
+function renderIniBase() {
   const L = document.getElementById('in_list');
   if (!L) return;
   INI.o = INI.o.filter(o => tokens.some(k => k.id === o.id));
@@ -410,7 +414,7 @@ $('in_next').onclick = () => {
 };
 function iniReset() {
   sweepUsed.clear();
-  INI = { o: [], cur: 0, round: 0 };
+  mapSet({ INI: { o: [], cur: 0, round: 0 } });
   $('in_xp').hidden = true;
   save();
   draw();
@@ -622,7 +626,7 @@ function cleanMon(v) {
     x = Math.round(+x);
     return isFinite(x) ? Math.max(a, Math.min(b, x)) : d;
   };
-  return {
+  const m = {
     id: 'u' + Date.now().toString(36),
     n: String(v.n).slice(0, 60),
     type: TY[v.type] ? v.type : 'humanoid',
@@ -653,13 +657,18 @@ function cleanMon(v) {
       )
       .filter(a => a && a.n),
   };
+  if (v.role === 'b' || v.role === 'm') m.role = v.role;
+  // rules v2 (proposal): to hit = the tier's value, added to the damage; the dice stay the model's
+  const att = conv(m).att;
+  for (const a of m.atk) a.ab = a.mod = att;
+  return m;
 }
 function showCand() {
   const m = aiCand,
     v = conv(m);
   $('ai_msg').textContent = '';
   $('ai_out').innerHTML =
-    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('esq')} ${v.esq} · ${t('thr')} ${v.maj} · ${t('box')} ${v.cases} (${m.pv} ${t('hp')}) · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
+    `<div class="aiprev"><b>${esc(m.n)}</b> · ${esc(tyName(m.type))} · ${lang === 'fr' ? 'FP' : 'CR'} ${esc(m.fp)}<div class="small">${t('prev')(v)} · Init ${sgn(m.init)}</div>${(m.atk || []).length ? `<ul class="small">${m.atk.map(a => `<li><b>${esc(a.n)}</b>${a.k > 1 ? ' ×' + a.k : ''} ${sgn(a.ab)}, ${a.nd}d${a.dd}${a.mod ? sgn(a.mod) : ''}</li>`).join('')}</ul>` : ''}<p>${esc(m.no)}</p><div class="row"><button class="go" type="button" id="ai_add">${t('ai_add')}</button></div></div>`;
 }
 $('ai_go').onclick = async () => {
   const q = $('ai_q').value.trim();
@@ -681,9 +690,10 @@ Return ONLY a JSON object with these keys:
 "hab": array with zero or more of ${JSON.stringify(ORDER.filter(k => k !== 'gen'))},
 "atk": array of its attacks, each {"n": name, "k": attacks per turn with it, "ab": attack bonus, "nd": number of damage dice, "dd": die size (4, 6, 8, 10 or 12), "mod": damage modifier},
 "desc": 2 or 3 sentences describing its look, behavior and lore, for the game master to read aloud,
-"tr": array of its special abilities as ["Name", "what it does, in Luparis terms (thresholds, boxes, Mastery, D&D conditions, DCs)"], 0 to 5 entries,
+"role": "n" (normal), "m" (mini-boss) or "b" (boss, a creature with legendary actions),
+"tr": array of its special abilities as ["Name", "what it does, in Luparis terms (hit points, damage dice, D&D conditions, DCs)"], 0 to 5 entries,
 "no": short tactics note under 300 characters (not the attacks).
-Luparis attacks: Mastery Tier 1 to 5 (Tier = 1 + CR ÷ 4.5, rounded, between 1 and 5); attack bonus = modifier only (no proficiency, no Tier); save DC = 8 + modifier + Tier; damage = Tier × weapon die + the attack modifier (the same cell); weapon die d6 one-handed, d8 versatile in one hand, d10 versatile in two hands, d12 two-handed. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
+Luparis monsters (rules v2, a proposal still being balanced): level = 1.5 × CR (1 to 30), tier = level ÷ 6 rounded up (1 Novice to 5 Myth); hit points and weapon dice as in D&D; attack bonus = +3, +3, +4, +4, +5 by tier (+1 for a mini-boss or a boss), and that same value is added to the damage; save DC = 8 + that value + tier; breaths, spells and healing: the D&D dice at tier 1, ¾ of them at tier 2, half from tier 3. Conditions are the D&D 5.5 conditions; no damage over time. Choose CR, AC and HP like a balanced official D&D monster of that concept.
 Game master's description, between the markers: <<<${q}>>>`;
   if (AIC.p === 'copy') {
     aiLast = prompt;
@@ -783,12 +793,8 @@ function tokHp(k, dl) {
   draw();
   renderTok();
 }
-function L2(en, fr) {
-  return lang === 'fr' ? fr : en;
-}
 const lastInf = {};
 let handId = null;
-const HLOG = [];
 try {
   handId = lsGet('luparis-hand', CH.list.length === 1 ? CH.list[0].id : null);
 } catch (e) {}
@@ -968,7 +974,7 @@ function trk(lbl, key, max, used) {
   return `<div class="htrk" data-resource="${key}"><span>${lbl}</span><b>${left}<small>/${max}</small></b><div class="htrk-controls"><button type="button" data-ht="${key}" data-d="1" aria-label="${esc(lbl)} −"${left ? '' : ' disabled'}>−</button><button type="button" data-ht="${key}" data-d="-1" aria-label="${esc(lbl)} +"${left < max ? '' : ' disabled'}>+</button></div></div>`;
 }
 function playSheetHeader(c, D, u, sel) {
-  const details = [c.people, `${t('sk_level')} ${D.L}`, `${+c.xp || 0} XP`, c.camp]
+  const details = [c.people, `${t('sk_level')} ${D.L}`, tr(TIERS[D.P - 1]), c.camp]
     .filter(Boolean)
     .map(esc)
     .join(' · ');
@@ -987,27 +993,25 @@ function playSheetHeader(c, D, u, sel) {
     ${sel}
     <div class="play-combat-stats">
       ${stat(t('sk_eva'), D.eva)}
-      ${stat(L2('Armor', 'Armure'), D.av)}
-      ${stat(L2('Thresholds', 'Seuils'), `${D.minor} / ${D.major}`)}
+      ${stat(L2('Armor per die', 'Armure par dé'), D.red)}
       ${stat(L2('Speed', 'Déplacement'), D.mv + ' ' + L2('tiles', 'cases'))}
       <button type="button" class="play-stat" data-pfi="1" aria-label="${L2('Roll initiative', 'Lancer l’initiative')} ${sgn(D.init)}">
         <span>${t('sk_init')}</span><b>${initiative ?? sgn(D.init)}${initiative != null ? ` <small>(${sgn(D.init)})</small>` : ''}</b>
       </button>
     </div>
     <div class="play-resources">
-      ${trk(t('sk_vit'), 'hp', D.hp, u.hp)}
+      ${trk(t('sk_hp'), 'hp', D.hp, u.hp)}
       ${D.mana > 0 ? trk('Mana', 'mana', D.mana, u.mana) : ''}
       ${D.st ? trk(L2('Breath', 'Souffle'), 'st', D.st, u.st) : ''}
     </div>
   </div>`;
 }
 function pfSheet(c) {
-  const S = c.st || {},
-    hd = lang === 'fr' ? T.fr.dmH : T.en.dm,
+  const hd = lang === 'fr' ? T.fr.dmH : T.en.dm,
     Q = handSel[c.id + '_pf'] || (handSel[c.id + '_pf'] = { sf: -1, adv: 0 });
-  const mx = `<table class="pfmx"><thead><tr><td></td>${DOM.map((d, i) => `<th scope="col">${hd[i]} <small>${sgn(S[d] || 0)}</small></th>`).join('')}</tr></thead><tbody>${INT.map(
+  const mx = `<table class="pfmx"><thead><tr><td></td>${DOM.map((d, i) => `<th scope="col">${hd[i]}</th>`).join('')}</tr></thead><tbody>${INT.map(
     (i, ii) =>
-      `<tr><th scope="row">${T[lang].it[ii]} <small>${sgn(S[i] || 0)}</small></th>${DOM.map(d => {
+      `<tr><th scope="row">${T[lang].it[ii]}</th>${DOM.map(d => {
         const k = i + '_' + d,
           score = sgn(c.cells[k] || 0);
         return `<td><button type="button" data-pfr="${k}" aria-label="${esc(cellName(k))} ${score}"><b>${score}</b><small>${esc(T[lang].hint[k])}</small></button></td>`;
@@ -1101,7 +1105,11 @@ function hOrder(c, cards) {
       .replace(/^<(div|form) class="hc /, `<$1 data-ck="${esc(x.k)}" class="hc `),
   );
 }
-function renderHand() {
+// renderHand runs through the wrappers other files add with wrap('renderHand', …) (modules/hooks.js)
+function renderHand(...args) {
+  return hooked('renderHand', renderHandBase, this, args);
+}
+function renderHandBase() {
   handGen++;
   const P = document.getElementById('hand');
   if (!P) return;
@@ -1134,7 +1142,7 @@ function renderHand() {
   const cards = [];
   const shd = SHD[c.shield] || SHD.none;
   cards.push(
-    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} (${D.av})${D.armOk ? '' : ' ⚠'}<br>${L2('Thresholds', 'Seuils')} ${D.minor} / ${D.major}<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${shd[2] != null ? ` · ${L2('Finesse capped at', 'Finesse plafonnée à')} +${shd[2]}` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Intercept: an attack on an adjacent ally targets your Evasion instead', 'Interception : une attaque contre un allié adjacent vise ton Esquive à la place')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
+    `<div class="hc k-def"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Defense', 'Défense')}</div><div class="hb">${L2('Armor', 'Armure')} ${esc(tr((ARM[c.armor] || ARM.none)[0]))} · ${L2('takes off', 'retire')} <b>${D.red}</b> ${L2('per damage die', 'par dé de dégâts')}${D.armOk ? '' : ' ⚠'}<br>${L2('Evasion', 'Esquive')} <b>${D.eva}</b> (10 + ${L2('Dexterity', 'Dextérité')} + ${L2('Wisdom', 'Sagesse')})<br>${c.shield !== 'none' ? `${L2('Shield', 'Bouclier')} ${esc(tr(shd[0]))}${shdBonus(shd) ? ` (${shdBonus(shd)})` : ''}${c.shield === 'grand' || c.shield === 'pavois' ? `<br>${L2('Step in: take the blow aimed at an adjacent ally, with your own armor (free reaction)', 'S’interposer : prendre le coup visé sur un allié adjacent, avec ta propre armure (réaction gratuite)')}` : ''}${D.shdOk ? '' : ` · <span class="ko">${L2('untrained: no bonus', 'sans entraînement : aucun bonus')}</span>`}` : `${L2('No shield', 'Pas de bouclier')}`}</div></div>`,
   );
   const WL = [];
   (c.weapons || []).forEach((w, i) => {
@@ -1142,7 +1150,7 @@ function renderHand() {
       cellK = weaponCell(c, i),
       ab = c.cells[cellK] || 0,
       mod = ab, // damage = Mastery dice + the attack cell (WEB-R-001)
-      nd = Math.max(1, tier),
+      nd = D.mai,
       dd = SZ[w.s] || 6;
     const srcs = infSrcs(c),
       picks = infPicks(c, i, dd),
@@ -1175,7 +1183,8 @@ function renderHand() {
   cards.unshift(
     `<div class="hc k-atk"><div class="ht">${L2('Combat', 'Combat')}</div><div class="hn">${L2('Weapons', 'Armes')}</div>${WL.join('') || `<p class="small">${L2('No weapons equipped.', 'Aucune arme équipée.')}</p>`}</div>`,
   );
-  const sMod = c.cells.P_men || 0;
+  // rules v2: the spellcasting path, Mastery dice, DC = 8 + cell + tier
+  const sMod = c.cells[c.voieS] || 0;
   for (const k of Object.keys(SCH)) {
     const tier = c.sch[k] || 0;
     if (!tier) continue;
@@ -1183,7 +1192,7 @@ function renderHand() {
       list = fxFor(k),
       st = handSel[c.id + k] || (handSel[c.id + k] = new Set()),
       cost = [...st].reduce((s, i) => s + list[i][0], 0);
-    cards.push(`<div class="hc k-spl"><div class="ht">${L2('Magic', 'Magie')} · Tier ${tier}</div><div class="hn">${esc(tr(SCH[k]))}</div><div class="hb">${L2('Attack', 'Attaque')} <b>${sgn(ab)}</b> · ${L2('Save DC', 'DD')} <b>${8 + ab + tier}</b> · ${L2('Damage', 'Dégâts')} <b>${tier}d${SDIE[k] || 8}${sgn(ab)}</b></div>
+    cards.push(`<div class="hc k-spl"><div class="ht">${L2('Magic', 'Magie')} · ${L2('rank', 'rang')} ${tier}</div><div class="hn">${esc(tr(SCH[k]))}</div><div class="hb">${L2('Attack', 'Attaque')} <b>${sgn(ab)}</b> · ${L2('Save DC', 'DD')} <b>${8 + ab + D.P}</b> · ${L2('Damage', 'Dégâts')} <b>${D.mai}d${SDIE[k] || 8}${sgn(ab)}</b></div>
   <div class="fx">${list
     .map((f, i) => {
       // effects above the tier are not playable yet: they stay out of the card
@@ -1200,7 +1209,7 @@ function renderHand() {
     const st = handSel[c.id + '_m'] || (handSel[c.id + '_m'] = new Set()),
       cost = [...st].reduce((s, i) => s + MAN[i][0], 0);
     const mt = Math.max(famT, 1);
-    cards.push(`<div class="hc k-man"><div class="ht">${L2('Combat', 'Combat')} · Tier ${famT}</div><div class="hn">${L2('Maneuvers', 'Manœuvres')}</div><div class="fx">${MAN.map(
+    cards.push(`<div class="hc k-man"><div class="ht">${L2('Combat', 'Combat')} · ${L2('rank', 'rang')} ${famT}</div><div class="hn">${L2('Maneuvers', 'Manœuvres')}</div><div class="fx">${MAN.map(
       (f, i) => {
         if (f[0] > mt) return '';
         const on = st.has(i),
@@ -1220,14 +1229,21 @@ function renderHand() {
   }
   // Favourites, Conditions, Dice (42-play-cards.js)
   cards.push(...playCards(c));
-  const disciplines = discs(c).map(([kind, key, tier]) => {
-    const name = kind === 'sch' ? tr(SCH[key]) : kind === 'fam' ? tr(FAM[key].n) : 'Apex';
-    return `<li>${esc(name)} <b>+${mb(tier)}</b></li>`;
-  });
-  if (disciplines.length)
-    cards.push(
-      `<div class="hc k-training"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Masteries', 'Maîtrises')}</div><ul class="play-masteries">${disciplines.join('')}</ul></div>`,
-    );
+  // rules v2: the ranks (schools, weapon families, Apex) and the Mastery, the number of damage dice
+  const disciplines = [
+    `<li>${L2('Mastery', 'Maîtrise')} <b>${D.mai} ${L2(D.mai > 1 ? 'dice' : 'die', D.mai > 1 ? 'dés' : 'dé')}</b></li>`,
+    ...[
+      ...Object.keys(c.sch).map(k => [tr(SCH[k] || [k, k]), c.sch[k]]),
+      ...Object.keys(c.fam).map(k => [tr(FAM[k] ? FAM[k].n : [k, k]), c.fam[k]]),
+      ['Apex', c.apex || 0],
+    ]
+      .filter(d => d[1] > 0)
+      .sort((x, y) => y[1] - x[1])
+      .map(([name, rank]) => `<li>${esc(name)} <b>${L2('rank', 'rang')} ${rank}</b></li>`),
+  ];
+  cards.push(
+    `<div class="hc k-training"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Masteries', 'Maîtrises')}</div><ul class="play-masteries">${disciplines.join('')}</ul></div>`,
+  );
   cards.push(...talCards(c), ...invCards(c));
   cards.push(
     `<div class="hc k-note"><div class="ht">${L2('Character', 'Personnage')}</div><div class="hn">${L2('Notes', 'Notes')}</div><textarea class="hnote" data-hnotes="1" rows="7" placeholder="${L2('Same notes as on the character sheet.', 'Mêmes notes que sur la fiche du personnage.')}">${esc(c.notes || '')}</textarea></div>`,
@@ -1298,7 +1314,7 @@ document.getElementById('hand').addEventListener('change', e => {
   if (e.target.id === 'h_ch') {
     handId = e.target.value || null;
     lsSet('luparis-hand', handId);
-    selTok = null;
+    uiSet({ selTok: null });
     if (typeof renderTok === 'function') renderTok();
     renderHand();
   }
@@ -1316,7 +1332,8 @@ document.getElementById('hand').addEventListener('submit', e => {
   saveC();
   renderHand();
 });
-document.getElementById('hand').addEventListener('click', e => {
+// the sheet's buttons, by their data attributes alone: the player HUD of the scene (57m-hud.js) sends its clicks here too
+function handClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
   const c = handChar();
@@ -1462,12 +1479,12 @@ document.getElementById('hand').addEventListener('click', e => {
   if (ds.ha === 'cast' || ds.ha === 'sdmg') {
     const k = ds.k,
       tier = c.sch[k],
-      ab = c.cells.P_men || 0,
+      ab = c.cells[c.voieS] || 0,
       list = fxFor(k),
       st = handSel[c.id + k],
       nm = tr(SCH[k]);
     if (ds.ha === 'sdmg') {
-      hRoll(hDmg(nm, tier, SDIE[k] || 8, ab));
+      hRoll(hDmg(nm, D.mai, SDIE[k] || 8, ab));
       return;
     }
     const cost = [...st].reduce((s, i) => s + list[i][0], 0);
@@ -1495,10 +1512,12 @@ document.getElementById('hand').addEventListener('click', e => {
     saveC();
     renderHand();
   }
-});
+}
+document.getElementById('hand').addEventListener('click', handClick);
 
-const TKLOG = [],
-  TKCRIT = {};
+const TKCRIT = {};
+// hit points taken or given per click of − / + in the token panel (rules v2: monsters have dozens of HP)
+let TKAMT = 1;
 function parseAtk(txt) {
   const out = [],
     body = txt.replace(/^[^:]*?(Attacks?|Attaques?)\s*:\s*/i, '');
@@ -1516,7 +1535,11 @@ function parseAtk(txt) {
   }
   return out;
 }
-function renderTok() {
+// renderTok runs through the wrappers other files add with wrap('renderTok', …) (modules/hooks.js)
+function renderTok(...args) {
+  return hooked('renderTok', renderTokBase, this, args);
+}
+function renderTokBase() {
   renderHand();
   const P = document.getElementById('tk_panel');
   if (!P) return;
@@ -1534,8 +1557,8 @@ function renderTok() {
   if (!k.hpMax && !ch) {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
-    h += `<div class="stats">${st(t('esq'), k.esq)}${st(t('thr'), k.maj)}${st('Init', sgn(+k.init || 0))}</div>
-  <div class="trk"><div><b>${t('sk_vit')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_vit')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_vit')} +">+</button></div></div>`;
+    h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : k.arm != null ? st(L2('Armor per die', 'Armure par dé'), k.arm) : ''}${st('Init', sgn(+k.init || 0))}</div>
+  <div class="trk"><div><b>${t('sk_hp')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_hp')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_hp')} +">+</button><input type="number" id="tk_amt" class="tkamt" min="1" max="999" value="${TKAMT}" title="${L2('Hit points per click', 'PV par clic')}" aria-label="${L2('Hit points per click', 'PV par clic')}"></div></div>`;
     if (ch) {
       const D = derived(ch),
         cl = condLine(ch);
@@ -1548,17 +1571,16 @@ function renderTok() {
           h += `<div class="trk"><div><b>${lab}</b></div><div class="ctl"><button type="button" data-tkres="${key}" data-d="-1" aria-label="${lab} −">−</button><span class="num">${mx - (ch.used[key] || 0)} / ${mx}</span><button type="button" data-tkres="${key}" data-d="1" aria-label="${lab} +">+</button></div></div>`;
       h += ch.weapons
         .map((w, i) => {
-          const tier = ch.fam[w.f] || 0,
-            mod = ch.cells[weaponCell(ch, i)] || 0;
-          return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${Math.max(1, tier)}d${SZ[w.s]}${sgn(mod)}</p>`;
+          const mod = ch.cells[weaponCell(ch, i)] || 0;
+          return `<p class="tline"><b>${esc(w.n)}</b> · ${t('sk_attack')} ${sgn(mod)} · ${D.mai}d${SZ[w.s]}${sgn(mod)}</p>`;
         })
         .join('');
       h += Object.keys(SCH)
         .filter(x => ch.sch[x])
         .map(x => {
           const tier = ch.sch[x],
-            ab = ch.cells.P_men;
-          return `<p class="tline"><b>${esc(tr(SCH[x]))}</b> · Tier ${tier} · ${t('sk_attack')} ${sgn(ab)} · ${tier}d${SDIE[x] || 8}${sgn(ab)} · ${t('sk_dc')} ${8 + ab + tier}</p>`;
+            ab = ch.cells[ch.voieS] || 0;
+          return `<p class="tline"><b>${esc(tr(SCH[x]))}</b> · ${L2('rank', 'rang')} ${tier} · ${t('sk_attack')} ${sgn(ab)} · ${D.mai}d${SDIE[x] || 8}${sgn(ab)} · ${t('sk_dc')} ${8 + ab + D.P}</p>`;
         })
         .join('');
     }
@@ -1567,12 +1589,13 @@ function renderTok() {
     let MA;
     if (LU && LU.atk && LU.atk.length) {
       // converted Luparis block: the panel shows its attacks, not the raw SRD line (the full sheet keeps it)
+      const att = conv(m).att; // rules v2: the tier's value, to hit and on the damage (follows the GM's role)
       MA = LU.atk.map(a => ({
         n: Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
-        ab: a.ab,
+        ab: att,
         nd: a.nd,
         dd: a.dd,
-        mod: a.mod || 0,
+        mod: a.nd ? att : 0,
         plus: a.plus ? (Array.isArray(a.plus) ? a.plus[lang === 'fr' ? 1 : 0] : a.plus) : '',
       }));
     } else {
@@ -1614,8 +1637,10 @@ $('tk_panel').addEventListener('click', e => {
   if (b.dataset.ma != null) {
     const m = k.mid ? MON.find(x => x.id === k.mid) : null,
       LU = m && SRDL ? SRDL[srdKey(m)] : null,
-      conv = !!(LU && LU.atk && LU.atk.length),
-      a = (conv ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma];
+      isLu = !!(LU && LU.atk && LU.atk.length),
+      a0 = (isLu ? LU.atk : m ? monAtk(m) : parseAtk(k.no || ''))[+b.dataset.ma],
+      att = isLu ? conv(m).att : 0,
+      a = a0 && isLu ? { ...a0, ab: att, mod: a0.nd ? att : 0 } : a0;
     if (!a) return;
     const n0 = Array.isArray(a.n) ? a.n[lang === 'fr' ? 1 : 0] : a.n || '',
       nm = (k.nm ? tr(k.nm) + (k.num ? ' ' + k.num : '') : k.n) + ' · ' + n0,
@@ -1645,7 +1670,7 @@ $('tk_panel').addEventListener('click', e => {
     renderTok();
     return;
   }
-  if (b.dataset.tkhp) tokHp(k, +b.dataset.tkhp);
+  if (b.dataset.tkhp) tokHp(k, +b.dataset.tkhp * TKAMT);
   else if (b.dataset.tkres) {
     const ch = CH.list.find(c => c.id === k.cid);
     if (ch) {
@@ -1656,13 +1681,13 @@ $('tk_panel').addEventListener('click', e => {
     }
   } else if (b.dataset.tkact === 'del') {
     snap();
-    tokens = tokens.filter(x => x.id !== k.id);
-    selTok = null;
+    mapSet({ tokens: tokens.filter(x => x.id !== k.id) });
+    uiSet({ selTok: null });
     save();
     draw();
     renderTok();
   } else if (b.dataset.tkact === 'close') {
-    selTok = null;
+    uiSet({ selTok: null });
     renderTok();
   } else if (b.dataset.tkact === 'sheet') {
     const m = k.mid && MON.find(x => x.id === k.mid);
@@ -1683,6 +1708,9 @@ $('tk_panel').addEventListener('click', e => {
     draw();
     renderTok();
   }
+});
+$('tk_panel').addEventListener('input', e => {
+  if (e.target.id === 'tk_amt') TKAMT = Math.max(1, Math.min(999, Math.round(+e.target.value) || 1));
 });
 $('tk_panel').addEventListener('change', e => {
   if (!e.target.dataset || !e.target.dataset.tkimg || !e.target.files[0]) return;
@@ -1749,9 +1777,9 @@ $('pl_res').addEventListener('click', e => {
   if (b.dataset.pa) {
     const ch = CH.list.find(c => c.id === b.dataset.pa);
     if (!ch) return;
-    placing = { ally: ch.id, n: ch.name || '?' };
+    uiSet({ placing: { ally: ch.id, n: ch.name || '?' } });
   } else {
-    placing = MON.find(m => m.id === b.dataset.pm);
+    uiSet({ placing: MON.find(m => m.id === b.dataset.pm) });
   }
   if (!placing) return;
   $('pl_q').value = '';

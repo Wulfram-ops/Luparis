@@ -13,6 +13,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from monster_v2 import hit  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SIZES = {"T", "S", "M", "L", "H", "G"}
 CRS = {"0", "1/8", "1/4", "1/2", *map(str, range(1, 31))}
@@ -91,9 +94,7 @@ def check_magic(k: str, v: dict) -> None:
     magic = v.get("magic")
     if magic is None:
         return
-    mx = v.get("mx")
-    if not (isinstance(mx, list) and len(mx) == 9):
-        err(f"srd-luparis.json[{k}]: magic needs the nine Matrix cells")
+    vals = v.get("v")
     tiers = magic.get("tiers")
     if not isinstance(tiers, dict) or not tiers:
         err(f"srd-luparis.json[{k}]: magic.tiers must be a non-empty object")
@@ -102,12 +103,12 @@ def check_magic(k: str, v: dict) -> None:
         if school not in SCHOOLS:
             err(f"srd-luparis.json[{k}]: magic school {school!r} is unknown")
         if not (isinstance(tier, int) and 1 <= tier <= 5):
-            err(f"srd-luparis.json[{k}]: magic Tier {school} = {tier!r} is out of range")
+            err(f"srd-luparis.json[{k}]: magic rank {school} = {tier!r} is out of range")
     mana = magic.get("mana")
     if not isinstance(mana, int) or mana < 0:
         err(f"srd-luparis.json[{k}]: magic.mana must be a non-negative integer")
-    elif isinstance(mx, list):
-        want = sum(MANA_BY_TIER[t] for t in tiers.values()) + mx[7] * (max(tiers.values()) // 2)
+    elif isinstance(vals, list) and len(vals) == 3:
+        want = sum(MANA_BY_TIER[t] for t in tiers.values()) + max(0, vals[1]) * (max(tiers.values()) // 2)
         if mana != want:
             err(f"srd-luparis.json[{k}]: magic.mana is {mana}, expected {want}")
     spells = magic.get("spells")
@@ -125,24 +126,25 @@ def check_magic(k: str, v: dict) -> None:
             err(f"srd-luparis.json[{k}]: spell {label!r} uses school {s.get('school')!r} not in tiers")
 
 
-def check_spell_attacks(k: str, v: dict) -> None:
-    """Innate spell attacks follow the player rule: to-hit = Mental Power, damage = Tier d8 + Tier."""
-    mx = v.get("mx")
-    mast = v.get("mast")
-    if not (isinstance(mx, list) and len(mx) == 9) or not isinstance(mast, int):
+def check_v2(k: str, v: dict) -> None:
+    """Rules v2 (proposal, tools/monster_v2.py): the summary is consistent and every attack uses the tier's value."""
+    if not all(isinstance(v.get(f), int) for f in ("lv", "pal", "arm", "esq", "att", "pa", "nrea", "dc")):
+        err(f"srd-luparis.json[{k}]: the rules v2 summary (lv, pal, arm, esq, att, pa, nrea, dc) is incomplete")
         return
+    if not (1 <= v["lv"] <= 30 and v["pal"] == (v["lv"] - 1) // 6 + 1):
+        err(f"srd-luparis.json[{k}]: level {v['lv']} and tier {v['pal']} disagree")
+    if v.get("role") not in ("n", "m", "b"):
+        err(f"srd-luparis.json[{k}]: role {v.get('role')!r} is unknown")
+    if v["att"] != hit(v["pal"], v.get("role", "n")):
+        err(f"srd-luparis.json[{k}]: to hit {v['att']} is not the tier's value")
+    vals = v.get("v")
+    if not (isinstance(vals, list) and len(vals) == 3 and all(isinstance(x, int) and x <= v["att"] for x in vals)):
+        err(f"srd-luparis.json[{k}]: v must hold Physical, Mental, Social, at most the to-hit value")
+    elif v["dc"] != 8 + max(vals) + v["pal"]:
+        err(f"srd-luparis.json[{k}]: DC {v['dc']} should be 8 + best value + tier")
     for a in v.get("atk", []):
-        if not (a.get("category") == "Spell" or a.get("school")):
-            continue
-        label = a.get("n")
-        if a.get("ab") != mx[1]:
-            err(f"srd-luparis.json[{k}]: spell attack {label!r} to-hit {a.get('ab')} should be Mental Power {mx[1]}")
-        if a.get("nd") != mast:
-            err(f"srd-luparis.json[{k}]: spell attack {label!r} should roll {mast} dice")
-        if a.get("dd") != 8:
-            err(f"srd-luparis.json[{k}]: spell attack {label!r} should use d8")
-        if a.get("mod") != mx[1]:  # WEB-R-001: damage = dice + the cell rolled (Mental Power)
-            err(f"srd-luparis.json[{k}]: spell attack {label!r} damage modifier should be Mental Power ({mx[1]})")
+        if a.get("ab") != v["att"] or (a.get("nd") and a.get("mod") != v["att"]):
+            err(f"srd-luparis.json[{k}]: attack {a.get('n')} should hit with and add the tier's value ({v['att']})")
 
 
 def check_luparis(ids: set[str]) -> None:
@@ -154,20 +156,18 @@ def check_luparis(ids: set[str]) -> None:
     if missing:
         err(f"srd-luparis.json: no Luparis stat block for {len(missing)} SRD monsters, e.g. {sorted(missing)[:3]}")
     for k, v in data.items():
-        if v.get("mx") is not None and len(v["mx"]) != 9:
-            err(f"srd-luparis.json[{k}]: mx must hold the nine cells")
         for sec in ("tr", "act", "leg", "rea"):
             if not all(isinstance(x, list) and len(x) in (4, 5) for x in v.get(sec, [])):
                 err(f"srd-luparis.json[{k}]: {sec} entries must be [name en, name fr, text en, text fr, extra?]")
             for x in v.get(sec, []):
                 rc = x[4].get("rc") if len(x) == 5 and isinstance(x[4], dict) else None
-                if len(x) == 5 and not (rc and all(isinstance(rc.get(f), int) for f in ("t", "d"))):
+                if len(x) == 5 and not (rc and all(isinstance(rc.get(f), int) for f in ("n", "d", "r"))):
                     err(f"srd-luparis.json[{k}]: {x[0]} has a malformed recharge")
         for a in v.get("atk", []):
             if not all(isinstance(a.get(f), int) for f in ("ab", "nd", "dd", "mod")):
                 err(f"srd-luparis.json[{k}]: attack {a.get('n')} has non-integer fields")
         check_magic(k, v)
-        check_spell_attacks(k, v)
+        check_v2(k, v)
 
 
 def check_world() -> None:
