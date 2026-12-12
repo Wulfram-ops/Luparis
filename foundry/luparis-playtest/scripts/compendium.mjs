@@ -2,6 +2,33 @@ import { MONSTERS } from './feed.mjs';
 
 export const PACK_NAME = 'luparis-bestiary-sync';
 
+// The system of a creature from a public monster (engine.monsterStat), at full hit points; it is no longer an
+// old-system creature to review.
+export function creatureSystem(m) {
+  const { level, tier, role, attackBonus, mastery, weaponDie, damageBonus, evasion, armor } = m;
+  const { physical, mental, social, dc, ap, init = 0 } = m;
+  return {
+    level,
+    tier,
+    role,
+    attackBonus,
+    mastery,
+    weaponDie,
+    damageBonus,
+    evasion,
+    armor,
+    physical,
+    mental,
+    social,
+    dc,
+    ap,
+    init,
+    hp: { value: m.hp, max: m.hp },
+    legacy: false,
+  };
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 // These are templates with a stable source key, not world actors or tokens in play.
 export function planCompendium(input, documents, id, label) {
   const sources = new Map(documents.map(doc => [doc.getFlag(id, 'catalogueSource'), doc]));
@@ -9,8 +36,7 @@ export function planCompendium(input, documents, id, label) {
     update = [];
   if (!input || MONSTERS.some(key => !Object.hasOwn(input, key))) throw new Error('Incomplete Luparis catalogue');
   for (const [key, m] of Object.entries(input)) {
-    const { attackBonus, tier, weaponDie, evasion, minor, major, vitality, init = 0 } = m;
-    const profile = { attackBonus, tier, weaponDie, evasion, minor, major, vitality, stamina: 0, init };
+    const profile = creatureSystem(m);
     const previous = sources.get(key);
     const name = m.names[label];
     if (!previous)
@@ -21,7 +47,7 @@ export function planCompendium(input, documents, id, label) {
         img: 'icons/svg/monster.svg',
         flags: { [id]: { catalogueSource: key } },
       });
-    else if (previous.name !== name || Object.entries(profile).some(([p, v]) => previous.system[p] !== v))
+    else if (previous.name !== name || Object.entries(profile).some(([p, v]) => !same(previous.system[p], v)))
       update.push({ _id: previous.id, name, system: profile });
   }
   return { create, update };

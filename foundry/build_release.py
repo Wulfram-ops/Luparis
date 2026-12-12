@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from build_progression import generate
+from build_rules import generate
 import re
 import zipfile
 
@@ -14,37 +14,16 @@ RELEASES = "https://github.com/Wulfram-ops/Luparis/releases/download"
 PAYLOAD = (
     "rules.json", "licenses/SRD-5.1.txt", "lang/en.json",
     "lang/fr.json", "scripts/compendium.mjs", "scripts/engine.mjs", "scripts/feed.mjs", "scripts/foundry.mjs",
-    "scripts/progression.mjs", "scripts/xp-rules.mjs", "scripts/xp-talents.mjs",
+    "scripts/site-rules.mjs", "data/monsters.json", "data/bestiary.json",
     "styles/playtest.css", "templates/actor.hbs", "templates/setup.hbs",
 )
 
 
-def bundled_bestiary() -> dict[str, bytes]:
-    """Package only the public SRD fields consumed by Foundry; no local world data."""
-    catalogue = json.loads((ROOT.parent / "srd-monsters.json").read_text(encoding="utf-8"))
-    details = json.loads((ROOT.parent / "srd-luparis.json").read_text(encoding="utf-8"))
-    rows = []
-    attacks = {}
-    for entry in catalogue:
-        key = entry["id"]
-        if entry.get("src") != "srd" or not re.fullmatch(r"s-[a-z0-9][a-z0-9-]{0,78}", key) or key not in details:
-            continue
-        rows.append({field: entry[field] for field in ("id", "n", "src", "fp", "ca", "pv")})
-        attacks[key] = {"atk": [
-            {field: attack.get(field) for field in ("n", "nd", "dd", "mod")}
-            for attack in details[key].get("atk", [])[:32]
-        ]}
-    if len(rows) < 150 or len(rows) != len(attacks) or not {"s-goblin", "s-hobgoblin"} <= set(attacks):
-        raise SystemExit("Incomplete or duplicate public SRD bestiary")
-    def encode(value: object) -> bytes:
-        return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-    return {"data/monsters.json": encode(rows), "data/bestiary.json": encode(attacks)}
-
-
 def build(out: Path) -> None:
+    # the rules module and the bestiary are the site's, generated: refuse a package that drifted from them
     for name, body in generate().items():
-        if (SOURCE / "scripts" / name).read_text(encoding="utf-8") != body:
-            raise SystemExit("Rebuild the Foundry XP sources: python foundry/build_progression.py")
+        if (SOURCE / name).read_text(encoding="utf-8") != body:
+            raise SystemExit("Rebuild the Foundry rules and bestiary: python3 foundry/build_rules.py")
     pkg = json.loads((SOURCE / "system.json").read_text(encoding="utf-8"))
     version = pkg["version"]
     if pkg["id"] != "luparis-playtest" or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
@@ -62,7 +41,7 @@ def build(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "system.json").write_bytes(manifest)
     archive = out / filename
-    payload = {"system.json": manifest, **{name: (SOURCE / name).read_bytes() for name in PAYLOAD}, **bundled_bestiary()}
+    payload = {"system.json": manifest, **{name: (SOURCE / name).read_bytes() for name in PAYLOAD}}
     with zipfile.ZipFile(archive, "w") as handle:
         for name, data in sorted(payload.items()):
             entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))

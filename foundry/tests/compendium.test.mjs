@@ -59,25 +59,28 @@ test('Le compendium dédié se met à jour sans doublon et sans toucher aux acte
   const args = { game, Actor, Collection, id, input, fr: true, mayWrite: () => allow };
   await syncCompendium(args);
   await syncCompendium(args);
-  assert.equal(creates, 2);
+  const total = Object.keys(input).length,
+    goblin = () => packDocs.find(d => d.getFlag(id, 'catalogueSource') === 's-goblin');
+  assert.equal(creates, total);
   assert.equal(updates, 0);
-  assert.equal(packDocs[0].name, 'Gobelin');
+  assert.equal(goblin().name, 'Gobelin');
+  assert.deepEqual(goblin().system.hp, { value: 7, max: 7 });
   assert.ok(packs.get(collection).locked);
-  const remote = { ...input, 's-goblin': { ...input['s-goblin'], attackBonus: 3 } };
+  const remote = { ...input, 's-goblin': { ...input['s-goblin'], attackBonus: 4 } };
   allow = false;
   await syncCompendium({ ...args, input: remote });
   assert.equal(updates, 0);
   allow = true;
   await syncCompendium({ ...args, input: remote });
   assert.equal(updates, 1);
-  assert.equal(packDocs[0].system.attackBonus, 3);
+  assert.equal(goblin().system.attackBonus, 4);
   assert.equal(sceneActor.system.attackBonus, 2);
   assert.equal(sceneActor.system.vitality, 1);
 });
 test('Un document local non synchronisé n’est ni modifié ni supprimé', () => {
   const local = doc({ name: 'Gobelin local', system: { vitality: 1 } }, 'local');
   const result = planCompendium(input, [local], id, 1);
-  assert.equal(result.create.length, 2);
+  assert.equal(result.create.length, Object.keys(input).length);
   assert.deepEqual(result.update, []);
   assert.throws(() => planCompendium({}, [local], id, 1));
 });
@@ -89,7 +92,7 @@ test('Le catalogue public fournit des profils compatibles au-delà des deux acte
   const all = supportedMonsters(rows, details);
   assert.ok(Object.keys(all).length > 150);
   for (const key of ['s-goblin', 's-hobgoblin', 's-wolf', 's-skeleton', 's-zombie', 's-ogre']) assert.ok(all[key], key);
-  assert.ok(Object.values(all).every(x => x.vitality <= 99));
+  assert.ok(Object.values(all).every(x => x.hp >= 1 && x.evasion >= 1 && x.level >= 1 && x.level <= 30));
   const retained = bestiarySnapshot(all, input, { 's-wolf': { ...all['s-wolf'], attackBonus: 4 } });
   assert.equal(Object.keys(retained).length, Object.keys(all).length);
   assert.equal(retained['s-wolf'].attackBonus, 4);
@@ -99,7 +102,7 @@ test('Le catalogue public fournit des profils compatibles au-delà des deux acte
 test('Un monstre hors limites et une entrée hors SRD ne bloquent pas le catalogue', async () => {
   const rows = await read('monsters.json');
   const details = await read('bestiary.json');
-  const [goblin] = rows;
+  const goblin = rows.find(x => x.id === 's-goblin');
   const sample = details[goblin.id];
   const more = [
     { ...goblin, id: 's-invalid', pv: 0 },
@@ -110,7 +113,10 @@ test('Un monstre hors limites et une entrée hors SRD ne bloquent pas le catalog
     ...details,
     's-invalid': sample,
     's-not-public': sample,
-    's-second-attack': { atk: [{ ...sample.atk[0], nd: 99 }, sample.atk[0]] },
+    's-second-attack': { ...sample, atk: [{ ...sample.atk[0], nd: 99 }, sample.atk[0]] },
   });
-  assert.deepEqual(Object.keys(all), ['s-goblin', 's-hobgoblin', 's-second-attack']);
+  assert.ok(all['s-second-attack']);
+  assert.equal(all['s-second-attack'].mastery, 1);
+  assert.ok(!all['s-invalid'] && !all['s-not-public']);
+  assert.equal(Object.keys(all).length, Object.keys(supportedMonsters(rows, details)).length + 1);
 });

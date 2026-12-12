@@ -1,15 +1,37 @@
 {
   "id": "luparis-playtest",
   "title": "Luparis • Playtest",
-  "description": "Banc d’essai privé des règles Luparis.",
-  "version": "0.1.8",
-  "compatibility": { "minimum": "14", "maximum": "14", "verified": "14.371" },
-  "documentTypes": { "Actor": { "hero": {}, "creature": {} } },
-  "esmodules": ["scripts/foundry.mjs"],
-  "styles": ["styles/playtest.css"],
-  "languages": [
-    { "lang": "fr", "name": "Français", "path": "lang/fr.json" },
-    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  "description": "Banc d’essai privé des règles Luparis (règles v2 du 10 décembre 2026).",
+  "version": "0.2.0",
+  "compatibility": {
+    "minimum": "14",
+    "maximum": "14",
+    "verified": "14.371"
+  },
+  "documentTypes": {
+    "Actor": {
+      "hero": {},
+      "creature": {}
+    }
+  },
+  "esmodules": [
+    "scripts/foundry.mjs"
   ],
-  "url": "https://luparis.fr/"
+  "styles": [
+    "styles/playtest.css"
+  ],
+  "languages": [
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "url": "https://luparis.fr/",
+  "primaryTokenAttribute": "hp"
 }

@@ -41,9 +41,13 @@ export async function remoteJson(url, fetcher = fetch) {
 
 export function supportedMonsters(catalogue, detail) {
   if (
-    !Array.isArray(catalogue) || catalogue.length > 1000 ||
-    !detail || typeof detail !== 'object' || Array.isArray(detail)
-  ) throw new Error('Invalid bestiary');
+    !Array.isArray(catalogue) ||
+    catalogue.length > 1000 ||
+    !detail ||
+    typeof detail !== 'object' ||
+    Array.isArray(detail)
+  )
+    throw new Error('Invalid bestiary');
   const profiles = Object.create(null);
   const seen = new Set();
   for (const row of catalogue) {
@@ -58,7 +62,7 @@ export function supportedMonsters(catalogue, detail) {
     if (!Array.isArray(source?.atk)) continue;
     for (const attack of source.atk.slice(0, 32)) {
       try {
-        profiles[id] = monsterStat(row, { atk: [attack] });
+        profiles[id] = monsterStat(row, { ...source, atk: [attack] });
         break;
       } catch {
         // A profile beyond the limits of the playtest must not break the rest of the catalogue.
