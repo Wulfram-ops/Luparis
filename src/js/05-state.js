@@ -247,6 +247,7 @@ function saveNow() {
     objs: OBJS,
     tpls: TPLS,
     img: MIMG,
+    props: PROPS,
     fog: fogEnc(),
   };
   try {
@@ -304,6 +305,7 @@ function applyState(d) {
     rot: ((Math.round(hex ? (bearing * 2) / 3 : bearing) % 4) + 4) % 4,
     bio: B[d.bio] ? d.bio : 'gen',
     MIMG: mimgValid(d.img),
+    PROPS: propsValid(d.props),
     FOG: fogDec(d.fog, n),
     INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
     MARKS: Array.isArray(d.marks) ? d.marks : [],
@@ -341,7 +343,7 @@ function tid() {
   return 't' + Math.random().toString(36).slice(2, 9);
 }
 function snap() {
-  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG }));
+  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG, props: PROPS }));
   if (hist.length > 60) hist.shift();
 }
 const SIZES = [8, 16, 24, 32, 64, 128];

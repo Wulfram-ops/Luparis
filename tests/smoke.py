@@ -3535,6 +3535,63 @@ def run(chrome: str | None) -> None:
         PD("(delete MIMGD.tsva, mpSend({ type: 'bmapq', id: 'tsva' }), 1)")
         player.wait_for_timeout(600)
         check("the GM never sends a picture that is not in the scene shown", PD("!MIMGD.tsva") is True)
+        # Fred, 12 December (« like Owlbear »): a picture dropped on the scene becomes a background or an object;
+        # the object reaches the players with its picture, moves, resizes and turns, and Undo takes it back
+        host.evaluate("""async () => {
+            const c = document.createElement('canvas'); c.width = 200; c.height = 100;
+            const g = c.getContext('2d'); g.fillStyle = '#20a040'; g.fillRect(0, 0, 200, 100);
+            window.__prFile = new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'table.png', { type: 'image/png' });
+        }""")
+        host.evaluate("location.hash = '#carte'")
+        host.wait_for_timeout(200)
+        host.evaluate("() => { const dt = new DataTransfer(); dt.items.add(window.__prFile); const s = document.getElementById('stage'), r = s.getBoundingClientRect(); s.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true, clientX: r.left + 200, clientY: r.top + 150 })); }")
+        check("a picture dropped on the scene asks: map background or object",
+              HD("!!document.querySelector('#prop_ask [data-pa=bg]') && !!document.querySelector('#prop_ask [data-pa=obj]')") is True)
+        HD("(window.__prHist = hist.length, document.querySelector('#prop_ask [data-pa=obj]').click(), 1)")
+        host.wait_for_function("() => DBG('PROPS.length === 1')", timeout=8000)
+        pr = json.loads(HD("(async () => { const p = PROPS[0], s = await imgTx('readonly', st => st.get(p.id)); return JSON.stringify({ w: p.w, h: p.h, a: p.a, k: s && s.k, png: /^data:image\\/(webp|png)/.test(s && s.d), sel: propSel === p, box: !$('prop_box').hidden, ask: !$('prop_ask') }); })()"))
+        check("« Object » lays the picture on the map, 2 × 1 squares for 200 × 100 px, kept like battle map pictures",
+              pr == {"w": 2, "h": 1, "a": 0, "k": "bmap", "png": True, "sel": True, "box": True, "ask": True}, str(pr))
+        check("the dropped object is saved with the map, without the picture in localStorage",
+              HD("(saveNow(), memStateNow().props.length === 1 && !(localStorage.getItem('luparis-towns') || '').includes('data:image/webp'))") is True)
+        player.wait_for_function("() => DBG('PROPS.length === 1 && !!MIMGD[PROPS[0].id]')", timeout=8000)
+        check("the player receives the object and its picture from the GM", PD("PROPS[0].w === 2") is True)
+        # drag it by the mouse, then its corner and its handle
+        HD("(tool = 'move', mapSet({ PROPS: PROPS.map(p => ({ ...p, x: 4, y: 4.5 })) }), propSel = PROPS[0], drawNow(), 1)")
+        at = json.loads(HD("(() => { const r = cv.getBoundingClientRect(), [x, y] = inkScr([4, 4.5]); return JSON.stringify([r.left + x, r.top + y, TW]); })()"))
+        host.mouse.move(at[0], at[1])
+        host.mouse.down()
+        host.mouse.move(at[0] + at[2] * 2, at[1] + at[2], steps=4)
+        host.mouse.up()
+        moved = json.loads(HD("JSON.stringify(PROPS[0] && [PROPS[0].x, PROPS[0].y])"))
+        rot0 = HD("rot")
+        check("the GM drags the object by whole squares", rot0 != 0 or moved == [6, 5.5], str([moved, rot0]))
+        sz = HD("(() => { const b = $('prop_box').querySelector('.pr-size').getBoundingClientRect(); return JSON.stringify([b.left + b.width / 2, b.top + b.height / 2]); })()")
+        sz = json.loads(sz)
+        host.mouse.move(sz[0], sz[1])
+        host.mouse.down()
+        host.mouse.move(sz[0] + at[2] * 2, sz[1] + at[2], steps=4)
+        host.mouse.up()
+        check("its corner resizes it and keeps its shape", HD("PROPS[0].w === 4 && PROPS[0].h === 2") is True, HD("JSON.stringify(PROPS[0])"))
+        HD("(propSel = PROPS[0], (() => { const [x, y] = inkScr([PROPS[0].x, PROPS[0].y]), r = cv.getBoundingClientRect(); propGesture({ clientX: r.left + x, clientY: r.top + y - 40 }, 'rot'); dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + x + 40, clientY: r.top + y })); dispatchEvent(new PointerEvent('pointerup', {})); })(), 1)")
+        check("its handle turns it by steps of 15°", HD("PROPS[0].a") == (90 - 90 * rot0) % 360, HD("JSON.stringify(PROPS[0])"))
+        player.wait_for_function("() => DBG('PROPS[0] && PROPS[0].w === 4')", timeout=8000)
+        check("the players see the object moved and resized", PD("PROPS[0].h === 2") is True)
+        HD("(fogAll(1), save(), mpPushNow(), 1)")
+        player.wait_for_function("() => DBG('PROPS.length === 0')", timeout=8000)
+        check("an object under the fog is not sent to the players", PD("PROPS.length") == 0)
+        HD("(fogAll(0), save(), mpPushNow(), 1)")
+        player.wait_for_function("() => DBG('PROPS.length === 1')", timeout=8000)
+        check("propsValid keeps only well-formed objects",
+              HD("JSON.stringify(propsValid([{ id: 'ab', x: 1, y: 1, w: 1, h: 1, a: 370 }, { id: '<x>', x: 1, y: 1, w: 1, h: 1 }, { id: 'cd', x: 'a', y: 1, w: 1, h: 1 }, { id: 'ef', x: 1, y: 1, w: 0, h: 1 }, null]))")
+              == '[{"id":"ab","x":1,"y":1,"w":1,"h":1,"a":10}]')
+        HD("(propSel = PROPS[0], document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })), 1)")
+        check("Delete removes the selected object", HD("PROPS.length") == 0)
+        HD("(() => { for (let i = 0; i < 20 && hist.length > window.__prHist; i++) document.getElementById('undo').click(); })()")
+        check("Undo takes the object back step by step, then the drop itself",
+              HD("PROPS.length === 0 && hist.length === window.__prHist") is True, HD("JSON.stringify([PROPS, hist.length, window.__prHist])"))
+        HD("document.getElementById('redo').click()")
+        check("Redo puts it back", HD("PROPS.length") == 1)
         PD("(imgTx = window.__imgTx, 1)")
         HD("(leaveTown(), mpPushNow(), 1)")
         player.wait_for_function("() => DBG('!MIMG')", timeout=8000)

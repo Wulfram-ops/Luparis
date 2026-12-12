@@ -82,6 +82,8 @@ function fogView(st) {
     F: mask(st.F, '0'),
     tokens: (st.tokens || []).map(k => (k.t === 'pj' || k.cid || !allHid(foot(k)) ? k : hide(k))),
     objs: (st.objs || []).map(o => (hid(o.x, o.y) ? hide(o) : o)),
+    // a dropped picture is hidden when the square under its middle is
+    props: (st.props || []).map(p => (hid(Math.floor(p.x), Math.floor(p.y)) ? hide(p) : p)),
     marks: (st.marks || []).map(m => (hid(m.x, m.y) ? hide(m) : m)),
     tpls: (st.tpls || []).map(t => {
       let cs = [];

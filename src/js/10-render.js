@@ -1613,6 +1613,8 @@ function drawNow(partOk) {
     M = baseBegin(part);
   // the painted map lies under everything; cells, decor and objects are already in it
   if (wcImg) ctx.drawImage(wcImg, ox, oy, N * TW, N * TW);
+  // pictures dropped on the scene lie on the map, under the tokens (57l-props.js)
+  if (typeof propsDraw === 'function') propsDraw();
   const spAnim = b.sp && b.sp.k === 'ember';
   BHIDE = drag !== null && tokens[drag] ? tokens[drag].id : null;
   const TKM = new Map(),
