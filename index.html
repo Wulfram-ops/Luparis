@@ -33,8 +33,8 @@
 <header class="rail">
  <div class="rail-top"><h1 data-i18n="title"></h1><button type="button" id="rail_mini" class="rail-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <!-- tab icons: Elder Futhark runes (Fred, 9 December) — World ᚱ Raidō (the journey), Character ᛗ Mannaz (the person),
-      Compendium ᚨ Ansuz (the word and knowledge), Wiki ᛟ Othala (the shared inheritance), Options ᚷ Gebo (the exchange, the pact between players) -->
- <nav class="tabs"><a href="#monde" data-v="monde"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l7 4.5L8 12l8 9"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v18M18 3v18M6 3l12 9M18 3L6 12"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l8 5M8 10l8 5"/></svg><span data-i18n="tab_comp"></span></a><a href="#wiki" data-v="wiki"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l6 6-6 6-6-6zM9 12l-5 9M15 12l5 9"/></svg><span data-i18n="tab_wiki"></span></a><a href="#multijoueur" data-v="multijoueur"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3l14 18M19 3L5 21"/></svg><span data-i18n="tab_opts"></span></a></nav>
+      Compendium ᚨ Ansuz (the word and knowledge), Options ᚷ Gebo (the exchange, the pact between players) -->
+ <nav class="tabs"><a href="#monde" data-v="monde"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l7 4.5L8 12l8 9"/></svg><span data-i18n="tab_world"></span></a><a href="#fiche" data-v="fiche"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v18M18 3v18M6 3l12 9M18 3L6 12"/></svg><span data-i18n="tab_sheet"></span></a><a href="#regles" data-v="regles"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v18M8 3l8 5M8 10l8 5"/></svg><span data-i18n="tab_comp"></span></a><a href="#multijoueur" data-v="multijoueur"><svg class="rune" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 3l14 18M19 3L5 21"/></svg><span data-i18n="tab_opts"></span></a></nav>
  <button type="button" id="rail_more" class="rail-btn rail-more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
  <div class="prefs" id="prefs"><button type="button" id="us_open" class="usb" aria-keyshortcuts="Control+K"></button><button type="button" id="studio_open" aria-pressed="false" hidden></button><button type="button" id="studio_files" hidden></button></div>
 </header>
@@ -44,6 +44,7 @@
   <div class="grp wswitch" role="group"><a href="#monde" data-wv="monde" data-i18n="w_v_world"></a><a href="#carte" data-wv="carte" data-i18n="w_v_scene"></a></div>
   <div class="grp" id="w_tools"><button data-w="party" data-i18n="w_party"></button><button data-w="pin" data-i18n="w_pin"></button><button data-w="meas" data-i18n="w_meas"></button><button data-w="edit" data-i18n="w_edit"></button></div>
   <div class="grp" id="w_groups" hidden></div>
+  <div class="grp"><a href="#wiki" class="btn" id="w_wiki" data-i18n="w_wiki"></a></div>
 </div>
 <div class="mapwrap"><div class="wstage" id="w_stage" tabindex="0" aria-describedby="w_info"><div id="w_svg"><img id="w_lo" alt="" decoding="async" draggable="false"><img id="w_hi" alt="" decoding="async" draggable="false" hidden></div><div class="wframe" aria-hidden="true"></div>
 
@@ -52,6 +53,7 @@
   <section class="card" id="w_sel" data-sq="sel" hidden></section>
   <section class="card" id="w_memcard" data-sq="mem"><h3 data-i18n="w_mem"></h3><p class="small" id="w_memhint"></p><ul class="pins mem" id="w_mem"></ul><div class="row"><button type="button" data-mem-import id="w_mem_import"></button><button type="button" data-bmi-list id="w_bmi_list"></button></div></section>
 </aside></div>
+<div class="band jr wk" id="jr_box"></div>
 <p class="small band w-world-note" style="padding-top:8px" data-i18n="w_note"></p>
 <section id="w_atlas" hidden></section>
 </section>
@@ -329,9 +331,6 @@
   </details>
 </div></div><datalist id="c_camps"></datalist>
 </section>
-<section id="v-wiki" class="view" hidden>
-<div class="band jr wk" id="jr_box"></div>
-</section>
 <section id="v-regles" class="view" hidden>
 <div class="bar"><div class="grp cswitch" role="group"><a href="#regles" data-cv="regles" data-i18n="tab_rules"></a><a href="#bestiaire" data-cv="bestiaire" data-i18n="tab_best"></a></div></div>
 <section class="card" id="rules_draft" hidden></section>
@@ -451,7 +450,7 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=2819c7e39b","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
-<script type="module" src="app.js?v=2f30695a0f"></script>
+<script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=8a3b4f1cff","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
+<script type="module" src="app.js?v=b942098888"></script>
 </body>
 </html>

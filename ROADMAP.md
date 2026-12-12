@@ -51,7 +51,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-019 | Calendrier et horloge de campagne | VALIDÉ (principe, brainstorm du 4 déc.) | À FAIRE | À préciser avec Fred (graphies, 325 jours, date de référence, saisons, lunes) avant tout code |
 | WEB-020 | Inventaires, monnaie, marchands, butin | VALIDÉ | FAIT (9 déc.) | Sans encombrement (vote des joueurs) |
 | WEB-021 | Encyclopédie et graphe des connexions | VALIDÉ (principe) | PARTIEL | Le Wiki (WEB-022) en couvre la base ; graphe, statuts et secrets MJ à préciser |
-| WEB-022 | Wiki des joueurs | VALIDÉ | FAIT | Relier le wiki aux lieux |
+| WEB-022 | Wiki des joueurs | VALIDÉ | FAIT | Fusionné dans la vue Monde (12 déc., à la LegendKeeper) : une ville ou un repère et une page du même nom s'ouvrent l'un l'autre. Reste : zones, secrets MJ, fiches de lieux encore locales au MJ |
 | WEB-023 | Assistant IA pour les joueurs | VALIDÉ (principe) | À FAIRE | Nom, fournisseurs gratuits, confidentialité à décider avec Fred |
 | WEB-024 | Générateur de battlemaps (lavis natif) | VALIDÉ | EN COURS | Phases 1 et 2 A-C faites ; reste blueprint v2, assets v2, règles de composition pour l'IA. Spec : `docs/battlemaps-vision.md`, `docs/battlemaps-phase1.md`, `docs/battlemaps-phase2.md` |
 | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.) | À FAIRE | Rien à concevoir avant qu'il le demande |
