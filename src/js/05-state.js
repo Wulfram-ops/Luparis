@@ -284,6 +284,7 @@ function applyState(d) {
   mapSet({ N: n, H: decG(d.H, 1), F: grid(d.F) ? decG(d.F, 0) : blank(n) });
   if (d.scene) mapSet({ scene: d.scene });
   mapSet({ tokens: Array.isArray(d.tokens) ? d.tokens.filter(k => k && typeof k === 'object') : [] });
+  tokensV2(); // monster tokens saved with thresholds and boxes get rules v2 (25-bestiary.js)
   // Maps from the short-lived hex renderer use the same array indices.
   // Only the camera bearing needs conversion; preserve every cell and entity.
   const hex = d.grid === 'hex' || d.grid === 'hex-offset';

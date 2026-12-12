@@ -604,9 +604,9 @@ function apply(c, inv) {
       nm: m.n,
       num: nb,
       esq: v.esq,
-      maj: v.maj,
-      hp: v.cases,
-      hpMax: v.cases,
+      arm: v.arm,
+      hp: v.pv,
+      hpMax: v.pv,
       init: +m.init || 0,
     });
   }

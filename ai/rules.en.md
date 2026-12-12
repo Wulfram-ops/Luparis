@@ -40,7 +40,7 @@ DC = 8 + the source's stat + its tier. [to confirm: 8 or 10]
 
 Luparis is played with a d20, without classes, with little to track: hit points, an Evasion, an armour, Mana or Stamina. When this book is silent, the GM decides, with D&D 5e as a guide.
 
-**Status of the rules: new base of 10 December 2026, to be tested in play.** What is not marked is decided. [proposal]: idea not validated yet. [to finish]: open topic. The site's character sheet follows these rules; the Bestiary, the talents and Foundry still follow the old system until they are updated.
+**Status of the rules: new base of 10 December 2026, to be tested in play.** What is not marked is decided. [proposal]: idea not validated yet. [to finish]: open topic. The site's character sheet and Bestiary follow these rules (the Bestiary with the conversion proposed in chapter 10); the talents and Foundry still follow the old system until they are updated.
 
 ## 1. Stats
 
@@ -255,7 +255,7 @@ A talent is one of the choices offered at each level. The list is **shared and o
 
 ## 10. GM chapter
 
-[to finish] **Monster balance is in progress.** The figures below are the latest version tested in simulation, not a settled rule. The site's Bestiary still shows the old system's values.
+[to finish] **Monster balance is in progress.** The figures below are the latest version tested in simulation, not a settled rule. The site's Bestiary already applies them, with the conversion proposed below.
 
 ### What is settled
 
@@ -283,7 +283,13 @@ A talent is one of the choices offered at each level. The list is **shared and o
 
 ### Converting a D&D monster [proposal]
 
-- Level = 1.5 × CR, which gives its tier. HP, dice and Multiattack unchanged; Evasion and to hit: the table above.
+- Level = 1.5 × CR, which gives its tier. HP, dice and Multiattack unchanged; Evasion and to hit: the table above. A creature with legendary actions counts as a boss; the GM can change the role.
+
+- The to-hit value is also added to the damage, like a hero's ability: *D&D dice + to hit*.
+
+- Three values, Physical, Mental and Social: the best D&D modifier of each, at most the to-hit value. Saves and checks: d20 + the value that fits. DC of its powers: 8 + best value + tier.
+
+- Breaths, spells and healing (in HP): the D&D dice ×1, ×¾ or ×½ by tier; the recharge stays the D&D one (d6).
 
 - Armour: AC − 10 − Dex. From 0 to 2, none; 3 to 5, 1 per die; 6 and more, 2 per die.
 
@@ -380,5 +386,3 @@ The **players' journal** (Compendium › Journal) is shared by the whole campaig
 - List of talents
 
 - Monster balance and a few monsters ready to play
-
-- Updating the site's Bestiary to these rules
