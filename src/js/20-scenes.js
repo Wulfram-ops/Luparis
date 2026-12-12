@@ -1388,7 +1388,11 @@ function genCity(d) {
     mapSet({ H: h2, F: f2 });
   }
 }
-function ctxBar() {
+// ctxBar runs through the wrappers other files add with wrap('ctxBar', …) (modules/hooks.js)
+function ctxBar(...args) {
+  return hooked('ctxBar', ctxBarBase, this, args);
+}
+function ctxBarBase() {
   const el = document.getElementById('ctxbar');
   if (!el) return;
   el.hidden = !CTX;
@@ -1585,7 +1589,11 @@ document.getElementById('save_cancel').addEventListener('click', () => {
 function sceneMine() {
   return MP.role !== 'player';
 }
-function openMem(id) {
+// openMem runs through the wrappers other files add with wrap('openMem', …) (modules/hooks.js)
+function openMem(...args) {
+  return hooked('openMem', openMemBase, this, args);
+}
+function openMemBase(id) {
   if (!sceneMine()) return;
   const m = memList().find(x => x.id === id);
   if (!m) return;
@@ -1597,7 +1605,11 @@ function openMem(id) {
   location.hash = '#carte';
 }
 
-function openTown(id, name, d) {
+// openTown runs through the wrappers other files add with wrap('openTown', …) (modules/hooks.js)
+function openTown(...args) {
+  return hooked('openTown', openTownBase, this, args);
+}
+function openTownBase(id, name, d) {
   if (!sceneMine()) return;
   if (!CTX) save();
   mapSet({ CTX: 'town:' + id, CTXN: name });
@@ -1607,7 +1619,11 @@ function openTown(id, name, d) {
   } else regenTown(d, CTX);
   location.hash = '#carte';
 }
-function leaveTown() {
+// leaveTown runs through the wrappers other files add with wrap('leaveTown', …) (modules/hooks.js)
+function leaveTown(...args) {
+  return hooked('leaveTown', leaveTownBase, this, args);
+}
+function leaveTownBase() {
   if (!sceneMine()) return;
   mapSet({ CTX: null, CTXN: '' });
   try {

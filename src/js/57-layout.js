@@ -149,7 +149,11 @@ function gAllowed(k) {
 }
 // the table panels beside the map in the Scene view, by role: the party, the monster list and the GM notes are the GM's;
 // a player sees the token panel once a token is selected; a spectator only sees the turn order and the pictures
-function sceneApply() {
+// sceneApply runs through the wrappers other files add with wrap('sceneApply', …) (modules/hooks.js)
+function sceneApply(...args) {
+  return hooked('sceneApply', sceneApplyBase, this, args);
+}
+function sceneApplyBase() {
   const spec = playRole === 'spectator',
     player = MP.role === 'player';
   const show = {
@@ -596,8 +600,7 @@ function gCustomize() {
 }
 
 {
-  const originalHand = renderHand;
-  renderHand = function () {
+  wrap('renderHand', (originalHand, ...args) => {
     const character = handChar()?.id || '';
     const sameCharacter = playHand.dataset.character === character;
     const openWeapons = sameCharacter
@@ -613,7 +616,7 @@ function gCustomize() {
       prevMinH = playWorkspace.style.minHeight;
     if (playWorkspace.dataset.ready && !TABLE_DISPLAY && sy > 0 && !gAct)
       playWorkspace.style.minHeight = playWorkspace.offsetHeight + 'px';
-    originalHand.apply(this, arguments);
+    originalHand(...args);
     playHand.dataset.character = character;
     playArrangeHand();
     for (const d of playHand.querySelectorAll('[data-weapon]')) d.open = openWeapons.includes(d.dataset.weapon);
@@ -629,9 +632,8 @@ function gCustomize() {
     }
     if (!gAct) playWorkspace.style.minHeight = prevMinH;
     if (sy > 0 && Math.abs(window.scrollY - sy) > 2) window.scrollTo(sx, sy);
-  };
-  const originalTok = renderTok;
-  renderTok = function () {
+  });
+  wrap('renderTok', (originalTok, ...args) => {
     // a player's token panel shows their own token by default (WEB-006 G)
     if (MP.role === 'player' && MP.prole !== 'spec') {
       if (!tokens.some(x => x.id === selTok)) {
@@ -639,14 +641,14 @@ function gCustomize() {
         if (own) uiSet({ selTok: own.id });
       }
     }
-    const r = originalTok.apply(this, arguments);
+    const r = originalTok(...args);
     if (playWorkspace.dataset.ready && !TABLE_DISPLAY) {
       if (gAllowed('mo')) renderMonsters();
       gApply();
       gGrowSoon();
     }
     return r;
-  };
+  });
 
   document.getElementById('mo_list').addEventListener('click', e => {
     const b = e.target.closest('button.mo[data-mo]');

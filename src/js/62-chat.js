@@ -417,18 +417,16 @@ mpState = () => {
   s.chat = CHT.filter(m => !m.w).slice(-CHT_SYNC);
   return s;
 };
-const _chpushRoll = pushRoll;
-pushRoll = (h, src, remote, by) => {
+wrap('pushRoll', (_chpushRoll, h, src, remote, by) => {
   const before = RL[0];
   const r = _chpushRoll(h, src, remote, by);
   if (MP.role === 'host' && RL[0] && RL[0] !== before && !RL[0].gm) dcRoll(RL[0], src);
   return r;
-};
-const _chapplyLang = applyLang;
-applyLang = () => {
-  _chapplyLang();
+});
+wrap('applyLang', next => {
+  next();
   chRender();
-};
+});
 const _chsnMd = snMd;
 snMd = S => _chsnMd(S) + chJournal(S);
 const _chmpRender = mpRender;

@@ -275,7 +275,11 @@ function cloudLoad() {
   return CLOUD.loading;
 }
 
-async function cloudSet(user) {
+// cloudSet runs through the wrappers other files add with wrap('cloudSet', …) (modules/hooks.js)
+function cloudSet(...args) {
+  return hooked('cloudSet', cloudSetBase, this, args);
+}
+async function cloudSetBase(user) {
   const was = CLOUD.user && CLOUD.user.id;
   CLOUD.user = user || null;
   if (was !== CLOUD.user?.id) {

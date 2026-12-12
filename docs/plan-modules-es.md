@@ -41,16 +41,22 @@ où `<empreinte>` = hash court du contenu du module. Le second `build_site.py` n
 - `table-state.js` : `MP` (la partie multijoueur), `INIP` (initiatives lancées depuis les fiches), `FOLD` et `foldSave` (volets repliés). Ces objets ne sont jamais remplacés, seulement modifiés de l'intérieur : pas besoin de fonction `…Set`.
 - `00-prelude.js` est désormais vide : tout ce qu'il contenait vit dans des modules.
 
+**Lot 5, partie 1 — fait (12 déc. 2026)** : les « enveloppes » hors multijoueur.
+- `hooks.js` : `wrap(nom, (next, ...args) => …)` ajoute une enveloppe, `hooked(nom, base, this, args)` l'appelle. Les enveloppes s'emboîtent dans l'ordre où elles sont ajoutées (la dernière à l'extérieur), exactement comme les anciennes réaffectations `f = wrapper(f)`.
+- 18 fonctions passent par là : `cloudSet`, `ctxBar`, `openMem`, `openTown`, `leaveTown`, `saveCNow`, `saveC`, `renderSheet`, `pushRoll`, `campLoad`, `renderIni`, `renderHand`, `renderTok`, `applyLang`, `sceneApply`, `journalView`, `journalSetCampaign`, `journalBusy`. Chacune garde son nom (`function f(...args) { return hooked('f', fBase, this, args); }`) et son corps d'origine s'appelle `fBase`. 37 enveloppes dans 13 fichiers réécrites en `wrap('f', …)` ; plus aucun fichier ne réaffecte la fonction d'un autre.
+- `ccSaveRaw` (l'enregistrement local sans l'envoi au nuage) devient `saveCNowBase` (tests compris).
+- Une fonction passée par référence avant ses enveloppes (`addEventListener('change', renderSheet)`) reçoit désormais toutes ses enveloppes : seul cas, le changement de famille d'arme redessine aussi la campagne de la fiche.
+
 ## Suite prévue (une PR par lot, comportement visible inchangé, tests verts à chaque fois)
 
 Carte des dépendances du 11 déc. : presque chaque fichier utilise des noms de 5 à 15 autres fichiers, et l'état partagé de `05-state.js` (`tokens`, `H`, `F`, `N`, `INI`…) est réécrit depuis une dizaine de fichiers. On ne peut donc pas sortir les fichiers entiers tout de suite : on monte par couches, du bas vers le haut.
 
 1. **Lot 4, fin** : les fiches (`C`, `CH`), après leur passage aux règles v2.
-2. **Lot 5 — les « enveloppes »** (`f = wrapper(f)`, une trentaine) remplacées par de petites listes d'abonnés (`onSave(fn)`…), pour qu'aucun fichier n'ait à réécrire la fonction d'un autre.
+2. **Lot 5, fin — les enveloppes du multijoueur** (`mpClientMsg`, `mpHostMsg`, `mpRender`, `mpHost`, `mpStop`, `mpState`, `mpSendRev`, `snMd`), avec `wrap`, et `tests/session_reelle.py` à chaque fois.
 3. **Lots 6 et suivants — les fichiers entiers**, des feuilles vers le centre : Compendium et règles, monde, scène, fiche ; **le multijoueur en dernier**.
 
 Règles :
 - Un module n'utilise que ce qu'il importe.
-- Une fonction réécrite par un autre fichier (`f = wrapper(f)`) ne sort pas en module tant que le wrapper n'est pas déplacé.
+- Une fonction enveloppée par un autre fichier passe par `wrap`/`hooked` ; elle ne sort en module qu'avec `hooks.js` importé des deux côtés.
 - Le multijoueur est en dernier.
 - Copie de relecture (artifact) : à chaque republication, copier aussi `src/js/modules/` et garder l'import map de `index.html` (ou retirer ses `?v=`).

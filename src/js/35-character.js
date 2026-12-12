@@ -598,12 +598,20 @@ if (!CH.list.some(c => c.id === CH.active)) CH.active = null;
 var saveCT = 0,
   handQ = 0,
   handGen = 0;
-function saveCNow() {
+// saveCNow runs through the wrappers other files add with wrap('saveCNow', …) (modules/hooks.js)
+function saveCNow(...args) {
+  return hooked('saveCNow', saveCNowBase, this, args);
+}
+function saveCNowBase() {
   clearTimeout(saveCT);
   saveCT = 0;
   lsSet('luparis-chars', CH);
 }
-function saveC() {
+// saveC runs through the wrappers other files add with wrap('saveC', …) (modules/hooks.js)
+function saveC(...args) {
+  return hooked('saveC', saveCBase, this, args);
+}
+function saveCBase() {
   if (MP.role === 'player') {
     if (typeof mpSendChar === 'function') mpSendChar();
   } else {
@@ -891,7 +899,11 @@ function renderList() {
     '</div>';
   if ($('c_folder_name')) $('c_folder_name').value = folderName;
 }
-function renderSheet() {
+// renderSheet runs through the wrappers other files add with wrap('renderSheet', …) (modules/hooks.js)
+function renderSheet(...args) {
+  return hooked('renderSheet', renderSheetBase, this, args);
+}
+function renderSheetBase() {
   $('c_camps').innerHTML = campaignFolders()
     .map(x => opt(x, x))
     .join('');
@@ -1203,7 +1215,11 @@ function safeRoll(h) {
   })(t.content, out);
   return out.innerHTML;
 }
-function pushRoll(h, src, remote, by) {
+// pushRoll runs through the wrappers other files add with wrap('pushRoll', …) (modules/hooks.js)
+function pushRoll(...args) {
+  return hooked('pushRoll', pushRollBase, this, args);
+}
+function pushRollBase(h, src, remote, by) {
   if (remote) h = safeRoll(h);
   RL.unshift({
     h,

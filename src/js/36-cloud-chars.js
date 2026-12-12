@@ -182,7 +182,7 @@ async function ccPush() {
   }
 }
 function ccSaved(redraw) {
-  ccSaveRaw();
+  saveCNowBase();
   if (redraw)
     renderSheet(); // only when sheets came from elsewhere: never while you type
   else if (!CH.active) renderList(); // the ☁ marks of the list
@@ -209,11 +209,10 @@ function ccDelete(c) {
   ccQueue();
 }
 // every local save also schedules the cloud one (only changed sheets are sent)
-const ccSaveRaw = saveCNow;
-saveCNow = () => {
-  ccSaveRaw();
+wrap('saveCNow', next => {
+  next();
   ccQueue();
-};
+});
 // back on the tab after a while: look for changes made on another device
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && ccOn() && Date.now() - CCS.lastPull > 60000) ccPull().catch(() => {});

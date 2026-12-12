@@ -224,10 +224,9 @@ var SQ_SCENE = null,
   SQ_SCENE = sqGrid({ box: body, key: 'luparis-scene-grid-v1', role: sqRole, cols: 3 });
   SQ_WORLD = sqGrid({ box: $('w_side'), key: 'luparis-world-grid-v1', role: sqRole, cols: 3 });
   // sceneApply shows or hides panels by role: the grid follows
-  const sceneApply0 = sceneApply;
-  sceneApply = function () {
-    const r = sceneApply0.apply(this, arguments);
+  wrap('sceneApply', (next, ...args) => {
+    const r = next(...args);
     if (SQ_SCENE) SQ_SCENE.apply();
     return r;
-  };
+  });
 }
