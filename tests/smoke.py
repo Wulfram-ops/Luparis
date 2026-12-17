@@ -1039,7 +1039,7 @@ def check_saved_maps(browser, url: str) -> None:
 
 
 def check_theme(browser, url: str) -> None:
-    """One dark Nordic Autumn theme (WEB-027): the light parchment theme was removed (Fred, 16 December), an old saved
+    """One dark Nordic Autumn theme (WEB-028): the light parchment theme was removed (Fred, 16 December), an old saved
     choice changes nothing; the colours come from Fred's 14 tokens; Lato for text, Cinzel for titles; square corners."""
     ctx = browser.new_context(color_scheme="light")
     page = ctx.new_page()

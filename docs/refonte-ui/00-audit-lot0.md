@@ -1,6 +1,6 @@
 # Refonte UX/UI « Nordic Autumn » — Lot 0 : audit et fondations
 
-17 décembre 2026. Chantier **WEB-027**, demandé par Fred le 17 décembre (brief « Refonte UX/UI et Design System V1 », gardé dans son Drive privé avec les décisions).
+17 décembre 2026. Chantier **WEB-028**, demandé par Fred le 17 décembre (brief « Refonte UX/UI et Design System V1 », gardé dans son Drive privé avec les décisions).
 Ce document dit ce qui existe, ce qui manque, ce qui est incohérent et dans quel ordre avancer. Il ne change rien au site.
 
 ## 1. Point de restauration

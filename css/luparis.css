@@ -4,7 +4,7 @@
    COLOUR and TYPE: le biome colore le plateau ; l'interface reste sobre, charte Nordic Autumn de Fred, jetons ci-dessous ; Cinzel + Lato
    LAYOUT: titre discret, barres d'outils et de décor, plateau plein cadre, aide en bas */
 :root{color-scheme:dark;
-/* Nordic Autumn design tokens (WEB-027, Fred's charte, 14 exact values; never resample or invent a colour here:
+/* Nordic Autumn design tokens (WEB-028, Fred's charte, 14 exact values; never resample or invent a colour here:
    a new colour or variant is a proposal until Fred validates it). The light parchment theme was removed (Fred, 16 December). */
 --c-bg:#1C1916;--c-sidebar:#161411;--c-surface:#28231E;--c-surface-2:#352D25;--c-border:#51473C;--c-border-accent:#82684C;
 --c-accent:#B7804D;--c-accent-light:#C9A678;--c-secondary:#788B58;--c-text:#E7D7BE;--c-text-2:#A89C89;

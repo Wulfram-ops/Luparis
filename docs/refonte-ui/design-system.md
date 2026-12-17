@@ -1,6 +1,6 @@
 # Design System Luparis — Nordic Autumn
 
-Référence : la charte de Fred (Scandinavian Zen Minimalism, Nordic Autumn) et son brief du 17 décembre 2026 (WEB-027). Ce fichier dit comment le site l'applique ; il grandit à chaque lot.
+Référence : la charte de Fred (Scandinavian Zen Minimalism, Nordic Autumn) et son brief du 17 décembre 2026 (WEB-028). Ce fichier dit comment le site l'applique ; il grandit à chaque lot.
 
 ## Jetons (`:root` en tête de `css/luparis.css`)
 
