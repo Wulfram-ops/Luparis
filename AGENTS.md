@@ -33,6 +33,7 @@ Read this whole file before changing anything. It lists what the site must keep 
 - Fred's lore and project memory live in Google Drive, `99_LUPARIS/01_MEMOIRE` (Markdown, one file per subject; start with `00_README_AI.md` and `00_INDEX.md`). The site roadmap as Fred sees it is `13_SITE_ROADMAP.md` there (WEB-xxx ids). Nothing from that folder is published here or in `ai/`.
 
 ## Picking work
+- **UX/UI redesign « Nordic Autumn » (WEB-027, Fred's brief of 17 December 2026)**: read `docs/refonte-ui/` first (audit, lot plan, what the brief changes). Colours come only from the design tokens (Fred's 14 Nordic Autumn tokens, exact values, never resampled or reinvented); any new colour or variant is a proposal until Fred validates it. Fundamentals below are rewritten by the lot that changes them, never silently.
 - Work is numbered **WEB-xxx** (Fred's functional roadmap). `ROADMAP.md` is short on purpose: priorities, one row per WEB-xxx (status, state, what is left) and acceptance criteria. Start there. The full history up to 11 December 2026 (long specs, balance runs, code reviews) is frozen in `archives/roadmap/ROADMAP-2026-12-11.md`; old « ROADMAP §x » references in code comments point to its sections (mapping table at the end of `ROADMAP.md`).
 - Only code what is VALIDÉ or DEMANDÉ; ask Fred first for PROPOSITION / À ARBITRER items.
 - Start every commit message with its id (`WEB-006 : …`) and update that row of the table in the same commit.
