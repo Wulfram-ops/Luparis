@@ -1,6 +1,6 @@
 # Feuille de route — Luparis
 
-Mise à jour : 11 décembre 2026. Ce fichier dit, pour chaque chantier WEB-xxx, **où il en est, ce qui reste et dans quel ordre**. Il reste court : le détail de ce qui est fait vit dans l'historique (voir plus bas), les PR et `AGENTS.md`.
+Mise à jour : 17 décembre 2026. Ce fichier dit, pour chaque chantier WEB-xxx, **où il en est, ce qui reste et dans quel ordre**. Il reste court : le détail de ce qui est fait vit dans l'historique (voir plus bas), les PR et `AGENTS.md`.
 
 **Pour les IA qui reprennent le projet : lire `AGENTS.md` avant tout changement.** Il liste les règles de Fred, la construction, les tests et les fonctionnalités qui ne doivent pas disparaître.
 
@@ -23,6 +23,8 @@ Principe d'interface : **sobre et minimaliste, sans défilement pour trouver l'u
 3. **Retours du playtest** : confirmer en séance réelle WEB-002, WEB-005 et WEB-007 (ordinateur et téléphone, avec et sans compte, vrai PeerJS) ; les régressions bloquantes passent avant tout le reste.
 4. **WEB-004 lots F et G** : état de partie par campagne en ligne, puis reprise des données de Fred (essai sur une fiche fictive d'abord).
 5. **WEB-024** : blueprint v2, assets v2 et règles de composition pour l'IA. **WEB-008** : brouillard révélé par la vision des héros (attend la réponse de Fred).
+
+**En continu, WEB-027 (fondations pour un serveur MCP)** : sans interrompre ces priorités, tout nouveau code suit les règles de `docs/architecture-mcp.md` §5 (identifiants persistants, logique hors de l'interface, un service par entité, brouillon par défaut).
 
 Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fred.
 
@@ -56,6 +58,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-024 | Générateur de battlemaps (lavis natif) | VALIDÉ | EN COURS | Phases 1 et 2 A-C faites ; reste blueprint v2, assets v2, règles de composition pour l'IA. Spec : `docs/battlemaps-vision.md`, `docs/battlemaps-phase1.md`, `docs/battlemaps-phase2.md` |
 | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.) | À FAIRE | Rien à concevoir avant qu'il le demande |
 | WEB-026 | HUD joueur de la scène active | DEMANDÉ par Fred (12 déc., brief d'Ulf et maquette) | EN COURS | v1 : modules flottants sur la carte (ressources + Matrice, cartes d'actions, Sacs, coin Monde, Rechercher, Options), déplaçables par une poignée, disposition par navigateur. Reste : raccourcis clavier des cartes (1–4 sont déjà les onglets), aperçu de l'atlas limité à ce que le joueur a vu (quand la carte du monde le saura), retours de Fred et de sa table |
+| WEB-027 | Fondations pour un serveur MCP Luparis (les IA préparent les séances avec les mêmes services que le site) | DEMANDÉ par Fred (17 déc.) ; étapes 1 à 7 à valider | EN COURS | Audit et plan faits : [`docs/architecture-mcp.md`](docs/architecture-mcp.md). Constat principal : la préparation du MJ (scènes, cartes, monstres maison, butin, images) est encore dans son navigateur. Reste : fondations locales (identifiants, validateurs partagés, services), préparation en ligne avec brouillon/validé/révélé et historique, fichiers, boîte de réception du Studio, API documentée, puis serveur MCP (lecture, puis écriture en brouillon) |
 
 ## Recettes (critères de fin)
 
@@ -76,6 +79,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 - **WEB-016** : droits imposés par la base ; réutiliser les écrans existants ; Jeu garde le contenu publié.
 - **WEB-018** : les repères et outils du MJ ne sont jamais envoyés aux joueurs.
 - **WEB-022** : chaque membre de la campagne modifie toutes les pages, avec historique et corbeille ; distinct du journal privé du MJ.
+- **WEB-027** : une IA n'agit qu'avec les droits de l'utilisateur connecté (jamais de clé administrateur ni de SQL libre) ; tout ce qu'elle crée naît en brouillon ; seul le MJ valide et révèle ; chaque opération est historisée et annulable ; suppression = corbeille avec confirmation ; aucun service payant ; le site marche toujours sans compte.
 - **WEB-024** : aucun service payant ni changement du canon sans accord de Fred ; lavis natif sans sélecteur de style ; scènes de référence vérifiées à chaque étape ; aperçu et annulation.
 
 ## Dette technique (WEB-014)
@@ -103,4 +107,4 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | §3 | Dette technique et relectures | Archive ; résumé ci-dessus |
 | §4 | Fait récemment (jusqu'au 30 novembre) | Archive |
 
-- Autres documents : `docs/atlas-au-clic.md`, `docs/regles-site-foundry.md`, `docs/plan-modules-es.md`, `docs/battlemaps-*.md`, `archives/README.md`.
+- Autres documents : `docs/architecture-mcp.md`, `docs/atlas-au-clic.md`, `docs/regles-site-foundry.md`, `docs/plan-modules-es.md`, `docs/battlemaps-*.md`, `archives/README.md`.
