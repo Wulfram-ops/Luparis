@@ -29,6 +29,16 @@ Read this whole file before changing anything. It lists what the site must keep 
 - XP is the campaign GM's: a player sends back the XP received from the database (or none). Demo sheets, sheets linked to another account and the GM's list seen by a player (`MP.role === 'player'`) are never sent. Deleting a sheet deletes its row (queued in `luparis-cloud-deleted` when offline).
 - Characters received from players during a game land in the GM's list and are sent under the GM's account; lot E (owner gives characters to players) is where they get their real owner.
 
+## Ready for a future MCP server (WEB-027, Fred 17 December 2026)
+Fred wants a remote MCP server so that AI assistants first help build the lore, then prepare sessions, with the same business services as the site (plan, audit and Fred's decisions of 17 December: `docs/architecture-mcp.md`). The foundations come now, before the rest of the v2 sheet and bestiary, which must use the shared services. Do not rewrite anything for it; apply these rules to the code you add or touch:
+- New entities get `crypto.randomUUID()` ids, never `Date.now()`; old ids stay readable as they are.
+- Calculations and validation in pure functions in `src/js/modules/` (no `document`, no storage, no page globals); the screens call them.
+- One service function per entity reads and writes it; no new scattered storage access in screens.
+- New Supabase tables: one row per entity (no big JSON blob), common columns (`id uuid`, `scope` global or campaign, `campaign_id`, `review` draft / validated, `rev`, `created_by`, `updated_by`, `actor`, `client_id`, `deleted_at`), visibility in a separate `reveals` table (canon and visibility are independent: a canon fact may stay secret, a revealed rumour may be false), RLS with tests in `tests/supabase/`, writes through an RPC function that validates.
+- Roles (Fred, 17 December): Luparis owner (`owners`: global canon, official rules, reference world, common assets), campaign owner, campaign GM, player. A campaign GM never writes global canon; enforce it in the database, not only in the screens.
+- The GM's personal journal stays local (with export); prep notes go online (GMs and the AIs they authorise); the Wiki is the players' collective journal. Migrating local data is never destructive: backup first, explicit import, duplicates and conflicts handled, nothing local deleted before Fred confirms.
+- Preparation content is a draft by default; nothing reaches the players without an explicit GM action; an AI never validates canon or reveals anything without the user's explicit authorisation. No new image as base64 in a table. Never a `service_role` key in the site, the repository or a server function. No paid service without Fred's OK.
+
 ## Lore and project memory (private, never in this repository)
 - Fred's lore and project memory live in Google Drive, `99_LUPARIS/01_MEMOIRE` (Markdown, one file per subject; start with `00_README_AI.md` and `00_INDEX.md`). The site roadmap as Fred sees it is `13_SITE_ROADMAP.md` there (WEB-xxx ids). Nothing from that folder is published here or in `ai/`.
 
