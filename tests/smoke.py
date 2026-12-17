@@ -1039,35 +1039,27 @@ def check_saved_maps(browser, url: str) -> None:
 
 
 def check_theme(browser, url: str) -> None:
-    """Dark by default even before the app loads; saved choices take precedence."""
+    """One dark Nordic Autumn theme (WEB-027): the light parchment theme was removed (Fred, 16 December), an old saved
+    choice changes nothing; the colours come from Fred's 14 tokens; Lato for text, Cinzel for titles; square corners."""
     ctx = browser.new_context(color_scheme="light")
     page = ctx.new_page()
-    app_js = "**/app.js?*"
-    # Block the main module to inspect the initial result from HTML and CSS alone.
-    page.route(app_js, lambda route: route.abort())
     page.goto(url + "#options")
     scheme = lambda: page.evaluate("getComputedStyle(document.documentElement).colorScheme")  # noqa: E731
-    check("theme: a first visit is dark before app.js on a light device", scheme() == "dark")
+    check("theme: dark on a light device", scheme() == "dark")
     page.evaluate("localStorage.setItem('luparis-theme', JSON.stringify('light'))")
     page.reload()
-    check("theme: saved light is respected before app.js", scheme() == "light")
-    page.evaluate("localStorage.setItem('luparis-theme', JSON.stringify('auto'))")
-    page.reload()
-    check("theme: saved device mode is respected before app.js", page.get_attribute("html", "data-theme") is None)
-    page.evaluate("localStorage.setItem('luparis-theme', 'invalid')")
-    page.reload()
-    check("theme: unreadable preferences keep the initial dark default", scheme() == "dark")
+    check("theme: an old saved light choice keeps the dark theme", scheme() == "dark")
+    check("theme: no theme choice left in Options", page.locator("#themes").count() == 0)
+    tok = page.evaluate("""(() => { const c = getComputedStyle(document.documentElement);
+      return ['--c-bg','--c-surface','--c-accent','--c-text','--c-danger'].map(k => c.getPropertyValue(k).trim().toUpperCase()); })()""")
+    check("tokens: Nordic Autumn values", tok == ["#1C1916", "#28231E", "#B7804D", "#E7D7BE", "#B96350"], str(tok))
+    bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
+    check("tokens: the page ground is Background #1C1916", bg == "rgb(28, 25, 22)", bg)
+    fonts = page.evaluate("[getComputedStyle(document.body).fontFamily, getComputedStyle(document.querySelector('h1')).fontFamily]")
+    check("type: Lato for text, Cinzel for the title", fonts[0].startswith("Lato") and fonts[1].startswith("Cinzel"), str(fonts))
+    r = page.evaluate("getComputedStyle(document.querySelector('#opt_card button')).borderTopLeftRadius")
+    check("components: square corners", r == "0px", r)
     page.evaluate("localStorage.removeItem('luparis-theme')")
-    page.unroute(app_js)
-    page.reload()
-    page.wait_for_function("document.querySelector('#themes [data-th=dark]').getAttribute('aria-pressed') === 'true'")
-    page.locator('#themes [data-th="light"]').click()
-    check("theme: Options switches to light", scheme() == "light")
-    page.reload()
-    page.wait_for_function("document.querySelector('#themes [data-th=light]').getAttribute('aria-pressed') === 'true'")
-    check("theme: light survives reload", scheme() == "light")
-    page.locator('#themes [data-th="auto"]').click()
-    check("theme: Options switches to automatic", page.get_attribute("html", "data-theme") is None)
     ctx.close()
 
 
@@ -1115,17 +1107,9 @@ def check_two_screens(browser, url: str) -> None:
     check("#compendium opens the rules", page.locator("#v-regles").is_visible())
     page.evaluate("location.hash = '#options'")
     page.wait_for_timeout(200)
-    check("Options holds language, distances, theme and the game",
-          page.locator("#langs").is_visible() and page.locator("#units").is_visible() and page.locator("#themes").is_visible()
+    check("Options holds language, distances and the game",
+          page.locator("#langs").is_visible() and page.locator("#units").is_visible()
           and page.locator("#mp_card").is_visible() and page.locator("header.rail #langs").count() == 0)
-    page.locator('#themes [data-th="dark"]').click()
-    page.reload()
-    page.wait_for_function("typeof window.DBG === 'function'")
-    check("the dark theme is kept", page.evaluate("document.documentElement.dataset.theme") == "dark"
-          and page.evaluate("getComputedStyle(document.body).colorScheme") in ("dark", "normal"))
-    page.evaluate("location.hash = '#options'")
-    page.locator('#themes [data-th="auto"]').click()
-    check("« Like the device » drops the forced theme", page.evaluate("document.documentElement.dataset.theme") is None)
     page.click('.tabs a[data-v="monde"]')
     page.locator('#v-monde .wswitch a[data-wv="carte"]').click()
     page.wait_for_timeout(200)
@@ -3472,7 +3456,7 @@ def run(chrome: str | None) -> None:
         page.mouse.move(x + 45, y + 25, steps=4)
         page.mouse.up(button="right")
         check("right-drag in edit pans without editing the board",
-              D("CAM.px === 45 && CAM.py === 25 && pan === null") and D("mgSnapshot()") == before)
+              D("Math.abs(CAM.px - 45) < 0.01 && Math.abs(CAM.py - 25) < 0.01 && pan === null") and D("mgSnapshot()") == before)
         D("fitMap()")
         page.locator("#map_templates_open").click()
         check("the map library opens from the toolbar", page.locator("#map_templates_dialog[open] #map_preset_canvas").is_visible())

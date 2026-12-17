@@ -102,7 +102,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
   ctx.textBaseline = 'middle';
   if (TI) {
     if (k.num) {
-      ctx.font = `700 ${Math.max(9, r * 0.55)}px "Alegreya Sans",sans-serif`;
+      ctx.font = `700 ${Math.max(9, r * 0.55)}px Lato,sans-serif`;
       ctx.fillStyle = '#1b1816';
       ctx.beginPath();
       ctx.arc(cx + r * 0.75, cy0 + r * 0.7, r * 0.42, 0, 7);
@@ -112,7 +112,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
     }
   } else if (k.ty && icon(k.ty, cx, cy0, r)) {
     if (k.num) {
-      ctx.font = `700 ${Math.max(9, r * 0.55)}px "Alegreya Sans",sans-serif`;
+      ctx.font = `700 ${Math.max(9, r * 0.55)}px Lato,sans-serif`;
       ctx.fillStyle = '#1b1816';
       ctx.beginPath();
       ctx.arc(cx + r * 0.75, cy0 + r * 0.7, r * 0.42, 0, 7);
@@ -121,7 +121,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
       ctx.fillText(k.num, cx + r * 0.75, cy0 + r * 0.72);
     }
   } else {
-    ctx.font = `700 ${Math.max(9, r * (k.n.length > 2 ? 0.7 : 0.95))}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(9, r * (k.n.length > 2 ? 0.7 : 0.95))}px Lato,sans-serif`;
     ctx.fillText(k.n, cx, cy0);
   }
   if (k.hpMax) {

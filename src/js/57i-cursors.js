@@ -57,7 +57,7 @@ function drawCursors() {
   if (!CURS.size) return;
   const now = Date.now();
   ctx.save();
-  ctx.font = `700 ${Math.max(10, Math.min(13, TW * 0.26))}px "Alegreya Sans",sans-serif`;
+  ctx.font = `700 ${Math.max(10, Math.min(13, TW * 0.26))}px Lato,sans-serif`;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
   for (const [id, c] of CURS) {

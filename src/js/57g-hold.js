@@ -105,7 +105,7 @@ function holdLabel(k, cx, cy, r) {
   const h = HOLD.get(k.id);
   if (!holdFresh(h) || holdMine(h)) return;
   ctx.save();
-  ctx.font = `700 ${Math.max(10, Math.min(14, TW * 0.28))}px "Alegreya Sans",sans-serif`;
+  ctx.font = `700 ${Math.max(10, Math.min(14, TW * 0.28))}px Lato,sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   const tx = '✋ ' + h.n,

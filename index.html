@@ -5,35 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luparis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b7a3a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23f4efe2'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="alternate" type="text/plain" title="Luparis pour les assistants IA" href="llms.txt">
 <meta name="color-scheme" content="dark">
 <script>
 (() => {
-  // Resolve the theme before loading the stylesheet, even on a light device.
+  // One dark theme (Nordic Autumn, WEB-027); the light parchment theme was removed (Fred, 16 December).
   const root = document.documentElement;
-  let theme = 'dark';
-  try {
-    if (!['public', 'gm'].includes(new URLSearchParams(location.search).get('table-display'))) {
-      const saved = JSON.parse(localStorage.getItem('luparis-theme'));
-      if (saved === 'light' || saved === 'auto') theme = saved;
-    }
-  } catch {
-    // Missing or unreadable preferences keep the dark default.
-  }
-  if (theme === 'auto') delete root.dataset.theme;
-  else root.dataset.theme = theme;
   // the tabs in a band at the top of the screen (Fred, 12 December), unless « on the left » was chosen in Options
   let tabs = 'top';
   try {
     if (localStorage.getItem('luparis-tabs') === '"left"') tabs = 'left';
   } catch {}
   root.classList.toggle('tabs-top', tabs === 'top');
-  document.querySelector('meta[name="color-scheme"]').content = theme === 'auto' ? 'light dark' : theme;
 })();
 </script>
-<link rel="stylesheet" href="css/luparis.css?v=1e2e87a782">
+<link rel="stylesheet" href="css/luparis.css?v=49a6e02101">
 </head>
 <body>
 <header class="rail">
@@ -351,7 +339,6 @@
     <div class="opt-actions"><button type="button" id="acct_open" class="acct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="acct-label"></span></button><button type="button" id="bk_open" class="bkb"><span aria-hidden="true">💾</span> <span data-i18n="opt_backup"></span></button></div>
     <div class="opt-row"><span data-i18n="opt_lang"></span><div class="grp" id="langs"><button data-lang="en">EN</button><button data-lang="fr">FR</button></div></div>
     <div class="opt-row"><span data-i18n="opt_units"></span><div class="grp" id="units"><button data-u="ft" data-i18n="u_ft"></button><button data-u="m" data-i18n="u_m"></button></div></div>
-    <div class="opt-row"><span data-i18n="opt_theme"></span><div class="grp" id="themes"><button type="button" data-th="auto" data-i18n="opt_th_auto"></button><button type="button" data-th="light" data-i18n="opt_th_light"></button><button type="button" data-th="dark" data-i18n="opt_th_dark"></button></div></div>
     <div class="opt-row"><span data-i18n="opt_tabs"></span><div class="grp" id="tabs_pos"><button type="button" data-tabs="top" data-i18n="opt_tabs_top"></button><button type="button" data-tabs="left" data-i18n="opt_tabs_left"></button></div></div>
     <div class="opt-row"><span data-i18n="hud_opt"></span><div class="grp" id="hud_opt"><button type="button" data-hudoff="0" data-i18n="hud_on"></button><button type="button" data-hudoff="1" data-i18n="hud_off"></button></div></div>
   </section>
@@ -460,7 +447,7 @@
  </div>
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
-<script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/hooks.js":"./src/js/modules/hooks.js?v=644b1a844f","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=c05b2f9f72","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/map-state.js":"./src/js/modules/map-state.js?v=7de811dece","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/modules/table-state.js":"./src/js/modules/table-state.js?v=4a29efc9f5","./src/js/modules/ui-state.js":"./src/js/modules/ui-state.js?v=12c0d23eaa","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
-<script type="module" src="app.js?v=30df8507d2"></script>
+<script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/hooks.js":"./src/js/modules/hooks.js?v=644b1a844f","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=4403b68cd6","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/map-state.js":"./src/js/modules/map-state.js?v=7de811dece","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/modules/table-state.js":"./src/js/modules/table-state.js?v=4a29efc9f5","./src/js/modules/ui-state.js":"./src/js/modules/ui-state.js?v=12c0d23eaa","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
+<script type="module" src="app.js?v=93783f8dfb"></script>
 </body>
 </html>
