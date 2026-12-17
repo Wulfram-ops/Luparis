@@ -1,8 +1,10 @@
 # Luparis et les IA : fondations pour un serveur MCP (WEB-027)
 
-Demande de Fred, 17 décembre 2026. Audit et plan rédigés par Claude le même jour, sur `main` 4c90080. **Rien n'est encore construit** : ce document dit ce qui existe, ce qui manque et dans quel ordre poser les fondations sans interrompre la feuille de route.
+Demande de Fred, 17 décembre 2026. Audit et plan rédigés par Claude le même jour, sur `main` 4c90080 ; **arbitrages de Fred intégrés le 17 décembre** (résumé au §8). Rien n'est encore construit : ce document dit ce qui existe, ce qui manque et dans quel ordre poser les fondations sans interrompre la refonte en cours.
 
 ## 1. Le but
+
+Deux objectifs, dans cet ordre (Fred) : **d'abord permettre aux IA (ChatGPT, Claude, Gemini…) de participer directement au développement du lore** (discuter, valider une information et la retrouver sur luparis.fr) ; **ensuite la préparation complète des séances** depuis une conversation.
 
 À terme, un **serveur MCP distant** propre à Luparis permet à n'importe quel assistant IA compatible (Claude, ChatGPT, d'autres) de préparer une séance avec le MJ : scènes complètes, battlemaps et illustrations importées, cartes générées, monstres, pions placés, butin, notes, scènes épinglées sur la carte du monde. Le MJ retrouve ensuite cette préparation **dans le Studio de Luparis**, sans copier-coller, sans transfert de fichier et sans redéploiement.
 
@@ -76,97 +78,153 @@ L'accès en ligne passe par des requêtes directes du navigateur sur les tables 
 
 Inscription ouverte ; fonctions `SECURITY DEFINER` exposées et `search_path` manquant sur `ping`/`bump_rev` (avertissements Supabase) ; pendant une partie, l'hôte envoie toute sa liste de personnages aux joueurs. À corriger avant d'ouvrir un accès aux IA.
 
-### 3.9 Contradiction à trancher par Fred
+### 3.9 Journal privé et notes en ligne (tranché par Fred le 17 décembre)
 
-La recette de WEB-004 dit : « le journal privé et l'index de l'IA du MJ ne partent pas en ligne », et la recette de WEB-011 : « IA locale seulement, aucun repli vers le cloud ». Or la vision MCP demande que les **notes de préparation** soient en ligne pour qu'une IA distante les écrive. Proposition : garder le journal privé et ses transcriptions en local comme aujourd'hui, et créer à part des **notes de préparation de séance** en ligne, réservées aux MJ de la campagne.
+Les recettes de WEB-004 et WEB-011 disaient que le journal privé ne part jamais en ligne. Fred a tranché : **trois espaces distincts** (§4.3). Le journal personnel privé reste local ; les notes de préparation vont en ligne pour les MJ autorisés et les IA qu'ils autorisent ; le journal collectif (le Wiki actuel) reste celui des joueurs.
+
+### 3.10 Sauvegarde
+
+La sauvegarde complète (💾, `bkCollect` + `bkImages`) prend déjà tout le `localStorage` (dont le journal de campagne) et les images d'IndexedDB. L'index de recherche du Studio (IndexedDB `luparis-memory`) n'y est pas, mais il se reconstruit. Il manque un **export lisible du journal seul** (Markdown ou JSON par campagne), demandé par Fred.
 
 ## 4. Architecture visée
 
 ```
- Interface du site (Jeu / Studio)        Assistant IA (Claude, ChatGPT…)
+ Interface du site (Jeu / Studio)        Assistant IA (Claude, ChatGPT, Gemini…)
             │                                       │  MCP (HTTP « streamable »)
             ▼                                       ▼
    Services métier (modules ES)          Serveur MCP Luparis (Edge Function)
-   scenes, maps, monsters, loot,          mêmes modules de validation,
-   notes, assets…  + validateurs          jeton de l'utilisateur, jamais de clé admin
+   lore, notes, scènes, cartes,           mêmes modules de validation,
+   monstres, assets…  + validateurs       jeton de l'utilisateur, jamais de clé admin
             │                                       │
             └──────────────┬────────────────────────┘
                            ▼
         Supabase : fonctions RPC d'écriture (validation, statut, historique)
-                   + règles RLS par rôle et campagne + Storage pour les images
+                   + règles RLS par rôle et campagne + Storage pour les fichiers
 ```
 
+Décidé par Fred (17 décembre) : **GitHub pour le développement, Supabase pour les données persistantes, Supabase Storage pour les assets, cartes et illustrations, une API sécurisée et un serveur MCP distant pour les IA, luparis.fr comme future source principale de vérité.** Offres gratuites d'abord ; aucun engagement financier sans son autorisation.
+
 1. **Domaine** (`src/js/modules/domain/`) : schémas et validateurs purs, sans page ni navigateur ; le même fichier sert au site, aux tests et au serveur (Deno).
-2. **Services** (`src/js/modules/services/`) : une petite API par entité (`list`, `get`, `create`, `update`, `remove`, `restore`), avec deux implémentations : locale (`localStorage`/IndexedDB, pour jouer sans compte, qui doit continuer à marcher) et en ligne (Supabase). L'interface n'appelle plus que les services.
-3. **Base** : une ligne par entité de préparation, avec des colonnes communes ; écritures par fonctions RPC qui valident, posent le statut et écrivent l'historique ; RLS inchangée dans son principe.
-4. **API documentée** : ces fonctions RPC **sont** l'API (authentifiée par le jeton Supabase de l'utilisateur). Un fichier `docs/api.md` les décrit ; le serveur MCP n'est qu'une façade au-dessus.
-5. **Serveur MCP** : une Edge Function Supabase, transport HTTP « streamable » standard, authentification OAuth 2.1 fournie par Supabase Auth (serveur OAuth intégré, page de consentement sur luparis.fr, accès révocable par application). Aucun nouveau fournisseur, rien de payant prévu (voir §7).
+2. **Services** (`src/js/modules/services/`) : une petite API par entité (`list`, `get`, `create`, `update`, `remove`, `restore`), avec une version locale (jouer sans compte doit continuer à marcher) et une version en ligne. L'interface n'appelle plus que les services. **La fiche et le bestiaire v2 (suite de WEB-001) passent par ces services** (décision de Fred).
+3. **Base** : une ligne par entité, colonnes communes (§4.1) ; écritures par fonctions RPC qui valident, posent les statuts et écrivent l'historique ; RLS par rôle (§4.2).
+4. **API documentée** : ces fonctions RPC **sont** l'API, authentifiée par le jeton Supabase de l'utilisateur ; `docs/api.md` les décrit ; le serveur MCP n'en est qu'une façade.
+5. **Serveur MCP** : une Edge Function Supabase, transport HTTP « streamable » standard, OAuth 2.1 de Supabase Auth, page de consentement sur luparis.fr, accès révocable application par application.
 
-### Colonnes communes proposées pour chaque entité en ligne
+### 4.1 Colonnes communes et statuts
 
-| Colonne | Rôle |
-|---|---|
-| `id uuid` | identifiant persistant, créé par le client ou la base |
-| `campaign_id uuid` | rattachement, base de toutes les permissions |
-| `status` | `brouillon` → `valide` → `revele` (révélé = visible des joueurs) |
-| `data jsonb` + `schema_v int` | contenu validé par le schéma de l'entité, versionné |
-| `rev int` | verrou optimiste (déjà la règle) |
-| `created_by`, `updated_by uuid` | l'humain responsable (l'IA agit toujours pour un utilisateur) |
-| `actor text`, `client_id text` | `humain` ou `ia` et l'application cliente (connue grâce au jeton OAuth) |
-| `deleted_at timestamptz` | corbeille, jamais de suppression directe |
+Fred garde **trois statuts** affichés (brouillon, validé, révélé), mais le modèle sépare **trois propriétés indépendantes** :
 
-Plus une table **`audit_log`** (qui, quand, quelle opération, avant/après, `actor`, `client_id`) écrite seulement par déclencheur, et une fonction `revert(op_id)` pour annuler une opération.
+| Propriété | Valeurs | Sens |
+|---|---|---|
+| `review` (validation) | `brouillon`, `valide` | Brouillon = en cours ou proposé par une IA, non approuvé. Validé = approuvé, visible dans le Studio. |
+| `truth` (valeur de vérité, pour le lore) | `canon`, `rumeur`, `hypothese`, `apocryphe` | Une rumeur peut être révélée sans être vraie ; un fait canon peut rester secret pour toujours. |
+| visibilité | table `reveals` : (`entity_id`, `campaign_id`, `group_id` facultatif, `revealed_by`, `revealed_at`) | Révélé à une campagne, ou à un groupe d'une campagne, jamais aux autres. Aucune ligne = secret. |
 
-Règle de visibilité : un joueur ne lit **que** `status = 'revele'` ; seuls les MJ de la campagne lisent les brouillons ; une IA ne peut jamais passer une ligne à `revele` (la fonction RPC refuse si `actor = 'ia'`) : c'est le MJ qui révèle depuis le site.
+« Révélé » à l'écran = validé + au moins une ligne `reveals` pour la campagne du joueur.
+
+Colonnes communes de chaque entité en ligne : `id uuid`, `scope` (`global` = monde de référence, ou une campagne), `campaign_id` (nul pour le global), `review`, `data jsonb` + `schema_v`, `rev` (verrou optimiste), `created_by`, `updated_by`, `actor` (`humain` ou `ia`), `client_id` (l'application IA, tirée du jeton OAuth), `deleted_at` (corbeille). Plus une table **`audit_log`** (qui, quand, quelle opération, avant/après, `actor`, `client_id`) écrite seulement par déclencheur, et une fonction `revert(op_id)` pour annuler une opération.
+
+**Une IA crée toujours en brouillon.** Les fonctions RPC refusent qu'une requête marquée `actor = 'ia'` passe un contenu à `valide`, change `truth` vers `canon` ou ajoute une ligne `reveals`, sauf si l'utilisateur a donné une autorisation explicite pour cette opération (confirmation à l'écran ou dans la conversation, tracée dans `audit_log`).
+
+### 4.2 Rôles et permissions (décidés par Fred, à poser dans la base dès maintenant)
+
+| Rôle | Où il vit aujourd'hui | Peut |
+|---|---|---|
+| **Propriétaire de Luparis** | table `owners` (Fred) | Administration globale ; valider le canon officiel ; modifier les règles officielles ; gérer le monde de référence (`scope = global`) ; gérer les assets communs. |
+| **Propriétaire de campagne** | à créer : `campaigns.owner_id` (aujourd'hui seul Fred crée les campagnes) | Administrer sa campagne, ses joueurs et ses MJ ; préparer les séances ; faire évoluer **sa version du monde** (articles `scope = campagne`, qui peuvent compléter ou contredire le global sans le toucher). |
+| **MJ de campagne** | `members.role = 'gm'` | Préparer et animer ; créer des scènes ; gérer les contenus de la campagne ; lire le global validé et ce que sa campagne voit. |
+| **Joueur** | `members.role = 'player'` | Lire ce qui est révélé à sa campagne ou à son groupe ; gérer son personnage ; écrire dans le journal collectif. |
+
+Un MJ de campagne **ne peut jamais** écrire une ligne `scope = global` : la règle est dans la base (RLS + fonctions RPC), pas seulement dans l'interface. Le Studio s'ouvre à tous les MJ autorisés d'une campagne, avec ces limites ; les écrans correspondants viendront plus tard.
+
+Une IA n'a jamais plus de droits que l'utilisateur qui l'a autorisée, et l'utilisateur peut restreindre son accès (lecture seule, une campagne, le lore seulement).
+
+### 4.3 Les trois espaces d'écriture du MJ et des joueurs
+
+| Espace | Où | Qui |
+|---|---|---|
+| Journal personnel privé | local (comme aujourd'hui), avec export Markdown/JSON et sauvegarde | Le MJ seul ; jamais en ligne, jamais lu par une IA distante |
+| Notes de préparation | en ligne, table `prep_notes` | MJ autorisés de la campagne et IA qu'ils autorisent (lecture et écriture, brouillon par défaut) |
+| Journal collectif de campagne | en ligne, le Wiki actuel (`journal_entries`) | Joueurs et MJ de la campagne |
+
+### 4.4 Encyclopédie et canon du monde (premier contenu à mettre en ligne)
+
+Tables proposées : `lore_articles` (titre, résumé, corps Markdown, type : lieu, personnage, faction, événement, école, objet…, colonnes communes), `lore_revisions` (chaque version, par déclencheur), `lore_links` (liens entre articles, gardés à jour depuis les `[[liens]]`), `lore_sources` (fichier d'origine, chemin dans le Drive, date d'import, empreinte, pour réimporter sans doublon). La vue Monde (à la LegendKeeper) et la recherche Ctrl+K lisent ces articles selon le rôle.
+
+**Importateur Markdown** (dans le Studio, qui sait déjà lire un dossier `.md`) : choix du dossier (par exemple `99_LUPARIS` synchronisé sur l'ordinateur), aperçu fichier par fichier, détection des doublons par empreinte et par titre, conservation des liens, de la source et de l'historique ; chaque fichier importé arrive en **brouillon**, Fred valide. **Les brainstormings ne sont jamais importés comme canon** : les dossiers de dépôt et d'archives (`00_BOITE_DE_DEPOT`, `90_ARCHIVES`…) sont exclus par défaut ou importés en `truth = hypothese`. À terme, le Drive devient une sauvegarde et un export (export Markdown de l'encyclopédie), plus une seconde source tenue à la main.
+
+### 4.5 Bibliothèque graphique des battlemaps (Nordic Autumn, lavis et aquarelle)
+
+Le lavis et l'aquarelle restent le style natif permanent des cartes générées, jamais un preset. Pour accueillir la bibliothèque que prépare ChatGPT :
+
+- **Assets communs** (ceux de Luparis, gérés par le propriétaire) : versionnés dans le dépôt, servis par GitHub Pages (gratuit, pas de quota Supabase). PNG sources transparents dans un dossier de sources (ou le Drive si trop lourds pour Git), WebP optimisés pour le site.
+- **Assets de campagne** (importés par un MJ ou une IA) : Supabase Storage, un dossier par campagne, mêmes règles.
+- **Manifeste** `assets/manifest.json` (validé par `tools/validate_data.py`) : par asset `id`, `version`, `famille`, noms FR/EN, fichiers (`png`, `webp`) avec empreinte `sha256`, dimensions en pixels, **empreinte tactique** en cases (largeur × hauteur, ancre, bloque le passage ou la vue), `variantes`, `tags`, auteur et licence. Le générateur (`map-catalogue.js`, `ASSETS`) lit ce manifeste au lieu d'une liste en dur ; les outils MCP le lisent aussi.
+
+### 4.6 Migration des données locales (non destructive)
+
+Pour chaque type de donnée, l'import en ligne suit le même parcours : **sauvegarde complète d'abord** (téléchargée), import explicite (bouton, jamais automatique), aperçu, détection des doublons (identifiant, empreinte, titre), vérification après transfert (relecture et comparaison des empreintes), gestion des conflits (la version en ligne et la locale sont gardées toutes les deux, comme pour les personnages), restauration possible. **Aucune donnée locale n'est supprimée** avant que Fred ait confirmé la réussite ; le site continue de marcher en local sans compte.
 
 ## 5. Règles pour tout nouveau développement (dès maintenant)
 
-Ces règles s'appliquent au code qu'on touche, **sans réécriture générale** (elles sont aussi résumées dans `AGENTS.md`) :
+Ces règles s'appliquent au code qu'on touche, **sans réécriture générale** (résumées aussi dans `AGENTS.md`) :
 
-1. **Nouvelle entité ou entité qu'on retouche : identifiant `crypto.randomUUID()`** (fonction commune `newId()`), jamais `Date.now()`. Les anciens identifiants restent lisibles tels quels.
-2. **Calculs et validations dans des fonctions pures** placées dans `src/js/modules/` (pas de `document`, pas de `localStorage`, pas de variable globale de la page) ; l'interface les appelle.
-3. **Lecture/écriture d'une entité dans une seule fonction de service** par entité, pas d'accès au stockage dispersé dans les écrans. On regroupe quand on touche un fichier, pas tout d'un coup.
-4. **Toute nouvelle table** suit les colonnes communes (§4), une ligne par entité (pas de gros bloc JSON), RLS + tests dans `tests/supabase/`, et ses écritures passent par une fonction RPC qui valide.
-5. **Brouillon par défaut** pour tout contenu de préparation ; rien n'est montré aux joueurs sans action explicite du MJ.
-6. **Images** : jamais de nouvelle image en `base64` dans une table ; prévoir le stockage de fichiers (§6, étape 3).
-7. **Jamais** de clé `service_role` dans le site, le dépôt ou le futur serveur MCP ; les secrets restent là où `AGENTS.md` les met.
+1. Nouvelle entité ou entité qu'on retouche : identifiant `crypto.randomUUID()` (fonction commune `newId()`), jamais `Date.now()`. Les anciens identifiants restent lisibles.
+2. Calculs et validations dans des fonctions pures dans `src/js/modules/` (pas de `document`, pas de stockage, pas de variable globale de la page).
+3. Lecture/écriture d'une entité dans un seul service par entité ; la fiche et le bestiaire v2 les utilisent.
+4. Toute nouvelle table : colonnes communes et statuts du §4.1, permissions du §4.2, une ligne par entité, RLS + tests dans `tests/supabase/`, écritures par fonction RPC qui valide.
+5. Brouillon par défaut ; rien n'est montré aux joueurs ni passé au canon sans action explicite d'un humain qui en a le droit.
+6. Images : jamais de nouvelle image en `base64` dans une table ; Storage pour la campagne, dépôt pour les assets communs, avec manifeste.
+7. Jamais de clé `service_role` dans le site, le dépôt ou le serveur MCP ; aucun service payant sans l'accord de Fred.
 
-## 6. Plan par étapes (chaque étape = une ou plusieurs PR, rien de visible ne disparaît)
+## 6. Plan par étapes (ordre décidé par Fred le 17 décembre : le lore d'abord)
 
-| Étape | Contenu | Dépend de | Décision de Fred |
+Les fondations passent **maintenant, avant la suite de la fiche et du bestiaire v2**, en parallèle de la refonte Nordic Autumn (sans en élargir le périmètre). Chaque étape = une ou plusieurs PR ; rien de visible ne disparaît.
+
+| Étape | Contenu |
+|---|---|
+| **0. Cadre** (PR 93) | Audit, décisions de Fred, ligne WEB-027, règles pour le nouveau code |
+| **1. Fondations communes** | `newId()` ; `modules/domain/` avec les validateurs existants ; modèle de service (local + en ligne) ; migration Supabase : rôle propriétaire de campagne, fonctions `can_edit_global()` / `is_campaign_owner()`, `audit_log` + `revert`, table `reveals`, tests RLS |
+| **2. Encyclopédie et canon du monde** | Tables `lore_*`, service `lore`, lecture dans la vue Monde et Ctrl+K selon le rôle, écriture dans le Studio (brouillon → validé → révélé), historique |
+| **3. Importateur Markdown** | Import du Drive `99_LUPARIS` en brouillons, sources et liens conservés, brainstormings jamais en canon ; export Markdown de l'encyclopédie (le Drive devient sauvegarde) |
+| **4. Notes de préparation** | Table `prep_notes` (MJ seulement) ; export Markdown/JSON du journal privé local |
+| **5. API documentée + MCP documentaire** | `docs/api.md` ; Edge Function `luparis-mcp`, OAuth 2.1, page de consentement, liste et révocation des applications dans Options. Outils : `search_canon`, `get_article`, `read_rules`, `create_draft`, `propose_change` (une modification proposée sur un article existant, que le MJ accepte ou refuse), `get_history`, `link_articles`, `list_prep_notes` / `get_prep_note` / `write_prep_note`, `import_markdown` |
+| **6. Scènes enregistrées** | Table `scenes` (carte, pions, objets dans `data`), boîte de réception des brouillons dans le Studio ; outils MCP `create_scene`, `place_tokens`, `pin_scene_on_world` |
+| **7. Battlemaps et cartes enregistrées** | Supabase Storage (bucket privé par campagne, contrôle du vrai type de fichier, taille maximale, WebP) ; migration des images de l'atlas ; outils `upload_battlemap`, `generate_battlemap` |
+| **8. Assets et tokens** | Manifeste (§4.5), assets communs dans le dépôt, assets de campagne dans Storage ; outils `list_assets`, `upload_asset` |
+| **9. Bestiaire et autres contenus** | Monstres maison, butin, marchands en ligne ; outils correspondants |
+| **10. Outils avancés de préparation** | Rencontres, calendrier (WEB-019), séance complète préparée depuis une conversation |
+
+Opérations sensibles, à toutes les étapes : `delete_*` met à la corbeille et demande une confirmation ; pas d'outil de révélation ni de validation canonique pour une IA sans autorisation explicite ; les règles officielles ne changent que par le propriétaire de Luparis (WEB-012).
+
+## 7. Coût et quotas (offre gratuite Supabase, relevée le 17 décembre 2026)
+
+| Quota gratuit | Limite | Utilisé aujourd'hui | Estimation |
 |---|---|---|---|
-| **0. Cadre** (cette PR) | Audit, ligne WEB-027 dans la feuille de route, règles pour les nouveaux développements | — | Valider le cadre |
-| **1. Fondations locales** | `newId()` commun ; validateurs existants (`stateOk`, `propsValid`, `bestiaryClean`, `cleanCharPatch`) déplacés dans `modules/domain/` ; premiers services (cartes enregistrées, monstres maison) avec leur version locale, comportement inchangé | WEB-014 (suite naturelle) | Ordre par rapport à WEB-001 |
-| **2. Préparation en ligne** (remplace le lot F de WEB-004 « en gros bloc ») | Tables `scenes` (carte + pions + objets dans `data`), `saved_maps`, `monsters` (maison), `loot_tables`/`shop_items`, `prep_notes`, `world_pins` ; `audit_log` ; fonctions RPC d'écriture ; statut brouillon/validé/révélé ; tests RLS. Le site sait lire/écrire en ligne quand on est connecté, en local sinon | 1 | Quelles données d'abord ; notes de préparation en ligne (§3.9) |
-| **3. Fichiers** | Bucket Supabase Storage privé par campagne ; contrôle du type réel (signature du fichier, pas seulement le nom), taille maximale, ré-encodage en WebP côté navigateur ; migration des images de l'atlas | 2 | Accord sur le quota gratuit |
-| **4. Studio « boîte de réception »** | Dans le Studio, liste des brouillons (créés par le MJ ou par une IA) : aperçu, valider, modifier, refuser, annuler une opération ; révéler aux joueurs | 2 | Emplacement dans le Studio |
-| **5. API documentée** | `docs/api.md` : chaque fonction RPC, ses paramètres, ses droits, ses erreurs ; tests | 2 | — |
-| **6. Serveur MCP, lecture** | Edge Function `luparis-mcp` ; OAuth 2.1 de Supabase Auth, page de consentement sur luparis.fr, liste des applications autorisées et révocation dans Options ; outils de lecture (campagnes, scènes, bestiaire, règles publiques, Wiki révélé ou complet selon le rôle) | 5 | Activer le serveur OAuth du projet Supabase |
-| **7. Serveur MCP, écriture** | Outils de création en brouillon (scène, carte générée, monstre, pions, butin, note, repère épinglé), import d'image ; confirmation explicite pour toute suppression ; journal des opérations IA visible du MJ | 6 | Liste des outils |
-| **Plus tard** | Calendrier (WEB-019), encyclopédie (WEB-021), générateur de battlemaps piloté (WEB-024 « règles de composition pour l'IA ») | ces chantiers | — |
+| Base de données | 500 Mo | 12 Mo | Le lore en texte pèse peu (quelques Mo pour des centaines d'articles). Les images de l'atlas en base64 sont la seule grosse dépense : à sortir vers Storage à l'étape 7. |
+| Stockage de fichiers | 1 Go, 50 Mo par fichier | 0 (aucun bucket) | Une battlemap WebP de 3072 px ≈ 1 à 3 Mo : environ 300 à 600 cartes. Assez pour une campagne, **pas pour une grande bibliothèque d'assets** : d'où les assets communs servis par GitHub Pages. |
+| Trafic sortant | 5 Go + 5 Go en cache par mois | — | Pendant une partie, les cartes passent du MJ aux joueurs en direct (PeerJS), pas par Supabase. |
+| Edge Functions | 500 000 appels par mois | 0 | Très large pour un serveur MCP personnel. |
+| Utilisateurs actifs | 50 000 par mois | quelques-uns | Une IA pour un même utilisateur compte pour un. |
+| Transformations d'images | non incluses | — | Redimensionner et convertir en WebP dans le navigateur, comme aujourd'hui. |
+| Mise en pause | après 1 semaine sans activité | — | Le serveur MCP serait indisponible après une semaine sans aucune connexion : à surveiller. |
 
-### Esquisse des outils MCP (à affiner à l'étape 6)
+À revérifier au lancement de chaque étape. Aucun dépassement n'est prévu dans ce plan.
 
-Lecture : `list_campaigns`, `get_campaign`, `list_scenes`, `get_scene`, `search_bestiary`, `get_monster`, `read_rules`, `list_world_pins`, `search_wiki`, `list_assets`.
-Écriture (toujours en brouillon) : `create_scene`, `update_scene` (avec `rev`), `place_tokens`, `generate_battlemap` (recette du générateur, rendu par le site), `create_monster`, `create_loot_table`, `create_prep_note`, `pin_scene_on_world`, `upload_asset`.
-Sensibles : `delete_*` → corbeille seulement, et confirmation demandée à l'utilisateur ; aucun outil `reveal_*` ni `publish_*` pour une IA ; aucune écriture des règles ni du canon (WEB-012 reste réservé à Fred).
+Spécification MCP : la révision datée du 28 juillet 2026 rend le transport HTTP sans session, ce qui convient à une Edge Function ; l'enregistrement dynamique des clients OAuth y est remplacé par des documents de métadonnées de client (à vérifier dans ce que Supabase Auth propose à l'étape 5).
 
-## 7. Coût et infrastructure
+## 8. Décisions de Fred (17 décembre 2026) et questions restantes
 
-- Tout tient dans le projet Supabase existant : Edge Functions, Storage et serveur OAuth 2.1 font partie de l'offre gratuite actuelle (quotas à revérifier au lancement de chaque étape ; les connexions d'IA comptent comme des utilisateurs actifs, une IA pour un même utilisateur compte pour un). **Aucun service payant n'est ajouté sans l'accord de Fred.**
-- Point d'attention : un projet Supabase gratuit est mis en pause après une période sans activité ; à surveiller si le serveur MCP doit répondre à tout moment.
-- Spécification MCP : la révision datée du 28 juillet 2026 rend le transport HTTP sans session, ce qui convient bien à une Edge Function ; l'enregistrement dynamique des clients OAuth y est remplacé par des documents de métadonnées de client (à vérifier dans ce que Supabase Auth propose au moment de l'étape 6).
+Décidé : cadre approuvé ; fondations maintenant, avant la fiche et le bestiaire v2, qui réutiliseront les services ; trois espaces (journal privé local, notes de préparation en ligne, journal collectif) ; ordre de mise en ligne (lore, notes, scènes, cartes, assets, bestiaire, outils avancés) ; trois statuts affichés, validation et visibilité indépendantes ; rôles propriétaire de Luparis / de campagne / MJ / joueur ; MCP documentaire d'abord ; migration non destructive ; bibliothèque d'assets versionnée avec manifeste.
 
-## 8. Questions ouvertes pour Fred
-
-1. Valider le cadre (règles du §5 et ligne WEB-027).
-2. Ordre : fondations locales (étape 1) dès maintenant en parallèle de WEB-001, ou après la fiche et le bestiaire v2 ?
-3. Les notes de préparation en ligne, séparées du journal privé qui reste local (§3.9) : d'accord ?
-4. Quelles données passent en ligne d'abord ? Recommandation : scènes et cartes enregistrées, puis monstres maison, puis butin.
-5. Le statut « validé » (préparé, pas encore montré) est-il utile, ou deux états suffisent (brouillon / révélé) ?
+Restent à préciser plus tard (sans bloquer l'étape 1) :
+1. Les valeurs de `truth` (canon, rumeur, hypothèse, apocryphe) suffisent-elles ?
+2. Quels dossiers du Drive importer, et dans quel ordre (01_MEMOIRE d'abord ?).
+3. Qui peut devenir propriétaire de campagne (seulement les personnes que Fred désigne ?).
 
 ## Sources
 
+- Supabase, offres et quotas : <https://supabase.com/pricing>
 - Supabase, serveur OAuth 2.1 et authentification MCP : <https://supabase.com/docs/guides/auth/oauth-server>, <https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication>
 - Supabase, héberger un serveur MCP : <https://supabase.com/docs/guides/ai-tools/byo-mcp>
 - Spécification MCP 2026-07-28, changements : <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
