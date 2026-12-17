@@ -374,7 +374,7 @@ function usItems() {
   const seen = new Set();
   document
     .querySelectorAll(
-      '.view button[id], .view select[id], .view input[id][type=checkbox], #langs button, #units button, #themes button, .tabs a',
+      '.view button[id], .view select[id], .view input[id][type=checkbox], #langs button, #units button, .tabs a',
     )
     .forEach(el => {
       if (el.closest('#usdlg')) return;
@@ -638,7 +638,7 @@ function drawPlacePreview() {
   if (!hover || MP.role === 'player') return;
   const c = hover;
   const lab = (t, x, y) => {
-    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px Lato,sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,.92)';
@@ -826,7 +826,7 @@ function drawTpl0(T, ghost) {
   ctx.arc(cx, cy, Math.max(3, TW * 0.08), 0, 7);
   ctx.fill();
   if (!ghost || 1) {
-    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px Lato,sans-serif`;
     ctx.textAlign = 'center';
     const tx = tplLabel(T);
     ctx.lineWidth = 3;

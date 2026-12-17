@@ -1953,7 +1953,7 @@ function drawMarks() {
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = '#fff';
-    ctx.font = `700 ${Math.max(10, s * 0.8)}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(10, s * 0.8)}px Lato,sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = m.id === selMark ? '#2a1a33' : '#fff';
@@ -2035,7 +2035,7 @@ function drawMeas() {
   const t =
     `${d} ${d > 1 ? T[lang].sqs : T[lang].sq} · ${dist}` +
     (dh ? ` (${T[lang].incl} ${hd} ${dh > 0 ? T[lang].up : T[lang].down})` : '');
-  ctx.font = '600 15px "Alegreya Sans",sans-serif';
+  ctx.font = '600 15px Lato,sans-serif';
   const w = ctx.measureText(t).width + 18;
   if (meas.drag && d === 0 && !dh) {
     ctx.restore();

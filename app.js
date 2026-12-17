@@ -2839,7 +2839,7 @@ function drawMarks() {
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = '#fff';
-    ctx.font = `700 ${Math.max(10, s * 0.8)}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(10, s * 0.8)}px Lato,sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = m.id === selMark ? '#2a1a33' : '#fff';
@@ -2921,7 +2921,7 @@ function drawMeas() {
   const t =
     `${d} ${d > 1 ? T[lang].sqs : T[lang].sq} · ${dist}` +
     (dh ? ` (${T[lang].incl} ${hd} ${dh > 0 ? T[lang].up : T[lang].down})` : '');
-  ctx.font = '600 15px "Alegreya Sans",sans-serif';
+  ctx.font = '600 15px Lato,sans-serif';
   const w = ctx.measureText(t).width + 18;
   if (meas.drag && d === 0 && !dh) {
     ctx.restore();
@@ -4814,7 +4814,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
   ctx.textBaseline = 'middle';
   if (TI) {
     if (k.num) {
-      ctx.font = `700 ${Math.max(9, r * 0.55)}px "Alegreya Sans",sans-serif`;
+      ctx.font = `700 ${Math.max(9, r * 0.55)}px Lato,sans-serif`;
       ctx.fillStyle = '#1b1816';
       ctx.beginPath();
       ctx.arc(cx + r * 0.75, cy0 + r * 0.7, r * 0.42, 0, 7);
@@ -4824,7 +4824,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
     }
   } else if (k.ty && icon(k.ty, cx, cy0, r)) {
     if (k.num) {
-      ctx.font = `700 ${Math.max(9, r * 0.55)}px "Alegreya Sans",sans-serif`;
+      ctx.font = `700 ${Math.max(9, r * 0.55)}px Lato,sans-serif`;
       ctx.fillStyle = '#1b1816';
       ctx.beginPath();
       ctx.arc(cx + r * 0.75, cy0 + r * 0.7, r * 0.42, 0, 7);
@@ -4833,7 +4833,7 @@ function drawTok0(k, vx, vy, h, sc = 1) {
       ctx.fillText(k.num, cx + r * 0.75, cy0 + r * 0.72);
     }
   } else {
-    ctx.font = `700 ${Math.max(9, r * (k.n.length > 2 ? 0.7 : 0.95))}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(9, r * (k.n.length > 2 ? 0.7 : 0.95))}px Lato,sans-serif`;
     ctx.fillText(k.n, cx, cy0);
   }
   if (k.hpMax) {
@@ -15266,22 +15266,6 @@ $('units').addEventListener('click', e => {
   savePrefs();
   applyLang();
 });
-// Match the early theme in index.html. The choice is kept on this device only.
-function themeApply() {
-  const saved = lsGet('luparis-theme', 'dark');
-  const th = saved === 'light' || saved === 'auto' ? saved : 'dark';
-  if (th === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = th;
-  document.querySelector('meta[name="color-scheme"]').content = th === 'auto' ? 'light dark' : th;
-  for (const b of document.querySelectorAll('#themes button')) b.setAttribute('aria-pressed', b.dataset.th === th);
-}
-$('themes').addEventListener('click', e => {
-  const b = e.target.closest('button[data-th]');
-  if (!b) return;
-  lsSet('luparis-theme', b.dataset.th);
-  themeApply();
-});
-themeApply();
 // the tabs in a band at the top (Fred, 12 December 2026, the default) or in the left rail; this device only
 function tabsApply() {
   const pos = lsGet('luparis-tabs', 'top') === 'left' ? 'left' : 'top';
@@ -16917,7 +16901,7 @@ function usItems() {
   const seen = new Set();
   document
     .querySelectorAll(
-      '.view button[id], .view select[id], .view input[id][type=checkbox], #langs button, #units button, #themes button, .tabs a',
+      '.view button[id], .view select[id], .view input[id][type=checkbox], #langs button, #units button, .tabs a',
     )
     .forEach(el => {
       if (el.closest('#usdlg')) return;
@@ -17181,7 +17165,7 @@ function drawPlacePreview() {
   if (!hover || MP.role === 'player') return;
   const c = hover;
   const lab = (t, x, y) => {
-    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px Lato,sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,.92)';
@@ -17369,7 +17353,7 @@ function drawTpl0(T, ghost) {
   ctx.arc(cx, cy, Math.max(3, TW * 0.08), 0, 7);
   ctx.fill();
   if (!ghost || 1) {
-    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px "Alegreya Sans",sans-serif`;
+    ctx.font = `700 ${Math.max(11, Math.min(15, TW * 0.3))}px Lato,sans-serif`;
     ctx.textAlign = 'center';
     const tx = tplLabel(T);
     ctx.lineWidth = 3;
@@ -20016,7 +20000,7 @@ function holdLabel(k, cx, cy, r) {
   const h = HOLD.get(k.id);
   if (!holdFresh(h) || holdMine(h)) return;
   ctx.save();
-  ctx.font = `700 ${Math.max(10, Math.min(14, TW * 0.28))}px "Alegreya Sans",sans-serif`;
+  ctx.font = `700 ${Math.max(10, Math.min(14, TW * 0.28))}px Lato,sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   const tx = '✋ ' + h.n,
@@ -20246,7 +20230,7 @@ function drawCursors() {
   if (!CURS.size) return;
   const now = Date.now();
   ctx.save();
-  ctx.font = `700 ${Math.max(10, Math.min(13, TW * 0.26))}px "Alegreya Sans",sans-serif`;
+  ctx.font = `700 ${Math.max(10, Math.min(13, TW * 0.26))}px Lato,sans-serif`;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
   for (const [id, c] of CURS) {

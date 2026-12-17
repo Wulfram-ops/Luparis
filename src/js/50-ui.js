@@ -123,22 +123,6 @@ $('units').addEventListener('click', e => {
   savePrefs();
   applyLang();
 });
-// Match the early theme in index.html. The choice is kept on this device only.
-function themeApply() {
-  const saved = lsGet('luparis-theme', 'dark');
-  const th = saved === 'light' || saved === 'auto' ? saved : 'dark';
-  if (th === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = th;
-  document.querySelector('meta[name="color-scheme"]').content = th === 'auto' ? 'light dark' : th;
-  for (const b of document.querySelectorAll('#themes button')) b.setAttribute('aria-pressed', b.dataset.th === th);
-}
-$('themes').addEventListener('click', e => {
-  const b = e.target.closest('button[data-th]');
-  if (!b) return;
-  lsSet('luparis-theme', b.dataset.th);
-  themeApply();
-});
-themeApply();
 // the tabs in a band at the top (Fred, 12 December 2026, the default) or in the left rail; this device only
 function tabsApply() {
   const pos = lsGet('luparis-tabs', 'top') === 'left' ? 'left' : 'top';
