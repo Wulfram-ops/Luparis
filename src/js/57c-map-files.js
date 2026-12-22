@@ -127,7 +127,7 @@ async function memImport(file) {
   }
   st.props = st.props.map(p => ({ ...p, id: ids[p.id] }));
   const l = memList();
-  l.unshift({ id: 'm' + Date.now().toString(36), n: o.n, d: new Date().toISOString(), st, th: o.th });
+  l.unshift({ id: newId(), n: o.n, d: new Date().toISOString(), st, th: o.th });
   if (!memSave(l)) return;
   renderMem();
   memMsg(L2('Map “' + o.n + '” added to My maps.', 'Carte « ' + o.n + ' » ajoutée à Mes cartes.'));

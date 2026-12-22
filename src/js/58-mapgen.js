@@ -471,7 +471,7 @@ function mgPinCommit(p) {
   // the open map is saved where it belongs, then the new one gets its own place among the saved maps
   if (!CTX) save();
   if (saveT) saveNow();
-  const id = 'm' + Date.now().toString(36),
+  const id = newId(),
     n = (pin.l || p.pin.n || L2('Battle map', 'Carte de bataille')).slice(0, 80);
   mapSet({ CTX: 'mem:' + id, CTXN: n });
   if (!mgCommit(p.candidate)) return false;

@@ -170,7 +170,7 @@ function bkOpen() {
         localStorage.setItem(k, v);
       }
       for (const x of Array.isArray(o.images) ? o.images : [])
-        if (x && typeof x.id === 'string' && /^[a-z0-9]{2,20}$/i.test(x.id) && imgOk(x.d))
+        if (x && idOk(x.id) && imgOk(x.d))
           await imgTx('readwrite', s =>
             s.put({
               id: x.id,

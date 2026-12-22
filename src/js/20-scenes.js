@@ -1566,7 +1566,7 @@ document.getElementById('savebox').addEventListener('submit', e => {
     }
   } else {
     const l = memList();
-    const id = 'm' + Date.now().toString(36);
+    const id = newId();
     l.unshift({ id, n, d: new Date().toISOString(), st: memStateNow(), th: memThumb() });
     if (memSave(l)) {
       memFocus(id, n);

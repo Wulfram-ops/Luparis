@@ -308,7 +308,7 @@ if (!(WST.v >= 2)) {
     lsSet('luparis-world', WST);
   } catch (e) {}
 }
-const wPid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const wPid = () => newId();
 for (const p of WST.pins) if (!p.id) p.id = wPid();
 const wSave = () => {
   lsSet('luparis-world', WST);
@@ -918,7 +918,7 @@ function wUp(e) {
   if (d.meas || d.moved) return;
   const m = wToMap(e);
   if (WT === 'edit' && wNew) {
-    const id = 'a' + Date.now().toString(36);
+    const id = newId();
     WST.add.push({
       id,
       n: t('w_newname'),

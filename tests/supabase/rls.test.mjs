@@ -46,6 +46,10 @@ await db.query('insert into public.owners values ($1)', [U.fred]); // done by ha
 async function as(who, sql, params = []) {
   await db.exec('reset role');
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [who ? U[who] : '']);
+  // the whole token: an AI application acting for someone carries its OAuth client_id (WEB-027)
+  await db.query("select set_config('request.jwt.claims', $1, false)", [
+    who ? JSON.stringify({ sub: U[who], ...(AI ? { client_id: AI } : {}) }) : '',
+  ]);
   await db.exec(`set role ${who ? 'authenticated' : 'anon'}`);
   try {
     return { rows: (await db.query(sql, params)).rows, error: null };
@@ -56,6 +60,15 @@ async function as(who, sql, params = []) {
   }
 }
 const refused = r => !!r.error;
+let AI = ''; // the OAuth client of the next calls ('' = the site itself)
+const asAI = async (who, sql, params = []) => {
+  AI = 'chatgpt';
+  try {
+    return await as(who, sql, params);
+  } finally {
+    AI = '';
+  }
+};
 
 // --- campaigns: only Fred creates them
 let r = await as('fred', "insert into campaigns (name) values ('Tyranny of Dragons') returning id");
@@ -400,6 +413,58 @@ ok('live game: never for an archived campaign',
 await as('fred', 'update campaigns set archived = false where id = $1', [TOD]);
 r = await as('fred', 'delete from live_games where campaign_id = $1 returning 1', [SAND]);
 ok('live game: the host closes it', r.rows.length === 1);
+
+// --- WEB-027 foundations (17 December): campaign owner, global canon, who acts, audit log, reveals
+r = await as('fred', 'select owner_id from campaigns where id = $1', [SAND]);
+ok('mcp: a new campaign belongs to its creator', r.rows[0]?.owner_id === U.fred, r.error);
+ok('mcp: a GM is not a campaign owner: he cannot add a member',
+   refused(await as('thomas', "insert into members values ($1, $2, 'player')", [SAND, U.stranger])));
+ok('mcp: a GM cannot give himself the campaign',
+   (await as('thomas', 'update campaigns set owner_id = $2 where id = $1 returning 1', [SAND, U.thomas])).rows.length === 0);
+r = await as('fred', 'update campaigns set owner_id = $2 where id = $1 returning owner_id', [SAND, U.thomas]);
+ok('mcp: the Luparis owner gives a campaign to its owner', r.rows[0]?.owner_id === U.thomas, r.error);
+r = await as('thomas', "insert into members values ($1, $2, 'player') returning 1", [SAND, U.stranger]);
+ok('mcp: a campaign owner adds a player to his campaign', r.rows.length === 1, r.error);
+r = await as('thomas', "update campaigns set name = 'Bac à sable' where id = $1 returning 1", [SAND]);
+ok('mcp: a campaign owner renames his campaign', r.rows.length === 1, r.error);
+ok('mcp: a campaign owner cannot give his campaign away',
+   refused(await as('thomas', 'update campaigns set owner_id = $2 where id = $1', [SAND, U.lea])));
+ok('mcp: a campaign owner cannot add members to another campaign',
+   refused(await as('thomas', "insert into members values ($1, $2, 'gm')", [TOD, U.stranger])));
+ok('mcp: a campaign owner still cannot create a campaign',
+   refused(await as('thomas', "insert into campaigns (name) values ('Autre')")));
+ok('mcp: only the Luparis owner edits the global canon',
+   (await as('fred', 'select public.can_edit_global() as g')).rows[0]?.g === true &&
+   (await as('thomas', 'select public.can_edit_global() as g')).rows[0]?.g === false);
+r = await as('thomas', "select actor, client_id, user_id, op from audit_log where entity = 'campaigns' and entity_id = $1 order by id desc limit 1", [SAND]);
+ok('mcp: the change is in the audit log, by a human', r.rows[0]?.actor === 'humain' && r.rows[0]?.user_id === U.thomas && r.rows[0]?.op === 'update', r.error);
+r = await asAI('thomas', "update campaigns set name = 'Bac à sable (IA)' where id = $1 returning 1", [SAND]);
+ok('mcp: an AI acting for the campaign owner renames it', r.rows.length === 1, r.error);
+r = await as('thomas', "select actor, client_id from audit_log where entity = 'campaigns' and entity_id = $1 order by id desc limit 1", [SAND]);
+ok('mcp: the audit log names the AI application', r.rows[0]?.actor === 'ia' && r.rows[0]?.client_id === 'chatgpt', r.error);
+ok('mcp: a player does not read the audit log',
+   (await as('lea', 'select 1 from audit_log where campaign_id = $1', [SAND])).rows.length === 0);
+ok('mcp: nobody writes the audit log by hand',
+   refused(await as('fred', "insert into audit_log (actor, entity, op) values ('humain', 'x', 'insert')")));
+ok('mcp: nobody erases the audit log',
+   (await as('fred', 'delete from audit_log returning 1')).rows.length === 0);
+const ART = '11111111-2222-4333-8444-555555555555';
+ok('mcp: an AI never reveals anything to the players',
+   refused(await asAI('thomas', "insert into reveals (entity, entity_id, campaign_id, revealed_by) values ('lore', $1, $2, $3)", [ART, SAND, U.thomas])));
+ok('mcp: a player cannot reveal',
+   refused(await as('lea', "insert into reveals (entity, entity_id, campaign_id, revealed_by) values ('lore', $1, $2, $3)", [ART, SAND, U.lea])));
+r = await as('thomas', "insert into reveals (entity, entity_id, campaign_id, revealed_by) values ('lore', $1, $2, $3) returning id", [ART, SAND, U.thomas]);
+ok('mcp: the GM reveals to his campaign', r.rows.length === 1, r.error);
+ok('mcp: a player of that campaign sees the reveal',
+   (await as('lea', 'select 1 from reveals where entity_id = $1', [ART])).rows.length === 1);
+r = await as('thomas', 'delete from members where campaign_id = $1 and user_id = $2 returning 1', [SAND, U.stranger]);
+ok('mcp: a campaign owner removes a member', r.rows.length === 1, r.error);
+ok('mcp: someone outside the campaign does not see it',
+   (await as('stranger', 'select 1 from reveals where entity_id = $1', [ART])).rows.length === 0);
+ok('mcp: an AI cannot hide it again either',
+   (await asAI('thomas', 'delete from reveals where entity_id = $1 returning 1', [ART])).rows.length === 0);
+r = await as('thomas', "select count(*)::int as n from audit_log where entity = 'reveals'");
+ok('mcp: reveals are in the audit log', r.rows[0]?.n === 1, r.error);
 
 // --- deleting a campaign is the owner's
 r = await as('thomas', 'delete from campaigns where id = $1 returning 1', [SAND]);

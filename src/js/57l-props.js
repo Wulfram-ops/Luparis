@@ -11,26 +11,6 @@ var propSel = null, // the selected object (GM)
   propDrag = null, // { p, s0 } while a gesture runs
   propBox = null; // its frame and handles, over the canvas
 
-function propR(v) {
-  return Math.round(v * 100) / 100;
-}
-// a list as it may be kept: at most 200 objects with a valid picture id and sizes
-function propsValid(l) {
-  if (!Array.isArray(l)) return [];
-  const out = [];
-  for (const p of l.slice(0, 200)) {
-    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !/^[a-z0-9]{2,20}$/i.test(p.id)) continue;
-    const x = +p.x,
-      y = +p.y,
-      w = +p.w,
-      h = +p.h,
-      a = +p.a || 0;
-    if (![x, y, w, h, a].every(Number.isFinite)) continue;
-    if (w < 0.1 || h < 0.1 || w > 128 || h > 128 || Math.abs(x) > 256 || Math.abs(y) > 256) continue;
-    out.push({ id: p.id, x: propR(x), y: propR(y), w: propR(w), h: propR(h), a: propR(((a % 360) + 360) % 360) });
-  }
-  return out;
-}
 function propMine() {
   return MP.role !== 'player' && MP.role !== 'spec' && !TABLE_DISPLAY;
 }

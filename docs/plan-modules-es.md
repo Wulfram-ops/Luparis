@@ -63,3 +63,5 @@ Règles :
 - Une fonction enveloppée par un autre fichier passe par `wrap`/`hooked` ; elle ne sort en module qu'avec `hooks.js` importé des deux côtés.
 - Le multijoueur est en dernier.
 - Copie de relecture (artifact) : à chaque republication, copier aussi `src/js/modules/` et garder l'import map de `index.html` (ou retirer ses `?v=`).
+
+**WEB-027, étape 1 (22 déc. 2026)** : `ids.js` (`newId`, `isUuid`, `idOk`), `domain-map.js` (`stateGrid`, `stateOk`, `mimgValid`, `propR`, `propsValid`) et `domain-bestiary.js` (`bestiaryClean`) : fonctions pures déplacées telles quelles (seule différence : les identifiants d'images acceptent aussi un UUID), réutilisables plus tard par le serveur. Voir `docs/architecture-mcp.md`.

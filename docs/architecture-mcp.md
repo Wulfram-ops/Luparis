@@ -104,7 +104,7 @@ La sauvegarde complète (💾, `bkCollect` + `bkImages`) prend déjà tout le `l
 
 Décidé par Fred (17 décembre) : **GitHub pour le développement, Supabase pour les données persistantes, Supabase Storage pour les assets, cartes et illustrations, une API sécurisée et un serveur MCP distant pour les IA, luparis.fr comme future source principale de vérité.** Offres gratuites d'abord ; aucun engagement financier sans son autorisation.
 
-1. **Domaine** (`src/js/modules/domain/`) : schémas et validateurs purs, sans page ni navigateur ; le même fichier sert au site, aux tests et au serveur (Deno).
+1. **Domaine** (`src/js/modules/domain-*.js`, à plat car `build_site.py` ne lit que `src/js/modules/*.js`) : schémas et validateurs purs, sans page ni navigateur ; le même fichier sert au site, aux tests et au serveur (Deno).
 2. **Services** (`src/js/modules/services/`) : une petite API par entité (`list`, `get`, `create`, `update`, `remove`, `restore`), avec une version locale (jouer sans compte doit continuer à marcher) et une version en ligne. L'interface n'appelle plus que les services. **La fiche et le bestiaire v2 (suite de WEB-001) passent par ces services** (décision de Fred).
 3. **Base** : une ligne par entité, colonnes communes (§4.1) ; écritures par fonctions RPC qui valident, posent les statuts et écrivent l'historique ; RLS par rôle (§4.2).
 4. **API documentée** : ces fonctions RPC **sont** l'API, authentifiée par le jeton Supabase de l'utilisateur ; `docs/api.md` les décrit ; le serveur MCP n'en est qu'une façade.
@@ -184,7 +184,7 @@ Les fondations passent **maintenant, avant la suite de la fiche et du bestiaire 
 | Étape | Contenu |
 |---|---|
 | **0. Cadre** (PR 93) | Audit, décisions de Fred, ligne WEB-027, règles pour le nouveau code |
-| **1. Fondations communes** | `newId()` ; `modules/domain/` avec les validateurs existants ; modèle de service (local + en ligne) ; migration Supabase : rôle propriétaire de campagne, fonctions `can_edit_global()` / `is_campaign_owner()`, `audit_log` + `revert`, table `reveals`, tests RLS |
+| **1. Fondations communes** (22 déc., en cours) | Fait : `newId()` / `isUuid()` / `idOk()` (`src/js/modules/ids.js`) pour les nouvelles cartes enregistrées, monstres maison, lieux et repères de la carte du monde ; validateurs purs `stateOk`, `mimgValid`, `propsValid` (`modules/domain-map.js`) et `bestiaryClean` (`modules/domain-bestiary.js`) ; migration `20261222120000_fondations_mcp.sql` : `campaigns.owner_id` (propriétaire de campagne), `is_campaign_owner()`, `can_edit_global()`, `request_client()` / `request_is_ai()` (application IA lue dans le jeton), `audit_log` écrit par déclencheur (campagnes, membres, révélations), table `reveals` (jamais par une IA), tests dans `tests/supabase/`. Reste : `revert`, modèle de service local + en ligne (avec le lore, étape 2), pions (`tid`, avec les scènes, étape 6), invitations par le propriétaire de campagne |
 | **2. Encyclopédie et canon du monde** | Tables `lore_*`, service `lore`, lecture dans la vue Monde et Ctrl+K selon le rôle, écriture dans le Studio (brouillon → validé → révélé), historique |
 | **3. Importateur Markdown** | Import du Drive `99_LUPARIS` en brouillons, sources et liens conservés, brainstormings jamais en canon ; export Markdown de l'encyclopédie (le Drive devient sauvegarde) |
 | **4. Notes de préparation** | Table `prep_notes` (MJ seulement) ; export Markdown/JSON du journal privé local |
