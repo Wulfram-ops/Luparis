@@ -1,6 +1,6 @@
 # Feuille de route — Luparis
 
-Mise à jour : 17 décembre 2026. Ce fichier dit, pour chaque chantier WEB-xxx, **où il en est, ce qui reste et dans quel ordre**. Il reste court : le détail de ce qui est fait vit dans l'historique (voir plus bas), les PR et `AGENTS.md`.
+Mise à jour : 22 décembre 2026. Ce fichier dit, pour chaque chantier WEB-xxx, **où il en est, ce qui reste et dans quel ordre**. Il reste court : le détail de ce qui est fait vit dans l'historique (voir plus bas), les PR et `AGENTS.md`.
 
 **Pour les IA qui reprennent le projet : lire `AGENTS.md` avant tout changement.** Il liste les règles de Fred, la construction, les tests et les fonctionnalités qui ne doivent pas disparaître.
 
@@ -59,6 +59,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.) | À FAIRE | Rien à concevoir avant qu'il le demande |
 | WEB-026 | HUD joueur de la scène active | DEMANDÉ par Fred (12 déc., brief d'Ulf et maquette) | EN COURS | v1 : modules flottants sur la carte (ressources + Matrice, cartes d'actions, Sacs, coin Monde, Rechercher, Options), déplaçables par une poignée, disposition par navigateur. Reste : raccourcis clavier des cartes (1–4 sont déjà les onglets), aperçu de l'atlas limité à ce que le joueur a vu (quand la carte du monde le saura), retours de Fred et de sa table |
 | WEB-027 | Fondations pour un serveur MCP Luparis (les IA participent au lore, puis préparent les séances, avec les mêmes services que le site) | VALIDÉ par Fred (17 déc. : cadre, ordre, statuts, rôles) | EN COURS | Audit, décisions et plan : [`docs/architecture-mcp.md`](docs/architecture-mcp.md). Ordre : 1 fondations (identifiants, validateurs partagés, services, rôles propriétaire de Luparis / de campagne / MJ / joueur, historique, révélations) ; 2 encyclopédie et canon ; 3 importateur Markdown du Drive ; 4 notes de préparation ; 5 API + MCP documentaire ; 6 scènes ; 7 battlemaps (Storage) ; 8 assets et tokens (manifeste) ; 9 bestiaire et autres ; 10 outils avancés |
+| WEB-029 | Géométrie tactique des cartes et Universal VTT (murs, portes, lumières ; import et export `.uvtt`, `.dd2vtt`, `.df2vtt` ; éditeur ; assets avec métadonnées) | PROPOSITION (étude demandée par Fred le 22 déc.) | À FAIRE | Étude, modèle de données et lots A à G : [`docs/etude-grimoire-uvtt.md`](docs/etude-grimoire-uvtt.md). Format natif à part, UVTT seulement pour l'échange ; une collision n'interdit pas un déplacement ; aucun code de Grimoire (GPL v3). Ordre proposé : socle, import et export, éditeur, générateur, puis vision en jeu (WEB-008), bibliothèque (WEB-024, WEB-027 étape 8). Ne passe devant aucun chantier en cours |
 
 ## Recettes (critères de fin)
 
@@ -107,4 +108,4 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | §3 | Dette technique et relectures | Archive ; résumé ci-dessus |
 | §4 | Fait récemment (jusqu'au 30 novembre) | Archive |
 
-- Autres documents : `docs/architecture-mcp.md`, `docs/atlas-au-clic.md`, `docs/regles-site-foundry.md`, `docs/plan-modules-es.md`, `docs/battlemaps-*.md`, `archives/README.md`.
+- Autres documents : `docs/architecture-mcp.md`, `docs/etude-grimoire-uvtt.md`, `docs/atlas-au-clic.md`, `docs/regles-site-foundry.md`, `docs/plan-modules-es.md`, `docs/battlemaps-*.md`, `archives/README.md`.
