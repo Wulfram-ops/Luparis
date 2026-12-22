@@ -7,13 +7,6 @@ var MIMGD = {}, // id -> data URL, in memory
   MIMGQ = {}, // id -> when a player last asked the GM for that picture
   MIMG_ASK = 3000,
   MIMGC = { k: '', c: null };
-function mimgValid(m) {
-  if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !/^[a-z0-9]{2,20}$/i.test(m.id)) return null;
-  const c = Math.round(+m.c),
-    r = Math.round(+m.r);
-  if (!(c >= 1 && c <= 128 && r >= 1 && r <= 128)) return null;
-  return { id: m.id, c, r, g: m.g ? 1 : 0, n: typeof m.n === 'string' ? m.n.slice(0, 80) : '' };
-}
 async function mimgBytes(id) {
   if (MIMGD[id]) return MIMGD[id];
   const r = typeof imgTx === 'function' ? await imgTx('readonly', s => s.get(id)) : null;
@@ -123,7 +116,7 @@ wrap('mpHostMsg', (next, m, conn) => {
 });
 wrap('mpClientMsg', (next, m) => {
   if (m && m.type === 'bmap') {
-    if (typeof m.id === 'string' && /^[a-z0-9]{2,20}$/i.test(m.id) && imgOk(m.d)) {
+    if (idOk(m.id) && imgOk(m.d)) {
       MIMGD[m.id] = m.d;
       delete MIMGI[m.id];
       MIMGC.k = '';
@@ -315,7 +308,7 @@ async function bmiApply() {
   if ($('bmi_keep').checked) {
     const l = memList();
     l.unshift({
-      id: 'm' + Date.now().toString(36),
+      id: newId(),
       n: BMI.n || L2('Battle map', 'Battlemap'),
       d: new Date().toISOString(),
       st: memStateNow(),
@@ -366,7 +359,7 @@ async function bmiToList(c, r) {
       fog: null,
     },
     l = memList();
-  l.unshift({ id: 'm' + Date.now().toString(36), n: name, d: new Date().toISOString(), st, th: bmiThumb() });
+  l.unshift({ id: newId(), n: name, d: new Date().toISOString(), st, th: bmiThumb() });
   if (!memSave(l)) {
     $('bmi_status').textContent = L2(
       'The list of maps could not be saved.',

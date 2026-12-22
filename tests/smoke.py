@@ -961,6 +961,12 @@ def check_saved_maps(browser, url: str) -> None:
         first[0] == 1 and first[2] == "mem:" + first[1] and first[3] == "Crypte",
         str(first),
     )
+    ids = json.loads(D("JSON.stringify([isUuid(memList()[0].id), idOk('mtsva'), idOk(newId()), idOk('a b'), isUuid(newId())])"))
+    check(
+        "WEB-027: a new saved map gets a persistent id (UUID), old short ids stay valid",
+        ids == [True, True, True, False, True],
+        str(ids),
+    )
 
     page.click("#savemap")
     check(

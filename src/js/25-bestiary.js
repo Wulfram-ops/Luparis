@@ -203,20 +203,6 @@ document.getElementById('pbest').addEventListener('click', e => {
   if (m) monSheet(m);
 });
 // keeps the monsters the bestiary can draw: an id, a name and a type; habitats always a list
-function bestiaryClean(arr) {
-  if (!Array.isArray(arr)) return [];
-  return arr
-    .filter(
-      m =>
-        m &&
-        typeof m === 'object' &&
-        typeof m.id === 'string' &&
-        m.id &&
-        (typeof m.n === 'string' || Array.isArray(m.n)) &&
-        typeof m.type === 'string',
-    )
-    .map(m => ({ ...m, hab: Array.isArray(m.hab) ? m.hab.filter(h => typeof h === 'string') : [] }));
-}
 
 function loadMon() {
   try {
@@ -497,7 +483,7 @@ $('mf').addEventListener('submit', e => {
     nIn = $('mn').value.trim(),
     nVal = old && Array.isArray(old.n) && nIn === tr(old.n) ? old.n : nIn;
   const m = {
-    id: $('mid').value || 'u' + Date.now().toString(36),
+    id: $('mid').value || newId(),
     n: nVal,
     type: tyKey,
     fp: $('mfp').value,
@@ -543,7 +529,7 @@ $('impb').onclick = () => {
     const L = d
       .filter(m => m && m.n && m.type)
       .map((m, i) => ({
-        id: String(m.id || 'i' + i + Date.now().toString(36)),
+        id: String(m.id || newId()),
         n: Array.isArray(m.n) ? m.n.map(String).slice(0, 2) : String(m.n),
         type: String(m.type),
         fp: FPS.includes(String(m.fp)) ? String(m.fp) : '1',

@@ -627,7 +627,7 @@ function cleanMon(v) {
     return isFinite(x) ? Math.max(a, Math.min(b, x)) : d;
   };
   const m = {
-    id: 'u' + Date.now().toString(36),
+    id: newId(),
     n: String(v.n).slice(0, 60),
     type: TY[v.type] ? v.type : 'humanoid',
     fp: FPS.includes(String(v.fp)) ? String(v.fp) : '1',
