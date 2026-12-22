@@ -219,8 +219,9 @@ function ssSet(k, v) {
   } catch (e) {}
 }
 // what players and spectators may see of the table
-function mpView(st, rolls) {
-  st = fogView(st);
+function mpView(full, rolls) {
+  // the tactical geometry (secret doors, hidden lights) never leaves the GM's computer (WEB-029)
+  const { geo, ...st } = fogView(full);
   const hid = new Set(st.tokens.filter(k => k.hid).map(k => k.id)),
     tokens = st.tokens
       .filter(k => !k.hid)

@@ -1012,6 +1012,7 @@ function undoApply(d) {
     OBJS: d.objs || [],
     TPLS: d.tpls || [],
     PROPS: d.props || [],
+    GEO: d.geo || null,
   });
   if (d.fog !== undefined) mapSet({ FOG: d.fog });
   if (d.N) {
@@ -1086,6 +1087,7 @@ document.getElementById('clear').onclick = () => {
   mapSet({
     MIMG: null,
     PROPS: [],
+    GEO: null,
     H: blank(N),
     F: blank(N),
     tokens: [],
