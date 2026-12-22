@@ -351,10 +351,14 @@ stage.addEventListener('dragleave', e => {
 });
 stage.addEventListener('drop', e => {
   stage.classList.remove('drop-on');
-  const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter(bmiIsPic);
-  if (!files.length || !propMine()) return;
+  const all = [...((e.dataTransfer && e.dataTransfer.files) || [])],
+    vtt = all.find(bmiIsVtt),
+    files = all.filter(bmiIsPic);
+  if (!(vtt || files.length) || !propMine()) return;
   e.preventDefault();
-  propAsk(files, ...pos(e));
+  // a Universal VTT file is a whole map, never an object
+  if (vtt) bmiOpen(false, vtt);
+  else propAsk(files, ...pos(e));
 });
 
 // ---- multiplayer: each object's picture goes once to each connection, like the scene's picture (57b)

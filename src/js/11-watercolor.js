@@ -1648,6 +1648,7 @@ let wcBuild, wcStampAt;
     wash(g, cellsOf('mound'), '#8f8670', 0.2, 13, true, 0.1);
     // objects, each with a small shadow
     for (const o of m.OBJS) stamp(g, o, R);
+    if (m.nogrid) return C; // for another program, which draws its own (57o-uvtt.js)
     // the grid comes last, over everything, thin and light: a layer of its own that the painting never hides
     const GR = rng(N * 17 + 5);
     g.save();

@@ -104,6 +104,7 @@
     <button type="button" class="map-edit-action" id="map_templates_open" aria-haspopup="dialog" data-i18n="map_templates"></button>
     <button type="button" class="map-edit-action" id="map_ai_open" aria-haspopup="dialog" data-i18n="map_ai"></button>
     <button type="button" class="map-edit-action" id="map_import_open" aria-haspopup="dialog"></button>
+    <button type="button" class="map-edit-action" id="map_export_open" aria-haspopup="dialog"></button>
     <button type="button" id="party_place"></button>
     <button type="button" id="map_fields_toggle" aria-expanded="false" aria-controls="map_fields" data-play-i18n="play_terrain"></button>
     <div id="map_fields">
@@ -141,8 +142,9 @@
   <div class="bmi-body">
     <canvas width="420" height="320" id="bmi_canvas" class="bmi-canvas"></canvas>
     <div class="bmi-opts">
-      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.jfif,.webp,.gif"></label>
+      <label><span id="bmi_file_l"></span><input type="file" id="bmi_file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.jfif,.webp,.gif,.uvtt,.dd2vtt,.df2vtt"></label>
       <label><span id="bmi_cols_l"></span><input type="number" id="bmi_cols" min="1" max="128" step="1"></label>
+      <label id="bmi_obj_row"><span id="bmi_obj_l"></span><select id="bmi_obj"><option value="1" id="bmi_obj_1"></option><option value="0" id="bmi_obj_0"></option></select></label>
       <label class="row"><input type="checkbox" id="bmi_grid" checked><span id="bmi_grid_l"></span></label>
       <label class="row"><input type="checkbox" id="bmi_keep" checked><span id="bmi_keep_l"></span></label>
       <p id="bmi_help" class="small"></p>
@@ -151,7 +153,19 @@
     </div>
   </div>
 </dialog>
-<input type="file" id="mem_file" accept=".json,application/json,image/png,image/jpeg,.png,.jpg,.jpeg,.jfif" hidden>
+<dialog class="map-editor-dialog" id="vtt_dialog" aria-labelledby="vtt_title">
+  <form method="dialog" class="map-dialog-head"><h2 id="vtt_title"></h2><button type="submit" id="vtt_close"></button></form>
+  <div class="bmi-opts">
+    <p id="vtt_what"></p>
+    <label><span id="vtt_ext_l"></span><select id="vtt_ext"><option value="uvtt">.uvtt (Universal VTT)</option><option value="dd2vtt">.dd2vtt (Dungeondraft)</option><option value="df2vtt">.df2vtt (DungeonFog)</option></select></label>
+    <label class="row"><input type="checkbox" id="vtt_grid"><span id="vtt_grid_l"></span></label>
+    <label class="row"><input type="checkbox" id="vtt_secret"><span id="vtt_secret_l"></span></label>
+    <div id="vtt_lost" class="small"></div>
+    <div class="row"><button type="button" id="vtt_go" class="go"></button></div>
+    <p id="vtt_status" class="small" role="status"></p>
+  </div>
+</dialog>
+<input type="file" id="mem_file" accept=".json,application/json,image/png,image/jpeg,.png,.jpg,.jpeg,.jfif,.uvtt,.dd2vtt,.df2vtt" hidden>
 <dialog class="map-editor-dialog" id="mem_dialog" aria-labelledby="mem_title">
   <form method="dialog" class="map-dialog-head"><h2 id="mem_title"></h2><button type="submit" id="mem_close"></button></form>
   <ul class="pins mem" id="mem_list"></ul>
@@ -461,6 +475,6 @@
  <p id="studio_status" role="status" class="small"></p>
 </dialog>
 <script type="importmap">{"imports":{"./src/js/modules/dom.js":"./src/js/modules/dom.js?v=79b4be2ecc","./src/js/modules/geometry.js":"./src/js/modules/geometry.js?v=d1d0e4b2c5","./src/js/modules/hooks.js":"./src/js/modules/hooks.js?v=644b1a844f","./src/js/modules/i18n.js":"./src/js/modules/i18n.js?v=c05b2f9f72","./src/js/modules/map-catalogue.js":"./src/js/modules/map-catalogue.js?v=0397a9b2c4","./src/js/modules/map-presets.js":"./src/js/modules/map-presets.js?v=21398de407","./src/js/modules/map-state.js":"./src/js/modules/map-state.js?v=089ccca179","./src/js/modules/mapgen-words.js":"./src/js/modules/mapgen-words.js?v=ba75efa8f2","./src/js/modules/random.js":"./src/js/modules/random.js?v=02b6eb7794","./src/js/modules/storage.js":"./src/js/modules/storage.js?v=7699a0ea83","./src/js/modules/table-state.js":"./src/js/modules/table-state.js?v=4a29efc9f5","./src/js/modules/ui-state.js":"./src/js/modules/ui-state.js?v=12c0d23eaa","./src/js/modules/uvtt.js":"./src/js/modules/uvtt.js?v=dbdbb277cd","./src/js/30-talents-data.js":"./src/js/30-talents-data.js?v=7518f03de7"}}</script>
-<script type="module" src="app.js?v=66e972a82f"></script>
+<script type="module" src="app.js?v=b3e15e92ef"></script>
 </body>
 </html>
