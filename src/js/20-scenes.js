@@ -1426,6 +1426,7 @@ function regenTown(d, id) {
     MARKS: [],
     OBJS: [],
     TPLS: [],
+    GEO: null,
     INI: { o: [], cur: 0, round: 0 },
     rot: 0,
   });
@@ -1511,6 +1512,7 @@ function memStateNow() {
     tpls: TPLS,
     img: MIMG,
     props: PROPS,
+    geo: GEO,
     fog: fogEnc(),
   };
 }
@@ -1638,7 +1640,18 @@ window.lupOpenTown = openTown;
 function runScene() {
   if (MIMG) hist.push(mgSnapshot());
   else snap();
-  mapSet({ MIMG: null, PROPS: [], H: blank(N), F: blank(N), tokens: [], MARKS: [], OBJS: [], TPLS: [], ENV: {} });
+  mapSet({
+    MIMG: null,
+    PROPS: [],
+    GEO: null,
+    H: blank(N),
+    F: blank(N),
+    tokens: [],
+    MARKS: [],
+    OBJS: [],
+    TPLS: [],
+    ENV: {},
+  });
   NZ = null;
   RNG = Math.random;
   const sc = SCN[scene] || SCN.free;

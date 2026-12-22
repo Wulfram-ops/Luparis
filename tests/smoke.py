@@ -1462,6 +1462,88 @@ def check_map_files(browser, url: str) -> None:
     ctx.close()
 
 
+def check_map_geometry(browser, url: str) -> None:
+    """WEB-029 A: walls, doors and lights deduced from the squares, sight, Universal VTT, kept with the map, never sent."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    J = lambda js: json.loads(page.evaluate("x => DBG(x)", f"JSON.stringify({js})"))  # noqa: E731
+    # a closed 7 x 7 room, a door on its south side, a brazier inside
+    room = """(() => {
+        const g = () => Array.from({ length: 12 }, () => Array(12).fill(0)), H = g(), F = g();
+        for (let i = 2; i < 9; i++) for (const [x, y] of [[i, 2], [i, 8], [2, i], [8, i]]) (H[x][y] = 2, F[x][y] = 4);
+        H[5][8] = 0; F[5][8] = 2;
+        return { N: 12, H, F, objs: [{ k: 'door', x: 5, y: 8 }, { k: 'brazier', x: 3, y: 3 }], bio: 'foret', deco: B.foret.deco, assets: ASSETS };
+    })()"""
+    d = J(f"geoDerive({room})")
+    check("a room gives its walls, its door and its light",
+          sorted(ln["p"] for ln in d["lines"]) == [[[2.5, 2.5], [2.5, 8.5]], [[2.5, 2.5], [8.5, 2.5]], [[2.5, 8.5], [5, 8.5]], [[6, 8.5], [8.5, 8.5]], [[8.5, 2.5], [8.5, 8.5]]]
+          and [(o["a"], o["b"], o["st"]) for o in d["doors"]] == [([5, 8.5], [6, 8.5], "shut")]
+          and [(o["x"], o["y"], o["r"]) for o in d["lights"]] == [(3.5, 3.5, 3)], str(d)[:300])
+    see = """((m, z) => { const e = { x: 5.5, y: 5.5, z }, v = geoSee(5.5, 5.5, geoSegs(geoAll(m, null), 'sight', e), 40);
+        return Math.max(...v.map(([x, y]) => Math.hypot(x - 5.5, y - 5.5))); })"""
+    check("a hero in the closed room does not see out", J(f"{see}({room}, 0)") < 4.3)
+    check("the open door lets the sight out", J(f"{see}((m => (m.objs[0].o = true, m))({room}), 0)") > 30)
+    check("from higher than the walls one looks over them", J(f"{see}((m => (m.objs = [], m))({room}), 2)") > 30)
+    w = J("""(() => { const g = () => Array.from({ length: 12 }, () => Array(12).fill(0)), H = g();
+        H[5][5] = H[5][6] = H[6][6] = 2; H[8][8] = 1;
+        const m = { N: 12, H, F: g(), objs: [], bio: 'foret', deco: B.foret.deco, assets: ASSETS }, a = geoAll(m, null),
+          far = (x, y) => Math.max(...geoSee(x, y, geoSegs(a, 'sight', { x, y }), 40).filter(([p]) => p > x).map(([p, q]) => Math.abs(q - y) < 0.01 ? p - x : 0));
+        return [a.lines.map(l => [l.k, l.sight]), far(2.5, 5.5), far(5.5, 6.5), geoAll(m, { ...geoEmpty(), cut: ['8,8'] }).lines.length]; })()""")
+    check("trees stop the sight, bushes only hinder it, and one sees out of the wood",
+          w[0] == [["veg", 1], ["veg", "half"]] and 2.5 < w[1] < 3 and w[2] > 30, str(w))
+    check("the GM may leave a square's geometry out", w[3] == 1, str(w))
+    # reading: names in another case, BOM, origin inside a square, number as text, window, light already painted
+    png1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    src = {"Format": 0.3, "software": "test", "Resolution": {"Map_Origin": {"x": 2.5, "y": 0}, "map_size": {"x": 10, "y": 8}, "pixels_per_grid": "70"},
+           "line_of_sight": [[{"x": 3, "y": 1}, {"x": 7, "y": 1}, {"x": 7, "y": 4}], [{"x": "?", "y": 1}, {"x": 2, "y": 2}]],
+           "objects_line_of_sight": [[{"x": 4, "y": 4}, {"x": 5, "y": 4}, {"x": 5, "y": 5}, {"x": 4, "y": 4}]],
+           "portals": [{"position": {"x": 5.5, "y": 1}, "bounds": [{"x": 5, "y": 1}, {"x": 6, "y": 1}], "closed": True},
+                       {"position": {"x": 7, "y": 3}, "rotation": 1.5707963, "closed": False}],
+           "lights": [{"position": {"x": 4, "y": 3}, "range": 4, "intensity": 1, "color": "80ffaa33", "shadows": True}],
+           "environment": {"baked_lighting": True, "ambient_light": "ff804020"}, "image": "data:image/png;base64," + png1}
+    raw = json.dumps("\ufeff" + json.dumps(src))
+    r = J(f"uvttRead({raw})")
+    g = r["geo"]
+    check("a Universal VTT file is read: picture, grid, walls, doors, windows, lights",
+          (r["cols"], r["rows"], r["ppg"], r["at"], r["skipped"], r["pic"]) == (11, 8, 70, [0.5, 0], 1, {"mime": "image/png", "d": png1})
+          and g["lines"][0]["p"] == [[1, 1], [5, 1], [5, 4]] and [o["k"] for o in g["doors"]] == ["door", "window"]
+          and g["doors"][1]["a"] == [5, 2.5] and g["doors"][1]["b"] == [5, 3.5]
+          and (g["lights"][0]["c"], g["lights"][0]["on"]) == ("#ffaa33", 0) and g["ext"] == {"uvtt": {"software": "test"}}, str(r)[:600])
+    check("furniture stops the sight or not, as the GM chooses",
+          g["lines"][1]["sight"] == 1 and J(f"uvttRead({raw}, {{ objects: 'pass' }}).geo.lines[1].sight") == 0)
+    back = J(f"""(() => {{ const r = uvttRead({raw}), f = uvttWrite({{ cols: r.cols, rows: r.rows, ppg: r.ppg, pic: r.pic.d, geo: r.geo }}).file, q = uvttRead(JSON.stringify(f)), n = g => JSON.stringify(g).replace(/"id":"[^"]*"/g, '');
+        return [n(r.geo) === n(q.geo), f.image === r.pic.d, f.environment]; }})()""")
+    check("written then read again, nothing moves", back == [True, True, {"baked_lighting": True, "ambient_light": "ff804020"}], str(back))
+    sec = J("(({ file, lost }) => [file.line_of_sight.length, file.portals.length, lost])(uvttWrite({ cols: 4, rows: 4, ppg: 70, pic: '', geo: geoAll({ N: 1, H: [[0]], F: [[0]], objs: [], assets: {} }, geoClean({ doors: [{ a: [0, 1], b: [1, 1], secret: 1 }, { a: [2, 1], b: [3, 1], st: 'locked' }] })) }))")
+    check("a secret door leaves as a wall, and what the format loses is told", sec == [1, 1, {"secret": 1, "locked": 1}], str(sec))
+    check("a file that is not a Universal VTT is refused",
+          J("[uvttRead('{'), uvttRead('[]'), uvttRead('{\"resolution\":{}}'), uvttRead('{\"resolution\":{\"map_size\":{\"x\":9999,\"y\":1},\"pixels_per_grid\":70}}')]") == [None] * 4)
+    # kept with the map, undone with it, cleaned when it comes back, and never in what the players receive
+    kept = J("""(() => {
+        const g = geoClean({ doors: [{ id: 'x1', a: [1, 1], b: [2, 1], secret: 1 }], lines: [{ p: [[0, 0], [NaN, 2]] }, { k: '<b>', p: [[0, 0], [3, 0]], sight: 'half' }] });
+        snap(); mapSet({ GEO: g }); saveNow();
+        const st = memStateNow(), saved = JSON.parse(localStorage.getItem('luparis-tac')), view = JSON.stringify(mpView(st, []));
+        document.getElementById('undo').click(); const undone = GEO;
+        document.getElementById('redo').click(); const redone = GEO;
+        applyState({ ...st, geo: { lines: 'x' } }); const bad = GEO;
+        applyState(st); const again = GEO;
+        const { geo, ...old } = st; applyState(old);
+        return [g.lines.map(l => [l.k, l.sight]), !!saved.geo && saved.geo.doors[0].id, 'geo' in mpView(st, []) || view.includes('secret'), undone,
+          redone && redone.doors.length, bad, again && again.doors[0].secret, GEO, !!memFileCheck({ format: 'luparis-carte', v: 1, st, pic: null }).st.geo];
+    })()""")
+    check("the geometry is saved, undone and cleaned with its map; an older map has none",
+          kept[:2] == [[["wall", "half"]], "x1"] and kept[3:] == [None, 1, None, 1, None, True], str(kept))
+    check("the players never receive the geometry", kept[2] is False)
+    check("a generated map starts without the geometry kept for the former one",
+          J("(mapSet({ GEO: geoClean({ cut: ['1,1'] }) }), mgBuild(mgParse('une crypte'), 42), [GEO, geoNow().lines.length > 0])") == [None, True])
+    check("map geometry: no script error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def check_pin_battlemap(browser, url: str) -> None:
     """WEB-024 B: a place pinned on the world map gets its battle map: description reused, kind presets the panel,
     the map is saved under the place's name and linked to it; the map that was open is untouched."""
@@ -2544,6 +2626,7 @@ def run(chrome: str | None) -> None:
         check_shops(browser, url)
         check_loot(browser, url)
         check_map_files(browser, url)
+        check_map_geometry(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)
@@ -3856,6 +3939,9 @@ def run(chrome: str | None) -> None:
         HD("document.getElementById('redo').click()")
         check("Redo puts it back", HD("PROPS.length") == 1)
         PD("(imgTx = window.__imgTx, 1)")
+        HD("(mapSet({ GEO: geoClean({ doors: [{ a: [1, 1], b: [2, 1], secret: 1 }] }), MARKS: [...MARKS, { id: 'tgeo', x: 1, y: 1, l: 'geo' }] }), save(), mpPushNow(), 1)")
+        player.wait_for_function("() => DBG(\"MARKS.some(m => m.id === 'tgeo')\")", timeout=8000)
+        check("a secret door never reaches a player's browser (WEB-029)", HD("GEO.doors.length") == 1 and PD("GEO === null") is True)
         HD("(leaveTown(), mpPushNow(), 1)")
         player.wait_for_function("() => DBG('!MIMG')", timeout=8000)
         # Fred, 9 December: battle maps in JPEG and PNG can be imported, also from My maps (a new saved map; the open

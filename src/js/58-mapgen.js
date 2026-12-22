@@ -1292,6 +1292,7 @@ function mgSnapshot() {
     rot,
     img: MIMG,
     props: PROPS,
+    geo: GEO,
     fog: FOG,
   });
 }
@@ -1311,6 +1312,7 @@ function mgRestore(s) {
     INI: d.ini,
     MIMG: mimgValid(d.img),
     PROPS: propsValid(d.props),
+    GEO: geoClean(d.geo),
   });
   if (d.fog !== undefined) mapSet({ FOG: d.fog });
   mapSet({ rot: d.rot });
@@ -1344,6 +1346,7 @@ function mgBuild(r, seed = (Math.random() * 4294967296) >>> 0, preview = false) 
       MARKS: [],
       OBJS: [],
       TPLS: [],
+      GEO: null,
       ENV: {},
     });
     NZ = null;

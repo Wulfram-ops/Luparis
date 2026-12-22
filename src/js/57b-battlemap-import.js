@@ -302,6 +302,7 @@ async function bmiApply() {
     MARKS: [],
     OBJS: [],
     TPLS: [],
+    GEO: null,
     ENV: {},
     tokens: tokens.filter(k => k.x < c && k.y < r),
     MIMG: { id, c, r, g: $('bmi_grid').checked ? 1 : 0, n: BMI.n },

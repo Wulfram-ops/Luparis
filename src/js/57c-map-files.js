@@ -73,6 +73,7 @@ function memFileCheck(o) {
     if (o.pic) return null;
     st.img = null;
   }
+  st.geo = geoClean(st.geo);
   const pics = {},
     from = o.pics && typeof o.pics === 'object' ? o.pics : {};
   st.props = propsValid(st.props).filter(p => Object.hasOwn(from, p.id) && imgOk(from[p.id]));

@@ -167,13 +167,15 @@ Ce que l'essai a appris :
     "obj": null               // éteindre le brasero éteint sa lumière
   }],
   "amb": { "l": 1, "c": "#404860", "baked": 0 },  // l : 1 = plein jour, 0 = noir
-  "cut": ["…"],               // lignes déduites que le MJ a retirées
+  "cut": ["12,20"],           // cases dont le MJ a retiré la géométrie déduite
   "moveRule": "off",          // off, hint (signaler), block (choix explicite du MJ)
   "ext": { "uvtt": {} }       // champs inconnus du fichier d'origine, rendus à l'export
 }
 ```
 
 L'état de base d'une carte et son état de jeu doivent rester séparables : un lieu revisité ne retrouve pas ses portes refermées (déjà écrit dans `docs/battlemaps-vision.md` §9). `st` et `on` sont donc les seuls champs qui changent pendant une partie.
+
+**Précisions du lot A (22 déc.)** : `cut` désigne des cases plutôt que des lignes, car une ligne déduite change dès que le mur s'allonge. Les contours déduits (arbres, rochers, piliers) n'arrêtent que le regard venu du dehors (`side: -1`) : qui se tient dans le bois ou sur le rocher voit au-delà. Une ligne avec une hauteur `h` n'arrête pas qui se tient plus haut. Le calcul de la vue trie les murs par case : 15 ms avec 2000 segments sans limite de portée, contre 700 ms dans l'essai.
 
 ### 7.3 L'image importée
 

@@ -235,6 +235,7 @@ function saveNow() {
     tpls: TPLS,
     img: MIMG,
     props: PROPS,
+    geo: GEO,
     fog: fogEnc(),
   };
   try {
@@ -294,6 +295,7 @@ function applyState(d) {
     bio: B[d.bio] ? d.bio : 'gen',
     MIMG: mimgValid(d.img),
     PROPS: propsValid(d.props),
+    GEO: geoClean(d.geo),
     FOG: fogDec(d.fog, n),
     INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
     MARKS: Array.isArray(d.marks) ? d.marks : [],
@@ -331,7 +333,9 @@ function tid() {
   return 't' + Math.random().toString(36).slice(2, 9);
 }
 function snap() {
-  hist.push(JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG, props: PROPS }));
+  hist.push(
+    JSON.stringify({ H, F, tokens, marks: MARKS, env: ENV, objs: OBJS, tpls: TPLS, fog: FOG, props: PROPS, geo: GEO }),
+  );
   if (hist.length > 60) hist.shift();
 }
 const SIZES = [8, 16, 24, 32, 64, 128];
@@ -365,6 +369,7 @@ function resizeTo(n) {
     MARKS: MARKS.filter(m => m.x < n && m.y < n),
     OBJS: OBJS.filter(o => o.x < n && o.y < n),
     TPLS: TPLS.filter(o => o.x < n && o.y < n),
+    GEO: geoCrop(GEO, n),
   });
   for (const key of Object.keys(ENV)) {
     const [a, b] = key.split(',').map(Number);
