@@ -1544,6 +1544,95 @@ def check_map_geometry(browser, url: str) -> None:
     ctx.close()
 
 
+def check_uvtt(browser, url: str) -> None:
+    """WEB-029 B: a Universal VTT file comes in with its picture, grid, walls, doors and lights, and maps go out."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce", accept_downloads=True)
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    D = lambda js: page.evaluate("x => DBG(x)", js)  # noqa: E731
+    J = lambda js: json.loads(D(f"(async () => JSON.stringify(await ({js})))()"))  # noqa: E731
+    # a 400 x 300 px picture, 50 px a square: blue, a red square whose corner lies on a crossing of the grid
+    png = page.evaluate("""() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
+        g.fillStyle = '#2050c0'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#d02020'; g.fillRect(125, 100, 50, 50); return c.toDataURL('image/png').split(',')[1]; }""")
+
+    def vtt(ox: float) -> dict:
+        return {"format": 0.3, "resolution": {"map_origin": {"x": ox, "y": 0}, "map_size": {"x": 8, "y": 6}, "pixels_per_grid": 50},
+                "line_of_sight": [[{"x": 1, "y": 1}, {"x": 5, "y": 1}, {"x": 5, "y": 4}]], "objects_line_of_sight": [[{"x": 6, "y": 2}, {"x": 7, "y": 2}, {"x": 7, "y": 3}, {"x": 6, "y": 2}]],
+                "portals": [{"position": {"x": 2.5, "y": 1}, "bounds": [{"x": 2, "y": 1}, {"x": 3, "y": 1}], "closed": True}],
+                "environment": {"baked_lighting": False, "ambient_light": "ffffffff"},
+                "lights": [{"position": {"x": 3, "y": 3}, "range": 4, "intensity": 1, "color": "ffffb060", "shadows": True}], "image": png}
+
+    def give(sel: str, name: str, o) -> None:
+        page.set_input_files(sel, {"name": name, "mimeType": "application/octet-stream", "buffer": (o if isinstance(o, str) else json.dumps(o)).encode()})
+
+    before = D("JSON.stringify([CTX, N, !!MIMG])")
+    give("#mem_file", "Crypte.dd2vtt", vtt(0.5))
+    page.wait_for_function("() => document.getElementById('bmi_dialog').open && !document.getElementById('bmi_apply').disabled", timeout=15000)
+    check("a .dd2vtt file opens the import dialog with its squares and what it holds",
+          page.locator("#bmi_cols").is_disabled() and page.locator("#bmi_obj_row").is_visible()
+          and re.match(r"9 × 6 [^.]+\. 1 [^,]+, 1 [^,]+, 1 [^,]+, 1 ", page.locator("#bmi_status").text_content() or "") is not None, page.locator("#bmi_status").text_content() or "")
+    page.select_option("#bmi_obj", "0")
+    page.click("#bmi_apply")
+    page.wait_for_function("() => !document.getElementById('bmi_dialog').open", timeout=8000)
+    m = J("(async () => { const s = memList()[0].st, o = await origGet(s.img.id); return [memList()[0].n, s.N, s.img.ox, s.img.w, s.geo.lines.map(l => [l.k, l.sight]), s.geo.doors.length, s.geo.lights.length, await vttB64(o)]; })()")
+    check("the map joins My maps with its grid, walls, doors and lights, furniture as the GM chose",
+          m[:7] == ["Crypte", 9, 0.5, 8, [["wall", 1], ["object", 0]], 1, 1], str(m[:7]))
+    check("the original picture is kept to the byte", m[7] == png)
+    check("importing it does not touch the open map", D("JSON.stringify([CTX, N, !!MIMG])") == before)
+    D("(openMem(memList()[0].id), 1)")
+    page.wait_for_function("() => DBG('!!(MIMG && mimgPicture(MIMG.id))')", timeout=8000)
+    px = J("(async () => { const c = mimgCanvas(), s = c.width / N, g = c.getContext('2d'), at = (x, y) => [...g.getImageData(Math.round(x * s), Math.round(y * s), 1, 1).data].slice(0, 3).map(v => v > 128 ? 1 : 0).join(''); return [at(3.2, 2.2), at(3.8, 2.8), at(2.8, 2.5), at(4.2, 2.5)]; })()")
+    check("a picture whose grid starts inside a square falls on the squares of the board", px == ["100", "100", "001", "001"], str(px))
+    # the export dialog, from My maps: what is lost is said before the download
+    D("(OBJS.push({ k: 'brazier', x: 1, y: 4, r: 0, hid: 1 }), GEO.doors.push(geoClean({ doors: [{ a: [4, 4], b: [5, 4], secret: 1 }] }).doors[0]), tokens.push({ id: 'tk1', x: 2, y: 2, t: 'pnj', n: 'X' }), save(), renderMem(), 1)")
+    page.click("#mem_open")
+    page.locator("#mem_list button[data-mu]").first.click()
+    lost = page.locator("#vtt_lost").inner_text()
+    check("the export says what the format loses", len(page.locator("#vtt_lost li").all()) == 3 and "1" in lost and page.locator("#vtt_secret").is_visible(), lost)
+
+    def download(ext: str) -> dict:
+        page.select_option("#vtt_ext", ext)
+        with page.expect_download(timeout=30000) as dl:
+            page.click("#vtt_go")
+        check(f"the map downloads as .{ext}", dl.value.suggested_filename.endswith("." + ext), dl.value.suggested_filename)
+        return json.loads(open(dl.value.path(), encoding="utf-8").read())
+
+    f = download("df2vtt")
+    check("the exported map is cut on whole squares, its secret door closed up",
+          f["resolution"] == {"map_origin": {"x": 0, "y": 0}, "map_size": {"x": 9, "y": 6}, "pixels_per_grid": 50}
+          and len(f["portals"]) == 1 and [{"x": 4, "y": 4}, {"x": 5, "y": 4}] in f["line_of_sight"] and len(f["lights"]) == 1
+          and "secret" not in json.dumps({k: v for k, v in f.items() if k != "image"}), str({k: v for k, v in f.items() if k != "image"})[:500])
+    size = page.evaluate("async d => { const i = new Image(); i.src = 'data:image/webp;base64,' + d; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }", f["image"])
+    check("its picture has the size it says", size == [450, 300], str(size))
+    page.evaluate("document.getElementById('vtt_dialog').close(); document.getElementById('mem_dialog').close()")
+    # onto the open map, whole squares: the original goes back out as it came; Undo brings the former map back
+    D("(bmiOpen(false), 1)")
+    give("#bmi_file", "Salle.uvtt", vtt(0))
+    page.wait_for_function("() => !document.getElementById('bmi_apply').disabled", timeout=15000)
+    page.click("#bmi_apply")
+    page.wait_for_function("() => !document.getElementById('bmi_dialog').open", timeout=8000)
+    r = J("(async () => { const f = await vttMake(memStateNow(), {}); return [N, 'ox' in MIMG, GEO.doors.length, f.image, f.resolution.pixels_per_grid, f.line_of_sight, f.lights.length]; })()")
+    check("brought in and out again, the picture is the same to the byte and the walls have not moved",
+          r[0:3] == [8, False, 1] and r[3] == png and r[4] == 50 and r[5] == vtt(0)["line_of_sight"] and r[6] == 1, str([r[0:3], r[4:]]))
+    D("(document.getElementById('undo').click(), 1)")
+    check("Undo brings back the map there was before the import", D("N === 9 && MIMG.ox === 0.5 && GEO.doors.length === 2") is True)
+    # a generated map: painted anew without its grid, a secret door painted as a wall
+    D("(leaveTown(), mgBuild({ ...mgParse('une crypte'), size: 'small' }, 42), 1)")
+    g = J("(async () => { const d = OBJS.find(o => o.k === 'door'); if (d) d.hid = 1; const s = memStateNow(), a = await vttMake(s, {}), b = await vttMake(s, { secret: true }); return [!!d, N, a.resolution, a.portals.length, b.portals.length, a.line_of_sight.length - b.line_of_sight.length, a.image === b.image, /^UklGR|^iVBOR/.test(a.image)]; })()")
+    check("a generated map goes out with its walls, painted at a fixed size, its secret door hidden",
+          g[0] and g[2]["map_size"] == {"x": g[1], "y": g[1]} and g[2]["pixels_per_grid"] == min(96, 4096 // g[1]) and g[4] - g[3] == 1 and g[5] == 1 and g[6] is False and g[7], str(g))
+    give("#mem_file", "faux.uvtt", "{}")
+    page.wait_for_function("() => /Universal VTT/.test(document.getElementById('bmi_status').textContent)", timeout=8000)
+    check("a file that only has the name is refused", page.locator("#bmi_apply").is_disabled())
+    gone = J("(async () => { const id = memList()[0].st.img.id; memSave([]); leaveTown(); const o = towns(); for (const k of Object.keys(o)) if (k.startsWith('mem:')) delete o[k]; localStorage.setItem('luparis-towns', JSON.stringify(o)); hist.length = 0; mapSet({ MIMG: null }); saveNow(); memDropPic(id); await new Promise(r => setTimeout(r, 300)); return await origGet(id) === null; })()")
+    check("the original picture goes with its map", gone is True)
+    check("Universal VTT: no script error", not errors, "; ".join(errors[:3]))
+    ctx.close()
+
+
 def check_pin_battlemap(browser, url: str) -> None:
     """WEB-024 B: a place pinned on the world map gets its battle map: description reused, kind presets the panel,
     the map is saved under the place's name and linked to it; the map that was open is untouched."""
@@ -2627,6 +2716,7 @@ def run(chrome: str | None) -> None:
         check_loot(browser, url)
         check_map_files(browser, url)
         check_map_geometry(browser, url)
+        check_uvtt(browser, url)
         check_map_links(browser, url)
         check_pin_battlemap(browser, url)
         check_rail_and_menu(browser, url)

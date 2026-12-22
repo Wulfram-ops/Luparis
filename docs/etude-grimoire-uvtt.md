@@ -181,6 +181,8 @@ L'état de base d'une carte et son état de jeu doivent rester séparables : un 
 
 `MIMG` garde `{ id, c, r, g, n }` et reçoit trois champs facultatifs : `ox` et `oy` (décalage de la grille, en cases) et `src` (identifiant du fichier d'origine, intact, dans IndexedDB). La copie allégée continue de servir à l'affichage et à l'envoi aux joueurs.
 
+**Réalisé au lot B (22 déc.)** : `MIMG` porte `ox`, `oy` (début de l'image dans la première case) et `w`, `h` (taille en cases), seulement si l'image ne tombe pas sur des cases entières. L'original n'a pas besoin de champ `src` : il porte le même identifiant que la copie allégée, dans une base à part du navigateur (`luparis-originals`), hors sauvegarde et hors fichier de carte.
+
 ### 7.4 Correspondance avec l'UVTT
 
 | Natif | Import | Export |
