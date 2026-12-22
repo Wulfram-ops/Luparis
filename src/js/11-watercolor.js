@@ -1647,7 +1647,12 @@ let wcBuild, wcStampAt;
     // low mounds: one organic shaded wash over the whole rise (single cells made a chequerboard)
     wash(g, cellsOf('mound'), '#8f8670', 0.2, 13, true, 0.1);
     // objects, each with a small shadow
-    for (const o of m.OBJS) stamp(g, o, R);
+    // (a door lies in the line of its walls, whatever its own turn: as in doorAxis and in the tactical geometry)
+    const wall = (x, y) => x >= 0 && y >= 0 && x < N && y < N && (m.F[x][y] === 4 || m.H[x][y] > 1);
+    for (const o of m.OBJS) {
+      const ax = wall(o.x - 1, o.y) || wall(o.x + 1, o.y) ? 0 : wall(o.x, o.y - 1) || wall(o.x, o.y + 1) ? 1 : -1;
+      stamp(g, o.k === 'door' && ax >= 0 && (o.r || 0) % 2 !== ax ? { ...o, r: ax } : o, R);
+    }
     if (m.nogrid) return C; // for another program, which draws its own (57o-uvtt.js)
     // the grid comes last, over everything, thin and light: a layer of its own that the painting never hides
     const GR = rng(N * 17 + 5);

@@ -1437,7 +1437,8 @@ function prefPend() {
   return PREFP;
 }
 function prefPlace(c, k, quiet, pend) {
-  const rr = Math.random,
+  // the generator's own source: the same seed gives the same map
+  const rr = RNG,
     P = pend ? pend.P : prefGen(k, rr),
     r = pend ? pend.r : Math.floor(rr() * 4);
   const tf = (x, y) =>

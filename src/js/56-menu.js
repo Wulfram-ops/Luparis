@@ -231,7 +231,7 @@ document.getElementById('v-fiche').addEventListener('contextmenu', e => {
       const o = OBJS[oi];
       ctxMenu(e.clientX, e.clientY, [
         { head: tr(OBJT[o.k].n) },
-        ['door', 'chest', 'trap', 'lever'].includes(o.k) && {
+        (ASSETS[o.k] || {}).states && {
           label: o.o ? L2('Close', 'Fermer') : L2('Open', 'Ouvrir'),
           fn: () => {
             o.o = !o.o;

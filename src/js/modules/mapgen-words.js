@@ -109,6 +109,23 @@ export const MG_WORDS = [
   [/\b(poisons?|toxiques?|miasmes?|poison|toxic)\b/, r => r.env.push({ k: 'poison', n: 6 })],
   [/\b(glaces?|gele|frozen|ice)\b/, r => r.env.push({ k: 'ice', n: 6 })],
   [/\b(tenebres|tenebreu(?:x|se)s?|obscurite|darkness|pitch dark)\b/, r => r.env.push({ k: 'dark', n: 10 })],
+  // WEB-029 D: the hour or the dimness gives the map its ambience (r.light), never a hazard
+  [
+    /\b((?:plein|grand) jour|en journee|matinee?|matins?|a midi|ensoleille(?:e?s?)|daylight|daytime|broad day|morning|noon|sunny)\b/,
+    r => (r.light = 'day'),
+  ],
+  [
+    /\b(crepuscule|crepusculaires?|aube|aurore|coucher (?:du|de) soleil|soleil couchant|(?:le|au|du|un) soir|soiree|dusk|dawn|twilight|sunset|sunrise|evening)\b/,
+    r => (r.light = 'dusk'),
+  ],
+  [
+    /(?<!\b(?:elfes?|oiseaux?|creatures?) de (?:la )?)\b(nuit|nocturnes?|minuit|clair de lune|night|nighttime|midnight|moonlit|moonlight)\b/,
+    r => (r.light = 'night'),
+  ],
+  [
+    /\b(sans (?:aucune )?lumiere|dans le noir|(?:tres|mal) sombres?|unlit|no light|pitch black)\b/,
+    r => (r.light = 'dark'),
+  ],
   [/\b(autels?|altars?)\b/, r => r.objs.push({ k: 'altar', n: 1 })],
   [/\b(statues?)\b/, r => r.objs.push({ k: 'statue', n: 2 })],
   [/\b(braseros?|braziers?)\b/, r => r.objs.push({ k: 'brazier', n: 2 })],

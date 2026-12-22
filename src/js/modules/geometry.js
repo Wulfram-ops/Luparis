@@ -111,6 +111,19 @@ export function geoCrop(g, n) {
 
 // ---- geometry of the squares
 const closed = p => p[0][0] === p.at(-1)[0] && p[0][1] === p.at(-1)[1];
+// the obstacle an asset makes: a disc or a box of the size the catalogue gives, turned with the object
+function shape(a, x, y, r) {
+  const [w, h] = a.body || a.size || [0.7, 0.7];
+  if (a.round) return ring(x, y, w / 2);
+  const [i, j] = r % 2 ? [h / 2, w / 2] : [w / 2, h / 2];
+  return [
+    [x - i, y - j],
+    [x + i, y - j],
+    [x + i, y + j],
+    [x - i, y + j],
+    [x - i, y - j],
+  ].map(p => p.map(round));
+}
 const ring = (x, y, r) =>
   Array.from({ length: 9 }, (_, i) => [
     round(x + r * Math.cos((i * Math.PI) / 4)),
@@ -288,7 +301,8 @@ export function geoDerive(m, cut = []) {
     for (const p of outlines(n, (x, y) => is(x, y, 'rock') && m.H[x][y] >= h, 0.15)) line('rock', p, { h });
   // the objects and what the catalogue says of them
   for (const o of m.objs) {
-    const a = m.assets[o.k];
+    const b = m.assets[o.k],
+      a = b && o.o && b.states ? { ...b, ...b.states.open } : b;
     if (!a || !on(o.x, o.y) || off.has(key(o.x, o.y))) continue;
     const cell = key(o.x, o.y),
       x = o.x + 0.5,
@@ -310,20 +324,20 @@ export function geoDerive(m, cut = []) {
     }
     if (a.vis === 1 || a.move === 1) {
       const sight = a.vis !== 1 ? 0 : a.cover === 'half' ? 'half' : 1;
-      line('object', ring(x, y, 0.35), { sight, light: sight === 1 ? 1 : 0, move: a.move === 1 ? 1 : 0 });
+      line('object', shape(a, x, y, o.r || 0), { sight, light: sight === 1 ? 1 : 0, move: a.move === 1 ? 1 : 0 });
     }
     if (a.light)
       out.lights.push({
         id: 'd:light:' + cell,
         x,
         y,
-        r: a.light,
-        core: a.light / 2,
-        c: a.f === 'light' || a.f === 'camp' ? '#ffb060' : '#9fc4e8',
+        r: a.light.r,
+        core: a.light.core,
+        c: a.light.c,
         i: 1,
         shadow: 1,
         on: 1,
-        fx: a.f === 'light' || a.f === 'camp' ? 'fire' : 'none',
+        fx: a.light.fx,
         obj: cell,
       });
   }
