@@ -1,6 +1,6 @@
 # Feuille de route — Luparis
 
-Mise à jour : 11 décembre 2026. Ce fichier dit, pour chaque chantier WEB-xxx, **où il en est, ce qui reste et dans quel ordre**. Il reste court : le détail de ce qui est fait vit dans l'historique (voir plus bas), les PR et `AGENTS.md`.
+Mise à jour : 17 décembre 2026. Ce fichier dit, pour chaque chantier WEB-xxx, **où il en est, ce qui reste et dans quel ordre**. Il reste court : le détail de ce qui est fait vit dans l'historique (voir plus bas), les PR et `AGENTS.md`.
 
 **Pour les IA qui reprennent le projet : lire `AGENTS.md` avant tout changement.** Il liste les règles de Fred, la construction, les tests et les fonctionnalités qui ne doivent pas disparaître.
 
@@ -23,6 +23,8 @@ Principe d'interface : **sobre et minimaliste, sans défilement pour trouver l'u
 3. **Retours du playtest** : confirmer en séance réelle WEB-002, WEB-005 et WEB-007 (ordinateur et téléphone, avec et sans compte, vrai PeerJS) ; les régressions bloquantes passent avant tout le reste.
 4. **WEB-004 lots F et G** : état de partie par campagne en ligne, puis reprise des données de Fred (essai sur une fiche fictive d'abord).
 5. **WEB-024** : blueprint v2, assets v2 et règles de composition pour l'IA. **WEB-008** : brouillard révélé par la vision des héros (attend la réponse de Fred).
+
+**WEB-027 (fondations pour un serveur MCP), décidé par Fred le 17 décembre** : les fondations (étape 1 de `docs/architecture-mcp.md`) passent maintenant, avant la suite de la fiche et du bestiaire v2, qui réutiliseront les services communs ; puis le lore en ligne d'abord. La refonte Nordic Autumn continue en parallèle, sans élargir son périmètre. Tout nouveau code suit le §5 de ce document.
 
 Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fred.
 
@@ -53,16 +55,17 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | WEB-021 | Encyclopédie et graphe des connexions | VALIDÉ (principe) | PARTIEL | Le Wiki (WEB-022) en couvre la base ; graphe, statuts et secrets MJ à préciser |
 | WEB-022 | Wiki des joueurs | VALIDÉ | FAIT | Fusionné dans la vue Monde (12 déc., à la LegendKeeper) : une ville ou un repère et une page du même nom s'ouvrent l'un l'autre. Reste : zones, secrets MJ, fiches de lieux encore locales au MJ |
 | WEB-023 | Assistant IA pour les joueurs | VALIDÉ (principe) | À FAIRE | Nom, fournisseurs gratuits, confidentialité à décider avec Fred |
-| WEB-024 | Générateur de battlemaps (lavis natif) | VALIDÉ | EN COURS | Phases 1 et 2 A-C faites ; reste blueprint v2, assets v2, règles de composition pour l'IA. Spec : `docs/battlemaps-vision.md`, `docs/battlemaps-phase1.md`, `docs/battlemaps-phase2.md` |
+| WEB-024 | Générateur de battlemaps (lavis natif) | VALIDÉ | EN COURS | Phases 1 et 2 A-C faites ; reste blueprint v2, assets v2 (bibliothèque Nordic Autumn versionnée avec manifeste, empreintes tactiques et variantes : `docs/architecture-mcp.md` §4.5), règles de composition pour l'IA. Spec : `docs/battlemaps-vision.md`, `docs/battlemaps-phase1.md`, `docs/battlemaps-phase2.md` |
 | WEB-025 | Implants et mutations | IDÉE de Fred (9 déc.) | À FAIRE | Rien à concevoir avant qu'il le demande |
 | WEB-026 | HUD joueur de la scène active | DEMANDÉ par Fred (12 déc., brief d'Ulf et maquette) | EN COURS | v1 : modules flottants sur la carte (ressources + Matrice, cartes d'actions, Sacs, coin Monde, Rechercher, Options), déplaçables par une poignée, disposition par navigateur. Reste : raccourcis clavier des cartes (1–4 sont déjà les onglets), aperçu de l'atlas limité à ce que le joueur a vu (quand la carte du monde le saura), retours de Fred et de sa table |
+| WEB-027 | Fondations pour un serveur MCP Luparis (les IA participent au lore, puis préparent les séances, avec les mêmes services que le site) | VALIDÉ par Fred (17 déc. : cadre, ordre, statuts, rôles) | EN COURS | Audit, décisions et plan : [`docs/architecture-mcp.md`](docs/architecture-mcp.md). Ordre : 1 fondations (identifiants, validateurs partagés, services, rôles propriétaire de Luparis / de campagne / MJ / joueur, historique, révélations) ; 2 encyclopédie et canon ; 3 importateur Markdown du Drive ; 4 notes de préparation ; 5 API + MCP documentaire ; 6 scènes ; 7 battlemaps (Storage) ; 8 assets et tokens (manifeste) ; 9 bestiaire et autres ; 10 outils avancés |
 
 ## Recettes (critères de fin)
 
 - **WEB-001** : aucun changement d'équilibre sans décision écrite de Fred ; FR, EN, fiche, bestiaire et Foundry disent la même chose. Interdits : la Parade, les classes.
 - **WEB-002** : aucune disposition perdue, aucune régression de navigation.
 - **WEB-003** : seul le propriétaire crée les campagnes et donne les rôles ; un personnage dans une seule campagne ; notes MJ refusées par la base aux non-MJ ; le site marche toujours sans compte.
-- **WEB-004** : restauration et conflits testés ; aperçu et sauvegarde avant la reprise, sans doublon ; le journal privé et l'index de l'IA du MJ ne partent pas en ligne.
+- **WEB-004** : restauration et conflits testés ; aperçu et sauvegarde avant la reprise, sans doublon ; aucune donnée locale supprimée avant confirmation de Fred ; le journal personnel privé et l'index de l'IA du MJ ne partent pas en ligne (les notes de préparation, elles, vont en ligne : WEB-027, Fred 17 déc.).
 - **WEB-005** : l'hôte fait foi ; le spectateur ne fait que regarder ; rien de caché, aucun chiffre secret ni chuchotement ne fuit.
 - **WEB-006 / WEB-007** : pas de retour à l'onglet Jeu, à la grille à cinq colonnes ni à une fenêtre autonome de carte ; aucune disposition perdue.
 - **WEB-008** : aucune case secrète envoyée aux joueurs ; aperçu et annulation pour toute génération ; vue de dessus seulement (pas d'isométrique).
@@ -76,6 +79,7 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 - **WEB-016** : droits imposés par la base ; réutiliser les écrans existants ; Jeu garde le contenu publié.
 - **WEB-018** : les repères et outils du MJ ne sont jamais envoyés aux joueurs.
 - **WEB-022** : chaque membre de la campagne modifie toutes les pages, avec historique et corbeille ; distinct du journal privé du MJ.
+- **WEB-027** : une IA n'agit qu'avec les droits de l'utilisateur connecté (jamais de clé administrateur ni de SQL libre) ; tout ce qu'elle crée naît en brouillon ; validation et révélation seulement par un humain qui en a le droit ; un MJ de campagne ne touche jamais au canon global ; validation canonique et visibilité restent indépendantes ; migration sans perte ; chaque opération est historisée et annulable ; suppression = corbeille avec confirmation ; aucun service payant ; le site marche toujours sans compte.
 - **WEB-024** : aucun service payant ni changement du canon sans accord de Fred ; lavis natif sans sélecteur de style ; scènes de référence vérifiées à chaque étape ; aperçu et annulation.
 
 ## Dette technique (WEB-014)
@@ -103,4 +107,4 @@ Les chantiers marqués PROPOSITION, À ARBITRER ou IDÉE ne bougent pas sans Fre
 | §3 | Dette technique et relectures | Archive ; résumé ci-dessus |
 | §4 | Fait récemment (jusqu'au 30 novembre) | Archive |
 
-- Autres documents : `docs/atlas-au-clic.md`, `docs/regles-site-foundry.md`, `docs/plan-modules-es.md`, `docs/battlemaps-*.md`, `archives/README.md`.
+- Autres documents : `docs/architecture-mcp.md`, `docs/atlas-au-clic.md`, `docs/regles-site-foundry.md`, `docs/plan-modules-es.md`, `docs/battlemaps-*.md`, `archives/README.md`.
