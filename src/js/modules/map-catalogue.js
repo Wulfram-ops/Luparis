@@ -148,55 +148,63 @@ export const ASSET_FAM = {
 };
 export const AS_OUT = ['gen', 'foret', 'prairie', 'montagne', 'volcan', 'desert', 'neige', 'marais'],
   AS_WILD = ['foret', 'prairie', 'montagne', 'marais', 'neige', 'gen'];
+// what each asset is on the table (WEB-029 D). One object stands on one square and turns by quarter turns around its middle.
+//   move / vis: 1 blocks the way / the sight (information: no move is ever refused) · cover 'half' or 'full'
+//   size: [w, h] what the watercolour paints, in squares, before the object turns · round: a disc rather than a box
+//   body: [w, h] the obstacle, when it is not what is painted (a tree is wider than what stops an arrow)
+//   light { r, core (bright part), c, fx } · states: what changes when the object is open (o.o)
+//   join: what must touch its two ends, along its own x (door, barricade) or y (bridge, stairs)
+//   inter: usable · v: number of looks
+// prettier-ignore
 export const ASSETS = {
   // interactions
-  door: { f: 'inter', t: ['door', 'wood', 'opening'], b: '*', move: 'shut', vis: 'shut', inter: 1, v: 1 },
-  chest: { f: 'inter', t: ['chest', 'loot', 'wood'], b: '*', inter: 1, v: 1 },
-  lever: { f: 'inter', t: ['lever', 'mechanism'], b: '*', inter: 1, v: 1 },
-  trap: { f: 'inter', t: ['trapdoor', 'trap', 'secret'], b: '*', inter: 1, v: 1 },
-  altar: { f: 'inter', t: ['altar', 'temple', 'ritual'], b: '*', fp: [2, 1], cover: 'half', v: 1 },
+  door: { f: 'inter', t: ['door', 'wood', 'opening'], b: '*', inter: 1, move: 1, vis: 1, size: [1, 0.24], states: { open: { move: 0, vis: 0 } }, join: ['wall', 'wall'], v: 1 },
+  chest: { f: 'inter', t: ['chest', 'loot', 'wood'], b: '*', inter: 1, size: [0.6, 0.4], states: { open: {} }, v: 1 },
+  lever: { f: 'inter', t: ['lever', 'mechanism'], b: '*', inter: 1, size: [0.3, 0.4], states: { open: {} }, v: 1 },
+  trap: { f: 'inter', t: ['trapdoor', 'trap', 'secret'], b: '*', inter: 1, size: [0.72, 0.72], states: { open: {} }, v: 1 },
+  altar: { f: 'inter', t: ['altar', 'temple', 'ritual'], b: '*', cover: 'half', size: [0.8, 0.48], v: 1 },
   // furniture
-  table: { f: 'furn', t: ['table', 'tavern', 'wood'], b: '*', cover: 'half', v: 1 },
-  chair: { f: 'furn', t: ['chair', 'tavern', 'wood'], b: '*', v: 1 },
-  bench: { f: 'furn', t: ['bench', 'temple', 'wood'], b: '*', v: 1 },
-  bed: { f: 'furn', t: ['bed', 'inn', 'house'], b: '*', v: 1 },
-  counter: { f: 'furn', t: ['counter', 'tavern', 'shop'], b: '*', cover: 'half', v: 1 },
-  shelf: { f: 'furn', t: ['bookshelf', 'library', 'wood'], b: '*', move: 1, cover: 'full', v: 1 },
-  barrel: { f: 'furn', t: ['barrel', 'storage', 'tavern'], b: '*', cover: 'half', v: 3 },
-  crate: { f: 'furn', t: ['crate', 'storage', 'camp'], b: '*', cover: 'half', v: 3 },
-  rack: { f: 'combat', t: ['weapon rack', 'armory', 'guard'], b: '*', v: 1 },
-  stall: { f: 'furn', t: ['market stall', 'market', 'village'], b: AS_OUT, fp: [2, 1], cover: 'half', v: 1 },
-  throne: { f: 'furn', t: ['throne', 'boss', 'palace'], b: '*', cover: 'half', v: 1 },
-  statue: { f: 'arch', t: ['statue', 'temple', 'cover'], b: '*', move: 1, cover: 'full', v: 1 },
+  table: { f: 'furn', t: ['table', 'tavern', 'wood'], b: '*', cover: 'half', size: [0.84, 0.6], v: 1 },
+  chair: { f: 'furn', t: ['chair', 'tavern', 'wood'], b: '*', size: [0.4, 0.42], v: 1 },
+  bench: { f: 'furn', t: ['bench', 'temple', 'wood'], b: '*', size: [0.84, 0.24], v: 1 },
+  bed: { f: 'furn', t: ['bed', 'inn', 'house'], b: '*', size: [0.6, 0.9], v: 1 },
+  counter: { f: 'furn', t: ['counter', 'tavern', 'shop'], b: '*', cover: 'half', size: [0.96, 0.4], v: 1 },
+  shelf: { f: 'furn', t: ['bookshelf', 'library', 'wood'], b: '*', move: 1, cover: 'full', size: [0.96, 0.32], v: 1 },
+  barrel: { f: 'furn', t: ['barrel', 'storage', 'tavern'], b: '*', cover: 'half', size: [0.62, 0.62], round: 1, v: 3 },
+  crate: { f: 'furn', t: ['crate', 'storage', 'camp'], b: '*', cover: 'half', size: [0.64, 0.64], v: 3 },
+  rack: { f: 'combat', t: ['weapon rack', 'armory', 'guard'], b: '*', size: [0.9, 0.2], v: 1 },
+  stall: { f: 'furn', t: ['market stall', 'market', 'village'], b: AS_OUT, cover: 'half', size: [0.84, 0.6], v: 1 },
+  throne: { f: 'furn', t: ['throne', 'boss', 'palace'], b: '*', cover: 'half', size: [0.4, 0.42], v: 1 },
+  statue: { f: 'arch', t: ['statue', 'temple', 'cover'], b: '*', move: 1, cover: 'full', size: [0.68, 0.68], round: 1, v: 1 },
   // architecture and ruins
-  pillar: { f: 'arch', t: ['pillar', 'column', 'temple', 'cover'], b: '*', move: 1, vis: 1, cover: 'full', v: 4 },
-  pillar_broken: { f: 'ruin', t: ['broken pillar', 'ruins', 'cover'], b: '*', move: 1, cover: 'half', v: 4 },
-  rubble: { f: 'ruin', t: ['rubble', 'ruins', 'difficult'], b: '*', cover: 'half', v: 4 },
-  stairs: { f: 'arch', t: ['stairs', 'level', 'exit'], b: '*', v: 1 },
-  well: { f: 'way', t: ['well', 'village', 'water'], b: AS_OUT, move: 1, cover: 'half', v: 1 },
-  bridge: { f: 'way', t: ['bridge', 'river', 'crossing', 'wood'], b: AS_OUT, fp: [1, 3], v: 2 },
-  cart: { f: 'way', t: ['cart', 'road', 'cover'], b: AS_OUT, fp: [2, 1], move: 1, cover: 'half', v: 1 },
+  pillar: { f: 'arch', t: ['pillar', 'column', 'temple', 'cover'], b: '*', move: 1, vis: 1, cover: 'full', size: [0.72, 0.72], round: 1, v: 4 },
+  pillar_broken: { f: 'ruin', t: ['broken pillar', 'ruins', 'cover'], b: '*', move: 1, cover: 'half', size: [0.6, 0.6], round: 1, v: 4 },
+  rubble: { f: 'ruin', t: ['rubble', 'ruins', 'difficult'], b: '*', cover: 'half', size: [0.8, 0.8], round: 1, v: 4 },
+  stairs: { f: 'arch', t: ['stairs', 'level', 'exit'], b: '*', size: [0.84, 0.92], join: ['floor', 'floor'], v: 1 },
+  well: { f: 'way', t: ['well', 'village', 'water'], b: AS_OUT, move: 1, cover: 'half', size: [0.72, 0.72], round: 1, v: 1 },
+  bridge: { f: 'way', t: ['bridge', 'river', 'crossing', 'wood'], b: AS_OUT, size: [0.84, 1.04], join: ['bridge', 'bridge'], v: 2 },
+  cart: { f: 'way', t: ['cart', 'road', 'cover'], b: AS_OUT, move: 1, cover: 'half', size: [0.72, 0.68], v: 1 },
   // vegetation and geology
-  tree: { f: 'veg', t: ['tree', 'forest', 'cover'], b: AS_WILD, move: 1, vis: 1, cover: 'full', v: 4 },
-  bush: { f: 'veg', t: ['bush', 'undergrowth', 'hide'], b: AS_WILD, vis: 1, cover: 'half', v: 4 },
-  stump: { f: 'veg', t: ['stump', 'forest', 'clearing'], b: AS_WILD, cover: 'half', v: 4 },
-  log: { f: 'veg', t: ['fallen log', 'forest', 'cover'], b: AS_WILD, fp: [2, 1], cover: 'half', v: 3 },
-  rocks: { f: 'geo', t: ['rocks', 'boulders', 'cover'], b: '*', move: 1, cover: 'full', v: 4 },
+  tree: { f: 'veg', t: ['tree', 'forest', 'cover'], b: AS_WILD, move: 1, vis: 1, cover: 'full', size: [1.45, 1.45], body: [0.9, 0.9], round: 1, v: 4 },
+  bush: { f: 'veg', t: ['bush', 'undergrowth', 'hide'], b: AS_WILD, vis: 1, cover: 'half', size: [0.74, 0.74], round: 1, v: 4 },
+  stump: { f: 'veg', t: ['stump', 'forest', 'clearing'], b: AS_WILD, cover: 'half', size: [0.5, 0.5], round: 1, v: 4 },
+  log: { f: 'veg', t: ['fallen log', 'forest', 'cover'], b: AS_WILD, cover: 'half', size: [0.92, 0.38], v: 3 },
+  rocks: { f: 'geo', t: ['rocks', 'boulders', 'cover'], b: '*', move: 1, cover: 'full', size: [0.74, 0.74], round: 1, v: 4 },
   // camps
-  tent: { f: 'camp', t: ['tent', 'camp', 'bandits'], b: AS_OUT, move: 1, vis: 1, v: 3 },
-  campfire: { f: 'camp', t: ['campfire', 'camp', 'fire'], b: '*', light: 4, v: 3 },
+  tent: { f: 'camp', t: ['tent', 'camp', 'bandits'], b: AS_OUT, move: 1, vis: 1, size: [0.84, 0.92], v: 3 },
+  campfire: { f: 'camp', t: ['campfire', 'camp', 'fire'], b: '*', light: { r: 4, core: 2, c: '#ffb060', fx: 'fire' }, size: [0.98, 0.98], round: 1, v: 3 },
   // dungeons and magic
-  sarco: { f: 'dungeon', t: ['sarcophagus', 'crypt', 'tomb'], b: '*', cover: 'half', inter: 1, v: 1 },
-  bones: { f: 'dungeon', t: ['bones', 'crypt', 'lair'], b: '*', v: 1 },
-  cage: { f: 'dungeon', t: ['cage', 'prison', 'cell'], b: '*', move: 1, inter: 1, v: 1 },
-  crystal: { f: 'magic', t: ['crystals', 'cave', 'magic'], b: '*', cover: 'half', light: 1, v: 3 },
+  sarco: { f: 'dungeon', t: ['sarcophagus', 'crypt', 'tomb'], b: '*', cover: 'half', inter: 1, size: [0.52, 0.88], v: 1 },
+  bones: { f: 'dungeon', t: ['bones', 'crypt', 'lair'], b: '*', size: [0.5, 0.44], v: 1 },
+  cage: { f: 'dungeon', t: ['cage', 'prison', 'cell'], b: '*', move: 1, inter: 1, size: [0.72, 0.72], v: 1 },
+  crystal: { f: 'magic', t: ['crystals', 'cave', 'magic'], b: '*', cover: 'half', light: { r: 1, core: 0.5, c: '#9fc4e8', fx: 'none' }, size: [0.5, 0.5], round: 1, v: 3 },
   // combat
-  barricade: { f: 'combat', t: ['barricade', 'fortification', 'cover'], b: '*', move: 1, cover: 'half', v: 3 },
+  barricade: { f: 'combat', t: ['barricade', 'fortification', 'cover'], b: '*', move: 1, cover: 'half', size: [0.96, 0.4], join: ['barricade', 'barricade'], v: 3 },
   // lights
-  brazier: { f: 'light', t: ['brazier', 'temple', 'fire'], b: '*', light: 3, v: 1 },
-  hearth: { f: 'light', t: ['hearth', 'fireplace', 'tavern', 'fire'], b: '*', light: 3, v: 1 },
-  torch: { f: 'light', t: ['torch', 'wall', 'dungeon'], b: '*', light: 4, v: 2 },
-  lantern: { f: 'light', t: ['lantern', 'camp', 'street'], b: '*', light: 3, v: 2 },
+  brazier: { f: 'light', t: ['brazier', 'temple', 'fire'], b: '*', light: { r: 3, core: 1.5, c: '#ffb060', fx: 'fire' }, size: [0.64, 0.64], round: 1, v: 1 },
+  hearth: { f: 'light', t: ['hearth', 'fireplace', 'tavern', 'fire'], b: '*', light: { r: 3, core: 1.5, c: '#ffb060', fx: 'fire' }, size: [0.64, 0.64], v: 1 },
+  torch: { f: 'light', t: ['torch', 'wall', 'dungeon'], b: '*', light: { r: 4, core: 2, c: '#ffb060', fx: 'fire' }, size: [0.2, 0.2], round: 1, v: 2 },
+  lantern: { f: 'light', t: ['lantern', 'camp', 'street'], b: '*', light: { r: 3, core: 1.5, c: '#ffd080', fx: 'none' }, size: [0.24, 0.24], v: 2 },
 };
 // assets matching a query: family, a tag (any word of it), a biome, a tactical role ('cover', 'light', 'inter')
 export function assetFind(q = {}) {

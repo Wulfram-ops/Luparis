@@ -23,6 +23,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from battlemap_refs import GEO_CHECK, SCENES  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 FAILS: list[str] = []
 
@@ -1539,7 +1542,36 @@ def check_map_geometry(browser, url: str) -> None:
           kept[:2] == [[["wall", "half"]], "x1"] and kept[3:] == [None, 1, None, 1, None, True], str(kept))
     check("the players never receive the geometry", kept[2] is False)
     check("a generated map starts without the geometry kept for the former one",
-          J("(mapSet({ GEO: geoClean({ cut: ['1,1'] }) }), mgBuild(mgParse('une crypte'), 42), [GEO, geoNow().lines.length > 0])") == [None, True])
+          J("(mapSet({ GEO: geoClean({ cut: ['1,1'] }) }), mgBuild(mgParse('une crypte'), 42), [GEO.cut, geoNow().lines.length > 0])") == [[], True])
+    # WEB-029 D: the catalogue gives the obstacle of each object, turned with it; the open door lets through
+    s = J("""(() => { const g = () => Array.from({ length: 6 }, () => Array(6).fill(0)), of = o => geoDerive({ N: 6, H: g(), F: g(), objs: [o], bio: 'foret', assets: ASSETS }),
+        box = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
+        return [box(of({ k: 'shelf', x: 2, y: 2, r: 0 }).lines[0].p), box(of({ k: 'shelf', x: 2, y: 2, r: 1 }).lines[0].p), of({ k: 'table', x: 2, y: 2 }).lines.length,
+          of({ k: 'lantern', x: 2, y: 2 }).lights.map(l => [l.r, l.core, l.c, l.fx]), Object.values(ASSETS).every(a => a.size && a.size.every(v => v > 0) && !('fp' in a))]; })()""")
+    check("the catalogue gives each object its obstacle, turned with it, and its light",
+          s == [[2.02, 2.34, 2.98, 2.66], [2.34, 2.02, 2.66, 2.98], 0, [[3, 1.5, "#ffd080", "none"]], True], str(s))
+    wrong = {n: J(f"(mgBuild(mgParse({json.dumps(t)}), 42), {GEO_CHECK}.bad)") for n, t in SCENES.items()}
+    check("the reference scenes: no sight through a wall, doors in walls, bridges from bank to bank, lights on their objects",
+          not any(wrong.values()), str({n: b[:3] for n, b in wrong.items() if b}))
+    br = J("[1, 2, 3, 4, 5, 6].map(i => { mgBuild(mgParse('un pont dans la forêt'), i); const b = OBJS.filter(o => o.k === 'bridge'); return b.length > 0 && b.every(o => H[o.x][o.y] === 0) && H.some(c => c.some(h => h < 0)); })")
+    check("a bridge asked for alone comes with its river", br == [True] * 6, str(br))
+    same = J("(() => { const go = () => (mgBuild(mgParse(\"l'intérieur d'une taverne\"), 42), JSON.stringify([H, F, OBJS])); return go() === go() && go() === go(); })()")
+    check("the same seed gives the same map, buildings included", same)
+    # the ambience: said in the sentence, implied underground, chosen by the GM, corrected; daylight keeps nothing
+    amb = J("""(() => { const of = (q, a) => (mgBuild(mgAdvApply(mgParse(q), a || {}), 7), GEO && GEO.amb && GEO.amb.l);
+        const out = [of('une prairie'), of('une clairière la nuit'), of('un campement au crépuscule'), of('un donjon avec une crypte'), of('un donjon', { light: 'day' }), of('une prairie', { light: 'night' }), of('un village tenu par des elfes de la nuit')];
+        mgCommit(mgFix('la nuit')); out.push(GEO.amb.l); document.getElementById('undo').click(); out.push(GEO);
+        out.push(mgParse('une forêt de nuit').env.length, mgClean({ light: 'x' }).light, mgPrompt('x').includes('"light"'), mgSummary(mgParse('une forêt de nuit')));
+        return out; })()""")
+    check("the hour of the sentence, the setting or the GM gives the ambience, never a hazard",
+          amb[:12] == [None, 0.3, 0.6, 0.15, None, 0.3, None, 0.3, None, 0, None, True] and re.search("night|nuit", amb[12]) is not None, str(amb))
+    pic = J("""(() => { mapSet({ MIMG: mimgValid({ id: 'abc123', c: 8, r: 8 }), PROPS: propsValid([{ id: 'abc123', x: 2, y: 2, w: 1, h: 1 }]) });
+        const had = [!!MIMG, PROPS.length]; mgBuild(mgParse('une clairière'), 3); const now = [!!MIMG, PROPS.length];
+        document.getElementById('undo').click(); const back = [!!MIMG, PROPS.length]; mapSet({ MIMG: null, PROPS: [] }); return [had, now, back]; })()""")
+    turn = J("""(() => { const px = r => { const G = () => Array.from({ length: 5 }, () => Array(5).fill(0)), H = G(), F = G(); for (const y of [0, 1, 3, 4]) (H[2][y] = 2, F[2][y] = 4);
+        const c = wcBuild({ N: 5, H, F, D: G().map(q => q.map(() => 0)), OBJS: [{ k: 'door', x: 2, y: 2, r }], bio: 'foret', nogrid: 1 }, 40); return [...c.getContext('2d').getImageData(80, 80, 40, 40).data].join(); }; return px(0) === px(1); })()""")
+    check("a door is painted in the line of its walls, whatever its own turn", turn)
+    check("an imported picture does not stay over a generated map, Undo brings it back", pic == [[True, 1], [False, 0], [True, 1]], str(pic))
     check("map geometry: no script error", not errors, "; ".join(errors[:3]))
     ctx.close()
 

@@ -226,6 +226,8 @@ Elles prolongent le catalogue `ASSETS` actuel et le manifeste prévu dans `docs/
 - `join` permet d'aligner deux murs, un pont sur ses berges ou un escalier sur une porte sans deviner.
 - Le champ actuel `fp` ne dit ni l'ancre ni l'effet d'une rotation : `foot` le remplace, avec lecture de l'ancien.
 
+**Réalisé au lot D**, plus court que ce modèle : tous les dessins actuels tiennent sur une case (l'ancien `fp` annonçait 2 × 1 pour l'autel, la charrette, l'étal et le tronc, à tort) et tournent autour de son milieu. Le catalogue garde donc `size` (dessin), `body` (obstacle, s'il diffère), `round`, `move`, `vis`, `cover`, `light`, `states.open`, `join`. L'emprise sur plusieurs cases, l'ancre et les fichiers d'image viendront avec la bibliothèque (lot F).
+
 ## 8. Générateur : produire l'art et la tactique ensemble
 
 La géométrie se calcule **après** la composition, à partir des mêmes cases et objets que le lavis. L'image et les obstacles ne peuvent donc pas diverger, et l'IA n'a rien de plus à fournir.
