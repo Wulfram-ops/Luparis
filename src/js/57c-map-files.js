@@ -64,7 +64,7 @@ async function memExport(id) {
 function memFileCheck(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   if (o.format !== 'luparis-carte' || o.v !== 1 || !stateOk(o.st)) return null;
-  const st = { ...o.st };
+  const st = mapClean(o.st);
   if (st.img) {
     const img = mimgValid(st.img);
     if (!img || !o.pic || typeof o.pic !== 'object' || !imgOk(o.pic.d)) return null;

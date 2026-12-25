@@ -605,6 +605,8 @@ function saveCNow(...args) {
 function saveCNowBase() {
   clearTimeout(saveCT);
   saveCT = 0;
+  // at a GM's table the list on screen is the GM's: it never replaces the characters of this browser
+  if (MP.role === 'player') return;
   lsSet('luparis-chars', CH);
 }
 // saveC runs through the wrappers other files add with wrap('saveC', …) (modules/hooks.js)
@@ -1667,7 +1669,7 @@ function invCards(c) {
   const pots = POTS.filter(p => (v.pot[p[0]] || 0) > 0);
   const inv = `<div class="hc k-inv"><div class="ht">${L2('Gear', 'Objets')}</div><div class="hn">${L2('Inventory', 'Inventaire')}</div><div class="igold">${moneyHtml(v.cu)}${moneyForm(c)}</div>
   <ul class="ipl">${pots.map(p => `<li title="${esc(tr(p[2]))}"><span>${esc(tr(p[1]))}</span><button type="button" data-hinv="1" data-pot="${p[0]}" data-d="-1" aria-label="−">−</button><b>${v.pot[p[0]]}</b><button type="button" data-hinv="1" data-pot="${p[0]}" data-d="1" aria-label="+">+</button><button type="button" class="go" data-hinv="1" data-drink="${p[0]}">${L2('Use', 'Boire')}</button></li>`).join('')}
-  ${v.items.map((x, i) => `<li title="${esc(x.no || '')}"><span>${esc(x.n || '?')}</span><button type="button" data-hinv="1" data-itq="${i}" data-d="-1" aria-label="−">−</button><b>${x.q}</b><button type="button" data-hinv="1" data-itq="${i}" data-d="1" aria-label="+">+</button><button type="button" data-hinv="1" data-itdel="${i}" aria-label="${L2('Remove', 'Retirer')}">×</button></li>`).join('')}</ul>
+  ${v.items.map((x, i) => `<li title="${esc(x.no || '')}"><span>${esc(x.n || '?')}</span><button type="button" data-hinv="1" data-itq="${i}" data-d="-1" aria-label="−">−</button><b>${esc(x.q)}</b><button type="button" data-hinv="1" data-itq="${i}" data-d="1" aria-label="+">+</button><button type="button" data-hinv="1" data-itdel="${i}" aria-label="${L2('Remove', 'Retirer')}">×</button></li>`).join('')}</ul>
   <form class="iadd" data-hadd="1"><select aria-label="${L2('Add', 'Ajouter')}"><option value="">${L2('+ potion…', '+ potion…')}</option>${POTS.map(p => `<option value="${p[0]}">${esc(tr(p[1]))}</option>`).join('')}</select><input maxlength="60" placeholder="${L2('New item', 'Nouvel objet')}" aria-label="${L2('New item', 'Nouvel objet')}"><button type="submit">${L2('Add', 'Ajouter')}</button></form></div>`;
   return [eq, inv];
 }

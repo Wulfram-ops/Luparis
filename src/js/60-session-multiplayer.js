@@ -965,6 +965,19 @@ function mpLastFresh() {
   if (!(Date.now() - (+l.t || 0) < 60000) || !!l.local !== MP.local) return null;
   return l;
 }
+// the characters received from the host: checked, then completed like the ones of this browser
+function mpSheets(list) {
+  return (Array.isArray(list) ? list : [])
+    .slice(0, 500)
+    .map(sheetClean)
+    .filter(c => {
+      try {
+        return c && charFix(c);
+      } catch (e) {
+        return false;
+      }
+    });
+}
 // mpClientMsg runs through the wrappers other files add with wrap('mpClientMsg', …) (modules/hooks.js)
 function mpClientMsg(...args) {
   return hooked('mpClientMsg', mpClientMsgBase, this, args);
@@ -1060,7 +1073,7 @@ function mpClientMsgBase(m) {
   }
   if (m.type !== 'state') {
     if (m.type === 'tok') {
-      for (const u of m.t || []) {
+      for (const u of (Array.isArray(m.t) ? m.t : []).map(tokenClean)) {
         if (!u || !u.id) continue;
         const i = tokens.findIndex(k => k.id === u.id);
         if (u.del) {
@@ -1087,14 +1100,14 @@ function mpClientMsgBase(m) {
         const x = Math.round(+q[0]),
           y = Math.round(+q[1]);
         if (x < 0 || y < 0 || x >= N || y >= N) continue;
-        H[x][y] = +q[2];
-        F[x][y] = +q[3];
+        H[x][y] = +q[2] || 0;
+        F[x][y] = +q[3] || 0;
       }
       draw();
       return;
     }
     if (m.type === 'ini') {
-      if (m.i && Array.isArray(m.i.o)) mapSet({ INI: m.i });
+      if (m.i && Array.isArray(m.i.o)) mapSet({ INI: turnsClean(m.i) });
       if (typeof renderIni === 'function') renderIni();
       return;
     }
@@ -1107,7 +1120,7 @@ function mpClientMsgBase(m) {
   applyState(m.map);
   // each player keeps their own viewing angle
   if (!first) mapSet({ rot: rot0 });
-  PBEST = (Array.isArray(m.best) ? m.best : []).filter(x => x && x.id && x.n).slice(0, 500);
+  PBEST = (Array.isArray(m.best) ? m.best : []).slice(0, 500).map(monsterClean).filter(Boolean);
   renderPBest();
   // the GM changed the map size: start again from the whole map in view
   if (N !== n0) {
@@ -1119,7 +1132,7 @@ function mpClientMsgBase(m) {
   WST.party = wGroups(m.party);
   wRender();
   if (Array.isArray(m.ink)) inkRecv(m.ink);
-  CH.list = m.chars || [];
+  CH.list = mpSheets(m.chars);
   MP.owners = m.owners && typeof m.owners === 'object' ? m.owners : {};
   shopRecv(m.shop);
   lootRecv(m.loot);
@@ -1351,6 +1364,9 @@ async function mpJoin(code, opt) {
     .toUpperCase();
   if (!code) return;
   opt = opt || {};
+  // what is still waiting to be saved belongs to this browser: it is written before the GM's data takes its place
+  if (saveT) saveNow();
+  if (saveCT) saveCNow();
   journalClose(false);
   MP.code = code;
   MP.role = 'player';
@@ -1415,7 +1431,7 @@ function mpRenderBase(msg) {
   secret.nextElementSibling.textContent = L2('My rolls stay secret', 'Mes jets restent secrets');
   const saved = ssGet(MPK) || {};
   if (!MP.role)
-    B.innerHTML = `<p class="small">${L2('The game master opens a game; players and spectators join with the code. Everyone keeps their own data on their computer.', 'Le MJ ouvre une partie ; joueurs et spectateurs entrent le code. Chacun garde ses données sur son ordinateur.')}</p><div class="row"><button type="button" class="go" id="mp_host">${L2('Open a game (GM)', 'Ouvrir une partie (MJ)')}</button></div><form class="mpj" id="mp_jf"><input id="mp_name" placeholder="${L2('Your name', 'Ton nom')}" maxlength="30" value="${esc(saved.name || '')}" aria-label="${L2('Your name', 'Ton nom')}"><input id="mp_code" placeholder="${L2('Code', 'Code')}" maxlength="8" size="8" aria-label="Code"><select id="mp_role" aria-label="${L2('Role', 'Rôle')}"><option value="player">${L2('Player', 'Joueur')}</option><option value="spec">${L2('Spectator', 'Spectateur')}</option></select><button type="submit">${L2('Join', 'Rejoindre')}</button></form>`;
+    B.innerHTML = `<p class="small">${L2('The game master opens a game; players and spectators join with the code. Everyone keeps their own data on their computer.', 'Le MJ ouvre une partie ; joueurs et spectateurs entrent le code. Chacun garde ses données sur son ordinateur.')}</p><div class="row"><button type="button" class="go" id="mp_host">${L2('Open a game (GM)', 'Ouvrir une partie (MJ)')}</button></div><form class="mpj" id="mp_jf"><input id="mp_name" placeholder="${L2('Your name', 'Ton nom')}" maxlength="30" value="${esc(saved.name || '')}" aria-label="${L2('Your name', 'Ton nom')}"><input id="mp_code" placeholder="${L2('Code', 'Code')}" maxlength="8" size="8" aria-label="Code" value="${esc(MP.invite || '')}"><select id="mp_role" aria-label="${L2('Role', 'Rôle')}"><option value="player">${L2('Player', 'Joueur')}</option><option value="spec">${L2('Spectator', 'Spectateur')}</option></select><button type="submit">${L2('Join', 'Rejoindre')}</button></form>`;
   else if (MP.role === 'host') {
     const P = MP.conns.filter(c => c.open || MP.local);
     B.innerHTML = `<p>${L2('Game open, code', 'Partie ouverte, code')} <b class="mpcode">${MP.code}</b></p>
@@ -1550,9 +1566,20 @@ mpRender();
   // a reload keeps the game going: the GM reopens the same code, players come back with the same character
   if (!TABLE_DISPLAY) {
     if (j) {
-      const returning = s && s.code === j[1].toUpperCase();
-      if (!returning && (!location.hash || location.hash === '#carte')) location.hash = '#multijoueur';
-      setTimeout(() => mpJoin(j[1], returning ? s : {}), 300);
+      const code = j[1].toUpperCase().slice(0, 8);
+      // a reload of a tab already in this game goes on by itself
+      if (s && s.code === code) setTimeout(() => mpJoin(code, s), 300);
+      else {
+        // a link never connects anybody by itself: the code is ready, the person decides
+        if (!location.hash || location.hash === '#carte') location.hash = '#multijoueur';
+        MP.invite = code;
+        mpRender(
+          L2(
+            'Invitation to a game: enter your name, then “Join”.',
+            'Invitation à une partie : indique ton nom, puis « Rejoindre ».',
+          ),
+        );
+      }
     } else if (s && s.code) setTimeout(() => mpJoin(s.code, s), 300);
     else if (h && h.code && !!h.local === MP.local) setTimeout(() => mpHost(h.code), 300);
     else {
@@ -1585,6 +1612,7 @@ async function imgTx(mode, f) {
         q = f(tx.objectStore('img'));
       tx.oncomplete = () => ok(q && 'result' in q ? q.result : true);
       tx.onerror = () => ok(null);
+      tx.onabort = () => ok(null); // storage full: the browser gives up on the whole transaction
     });
   } catch (e) {
     return null;

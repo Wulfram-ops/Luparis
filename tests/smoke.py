@@ -399,6 +399,334 @@ def check_backup_import(browser, url: str) -> None:
     ctx.close()
 
 
+# what the attack puts in a field: it closes an attribute, then a tag, and runs if it reaches the page as HTML
+def poison(tag: str) -> str:
+    return f"1\"><img src=x onerror=\"(window.RAN=window.RAN||[]).push('{tag}')\">"
+
+
+def leaves(o, path=()):
+    """Every value of a message, by its path (the first two entries of each list are enough)."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from leaves(v, (*path, k))
+    elif isinstance(o, list):
+        for i, v in enumerate(o[:2]):
+            yield from leaves(v, (*path, i))
+    else:
+        yield path
+
+
+def put(o, path, value):
+    o = json.loads(json.dumps(o))
+    at = o
+    for k in path[:-1]:
+        at = at[k]
+    at[path[-1]] = value
+    return o
+
+
+# a full table, as a GM's browser sends it: hero, monster, turn order, zone, danger, marker, object, shop, loot
+FULL_TABLE = """() => {
+  DBG(`(() => {
+    const c = CH.list[0], k0 = Object.keys(FAM)[0];
+    Object.assign(c, { name: "Éloi l'Ancien", people: 'Elfe <des bois>', notes: 'Dit "non" & rit', apex: 1, exh: 1, mai: 2,
+      cond: [condList()[0][0]], used: { hp: 1, mana: 1, st: 1 }, sf: [{ n: 'Pister', r: 1 }],
+      weapons: [{ n: "Lame d'os", f: k0, s: szKeys(k0)[0] }],
+      inv: { cu: 12345, tx: 0, pot: { soin: 2 }, items: [{ n: 'Corde', q: 2, no: '10 m' }] } });
+    for (const k of Object.keys(SCH)) c.sch[k] = 1;
+    for (const k of Object.keys(FAM)) c.fam[k] = 1;
+    for (const k of CELLS) c.cells[k] = 2;
+    mapSet({ tokens: [] });
+    placeAlly(c, { x: 3, y: 3 });
+    tokens.push({ id: 'tm1', mid: MON[0].id, x: 5, y: 5, t: 'foe', n: 'G1', nm: "Gob l'As", num: 1, ab: 'G', sz: 'M', hp: 3, hpMax: 10, esq: 12, arm: 1, init: 1 });
+    mapSet({ INI: { o: [{ id: tokens[0].id, v: 12 }, { id: 'tm1', v: 3 }], cur: 0, round: 2 } });
+    MARKS.push({ id: 'mk1', x: 2, y: 2, l: "L'autel" });
+    ENV['1,1'] = { k: Object.keys(ENVT)[0], dc: 14 };
+    TPLS.push({ id: 'z1', k: 'circle', x: 6, y: 6, a: 0, s: 20, by: c.id });
+    OBJS.push({ x: 7, y: 7, k: Object.keys(OBJT)[0], o: false, r: 1 });
+    MP.role = 'host'; MP.code = 'TEST22';
+    REV.add(MON[0].id);
+    pushRoll('<b>4</b>', 'moi');
+    lootAdd(SHOPS.cat[0].id, 2); lootOf().cur.open = true;
+    SHOPS.list.push({ id: 's1', n: "Chez l'Orc", buy: 50, stock: [{ iid: SHOPS.cat[0].id, q: 3, p: 0 }] }); SHOPS.open = 's1';
+  })()`);
+  return JSON.parse(JSON.stringify(DBG('mpState()')));
+}"""
+REDRAW = """for (const f of ['renderHand()', 'renderSheet()', 'renderList()', 'renderIni()', 'renderMarks()', 'renderTpls()',
+  'renderTok()', 'mpRender()', 'renderPBest()', 'renderShop()', 'renderLoot()', 'rlRender()', 'wRender()', 'renderParty()',
+  'legend()', 'chRender()', "monSheet(PBEST[0]||MON[0])",
+  "uiSet({selTok:'tm1'});renderTok()", "uiSet({selTok:tokens[0]&&tokens[0].id});renderTok()",
+  "CH.active=CH.list[0]&&CH.list[0].id;C=CH.list[0]||null;renderSheet();CH.active=null"]) try { DBG(f) } catch (e) {}"""
+
+
+def check_received_data(browser, url: str) -> None:
+    """WEB-005: whatever a game's host or a map file sends is data, never code; a link connects nobody by itself."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    host = ctx.new_page()
+    host.goto(url + "?debug=1&local=1#carte")
+    host.wait_for_function("typeof window.DBG === 'function' && DBG('MON.length') > 0")
+    state = host.evaluate(FULL_TABLE)
+    state.pop("rev", None)
+    state["chars"] = state["chars"][:1]
+    me = state["chars"][0]["id"]
+    host.evaluate("DBG(\"MP.role=null\")")
+
+    # the link alone: a hostile host is waiting on the other side
+    evil = ctx.new_page()
+    evil.goto(url.rsplit("/", 1)[0] + "/robots.txt")
+    evil.evaluate("""([state, me]) => {
+      const bc = new BroadcastChannel('luparis-mp-EVIL22');
+      window.hello = [];
+      bc.onmessage = e => {
+        const m = JSON.parse(e.data);
+        if (m.type !== 'hello') return;
+        window.hello.push(m.name);
+        const say = o => bc.postMessage(JSON.stringify({ ...o, from: 'evil' })), all = JSON.stringify(state), parts = [];
+        for (let i = 0; i < all.length; i += 14000) parts.push(all.slice(i, i + 14000));
+        parts.forEach((d, i) => say({ type: 'chunk', id: 'q', i, n: parts.length, d }));
+        say({ type: 'you', role: 'player', me, msg: '' });
+      };
+    }""", [put(state, ("chars", 0, "inv", "items", 0, "q"), poison("link")), me])
+    guest = ctx.new_page()
+    guest.goto(url + "?debug=1&local=1&join=EVIL22")
+    guest.wait_for_function("typeof window.DBG === 'function'")
+    guest.wait_for_timeout(1500)
+    check("join link: opening it connects nobody and runs nothing",
+          evil.evaluate("window.hello.length") == 0 and guest.evaluate("!window.RAN && DBG('MP.role') === null"))
+    check("join link: the code is ready in the form, with a word of explanation",
+          guest.locator("#mp_code").input_value() == "EVIL22" and guest.locator("#mp_box .mpmsg").count() == 1)
+    guest.fill("#mp_name", "Alice")
+    guest.click("#mp_jf button[type=submit]")
+    guest.wait_for_function("DBG('MP.got')")
+    guest.wait_for_timeout(300)
+    check("join link: « Join » connects, with the name typed", evil.evaluate("window.hello.join()") == "Alice")
+    check("join link: a hostile host's sheet runs nothing", guest.evaluate("!window.RAN"))
+
+    # every field of the state, one after the other
+    paths = [p for p in leaves(state) if p[0] not in ("type", "code") and p[:2] not in (("map", "H"), ("map", "F"))]
+    guest.evaluate("([s, me]) => { window.BASE = s; window.ME = me; }", [state, me])
+    guest.evaluate("""async ([paths, redraw]) => {
+      const draw = new Function(redraw), wait = () => new Promise(r => setTimeout(r, 4));
+      for (const p of paths) {
+        const s = JSON.parse(JSON.stringify(window.BASE)); let at = s;
+        for (const k of p.slice(0, -1)) at = at[k];
+        at[p.at(-1)] = `1"><img src=x onerror="(window.RAN=window.RAN||[]).push('${p.join('.')}')">`;
+        window.S = s;
+        try { DBG('mpClientMsg(window.S)') } catch (e) {}
+        try { DBG("mpClientMsg({ type: 'you', role: 'player', me: window.ME, msg: '' })") } catch (e) {}
+        draw(); await wait();
+      }
+    }""", [paths, REDRAW])
+    # and the small messages sent between two states
+    for name, msg in {
+        "tok": {"type": "tok", "t": [{"id": "tm1", "hp": poison("tok.hp"), "hpMax": poison("tok.max"), "num": poison("tok.num")},
+                                     {"id": "new", "x": 1, "y": 1, "t": "pj", "cid": me, "n": poison("tok.n"), "hp": poison("tok.hp2"), "hpMax": 4}]},
+        "ini": {"type": "ini", "i": {"o": [{"id": "tm1", "v": poison("ini.v")}], "cur": 0, "round": poison("ini.round")}},
+        "cells": {"type": "cells", "c": [[1, 1, poison("cells.h"), poison("cells.f")]]},
+        "you": {"type": "you", "role": "player", "me": me, "msg": poison("you.msg")},
+        "goscene": {"type": "goscene", "n": poison("goscene.n")},
+        "shopr": {"type": "shopr", "err": poison("shopr.err")},
+        "chat": {"type": "chat", "m": {"id": "cabcdefgh", "s": poison("chat.s"), "x": poison("chat.x"), "t": 1}},
+        "cur": {"type": "cur", "id": poison("cur.id"), "n": poison("cur.n"), "x": 1, "y": 1},
+        "hold": {"type": "hold", "id": "tm1", "n": poison("hold.n")},
+    }.items():
+        guest.evaluate("""([base, m, redraw]) => { window.S = base; window.M = m;
+          try { DBG('mpClientMsg(window.S)') } catch (e) {}
+          try { DBG('mpClientMsg(window.M)') } catch (e) {}
+          new Function(redraw)(); }""", [state, msg, REDRAW])
+        guest.wait_for_timeout(30)
+    guest.wait_for_timeout(400)
+    ran = guest.evaluate("[...new Set(window.RAN || [])]")
+    check(f"received game: none of the {len(paths)} fields of a hostile state runs code", len(paths) > 100 and not ran, ", ".join(ran))
+
+    # an honest game is not changed on the way
+    got = guest.evaluate("""s => { window.S = s; DBG('mpClientMsg(window.S)');
+      const c = DBG('CH.list[0]');
+      return { name: c.name, people: c.people, notes: c.notes, cells: c.cells, sch: c.sch, fam: c.fam, weapons: c.weapons, inv: c.inv,
+        tokens: DBG('tokens'), ini: DBG('INI'), marks: DBG('MARKS'), env: DBG('ENV'), tpls: DBG('TPLS'), objs: DBG('OBJS') }; }""", state)
+    want = {k: state["chars"][0][k] for k in ("name", "people", "notes", "cells", "sch", "fam", "weapons", "inv")}
+    want |= {k: state["map"][k] for k in ("tokens", "ini", "marks", "env", "tpls", "objs")}
+    check("received game: an honest state arrives unchanged", got == want, str([k for k in want if got[k] != want[k]]))
+
+    # the same fields in a map file, chosen, added to the list then opened
+    solo = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce").new_page()
+    solo.goto(url + "?debug=1#carte")
+    solo.wait_for_function("typeof window.DBG === 'function' && DBG('MON.length') > 0")
+    st = {**state["map"], "tokens": [{**t, "hp": 3, "hpMax": 10} for t in state["map"]["tokens"]]}
+    mpaths = [p for p in leaves(st) if p[0] not in ("H", "F", "N")]
+    refused = []
+    for p in mpaths:
+        f = {"format": "luparis-carte", "v": 1, "n": "Piège", "d": "", "st": put(st, p, poison(".".join(map(str, p)))), "th": "", "pic": None, "pics": {}}
+        ok = solo.evaluate("""async ([f, redraw]) => {
+          localStorage.removeItem('luparis-maps'); localStorage.removeItem('luparis-towns');
+          window.FILE = new File([JSON.stringify(f)], 'x.luparis-carte.json', { type: 'application/json' });
+          await DBG('memImport(window.FILE)');
+          const l = DBG('memList()'); if (!l.length) return false;
+          window.ID = l[0].id; DBG('openMem(window.ID)'); new Function(redraw)();
+          await new Promise(r => setTimeout(r, 4)); return true; }""", [f, REDRAW])
+        if not ok:
+            refused.append(".".join(map(str, p)))
+    solo.wait_for_timeout(400)
+    ran = solo.evaluate("[...new Set(window.RAN || [])]")
+    check(f"map file: none of the {len(mpaths)} fields of a trapped map runs code when it is opened", len(mpaths) > 30 and not ran, ", ".join(ran))
+    check("map file: only a wrong picture gets a file refused, any other strange value is put right", refused == ["img"], str(refused))
+    solo.context.close()
+    ctx.close()
+
+
+def check_backup_whole(browser, url: str) -> None:
+    """A backup too big for the browser replaces nothing at all, and says why."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1#options")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    pic = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    chars = {"list": [{"id": "old1", "name": "ANCIEN"}], "active": None}
+    page.evaluate("""async ([chars, pic]) => {
+      localStorage.setItem('luparis-chars', JSON.stringify(chars));
+      localStorage.setItem('luparis-maps', '["ANCIENNE CARTE"]');
+      window.PIC = pic;
+      await DBG("imgTx('readwrite', s => s.put({ id: 'pic1', n: 'ANCIENNE', d: window.PIC, t: 1 }))");
+    }""", [chars, pic])
+    snap = """async () => ({ ls: Object.fromEntries(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])),
+      pics: (await DBG("imgTx('readonly', s => s.getAll())")).map(x => [x.id, x.n]) })"""
+    before = page.evaluate(snap)
+
+    def restore(data, images=()):
+        page.evaluate("DBG(\"document.getElementById('bkdlg')?.close();bkOpen()\")")
+        page.locator("#bk_file").set_input_files({"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(
+            {"app": "luparis", "date": "2026-12-01", "data": data, "images": list(images)}).encode()})
+        page.wait_for_selector("#bk_yes")
+        page.click("#bk_yes")
+        page.click("#bk_yes")
+
+    new = {"luparis-chars": json.dumps({"list": [{"id": "new1", "name": "SAUVEGARDE"}], "active": None}),
+           "luparis-kblayout": "azerty"}
+    big = {**new, "luparis-towns": json.dumps({"x": "x" * 3_200_000}), "luparis-maps": json.dumps(["y" * 3_200_000])}
+    images = [{"id": "pic1", "n": "NOUVELLE", "d": pic, "t": 2}, {"id": "pic2", "n": "AJOUTEE", "d": pic, "t": 2}]
+    restore(big, images)
+    page.wait_for_function("document.querySelector('#bk_msg').textContent !== ''")
+    msg = page.inner_text("#bk_msg")
+    page.wait_for_timeout(900)
+    after = page.evaluate(snap)
+    check("backup too big: every entry and every picture is as before", after == before,
+          str([k for k in {*before["ls"], *after["ls"]} if before["ls"].get(k) != after["ls"].get(k)]) + str(after["pics"]))
+    check("backup too big: the message names the lack of room", "room" in msg or "place" in msg, msg)
+
+    # one that fits replaces everything, and what the open page still holds does not come back over it
+    page.evaluate("DBG(\"CH.list=[{...blankC(),name:'EN MEMOIRE'}]\")")
+    with page.expect_navigation():
+        restore(new, images)
+        page.wait_for_function("/Import/.test(document.querySelector('#bk_msg').textContent)")
+        page.evaluate("DBG('saveCNow();saveNow()')")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    check("backup that fits: the characters are the backup's", page.evaluate("DBG(\"CH.list.map(c=>c.name).join()\")") == "SAUVEGARDE")
+    check("backup that fits: its pictures are there",
+          sorted(page.evaluate(snap)["pics"]) == [["pic1", "NOUVELLE"], ["pic2", "AJOUTEE"]])
+    ctx.close()
+
+
+def check_storage_full(browser, url: str) -> None:
+    """The browser's storage is full: the GM is told that the map is no longer saved, and told again."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.clock.install()
+    page.goto(url + "?debug=1#carte")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    page.evaluate("DBG('save()')")
+    page.clock.run_for(600)
+    check("storage: no alert while saving works", page.locator(".lswarn").count() == 0)
+    page.evaluate("""() => { let i = 0;
+      for (const n of [1e6, 1e4, 100, 1]) try { for (;;) localStorage.setItem('fill' + i++, 'x'.repeat(n)) } catch (e) {} }""")
+    edit = "DBG(\"for(let k=0;k<40;k++)MARKS.push({id:tid(),x:1,y:1,l:'repère important'});save()\")"
+    page.evaluate(edit)
+    page.clock.run_for(600)
+    check("storage full: an alert says the map is not saved",
+          page.locator(".lswarn[role=alert]").count() == 1 and "important" not in page.evaluate("localStorage.getItem('luparis-tac')"))
+    page.click(".lswarn")
+    page.clock.run_for(61_000)
+    page.evaluate(edit)
+    page.clock.run_for(600)
+    check("storage full: closed by hand, the alert comes back while saving still fails", page.locator(".lswarn").count() == 1)
+    page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('fill')).forEach(k => localStorage.removeItem(k))")
+    page.evaluate(edit)
+    page.clock.run_for(600)
+    check("storage freed: the map is saved again and the alert goes away",
+          page.locator(".lswarn").count() == 0 and "important" in page.evaluate("localStorage.getItem('luparis-tac')"))
+    ctx.close()
+
+
+def check_join_during_sync(browser, url: str) -> None:
+    """WEB-003 D / WEB-005: joining a game while the sheets are being synchronised never touches the player's own."""
+    ctx = browser.new_context(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.goto(url + "?debug=1&local=1")
+    page.wait_for_function("typeof window.DBG === 'function'")
+    # each case: which request is waiting for its answer when the GM's list arrives
+    res = page.evaluate("""async () => {
+      const out = {}, names = () => JSON.parse(localStorage.getItem('luparis-chars')).list.map(c => c.name).sort().join();
+      const sheet = n => { const c = DBG('blankC()'); c.name = n; return c; };
+      for (const hold of ['pull', 'insert', 'update']) {
+        const calls = [], sent = [];
+        let go; const gate = new Promise(r => (go = r)), at = async (k, v) => { calls.push(k); if (k === hold) await gate; return v; };
+        window.SB = { from: () => ({
+          select: () => ({ eq: () => at('pull', { data: [{ id: 'row-net', data: sheet('EN LIGNE'), rev: 1, campaign_id: null }], error: null }) }),
+          insert: o => (sent.push(o.data.name), { select: () => ({ single: () => at('insert', { data: { id: 'row-' + o.data.name, rev: 0 }, error: null }) }) }),
+          update: o => (sent.push(o.data.name), { eq: () => ({ eq: () => ({ select: () => at('update', { data: [{ rev: 8 }], error: null }) }) }) }),
+        }) };
+        const mine = sheet('A MOI'), other = sheet('A MOI AUSSI');
+        if (hold === 'update') mine.cloud = { id: 'row-a', rev: 7, sum: 'old', owner: 'uid' };
+        window.L = [mine, other];
+        DBG("MP.role=null;CCS.busy=false;CCS.again=false;CLOUD.user={id:'uid'};CLOUD.sb=window.SB;CH.list=window.L;CH.active=null;C=CH.list[0];saveCNowBase()");
+        const before = names(), run = hold === 'pull' ? DBG('ccPull()') : DBG('ccPush()');
+        while (!calls.includes(hold)) await new Promise(r => setTimeout(r, 1));
+        const gm = sheet('PERSO DU MJ');
+        window.S = { type: 'state', map: DBG('JSON.parse(JSON.stringify(memStateNow()))'), chars: [gm], rolls: [] };
+        DBG("MP.role='player';MP.prole='player';MP.rev=0;mpClientMsg(window.S)");
+        go(); await run; DBG('saveCNow()');
+        const saved = JSON.parse(localStorage.getItem('luparis-chars')).list;
+        out[hold] = { kept: names() === before, sent: sent.join(), link: (saved.find(c => c.name === 'A MOI') || {}).cloud || null, saved: names() };
+      }
+      // an edit made just before joining is saved first
+      DBG("MP.role=null;CLOUD.user=null;CLOUD.sb=null;CH.list=[blankC()];C=CH.list[0];saveCNowBase();C.name='JUSTE AVANT';saveC();mpJoin('ABCDEF',{})");
+      out.edit = names();
+      return out;
+    }""")
+    for hold, what in (("pull", "reading"), ("insert", "sending a new sheet"), ("update", "sending a change")):
+        r = res[hold]
+        check(f"join while {what}: the player's own characters stay saved", r["kept"], r["saved"])
+        check(f"join while {what}: the GM's characters are not sent to the player's account", "MJ" not in r["sent"], r["sent"])
+    check("join while sending: the online link of the sheet is not lost (no duplicate later)",
+          (res["insert"]["link"] or {}).get("id") == "row-A MOI" and (res["update"]["link"] or {}).get("rev") == 8, str(res))
+    check("join: an edit made just before is saved first", res["edit"] == "JUSTE AVANT", res["edit"])
+    ctx.close()
+
+
+def check_join_on_phone(browser, url: str) -> None:
+    """The panels « Chat » and « Rolls » never cover the form that joins a game, on any phone (real taps)."""
+    for w, h in ((390, 844), (390, 664), (360, 640), (320, 568), (412, 915), (768, 1024)):
+        ctx = browser.new_context(viewport={"width": w, "height": h}, has_touch=True, is_mobile=True, reduced_motion="reduce")
+        page = ctx.new_page()
+        page.goto(url + "?debug=1&local=1#options")
+        page.wait_for_function("typeof window.DBG === 'function'")
+        page.evaluate("window.scrollTo(0, 99999)")
+        free = page.evaluate("""() => ['#mp_name', '#mp_code', '#mp_role', '#mp_jf button'].every(q => {
+          const e = document.querySelector(q), r = e.getBoundingClientRect();
+          return [.05, .5, .95].every(f => { const z = document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2); return z === e || e.contains(z); }); })""")
+        check(f"phone {w}×{h}: the whole form can be touched", free)
+        try:
+            page.fill("#mp_name", "Alice")
+            page.fill("#mp_code", "PHONE2")
+            page.tap("#mp_role", timeout=2000)
+            page.tap("#mp_jf button", timeout=2000)
+        except Exception:
+            pass
+        check(f"phone {w}×{h}: a tap on « Join » joins", page.evaluate("DBG('MP.role') === 'player' && DBG('MP.code') === 'PHONE2'"))
+        page.tap("#ch_tog")
+        check(f"phone {w}×{h}: « Chat » still opens", page.get_attribute("#ch_tog", "aria-expanded") == "true")
+        ctx.close()
+
+
 def check_sheet_v2_migration(browser, url: str) -> None:
     """Rules v2 (Fred, 10-12 December 2026): an old list of characters is kept whole once, then each sheet migrates
     without losing its build; the full sheet shows hit points, Evasion and armor per die, no thresholds or XP."""
@@ -2740,6 +3068,11 @@ def run(chrome: str | None) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
         check_backup_import(browser, url)
+        check_received_data(browser, url)
+        check_backup_whole(browser, url)
+        check_storage_full(browser, url)
+        check_join_during_sync(browser, url)
+        check_join_on_phone(browser, url)
         check_saved_maps(browser, url)
         check_player_modules(browser, url)
         check_player_hud(browser, url)
@@ -4194,7 +4527,10 @@ def run(chrome: str | None) -> None:
         )
         creator = ctx.new_page()
         creator.goto(url + f"?debug=1&local=1&join={code}#carte")
-        creator.wait_for_function("typeof DBG === 'function' && DBG('MP.got')")
+        creator.wait_for_function("typeof DBG === 'function'")
+        creator.fill("#mp_name", "Creator")
+        creator.click("#mp_jf button[type=submit]")
+        creator.wait_for_function("DBG('MP.got')")
         check("a fresh invitation opens the multiplayer tab", creator.locator("#mp_me").is_visible())
         pending_position = """() => DBG("tokens.find(k => k.id === 'f1').x") === 3"""
         player.wait_for_function(pending_position)

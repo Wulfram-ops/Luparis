@@ -99,6 +99,38 @@ function bkSize() {
   }
   return n;
 }
+// writes every entry, or none: when the browser refuses one (storage full), the entries already written get back
+// what they held. The writes follow each other without a pause, so nothing else runs in between.
+function bkWrite(entries) {
+  const was = entries.map(([k]) => [k, localStorage.getItem(k)]);
+  try {
+    for (const [k, v] of entries) localStorage.setItem(k, v);
+    return true;
+  } catch (e) {
+    console.error('Luparis: backup not restored', e);
+    // all of them out first: what they held before then fits again
+    for (const [k] of was) localStorage.removeItem(k);
+    for (const [k, v] of was) if (v != null) localStorage.setItem(k, v);
+    return false;
+  }
+}
+// the pictures of the backup in one transaction (all or none). Gives back how to undo it, or null when refused.
+async function bkPutImages(list) {
+  if (!list.length) return async () => {};
+  const had = new Map(((await imgTx('readonly', s => s.getAll())) || []).map(x => [x.id, x]));
+  const ok = await imgTx('readwrite', s => {
+    let q;
+    for (const x of list) q = s.put(x);
+    return q;
+  });
+  if (!ok) return null;
+  return () =>
+    imgTx('readwrite', s => {
+      let q;
+      for (const x of list) q = had.has(x.id) ? s.put(had.get(x.id)) : s.delete(x.id);
+      return q;
+    });
+}
 function bkOpen() {
   if (typeof saveNow === 'function' && saveT) saveNow();
   if (typeof saveCNow === 'function' && saveCT) saveCNow();
@@ -165,21 +197,32 @@ function bkOpen() {
           : '');
       msg.textContent = '';
       if (!(await bkAsk(d, ask))) return;
-      for (const k of ok) {
-        const v = k === 'luparis-bestiary-v2' ? JSON.stringify(bestiaryClean(JSON.parse(o.data[k]))) : o.data[k];
-        localStorage.setItem(k, v);
+      // everything is prepared before the first write
+      const entries = ok.map(k => [
+          k,
+          k === 'luparis-bestiary-v2' ? JSON.stringify(bestiaryClean(JSON.parse(o.data[k]))) : o.data[k],
+        ]),
+        images = (Array.isArray(o.images) ? o.images : [])
+          .filter(x => x && typeof x.id === 'string' && /^[a-z0-9]{2,20}$/i.test(x.id) && imgOk(x.d))
+          .map(x => ({
+            id: x.id,
+            ...(x.k === 'bmap' || x.k === 'lieu' ? { k: x.k } : {}),
+            n: String(x.n || '').slice(0, 80),
+            d: x.d,
+            t: +x.t || Date.now(),
+          }));
+      // pictures first: if the page closes in between, the old data is still whole
+      const undo = await bkPutImages(images),
+        done = !!undo && bkWrite(entries);
+      if (!done) {
+        if (undo) await undo();
+        msg.textContent = L2(
+          'Not enough room in this browser: nothing was replaced, your data is as before.',
+          'Pas assez de place dans ce navigateur : rien n’a été remplacé, tes données sont comme avant.',
+        );
+        return;
       }
-      for (const x of Array.isArray(o.images) ? o.images : [])
-        if (x && typeof x.id === 'string' && /^[a-z0-9]{2,20}$/i.test(x.id) && imgOk(x.d))
-          await imgTx('readwrite', s =>
-            s.put({
-              id: x.id,
-              ...(x.k === 'bmap' || x.k === 'lieu' ? { k: x.k } : {}),
-              n: String(x.n || '').slice(0, 80),
-              d: x.d,
-              t: +x.t || Date.now(),
-            }),
-          );
+      lsLock(true); // the page still holds the old data: it must not save it over the backup before the reload
       msg.textContent = L2('Imported. Reloading…', 'Importé. Rechargement…');
       setTimeout(() => location.reload(), 600);
     } catch (err) {
