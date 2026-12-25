@@ -14,6 +14,19 @@ const CC_DEL = 'luparis-cloud-deleted';
 function ccOn() {
   return !!(CLOUD.user && CLOUD.sb && MP.role !== 'player');
 }
+// still the same account, and still on this browser's own characters? Asked again after every answer from the
+// network: meanwhile the person may have joined a game, and CH.list is then the GM's list
+function ccSame(uid) {
+  return ccOn() && CLOUD.user.id === uid;
+}
+// a sheet was sent, but a game was joined before the answer: its link goes straight to the saved list
+function ccLinkSaved(id, link) {
+  const s = lsGet('luparis-chars', null),
+    c = s && Array.isArray(s.list) ? s.list.find(x => x && x.id === id) : null;
+  if (!c || (c.cloud && c.cloud.id !== link.id)) return;
+  c.cloud = { ...(c.cloud || {}), ...link };
+  lsSet('luparis-chars', s);
+}
 function ccHash(s) {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
@@ -83,11 +96,9 @@ function ccReplace(local, row) {
 async function ccPull() {
   if (!ccOn()) return false;
   CCS.lastPull = Date.now();
-  const { data: rows, error } = await CLOUD.sb
-    .from('characters')
-    .select('id, data, rev, campaign_id')
-    .eq('owner', CLOUD.user.id);
-  if (error || !Array.isArray(rows)) return false;
+  const uid = CLOUD.user.id;
+  const { data: rows, error } = await CLOUD.sb.from('characters').select('id, data, rev, campaign_id').eq('owner', uid);
+  if (error || !Array.isArray(rows) || !ccSame(uid)) return false;
   const gone = new Set(lsGet(CC_DEL, []) || []);
   let changed = false;
   for (const row of rows) {
@@ -114,6 +125,7 @@ async function ccPush() {
     return;
   }
   CCS.busy = true;
+  const uid = CLOUD.user.id;
   let changed = false,
     redraw = false;
   try {
@@ -127,6 +139,7 @@ async function ccPush() {
       }
       lsSet(CC_DEL, left);
     }
+    if (!ccSame(uid)) return;
     for (const c of [...CH.list]) {
       if (!ccMine(c)) continue;
       const d = ccData(c),
@@ -134,11 +147,13 @@ async function ccPush() {
       if (!c.cloud) {
         const { data: row, error } = await CLOUD.sb
           .from('characters')
-          .insert({ owner: CLOUD.user.id, data: d })
+          .insert({ owner: uid, data: d })
           .select('id, rev')
           .single();
         if (error || !row) throw error || new Error('insert');
-        c.cloud = { id: row.id, rev: row.rev || 0, sum, owner: CLOUD.user.id };
+        const link = { id: row.id, rev: row.rev || 0, sum, owner: uid };
+        if (!ccSame(uid)) return void ccLinkSaved(c.id, link);
+        c.cloud = link;
         changed = true;
       } else if (sum !== c.cloud.sum) {
         const { data: rows, error } = await CLOUD.sb
@@ -148,6 +163,10 @@ async function ccPush() {
           .eq('rev', c.cloud.rev || 0)
           .select('rev');
         if (error) throw error;
+        if (!ccSame(uid)) {
+          if (rows && rows.length) ccLinkSaved(c.id, { id: c.cloud.id, rev: rows[0].rev, sum });
+          return;
+        }
         if (rows && rows.length) {
           c.cloud.rev = rows[0].rev;
           c.cloud.sum = sum;
@@ -158,6 +177,7 @@ async function ccPush() {
             .select('id, data, rev')
             .eq('id', c.cloud.id)
             .maybeSingle();
+          if (!ccSame(uid)) return;
           if (row) {
             ccKeepCopy(c);
             ccReplace(c, row);

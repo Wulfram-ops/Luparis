@@ -87,6 +87,10 @@ section.card.fold>:not(h3):not(.grip):not(.foldwrap),section.card.fold .foldwrap
 .igold{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}.igold .money{font-size:17px}.ipl li{display:flex;align-items:center;gap:4px}.ipl li span{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}.ipl button{min-height:28px;min-width:28px;padding:0 6px;border:1px solid var(--line)}.ipl b{min-width:22px;text-align:center}.ipl li{padding:2px 0;border-top:1px dashed var(--line)}
 .iadd{display:flex;flex-direction:column;gap:4px;margin-top:6px}.iadd select,.iadd input{min-width:0;font-size:14px}.iadd button{border:1px solid var(--line);min-height:30px}
 .floats{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:60;width:min(340px,calc(100vw - 28px));display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+/* the column of the two panels lets every click through: only the panels themselves catch it */
+.floats{pointer-events:none}.floats>*{pointer-events:auto}
+/* on a phone the end of the Options page can be scrolled above the panels */
+@media(max-width:900px){#v-multijoueur{padding-bottom:calc(130px + env(safe-area-inset-bottom))}}
 .chat,.rolls{width:100%;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:42vh}
 .rolls .rlh{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-bottom:1px solid var(--line)}.rolls .rlt{flex:1;justify-content:flex-start;font:700 16px "Alegreya Sans",sans-serif;min-height:34px}.rolls .rlc{font-weight:400;color:var(--muted);font-size:14px}.rolls .rlx{min-height:30px;font-size:13px;color:var(--muted)}
 .rolls ol{list-style:none;margin:0;padding:4px 10px 8px;overflow:auto}.rolls li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}.rolls li:last-child{border-bottom:0}.rolls li.new{font-size:16px}.rolls li.new b{font-size:19px;color:var(--acc2)}.rolls .rlw{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}

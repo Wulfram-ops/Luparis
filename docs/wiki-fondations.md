@@ -78,8 +78,8 @@ Outils : `list_spaces`, `search_canon`, `get_article`, `get_links`, `get_history
 
 Une fusion dans `main` publie le site **et** applique les migrations à la vraie base : ne fusionner qu'avec son accord.
 
-1. Fusionner d'abord la branche des corrections de sécurité.
-2. Mettre cette branche à jour avec `main`. `app.js` et `index.html` sont générés : en cas de conflit, prendre n'importe quelle version puis lancer `python3 tools/build_site.py`.
+1. Les corrections de fiabilité (`3584959`) sont déjà dans `main` et reprises dans cette branche (25 décembre).
+2. Si `main` a encore avancé, mettre cette branche à jour. `app.js` et `index.html` sont générés : en cas de conflit, prendre n'importe quelle version puis lancer `python3 tools/build_site.py`.
 3. Relancer tous les contrôles d'`AGENTS.md`.
 4. Sauvegarder la base (l'offre gratuite n'a pas de sauvegarde automatique) : `supabase db dump` pour le schéma, puis `supabase db dump --data-only` pour les données.
 5. Fusionner. Vérifier que les deux migrations sont appliquées, puis les alertes de sécurité de Supabase.

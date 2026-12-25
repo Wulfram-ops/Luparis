@@ -3,7 +3,12 @@
 export const TABLE_DISPLAY = ['public', 'gm'].includes(new URLSearchParams(location.search).get('table-display'));
 if (TABLE_DISPLAY) document.body.classList.add('table-display');
 export const LS_SCHEMA = 1;
-let LSW = false;
+let LSW = false, // the « saving failed » message is on screen, or was closed a moment ago
+  LSF = null, // the entry that could not be saved
+  LSK = false; // the page is about to reload on data just restored: nothing may write over it
+export function lsLock(on) {
+  LSK = !!on;
+}
 export function lsGet(k, d) {
   if (TABLE_DISPLAY && k !== 'luparis-prefs') return d;
   try {
@@ -15,12 +20,18 @@ export function lsGet(k, d) {
   }
 }
 export function lsSet(k, v) {
-  if (TABLE_DISPLAY) return true;
+  if (TABLE_DISPLAY || LSK) return true;
   try {
     localStorage.setItem(k, JSON.stringify(v));
+    if (LSF === k) {
+      LSF = null;
+      LSW = false;
+      document.querySelector('.lswarn')?.remove();
+    }
     return true;
   } catch (e) {
     console.error('Luparis: save failed', k, e);
+    LSF = k;
     lsWarn();
     return false;
   }
@@ -36,7 +47,11 @@ function lsWarn() {
   d.textContent = fr
     ? 'Sauvegarde impossible dans ce navigateur (stockage plein ?). Exporte une sauvegarde complète avec 💾.'
     : 'Saving failed in this browser (storage full?). Export a full backup with 💾.';
-  d.onclick = () => d.remove();
+  // closed by hand: it comes back a minute later if saving still fails
+  d.onclick = () => {
+    d.remove();
+    setTimeout(() => (LSW = false), 60000);
+  };
   document.body.appendChild(d);
 }
 (function migrate() {

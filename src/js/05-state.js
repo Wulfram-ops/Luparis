@@ -184,7 +184,7 @@ function encG(G, neg) {
   return G.map(r => r.map(v => String.fromCharCode(neg ? 99 + v : 48 + v)).join(''));
 }
 function decG(G, neg) {
-  return G.map(r => (typeof r === 'string' ? [...r].map(c => c.charCodeAt(0) - (neg ? 99 : 48)) : r));
+  return G.map(r => (typeof r === 'string' ? [...r].map(c => c.charCodeAt(0) - (neg ? 99 : 48)) : r.map(v => +v || 0)));
 }
 function towns() {
   if (saveT) saveNow();
@@ -238,14 +238,14 @@ function saveNow() {
     geo: GEO,
     fog: fogEnc(),
   };
-  try {
-    if (saveCtx) {
-      const o = towns();
-      o[saveCtx] = { ...st, name: saveCtxN };
-      localStorage.setItem('luparis-towns', JSON.stringify(o));
-    } else localStorage.setItem('luparis-tac', JSON.stringify(st));
-    localStorage.setItem('luparis-ctx', JSON.stringify(saveCtx ? { id: saveCtx, n: saveCtxN } : null));
-  } catch (e) {}
+  // lsSet tells the GM when the browser refuses (storage full): a map is never lost in silence
+  let kept;
+  if (saveCtx) {
+    const o = towns();
+    o[saveCtx] = { ...st, name: saveCtxN };
+    kept = lsSet('luparis-towns', o);
+  } else kept = lsSet('luparis-tac', st);
+  if (kept) lsSet('luparis-ctx', saveCtx ? { id: saveCtx, n: saveCtxN } : null);
 }
 function panelsSoon() {
   if (panQ) return;
@@ -280,6 +280,7 @@ function stateOk(d) {
 function applyState(d) {
   // a broken map (saved, imported or received) is refused whole, before anything is replaced.
   if (!stateOk(d)) return false;
+  d = mapClean(d); // whatever it comes from: a file, a game's host, an older save
   const n = d.N,
     grid = G => stateGrid(G, n);
   mapSet({ N: n, H: decG(d.H, 1), F: grid(d.F) ? decG(d.F, 0) : blank(n) });
@@ -297,7 +298,7 @@ function applyState(d) {
     PROPS: propsValid(d.props),
     GEO: geoClean(d.geo),
     FOG: fogDec(d.fog, n),
-    INI: d.ini && Array.isArray(d.ini.o) ? d.ini : { o: [], cur: 0, round: 0 },
+    INI: turnsClean(d.ini),
     MARKS: Array.isArray(d.marks) ? d.marks : [],
     ENV: d.env && typeof d.env === 'object' ? d.env : {},
     OBJS: Array.isArray(d.objs) ? d.objs.filter(o => o && OBJT[o.k]) : [],

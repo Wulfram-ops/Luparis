@@ -372,7 +372,7 @@ function renderIniBase() {
         name = `<span class="inm ${k && k.t === 'pj' ? 'ally' : 'foe'}">${esc(nm)}${k && k.cd && Object.keys(k.cd).length ? ` <span class="icd" title="${L2('Recharging', 'En recharge')}">⏳${Math.max(...Object.values(k.cd))}</span>` : ''}</span>`,
         cur = i === INI.cur ? ' class="cur" aria-current="step"' : '';
       if (!gm) return `<li${cur}><span class="ipos">${i + 1}</span>${name}</li>`;
-      return `<li${cur}><input class="iv" type="number" value="${o.v}" data-iv="${i}" aria-label="${esc(t('in_title'))} ${esc(nm)}">${name}${k && k.mid && MON.find(m => m.id === k.mid) ? `<button type="button" class="isb" data-isb="${esc(k.id)}" title="${L2('Monster sheet', 'Fiche du monstre')}" aria-label="${L2('Monster sheet', 'Fiche du monstre')} ${esc(nm)}">📜</button>` : ''}<button type="button" data-ix="${i}" aria-label="${esc(t('sk_remove'))} ${esc(nm)}">×</button></li>`;
+      return `<li${cur}><input class="iv" type="number" value="${esc(o.v)}" data-iv="${i}" aria-label="${esc(t('in_title'))} ${esc(nm)}">${name}${k && k.mid && MON.find(m => m.id === k.mid) ? `<button type="button" class="isb" data-isb="${esc(k.id)}" title="${L2('Monster sheet', 'Fiche du monstre')}" aria-label="${L2('Monster sheet', 'Fiche du monstre')} ${esc(nm)}">📜</button>` : ''}<button type="button" data-ix="${i}" aria-label="${esc(t('sk_remove'))} ${esc(nm)}">×</button></li>`;
     })
     .join('');
   // the strip scrolls sideways (never the page) to keep the current turn in sight
@@ -1560,7 +1560,7 @@ function renderTokBase() {
     h += `<p class="small">${t('tk_simple')}</p>`;
   } else {
     h += `<div class="stats">${st(t('esq'), ch ? derived(ch).eva : k.esq)}${ch ? st(L2('Armor per die', 'Armure par dé'), derived(ch).red) : k.arm != null ? st(L2('Armor per die', 'Armure par dé'), k.arm) : ''}${st('Init', sgn(+k.init || 0))}</div>
-  <div class="trk"><div><b>${t('sk_hp')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_hp')} −">−</button><span class="num">${k.hp} / ${k.hpMax}</span><button type="button" data-tkhp="1" aria-label="${t('sk_hp')} +">+</button><input type="number" id="tk_amt" class="tkamt" min="1" max="999" value="${TKAMT}" title="${L2('Hit points per click', 'PV par clic')}" aria-label="${L2('Hit points per click', 'PV par clic')}"></div></div>`;
+  <div class="trk"><div><b>${t('sk_hp')}</b><div class="bar2 hp"><i style="width:${Math.round((100 * k.hp) / k.hpMax)}%"></i></div></div><div class="ctl"><button type="button" data-tkhp="-1" aria-label="${t('sk_hp')} −">−</button><span class="num">${esc(k.hp)} / ${esc(k.hpMax)}</span><button type="button" data-tkhp="1" aria-label="${t('sk_hp')} +">+</button><input type="number" id="tk_amt" class="tkamt" min="1" max="999" value="${TKAMT}" title="${L2('Hit points per click', 'PV par clic')}" aria-label="${L2('Hit points per click', 'PV par clic')}"></div></div>`;
     if (ch) {
       const D = derived(ch),
         cl = condLine(ch);
