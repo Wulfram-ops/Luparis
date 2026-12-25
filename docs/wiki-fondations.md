@@ -1,6 +1,6 @@
 # Encyclopédie, notes de préparation et accès des IA : les fondations (WEB-027, WEB-021)
 
-Décisions de Fred du 25 décembre 2026. Code sur la branche `claude/web-027-wiki-fondations`. **Rien n'est déployé** : ni la base, ni le serveur MCP, ni le site. Ce document remplace les §4.1 et §4.4 de `architecture-mcp.md` là où ils diffèrent.
+Décisions de Fred du 25 décembre 2026. Encyclopédie et base mises en ligne par la fusion dans `main` du 25 décembre 2026, avec son accord. **Le serveur MCP n'est pas déployé.** Ce document remplace les §4.1 et §4.4 de `architecture-mcp.md` là où ils diffèrent.
 
 ## 1. Les trois dimensions
 
@@ -74,7 +74,7 @@ Outils : `list_spaces`, `search_canon`, `get_article`, `get_links`, `get_history
 
 **Il manque pour s'en servir** : la page d'autorisation sur luparis.fr (qui remplit `ai_grants`), le serveur OAuth de Supabase à activer, et le déploiement.
 
-## 7. Mise en service, quand Fred donne le feu vert
+## 7. Mise en service (étapes 1 à 6 : 25 décembre 2026 ; étape 7 : à venir)
 
 Une fusion dans `main` publie le site **et** applique les migrations à la vraie base : ne fusionner qu'avec son accord.
 
