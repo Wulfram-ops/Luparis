@@ -112,6 +112,8 @@ Décidé par Fred (17 décembre) : **GitHub pour le développement, Supabase pou
 
 ### 4.1 Colonnes communes et statuts
 
+> Le modèle appliqué est celui de [`wiki-fondations.md`](wiki-fondations.md) (Fred, 25 décembre) : trois états éditoriaux, cinq natures, visibilité par `audience` et `reveals`.
+
 Fred garde **trois statuts** affichés (brouillon, validé, révélé), mais le modèle sépare **trois propriétés indépendantes** :
 
 | Propriété | Valeurs | Sens |

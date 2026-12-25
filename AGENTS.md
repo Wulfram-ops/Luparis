@@ -24,6 +24,13 @@ Read this whole file before changing anything. It lists what the site must keep 
 - The wiki (`#jr_box`, under the world map in the World view; `#wiki`, the « Wiki » button of the view's bar and the old `#journal` open it there): the World view works like LegendKeeper. A town or a named flag and a page share a name (the page's last part, case and accents aside): the place's sheet has « Wiki page » (opens it, or starts writing it), the page has « See on the map » (centres the map on the place and opens its sheet). The wiki itself: the shared pages of an online campaign, each player writes what they want as they want, reachable outside the sessions. Every member (players and GMs) adds, edits and deletes every note; the database keeps each previous version (`journal_history`, written only by a trigger, 50 per note) and a deleted note goes to the bin (`deleted_at`) where anyone restores it; only an owner removes one for good (`supabase/migrations/20261206040000_journal_joueurs.sql`).
 - A save is made on the revision that was read (`rev`): if someone changed the note meanwhile, the writer's text stays in the editor and nothing is overwritten silently. Pages use a small Markdown (`wkMd`) built on escaped text, never HTML of their own. A « Folder/Page » title files the page in the side tree; `[[Page]]` (or `[[Page|label]]`) links by full title or last part, a link to a page not written yet is dotted and starts writing it; each page lists the pages that link to it; the editor shows a live preview. This is not the GM's private campaign journal, which stays local.
 
+## Encyclopedia, prep notes and AI access (`39a-lore.js`, WEB-027 / WEB-021, Fred 25 December 2026: `docs/wiki-fondations.md`)
+- Three independent dimensions on every article, never merged: `review` (brouillon / a_verifier / valide), `nature` (canon / mythe / croyance / rumeur / hypothese), who sees it (`audience` proprietaire / mj / public, plus one `reveals` row per campaign or group). A canon article may stay secret; a revealed rumour never says it is one (players cannot read `nature`, `audience`, tags or former names, in the database).
+- Writes go only through the database functions (`lore_*`, `prep_*`), for the site and the MCP server alike; never grant a direct write on those tables. An error never tells whether a hidden article exists.
+- An AI (OAuth `client_id` in the token) sees nothing without an `ai_grants` row, writes drafts only and never validates, declares canon, reveals or deletes. Any new table must be closed to it (`request_is_ai()`), with a test.
+- Imports: backup first, drafts only, brainstorms never canon, conflicts decided by a person, undo; files on the computer are only read. Pure rules in `modules/domain-lore.js`, shared with `supabase/functions/luparis-mcp/core.js`: no `document`, no dependency there.
+- Tests: `tests/supabase/lore.test.mjs`, `mcp.test.mjs`, and `python3 tests/lore_ui.py` (the screen in front of the real rules, after `npm ci` in `tests/supabase`).
+
 ## Characters online (`36-cloud-chars.js`, WEB-003 lot D)
 - Signed in, each character is linked to a `characters` row by `c.cloud = { id, rev, sum, owner, xp }`. Only sheets whose hash changed are sent (never a loop); updates use `eq('rev', …)` as an optimistic lock; on a conflict the online version wins and the local one is kept as a "(copie locale)" sheet. Nothing is ever deleted silently.
 - XP is the campaign GM's: a player sends back the XP received from the database (or none). Demo sheets, sheets linked to another account and the GM's list seen by a player (`MP.role === 'player'`) are never sent. Deleting a sheet deletes its row (queued in `luparis-cloud-deleted` when offline).
@@ -68,6 +75,7 @@ python3 tools/validate_data.py
 python3 tools/build_ai.py --check          # llms.txt and ai/ up to date (run without --check to rewrite them)
 ruff check tools tests --select F,E9   # same lint as the CI
 (cd tests/supabase && npm ci && npm test)   # when supabase/migrations/ changes: the database rules
+python3 tests/lore_ui.py                   # the encyclopedia's screen, in front of those rules
 ```
 
 The same checks run on GitHub (`.github/workflows/checks.yml`). Look at the screen too: take Playwright screenshots of what you changed, at desktop (1440×900) and phone (390×844) sizes, in French.
