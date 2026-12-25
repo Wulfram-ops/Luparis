@@ -35,4 +35,6 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
       - name: Encyclopedia screen in front of the database rules
-        run: python tests/lore_ui.py
+        run: |
+          python tests/lore_ui.py
+          python tests/lore_graph_ui.py

@@ -29,6 +29,7 @@ Read this whole file before changing anything. It lists what the site must keep 
 - Writes go only through the database functions (`lore_*`, `prep_*`), for the site and the MCP server alike; never grant a direct write on those tables. An error never tells whether a hidden article exists.
 - An AI (OAuth `client_id` in the token) sees nothing without an `ai_grants` row, writes drafts only and never validates, declares canon, reveals or deletes. Any new table must be closed to it (`request_is_ai()`), with a test.
 - Imports: backup first, drafts only, brainstorms never canon, conflicts decided by a person, undo; files on the computer are only read. Pure rules in `modules/domain-lore.js`, shared with `supabase/functions/luparis-mcp/core.js`: no `document`, no dependency there.
+- **The graph** (`39b-lore-graph.js`, Fred 25 December 2026: « comme Obsidian, sympa à regarder, y compris pour les joueurs ») draws exactly what `lore_graph()` returns: pages the account reads and links whose two ends it reads. A link to a hidden, missing or deleted page leaves no trace (no stub, no count, no name), and an unexpected answer draws nothing. One request when it opens, no poll; the layout (`modules/domain-graph.js`) cools down and stops. Tests: `tests/supabase/graph.test.mjs`, `python3 tests/lore_graph_ui.py`.
 - Tests: `tests/supabase/lore.test.mjs`, `mcp.test.mjs`, and `python3 tests/lore_ui.py` (the screen in front of the real rules, after `npm ci` in `tests/supabase`).
 
 ## Characters online (`36-cloud-chars.js`, WEB-003 lot D)
@@ -76,6 +77,7 @@ python3 tools/build_ai.py --check          # llms.txt and ai/ up to date (run wi
 ruff check tools tests --select F,E9   # same lint as the CI
 (cd tests/supabase && npm ci && npm test)   # when supabase/migrations/ changes: the database rules
 python3 tests/lore_ui.py                   # the encyclopedia's screen, in front of those rules
+python3 tests/lore_graph_ui.py             # its graph, the same way
 ```
 
 The same checks run on GitHub (`.github/workflows/checks.yml`). Look at the screen too: take Playwright screenshots of what you changed, at desktop (1440×900) and phone (390×844) sizes, in French.
