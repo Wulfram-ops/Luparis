@@ -9,6 +9,7 @@ const LORE_CAMP = 'luparis-lore-camp';
 const loNew = () => ({
   me: null,
   camp: '',
+  view: '', // 'graph': the pages as a graph (39b-lore-graph.js)
   list: [],
   sel: '',
   art: null,
@@ -88,7 +89,10 @@ async function loDo(f) {
 }
 async function loLoad() {
   const uid = CLOUD.user ? CLOUD.user.id : '';
-  if (LO.uid !== uid) LO = loNew(); // another account, or none: nothing of the previous one stays in the page
+  if (LO.uid !== uid) {
+    LO = loNew();
+    lgForget();
+  } // another account, or none: nothing of the previous one stays in the page
   if (!uid || !CLOUD.sb) return loRender();
   const me = await loRpc('lore_me', {});
   if (!me || !Array.isArray(me.campaigns)) {
@@ -106,8 +110,10 @@ async function loLoad() {
 async function loList() {
   const l = await loRpc('lore_list', { p_campaign: LO.camp || null });
   if (Array.isArray(l)) LO.list = l;
+  if (LO.view === 'graph') await lgLoad();
 }
 async function loOpen(id) {
+  LO.view = '';
   LO.sel = id;
   LO.hist = LO.edit = LO.imp = null;
   const a = await loRpc('lore_get', { p_id: id });
@@ -496,6 +502,7 @@ async function loImpRun() {
   await loList();
 }
 async function loImpOpen() {
+  LO.view = '';
   LO.imp = { step: 'choose', camp: LO.camp, files: [], past: [], nature: 'hypothese', skipped: 0 };
   LO.edit = LO.hist = null;
   const q = CLOUD.sb.from('lore_imports').select('id, campaign_id, label, status, created_at');
@@ -512,11 +519,12 @@ function loRender() {
   loGo.textContent = L2('Encyclopedia', 'Encyclopédie');
   if (!show) {
     loBox.innerHTML = '';
+    lgForget();
     return;
   }
   const w = loCanWrite(),
     a = LO.art;
-  const head = `<div class="jr-head"><h2>${L2('Encyclopedia', 'Encyclopédie')}</h2><label><span class="vh">${L2('Seen from', 'Vue depuis')}</span><select id="lo_camp"><option value="">${L2('World of Luparis', 'Monde de Luparis')}</option>${LO.me.campaigns.map(c => `<option value="${esc(c.id)}"${c.id === LO.camp ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>${w ? loBtn('new', L2('+ New page', '+ Nouvelle page'), 'go') + loBtn('import', L2('Import', 'Importer')) + loBtn('export', L2('Export', 'Exporter')) : ''}<button type="button" data-lo="reload" aria-label="${L2('Reload the encyclopedia', 'Recharger l’encyclopédie')}">↻</button></div>`;
+  const head = `<div class="jr-head"><h2>${L2('Encyclopedia', 'Encyclopédie')}</h2><label><span class="vh">${L2('Seen from', 'Vue depuis')}</span><select id="lo_camp"><option value="">${L2('World of Luparis', 'Monde de Luparis')}</option>${LO.me.campaigns.map(c => `<option value="${esc(c.id)}"${c.id === LO.camp ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>${w ? loBtn('new', L2('+ New page', '+ Nouvelle page'), 'go') + loBtn('import', L2('Import', 'Importer')) + loBtn('export', L2('Export', 'Exporter')) : ''}${loBtn('graph', lgOn() ? L2('List of pages', 'Liste des pages') : L2('Graph', 'Graphe'))}<button type="button" data-lo="reload" aria-label="${L2('Reload the encyclopedia', 'Recharger l’encyclopédie')}">↻</button></div>`;
   const main = LO.imp
     ? loImpHtml()
     : LO.edit
@@ -529,7 +537,10 @@ function loRender() {
   loBox.innerHTML =
     head +
     (LO.msg ? `<p class="small jr-msg" role="status">${esc(LO.msg)}</p>` : '') +
-    `<div class="jr-cols">${loSide()}<div class="jr-main">${main}</div></div>`;
+    (lgOn()
+      ? `<div class="lg">${lgHtml()}</div>`
+      : `<div class="jr-cols">${loSide()}<div class="jr-main">${main}</div></div>`);
+  lgMount();
 }
 const loEdit = a => ({
   id: a.id || '',
@@ -583,7 +594,18 @@ function loFollow(name) {
 }
 const LO_ACT = {
   reload: loLoad,
+  graph: async () => {
+    if (LO.view === 'graph') return void (LO.view = '');
+    if (LO.imp && LO.imp.step !== 'choose' && LO.imp.step !== 'end')
+      return void (LO.msg = L2('Finish what is open first.', 'Termine d’abord ce qui est ouvert.'));
+    LO.imp = LO.hist = null;
+    LO.view = 'graph';
+    await lgLoad();
+    const i = LO.art ? LG.nodes.findIndex(n => n.id === LO.art.id) : -1;
+    if (i >= 0 && LG.show[i]) LG.pick = i; // the page that was open is marked
+  },
   new: () => {
+    LO.view = '';
     LO.edit = loEdit({ folder: LO.art && !LO.art.deleted_at ? LO.art.folder : '' });
     LO.hist = LO.imp = null;
   },
@@ -696,7 +718,7 @@ loBox.addEventListener('click', ev => {
     if (again) again.focus();
     return;
   }
-  if (LO.edit && /^(new|import|reload|export)$/.test(name)) {
+  if (LO.edit && /^(new|import|reload|export|graph)$/.test(name)) {
     LO.msg = L2('Save or cancel the page being written first.', 'Enregistre ou annule d’abord la page en cours.');
     return loRender();
   }

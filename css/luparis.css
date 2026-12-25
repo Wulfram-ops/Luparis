@@ -1056,3 +1056,15 @@ body.hud-big .hud-at-bagbtn,body.hud-big .hud-at-bags{right:364px}
 .lo .lo-table{overflow:auto}.lo .lo-table :is(th,td){border:1px solid var(--line);padding:4px 8px;text-align:left}
 #w_lore[hidden]{display:none}.lo .btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 @media (max-width:760px){.lo .lo-row,.lo .lo-row:last-of-type{grid-template-columns:1fr}}
+/* the encyclopedia as a graph (39b-lore-graph.js); the canvas carries the theme's inks in its own style */
+.lo .lg{margin-top:10px}
+#lg_canvas{position:static;display:block;width:100%;height:min(68vh,680px);min-height:320px;border:1px solid var(--line);border-radius:12px;touch-action:none;cursor:grab;
+ color:var(--ink);background-color:var(--panel);column-rule-color:color-mix(in oklab,var(--muted) 62%,var(--panel));caret-color:var(--acc2)}
+#lg_canvas:active{cursor:grabbing}#lg_canvas:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lo .lg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.lo .lg-q{flex:1 1 200px}.lo .lg-q input{width:100%}
+.lo .lg-zoom{display:flex;gap:6px}.lo .lg-found{display:flex;flex-wrap:wrap;gap:6px}.lo .lg-found:not(:empty){margin-bottom:8px}
+.lo .lg-kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lo .lg-kinds button,.lo .lg-kinds button[aria-pressed]{background:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:.86em}
+.lo .lg-kinds i{width:11px;height:11px;border-radius:50%;flex:none}.lo .lg-kinds button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+.lo .lg-card:not(:empty){display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:9px}
+.lo .lg-near{flex-basis:100%;margin:0}
+@media (max-width:760px){#lg_canvas{height:58vh}}

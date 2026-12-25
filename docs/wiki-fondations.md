@@ -57,6 +57,10 @@ Reprises de l'étape 1 (`20261222120000_fondations_mcp.sql`, inchangée) : `camp
 
 Le site (`src/js/39a-lore.js`) et le serveur MCP appellent ces mêmes fonctions.
 
+### Vue graphe
+
+`lore_graph(p_campaign)` (`supabase/migrations/20261225220000_wiki_graphe.sql`) renvoie les pages lisibles par l'appelant et les liens dont **les deux bouts** lui sont lisibles. Un lien vers une page cachée, absente ou à la corbeille n'apparaît pas du tout : ni nœud vide, ni compte, ni nom. La réponse ne contient ni nature ni audience ; le site les ajoute seulement pour ceux à qui `lore_list` les donne. Une réponse inattendue n'affiche rien. Une seule requête à l'ouverture (environ 90 Ko pour 600 pages et 2 400 liens), aucun rafraîchissement automatique.
+
 ## 5. Import et export Markdown
 
 Garde-fous : sauvegarde téléchargée avant tout import (la base refuse un import sans son empreinte), aperçu, rien d'automatique. Un fichier déjà importé est reconnu ; un fichier modifié ou une page du même nom attend une décision ; chaque texte est relu et comparé à la fin ; « Annuler cet import » remet tout en place, sauf ce que quelqu'un a modifié depuis, qui est gardé et nommé. Les fichiers de l'ordinateur sont seulement lus.
