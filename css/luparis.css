@@ -1038,3 +1038,21 @@ body.hud-big .hud-at-bagbtn,body.hud-big .hud-at-bags{right:364px}
 .hud-compact .hud-at-pf{left:10px;top:auto;bottom:10px;width:calc(100% - 20px);transform-origin:0 100%}
 .hud-compact .hud-editp{top:56px}
 @media(prefers-reduced-motion:reduce){.hud-track i{transition:none}}
+/* WEB-027: the encyclopedia (39a-lore.js) — the wiki's look (.jr, .wk) and what it adds */
+.lo .lo-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}
+.lo .lo-b{border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:.82em}
+.lo .lo-r-valide{border-color:var(--acc);color:var(--acc)}.lo .lo-r-brouillon,.lo .lo-r-a_verifier,.lo .lo-ia{border-style:dashed}
+.lo .lo-sum{font-style:italic;margin:0 0 8px}.lo .lo-dot{opacity:.65}.lo .wk-tree button[aria-pressed=true] .lo-dot{opacity:1}
+.lo .lo-row{display:grid;grid-template-columns:2fr 2fr 1fr;gap:10px}.lo .lo-row:last-of-type{grid-template-columns:1fr 1fr}
+.lo .lo-row :is(input,select),.lo .jr-edit>label input,.lo .jr-side select{width:100%}
+.lo .lo-panel{margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:9px}
+.lo .lo-status{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.lo .lo-status label{display:flex;flex-direction:column;gap:3px}
+.lo .lo-rev,.lo .lo-files,.lo .lo-props{list-style:none;margin:0 0 8px;padding:0}.lo .lo-rev li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:3px 0}
+.lo .lo-on{color:var(--acc);font-weight:600}.lo .lo-files{max-height:50vh;overflow:auto}.lo .lo-files li{padding:5px 0;border-bottom:1px solid var(--line)}
+.lo .lo-check{display:flex;gap:8px;align-items:baseline}.lo .lo-check input{width:auto;min-height:0;flex:none}.lo .lo-files span{overflow-wrap:anywhere}
+.lo .lo-warn{border:1px dashed var(--line);border-radius:6px;padding:0 6px;font-size:.82em}
+.lo .lo-diff{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}.lo .lo-diff :is(del,ins){display:block;text-decoration:none;padding:1px 8px;border-left:3px solid var(--line)}
+.lo .lo-diff del{opacity:.65;text-decoration:line-through}.lo .lo-diff ins{border-left-color:var(--acc)}
+.lo .lo-table{overflow:auto}.lo .lo-table :is(th,td){border:1px solid var(--line);padding:4px 8px;text-align:left}
+#w_lore[hidden]{display:none}.lo .btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:760px){.lo .lo-row,.lo .lo-row:last-of-type{grid-template-columns:1fr}}
